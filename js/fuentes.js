@@ -486,3 +486,69 @@
         input.focus(); input.select();
       }
     }
+
+    // ══ «Ver» directo (modo tele): como en la app de la tele, se pregunta a todos tus addons a la vez y empieza sola
+    //    la mejor fuente que se puede ver en ESTE aparato (en el iPhone, nada de MKV ni audio DTS/TrueHD).
+    //    Si ninguna se ve aquí, se abre la lista de fuentes (con VLC) para que elijas tú. «Fuentes» sigue abriendo la lista.
+    //    estado(texto) recibe cómo va la búsqueda; devuelve 'play', 'lista' o 'cancelado'.
+    async function verDirecto(ctx, estado){
+      const turno = (window._vdTurno = (window._vdTurno||0) + 1);
+      const vivo = ()=>turno===window._vdTurno;
+      const decir = t=>{ if(vivo() && typeof estado==='function') estado(t); };
+      let addons = addonsLeer();
+      if(!addons.length && sesionActual && typeof addonsSync==='function'){ decir('Trayendo tus addons…'); await addonsSync(); if(!vivo()) return 'cancelado'; addons = addonsLeer(); }
+      if(!addons.length){ abrirFuentes(ctx); return 'lista'; }
+      decir('Buscando la mejor fuente…');
+      let imdb;
+      try{ imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId); }catch(e){ if(!vivo()) return 'cancelado'; _aviso(e.message, true); return 'lista'; }
+      if(!vivo()) return 'cancelado';
+      const tipoA = ctx.tipo==='tv' ? 'series' : 'movie';
+      const vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
+      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid));
+      if(!cands.length){ abrirFuentes(ctx); return 'lista'; }
+      const resultados = [];
+      let pend = cands.length;
+      const buenas = ()=>resultados.filter(r=>r.clase.tipo==='play' && r.compat && (r.compat.nivel==='si' || r.compat.nivel==='quizas'));
+      await new Promise(listo=>{
+        const t0 = Date.now();
+        // Se espera a todos los addons, pero no más de 9 s si ya hay alguna buena (ni más de 20 s en total)
+        const vigia = setInterval(()=>{
+          if(!vivo()){ clearInterval(vigia); listo(); return; }
+          const seg = (Date.now()-t0)/1000;
+          if(pend<=0 || (seg>9 && buenas().length) || seg>20){ clearInterval(vigia); listo(); return; }
+          decir(`Buscando la mejor fuente… ${resultados.length} encontradas`);
+        }, 400);
+        cands.forEach(a=>{
+          _fetchAddon(_addonUrl(a,'stream',tipoA,vid)).then(d=>{
+            const raw = Array.isArray(d&&d.streams) ? d.streams : [];
+            raw.slice(0,500).forEach(original=>{
+              const s = _fuenteLimpia(original); if(!s) return;
+              const meta = _fteMetadatos(original);
+              resultados.push({s, a, meta, clase:_clasificarFuente(s), compat:_fteCompat(s,meta), tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}});
+            });
+          }).catch(()=>{}).finally(()=>{ pend--; });
+        });
+      });
+      if(!vivo()) return 'cancelado';
+      // En el móvil, 1080p es lo ideal (4K pesa mucho y no se aprecia); en pantallas grandes, 4K delante
+      const grande = Math.max(screen.width||0, screen.height||0) >= 1800 && !_esVLCiOS() && !_esAndroid();
+      const nivelCal = q => grande ? ({2160:6, 1080:5, 1440:5, 720:3}[q] || (q ? 1 : 2)) : ({1080:6, 720:5, 1440:4, 2160:3}[q] || (q ? 1 : 2));
+      const lista = buenas().sort((x,y)=>
+        ((y.compat.nivel==='si')-(x.compat.nivel==='si')) || (y.meta.alInstante-x.meta.alInstante) ||
+        (y.meta.cast-x.meta.cast) || (y.meta.es-x.meta.es) ||
+        ((y.tipoT.clase!=='serie')-(x.tipoT.clase!=='serie')) ||
+        (nivelCal(y.meta.calidad)-nivelCal(x.meta.calidad)) || (y.meta.semillas-x.meta.semillas));
+      if(!lista.length){
+        abrirFuentes(ctx);
+        _aviso(resultados.length ? 'Ninguna fuente se puede ver directamente en este aparato: elige una de la lista (o ábrela en VLC).' : 'Tus addons no han encontrado fuentes para esto.', !resultados.length);
+        return 'lista';
+      }
+      // El reproductor usa esta lista para pasar solo a la siguiente si una no arranca (como en la tele)
+      window._fteReproducibles = lista.map(r=>({s:r.s, a:r.a}));
+      window._visorAuto = null;
+      const r = lista[0];
+      decir('Empezando…');
+      reproducirFuente(r.s, {...ctx, fuente: r.s.name || r.a.nombre});
+      return 'play';
+    }
+    function cancelarVerDirecto(){ window._vdTurno = (window._vdTurno||0) + 1; }

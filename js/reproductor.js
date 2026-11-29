@@ -76,7 +76,8 @@
       document.getElementById('visor-titulo').textContent = ctx.titulo;
       document.getElementById('visor-sub').textContent = subTxt;
       _subtitulosPreparar(ctx);
-      await progresoTraerPos(ctx, key);   // si en otro aparato llegaste más lejos, se sigue desde ahí
+      if(ctx.desdeCero){ try{ localStorage.removeItem(key); }catch(e){} }   // «Desde el principio»
+      else await progresoTraerPos(ctx, key);   // si en otro aparato llegaste más lejos, se sigue desde ahí
       if(miTurno !== window._visorTurno) return;
       let ultimo = Date.now(), retomoAplicado = false, fallbackHlsIntentado = false;
       const retomar = ()=>{

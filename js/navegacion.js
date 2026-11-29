@@ -82,6 +82,9 @@
       const vis = id => { const el = document.getElementById(id); return el && el.style.display && el.style.display!=='none' ? el : null; };
       if(document.getElementById('visor')?.classList.contains('activo')) return {el:document.getElementById('visor'), cerrar:cerrarVisor};
       if(document.getElementById('fuentes-modal')?.classList.contains('activo')) return {el:document.getElementById('fuentes-modal'), cerrar:cerrarFuentes};
+      if(document.getElementById('video-visor')?.style.display==='flex') return {el:document.getElementById('video-visor'), cerrar:()=>cerrarVideo()};
+      if(typeof _mtCapaAtras==='function'){ const mt = _mtCapaAtras(); if(mt) return mt; }   // modo tele (js/modo-tele.js)
+      if(document.getElementById('fuentes-modal')?.classList.contains('activo')) return {el:document.getElementById('fuentes-modal'), cerrar:cerrarFuentes};
       const dlg = document.querySelector('.cm-dlg-fondo');   // ventana de confirmar o escribir: atrás la cancela
       if(dlg && dlg._cerrar) return {el:dlg, cerrar:()=>dlg._cerrar()};
       if(document.getElementById('lp-menu')?.classList.contains('on')) return {el:document.getElementById('lp-menu'), cerrar:cerrarMenuLp};
