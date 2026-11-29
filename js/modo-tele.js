@@ -357,7 +357,7 @@
             if(!key || items[i]!==it || !MT.hero || MT.hero.el!==hero) return;
             const p = new URLSearchParams({autoplay:'1', mute:'1', controls:'0', loop:'1', playlist:key, playsinline:'1', rel:'0', modestbranding:'1', iv_load_policy:'3', disablekb:'1', fs:'0'});
             video.replaceChildren(_mtE('iframe',{src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?${p}`,allow:'autoplay; encrypted-media',tabindex:'-1','aria-hidden':'true',title:'Tráiler'}));
-            setTimeout(()=>{ if(items[i]===it) { video.classList.add('on'); clearTimeout(tmPasar); tmPasar = setTimeout(()=>ir(i+1), 40000); } }, 2200);
+            setTimeout(()=>{ if(items[i]===it) { video.classList.add('on'); clearTimeout(tmPasar); tmPasar = setTimeout(()=>ir(i+1), 40000); } }, 4200);   // tras los botones que YouTube enseña al empezar
           }, 3000);
         }
       }
@@ -565,7 +565,7 @@
         }else{
           const {data} = await sb.from('mi_progreso').select('temporada,episodio,pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('tmdb_id', it.id).eq('tipo','tv').order('actualizado',{ascending:false}).limit(1);
           const r = data && data[0];
-          if(r){ season = r.temporada; episode = r.episodio; pos = r.pos_seg||0; dur = r.dur_seg||0; }
+          if(r){ season = r.temporada; episode = r.episodio; pos = r.pos_seg||0; dur = r.dur_seg||0; f.empezada = true; }
         }
       }catch(e){}
       if(MT.ficha!==f) return;
@@ -633,7 +633,7 @@
         const hoy = new Date().toISOString().slice(0,10);
         eps.replaceChildren(...(d.episodes||[]).map(ep=>{
           const futuro = ep.air_date && ep.air_date > hoy;
-          const actual = f.season===n && f.episode===ep.episode_number;
+          const actual = !!f.empezada && f.season===n && f.episode===ep.episode_number;
           return _mtE('button',{type:'button',class:'mt-ancha'+(actual?' actual':''),disabled:futuro||null,
             onclick:()=>mtVer(_mtCtx(f, n, ep.episode_number))},
             _mtE('div',{class:'mt-ancha-img'}, ep.still_path ? _mtE('img',{loading:'lazy',src:_MT_IMG+'w300'+ep.still_path,alt:''}) : null,
@@ -642,7 +642,8 @@
             _mtE('span',{class:'mt-t-tit'}, `${ep.episode_number}. ${ep.name||''}`),
             _mtE('span',{class:'mt-t-sub'}, futuro ? 'Se estrena el '+new Date(ep.air_date).toLocaleDateString('es-ES',{day:'numeric',month:'long'}) : [ep.runtime ? ep.runtime+' min' : '', actual ? 'por aquí vas' : ''].filter(Boolean).join(' · ')));
         }));
-        const act = eps.querySelector('.actual'); if(act) act.scrollIntoView({block:'nearest', inline:'center'});
+        // el capítulo por el que vas, a la vista (solo en horizontal: la ficha no se mueve)
+        const act = eps.querySelector('.actual'); if(act) eps.scrollLeft = Math.max(0, act.offsetLeft - eps.clientWidth/2 + act.offsetWidth/2);
       };
       chips.append(...f.temporadas.map(t=>_mtE('button',{type:'button',class:'mt-chip','data-n':t.n,onclick:()=>elegir(t.n)}, 'Temporada '+t.n)));
       // Se abre por la temporada en la que vas
