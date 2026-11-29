@@ -392,6 +392,7 @@
       if(posterUrl) imgPoster.src = posterUrl; else imgPoster.removeAttribute('src');
       imgPoster.alt = posterUrl ? 'Póster de '+p.title : '';
       document.getElementById('d-titulo').textContent=p.title;
+      { const a = document.getElementById('d-acaba'); a.hidden = true; a.textContent = ''; a.dataset.min = ''; }
       document.getElementById('d-meta').textContent=(p.release_date?p.release_date.substring(0,4):'')+(p._tipo==='tv'?' · Serie':' · Película');
       document.getElementById('d-score').textContent=p.vote_average?p.vote_average.toFixed(1):'-';
       document.getElementById('d-votos').textContent='';
@@ -420,6 +421,8 @@
       window.episodiosVistosGuardado = {};
       irA('p-detalle', false, desdeHistorial);
       if(typeof _telePintar==='function') _telePintar();
+      { const n = document.getElementById('d-indice'); if(n){ n.hidden = true; n.innerHTML = ''; n.dataset.claves = ''; } }
+      [1200, 3000, 6000].forEach(ms=>setTimeout(()=>{ if(peliculaActual===p) _indicePintar(); }, ms));   // las secciones van apareciendo según llegan los datos
       cargarEstadoBiblioteca();
       _pintarNotaPrevista(p);
       // La ficha se enseña entera en cuanto llegan los datos principales y la clasificación por edad
@@ -731,6 +734,7 @@
         const items=[];
         if(tipo==='movie'){
           if(d.runtime)items.push({val:formatDuracion(d.runtime),label:'Duración'});
+          if(peliculaActual && peliculaActual.id===id) _acabaPintar(d.runtime, false);
           if(d.release_date)items.push({val:d.release_date.substring(0,4),label:'Año'});
           const pc=d.production_countries?.[0], pais=pc&&(_paisEs(pc.iso_3166_1)||pc.name);if(pais)items.push({val:_escHtml(pais),label:'País'});
           if(d.original_language)items.push({val:_escHtml(_idiomaMayus(d.original_language)),label:'Idioma original'});
@@ -742,6 +746,10 @@
           if(d.original_language)items.push({val:_escHtml(_idiomaMayus(d.original_language)),label:'Idioma original'});
         }
         let html='';
+        if(tipo==='tv' && peliculaActual && peliculaActual.id===id){
+          const rts=(d.episode_run_time||[]).filter(x=>x>0), m=rts.length ? Math.round(rts.reduce((a,b)=>a+b,0)/rts.length) : (d.last_episode_to_air?.runtime||0);
+          _acabaPintar(m, true);
+        }
         if(tipo==='tv'){
           const prox=d.next_episode_to_air;
           if(prox&&prox.air_date){
@@ -1202,3 +1210,66 @@
       clearTimeout(window._caT);
       if(document.querySelector('.cuenta-atras[data-fin]')) window._caT = setTimeout(_cuentaAtrasTic, 1000 - Date.now()%1000);
     }
+
+    // ── Índice de secciones de la ficha: se queda pegado arriba al bajar y marca dónde estás ──
+    function _indiceSecciones(){ return [...document.querySelectorAll('#p-detalle [data-indice]')].filter(el=>el.offsetParent!==null && !el.hidden); }
+    function _indiceAlto(){
+      const css = getComputedStyle(document.documentElement), barra = document.getElementById('d-indice');
+      return (parseFloat(css.getPropertyValue('--nav-h'))||0) + (parseFloat(css.getPropertyValue('--cab-h'))||0) + (barra ? barra.offsetHeight : 0) + 10;
+    }
+    function _indicePintar(){
+      const nav = document.getElementById('d-indice'); if(!nav) return;
+      const secs = _indiceSecciones();
+      if(secs.length < 3){ nav.hidden = true; nav.innerHTML = ''; return; }
+      const claves = secs.map(s=>s.dataset.indice).join('|');
+      if(nav.dataset.claves !== claves){
+        nav.dataset.claves = claves;
+        nav.innerHTML = secs.map(s=>`<button type="button" class="d-indice-b" data-ir="${_escHtml(s.dataset.indice)}">${_escHtml(s.dataset.indice)}</button>`).join('');
+      }
+      nav.hidden = false;
+      _indiceMarcar();
+    }
+    function _indiceMarcar(){
+      const nav = document.getElementById('d-indice'); if(!nav || nav.hidden || !document.getElementById('p-detalle').classList.contains('activa')) return;
+      const limite = _indiceAlto() + 40;
+      let actual = null;
+      _indiceSecciones().forEach(s=>{ if(s.getBoundingClientRect().top <= limite) actual = s.dataset.indice; });
+      // abajo del todo: la última
+      if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4){ const ss = _indiceSecciones(); if(ss.length) actual = ss[ss.length-1].dataset.indice; }
+      nav.classList.toggle('pegado', nav.getBoundingClientRect().top <= _indiceAlto() - nav.offsetHeight - 6);
+      nav.querySelectorAll('.d-indice-b').forEach(b=>{
+        const on = b.dataset.ir === actual;
+        if(on && !b.classList.contains('on')){
+          // que el botón activo quede a la vista dentro de la barra (sin mover la página)
+          const x = b.offsetLeft - (nav.clientWidth - b.offsetWidth)/2;
+          nav.scrollTo({left: Math.max(0, x), behavior: 'smooth'});
+        }
+        b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false');
+      });
+    }
+    document.addEventListener('click', e=>{
+      const b = e.target.closest && e.target.closest('#d-indice .d-indice-b'); if(!b) return;
+      const s = _indiceSecciones().find(x=>x.dataset.indice===b.dataset.ir); if(!s) return;
+      window.scrollTo({top: s.getBoundingClientRect().top + window.scrollY - _indiceAlto() + 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    });
+    let _indiceRaf = 0;
+    window.addEventListener('scroll', ()=>{ if(!_indiceRaf) _indiceRaf = requestAnimationFrame(()=>{ _indiceRaf = 0; _indiceMarcar(); }); }, {passive:true});
+
+    // ── «Si empiezas ahora, acaba a las 23:42» (en series, con lo que dura un capítulo) ──
+    function _acabaPintar(min, serie){
+      const el = document.getElementById('d-acaba'); if(!el) return;
+      if(!(min > 0) || min > 600){ el.hidden = true; return; }
+      el.dataset.min = min; el.dataset.serie = serie ? '1' : '';
+      _acabaTic();
+    }
+    function _acabaTic(){
+      const el = document.getElementById('d-acaba'); if(!el) return;
+      const min = Number(el.dataset.min);
+      if(!min){ el.hidden = true; return; }
+      const fin = new Date(Date.now() + min*60000), hora = fin.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
+      const otroDia = fin.getDate() !== new Date().getDate();
+      el.innerHTML = `🕒 ${el.dataset.serie ? `Capítulos de ~${min} min · si empiezas uno ya, acaba a las <b>${hora}</b>` : `${formatDuracion(min)} · si empiezas ya, acaba a las <b>${hora}</b>`}${otroDia ? ' <span>(de madrugada)</span>' : ''}`;
+      el.hidden = false;
+    }
+    // La hora se actualiza sola mientras miras la ficha
+    setInterval(()=>{ if(document.getElementById('p-detalle')?.classList.contains('activa')) _acabaTic(); }, 30000);

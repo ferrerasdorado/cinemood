@@ -221,3 +221,18 @@
 
 /* Póster de la ficha centrado en vertical respecto a los datos (sin hueco debajo) */
 .detalle-poster-row > .d-poster-wrap{align-self:center}
+
+/* Índice de secciones de la ficha (pegado bajo la cabecera al bajar) */
+.d-indice{position:sticky;top:calc(var(--nav-h,0px) + var(--cab-h,0px));z-index:110;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 14px;padding:8px 20px;transition:background-color .25s,box-shadow .25s}
+.d-indice::-webkit-scrollbar{display:none}
+.d-indice[hidden]{display:none}
+.d-indice.pegado{background:color-mix(in srgb,var(--k-f5f3ef) 92%,transparent);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);box-shadow:0 8px 18px -14px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .d-indice.pegado{background:color-mix(in srgb,var(--bg,#121413) 90%,transparent)}
+.d-indice-b{flex:0 0 auto;border:1px solid var(--line,var(--k-dedfd8));background:var(--k-fffefb);color:var(--ink,#1b1d1c);border-radius:999px;padding:6px 13px;font:600 12.5px/1 inherit;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.d-indice-b.on{background:var(--acento-detalle,var(--acento));border-color:var(--acento-detalle,var(--acento));color:#fff}
+.d-indice-b.on{background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 72%,#000);border-color:transparent;color:#fff}
+
+/* «Si empiezas ya, acaba a las…» */
+.d-acaba{margin:4px 0 2px;font-size:12.5px;color:rgba(255,255,255,.72)}
+.d-acaba b{color:#fff}
+.d-acaba span{opacity:.7}
