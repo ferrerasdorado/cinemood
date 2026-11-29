@@ -172,8 +172,10 @@
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 
 /* Luz ambiente en la ficha: un resplandor del color del póster detrás de la cabecera */
-#p-detalle::after{content:"";position:absolute;inset:0 0 auto 0;height:1100px;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s;
-  background:radial-gradient(90% 55% at 50% 22%,color-mix(in srgb,var(--acento-detalle,transparent) 55%,transparent) 0%,color-mix(in srgb,var(--acento-detalle,transparent) 18%,transparent) 55%,transparent 80%);mix-blend-mode:multiply}
+#p-detalle::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s;mix-blend-mode:multiply;
+  background:
+    radial-gradient(90% 900px at 50% 200px,color-mix(in srgb,var(--acento-detalle,transparent) 55%,transparent) 0%,color-mix(in srgb,var(--acento-detalle,transparent) 18%,transparent) 55%,transparent 80%) no-repeat,
+    linear-gradient(to bottom,color-mix(in srgb,var(--acento-detalle,transparent) 16%,transparent) 0%,color-mix(in srgb,var(--acento-detalle,transparent) 10%,transparent) 40%,color-mix(in srgb,var(--acento-detalle,transparent) 7%,transparent) 100%)}
 #p-detalle[style*="--acento-detalle"]::after{opacity:1}
 :root[data-theme="dark"] #p-detalle::after{mix-blend-mode:screen;opacity:.0}
 :root[data-theme="dark"] #p-detalle[style*="--acento-detalle"]::after{opacity:.7}
