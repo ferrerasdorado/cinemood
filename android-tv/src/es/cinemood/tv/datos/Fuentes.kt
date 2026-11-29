@@ -243,8 +243,11 @@ object Fuentes {
                 else -> 0
             }
         }
+        // Vídeo que muchas teles no decodifican (VC-1, MPEG-2 de los Blu-ray antiguos): al final
+        val raro = Regex("\\bVC-?1\\b|\\bMPEG-?2\\b|\\bWVC1\\b", RegexOption.IGNORE_CASE)
         return l.sortedWith(
-            compareByDescending<Fuente> { it.meta.alInstante }
+            compareBy<Fuente> { raro.containsMatchIn(it.torrent + " " + it.archivo + " " + it.nombreAddon) }
+                .thenByDescending { it.meta.alInstante }
                 .thenByDescending { if (it.meta.cast) 3 else if (it.meta.es) 2 else if (it.meta.multi) 1 else 0 }
                 .thenByDescending { calidad(it) }
                 .thenByDescending { it.meta.semillas }

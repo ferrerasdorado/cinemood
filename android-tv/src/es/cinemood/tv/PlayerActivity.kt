@@ -140,7 +140,7 @@ object Reproduccion {
 }
 
 /** Cambio automático de la frecuencia de la tele (pendiente de afinar; ver ajustarFrecuencia) */
-private const val CAMBIAR_FRECUENCIA = false
+private const val CAMBIAR_FRECUENCIA = true
 
 private enum class Fase { BUSCANDO, CARGANDO, VIENDO, ERROR }
 
@@ -222,7 +222,14 @@ class PlayerActivity : ComponentActivity() {
             val l = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, seguro, tunel)
             if (mime == MimeTypes.VIDEO_DOLBY_VISION) l.sortedByDescending { it.name.contains("dovi", true) || it.name.contains(".dv", true) || it.name.contains("dolby", true) } else l
         }
-        val renderers = DefaultRenderersFactory(this)
+        // FFmpeg solo para el AUDIO: su decodificador de vídeo es experimental y en el DIGI no dibuja nada (pantalla negra)
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildVideoRenderers(
+                context: android.content.Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
+                eventHandler: android.os.Handler, eventListener: androidx.media3.exoplayer.video.VideoRendererEventListener,
+                allowedVideoJoiningTimeMs: Long, out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>,
+            ) = super.buildVideoRenderers(context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, allowedVideoJoiningTimeMs, out)
+        }
             // Normal: decodificadores de la tele (Dolby/DTS salen tal cual a la barra o al receptor) y FFmpeg solo detrás.
             // Si el audio ya falló con este archivo: FFmpeg delante.
             .setExtensionRendererMode(if (ffmpegPrimero) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -244,7 +251,7 @@ class PlayerActivity : ComponentActivity() {
         player.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF   // la frecuencia la ajusta ajustarFrecuencia()
         // Muchos MKV no dicen a cuántos fotogramas por segundo van: se calcula con los primeros 48 fotogramas
         player.setVideoFrameMetadataListener { pts, _, _, _ ->
-            if (frecuenciaHecha > 0f) return@setVideoFrameMetadataListener
+            if (frecuenciaHecha > 0f || cambiandoFrecuencia) return@setVideoFrameMetadataListener
             synchronized(tiempos) {
                 if (tiempos.size < 48) tiempos.add(pts)
                 if (tiempos.size == 48) {
@@ -269,6 +276,14 @@ class PlayerActivity : ComponentActivity() {
                 if (p) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
             override fun onTracksChanged(t: Tracks) {
+                // Hay vídeo pero la tele no sabe decodificarlo (p. ej. VC-1 de algunos Blu-ray): solo se oiría. A otra fuente.
+                val videos = t.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+                if (videos.isNotEmpty() && videos.none { g -> (0 until g.length).any { g.isTrackSupported(it) } } && fase != Fase.ERROR) {
+                    val mime = videos.first().getTrackFormat(0).sampleMimeType.orEmpty().substringAfter('/').uppercase()
+                    android.util.Log.w("CineMoodPistas", "vídeo $mime no compatible: se pasa a otra fuente")
+                    lifecycleScope.launch { siguienteFuente(player.currentPosition.coerceAtLeast(0), "la tele no puede con el vídeo $mime") }
+                    return
+                }
                 versionPistas++; quizasSubtituloAutomatico()
                 t.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }?.let { g ->
                     (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { ajustarFrecuencia(g.getTrackFormat(it).frameRate) }
@@ -298,26 +313,56 @@ class PlayerActivity : ComponentActivity() {
     /** 23,98 / 24 / 25 / 29,97 / 30 / 50 / 59,94 / 60: el valor de cine o tele más cercano al medido */
     private fun redondearFps(f: Float): Float = listOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f).minByOrNull { kotlin.math.abs(it - f) }
         ?.takeIf { kotlin.math.abs(it - f) < 0.6f } ?: f
+    /**
+     * La tele cambia a la frecuencia exacta del vídeo (23,976 Hz para el cine, 50 para lo europeo…) y así los
+     * movimientos de cámara no van a saltitos. En decos como el DIGI (Amlogic) cambiar de modo con el vídeo
+     * dibujándose rompe la imagen, así que: pausa → cambio → se espera a que la tele confirme el modo →
+     * se vacía el decodificador (seek al mismo punto) → sigue. Solo con frecuencias exactas y una vez por título.
+     */
+    private var cambiandoFrecuencia = false
     private fun ajustarFrecuencia(fps: Float) {
-        if (!CAMBIAR_FRECUENCIA) return   // desactivado: en el DIGI eligió 59,94 Hz y la imagen se corrompió al cambiar de modo
-        if (Build.VERSION.SDK_INT < 23 || fps <= 1f || kotlin.math.abs(fps - frecuenciaHecha) < 0.01f) return
-        frecuenciaHecha = fps
+        if (!CAMBIAR_FRECUENCIA || cambiandoFrecuencia) return
+        if (Build.VERSION.SDK_INT < 23 || fps <= 1f || frecuenciaHecha > 0f) return
+        val f = listOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f).firstOrNull { kotlin.math.abs(it - fps) < 0.05f } ?: return
+        frecuenciaHecha = f
         try {
             @Suppress("DEPRECATION")
             val d = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay) ?: return
             val actual = d.mode
             val mismos = d.supportedModes.filter { it.physicalWidth == actual.physicalWidth && it.physicalHeight == actual.physicalHeight }
-            // El modo cuya frecuencia es múltiplo exacto (o casi) de los fotogramas del vídeo; el más bajo posible
-            val mejor = mismos.mapNotNull { m ->
-                val k = kotlin.math.round(m.refreshRate / fps)
-                if (k < 1) null else m to kotlin.math.abs(m.refreshRate - fps * k) / k
-            }.filter { it.second < 0.02f }.minWithOrNull(compareBy({ it.second > 0.005f }, { it.first.refreshRate }))?.first ?: return
-            if (mejor.modeId != actual.modeId) {
-                window.attributes = window.attributes.also { it.preferredDisplayModeId = mejor.modeId }
-                aviso = "Tele a ${String.format(java.util.Locale.US, "%.3f", mejor.refreshRate).trimEnd('0').trimEnd('.').replace('.', ',')} Hz para este vídeo"
-                lifecycleScope.launch { delay(3000); aviso = "" }
+            // Múltiplo exacto (error < 0,1 %): primero el doble si existe para 25/30 (la interfaz va más fluida a 50/60), si no el mismo
+            fun exacto(m: android.view.Display.Mode, k: Int) = kotlin.math.abs(m.refreshRate - f * k) / (f * k) < 0.001f
+            val preferencia = if (f < 26f && f > 24.5f || kotlin.math.abs(f - 29.97f) < 0.01f || f == 30f) listOf(2, 1) else listOf(1, 2)
+            val mejor = preferencia.firstNotNullOfOrNull { k -> mismos.firstOrNull { exacto(it, k) } } ?: return
+            if (mejor.modeId == actual.modeId) return
+            android.util.Log.i("CineMoodHz", "vídeo ${f} fps → modo ${mejor.modeId} ${mejor.refreshRate} Hz (antes ${actual.refreshRate})")
+            cambiandoFrecuencia = true
+            val seguia = player.playWhenReady
+            player.pause()
+            val hz = String.format(java.util.Locale.US, "%.3f", mejor.refreshRate).trimEnd('0').trimEnd('.').replace('.', ',')
+            aviso = "Ajustando la tele a $hz Hz para que el vídeo vaya fluido…"
+            val dm = getSystemService(DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+            var listo = false
+            val escucha = object : android.hardware.display.DisplayManager.DisplayListener {
+                override fun onDisplayAdded(id: Int) {}
+                override fun onDisplayRemoved(id: Int) {}
+                override fun onDisplayChanged(id: Int) { if (id == d.displayId && d.mode.modeId == mejor.modeId) listo = true }
             }
-        } catch (e: Exception) { }
+            dm.registerDisplayListener(escucha, null)
+            window.attributes = window.attributes.also { it.preferredDisplayModeId = mejor.modeId }
+            lifecycleScope.launch {
+                var t = 0
+                while (!listo && t < 50) { delay(100); t++ }   // la tele tarda 1-3 s en cambiar de modo (como mucho 5 s)
+                dm.unregisterDisplayListener(escucha)
+                delay(400)
+                player.seekTo(player.currentPosition)          // vacía el decodificador: nada de imagen vieja tras el cambio
+                if (seguia && visible()) player.play()
+                cambiandoFrecuencia = false
+                aviso = if (listo) "Tele a $hz Hz para este vídeo" else ""
+                android.util.Log.i("CineMoodHz", "cambio ${if (listo) "confirmado" else "sin confirmar"} en ${t * 100} ms")
+                delay(2500); aviso = ""
+            }
+        } catch (e: Exception) { cambiandoFrecuencia = false; android.util.Log.w("CineMoodHz", "no se pudo cambiar: $e") }
     }
 
     // ── Elegir y abrir fuentes ──────────────────────────────────────────
