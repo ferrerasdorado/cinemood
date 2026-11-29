@@ -420,6 +420,7 @@
       window.episodiosVistosGuardado = {};
       irA('p-detalle', false, desdeHistorial);
       if(typeof _telePintar==='function') _telePintar();
+      setTimeout(()=>{ if(peliculaActual===p) _posterDestello(); }, 450);
       cargarEstadoBiblioteca();
       _pintarNotaPrevista(p);
       // La ficha se enseña entera en cuanto llegan los datos principales y la clasificación por edad
@@ -746,6 +747,7 @@
           const prox=d.next_episode_to_air;
           if(prox&&prox.air_date){
             const fd=new Date(prox.air_date+'T12:00:00'), f=fd.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',...(fd.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
+            if(prox.air_date > new Date().toISOString().slice(0,10)) html += _cuentaAtrasHTML(prox.air_date, `T${prox.season_number} · E${prox.episode_number} se estrena en`);
             html+=`<div class="ficha-proximo">📅 <b>Próximo episodio:</b> T${prox.season_number} · E${prox.episode_number}${prox.name&&!/^Episodio \d+$/i.test(prox.name)?` «${_escHtml(prox.name)}»`:''} · ${f}</div>`;
           }else if(d.status==='Returning Series'){
             html+=`<div class="ficha-proximo">🔄 <b>Renovada:</b> habrá más temporadas, aún sin fecha.</div>`;
@@ -927,6 +929,7 @@
       if(!cont) return;
       const episodios = window.episodiosCache?.[seasonNumber] || [];
       const vistos = window.episodiosVistosGuardado?.[seasonNumber] || [];
+      if(window._calorTemps) _pintarCalor(window._calorTemps);   // el mapa marca los vistos al día
       if(!episodios.length){ cont.innerHTML = '<span style="color:var(--k-767973);font-size:12px">Todavía no hay episodios listados para esta temporada.</span>'; return; }
       const hoyISO = new Date().toISOString().slice(0,10);
       const mejores = _mejoresEpisodios(episodios, episodios.length > 12 ? 3 : 2);
@@ -961,17 +964,51 @@
       const el = document.getElementById('d-mejor-ep'); if(!el) return;
       el.innerHTML = ''; el.style.display = 'none';
       const curva = document.getElementById('d-curva'); curva.innerHTML = ''; curva.style.display = 'none'; window._curvaActual = null;
+      const calor = document.getElementById('d-calor'); if(calor){ calor.innerHTML = ''; calor.hidden = true; } window._calorTemps = null;
       if(!seasons.length || seasons.length > 12) return;
       const temps = await _fetchEnLotes(seasons, async s=>{ try{ return await _tmdbCacheado(`/tv/${id}/season/${s.season_number}&language=es-ES`); }catch(e){ return null; } }, 4);
       if(peliculaActual!==p) return;
       // nota media de cada temporada, con los episodios que tienen votos suficientes
       const datos = temps.filter(Boolean).map(t=>{ const e = (t.episodes||[]).filter(_notaFiable); return e.length>=3 ? {s:t.season_number, m:e.reduce((a,x)=>a+x.vote_average,0)/e.length} : null; }).filter(Boolean);
       if(datos.length>=2){ window._curvaActual = {id, datos}; _pintarCurva(); }
+      _pintarCalor(temps.filter(Boolean));
       const todos = temps.filter(Boolean).flatMap(t=>(t.episodes||[]).map(e=>({...e, season_number:t.season_number})));
       const top = todos.filter(e=>_notaFiable(e) && e.vote_count>=10).sort((a,b)=>b.vote_average-a.vote_average || b.vote_count-a.vote_count).slice(0,3);
       if(!top.length || top[0].vote_average < 7.5) return;
       el.innerHTML = `<div class="mejor-ep-t">⭐ Los episodios mejor valorados</div>` + top.map(e=>`<div class="mejor-ep-f"><b>T${e.season_number} · E${e.episode_number}</b> ${_escHtml(e.name||'')} <span>★ ${e.vote_average.toFixed(1)}</span></div>`).join('');
       el.style.display = 'block';
+    }
+    // Mapa de calor: cada capítulo es una casilla del color de su nota (temporadas en columnas)
+    function _calorColor(v){
+      return v>=9 ? '#17693b' : v>=8.5 ? '#25894c' : v>=8 ? '#4aa860' : v>=7.5 ? '#97c24f' : v>=7 ? '#e2c547' : v>=6.5 ? '#eea13b' : v>=6 ? '#e26f38' : '#c43d36';
+    }
+    function _pintarCalor(temps){
+      const el = document.getElementById('d-calor'); if(!el) return;
+      window._calorTemps = temps;
+      const ts = temps.filter(t=>t.season_number>0 && (t.episodes||[]).length).sort((a,b)=>a.season_number-b.season_number);
+      const conNota = ts.reduce((n,t)=>n+t.episodes.filter(_notaFiable).length, 0);
+      if(!ts.length || conNota < 6){ el.hidden = true; return; }
+      const filas = Math.min(40, Math.max(...ts.map(t=>t.episodes.length)));
+      const vistos = window.episodiosVistosGuardado || {};
+      const f = v => v.toFixed(1).replace('.', ',');
+      const col = t => `<div class="calor-col"><div class="calor-s">T${t.season_number}</div>` + Array.from({length:filas}, (_,i)=>{
+        const e = t.episodes[i]; if(!e) return '<div class="calor-c vacia"></div>';
+        const visto = (vistos[t.season_number]||[]).includes(e.episode_number);
+        const ok = _notaFiable(e), tit = `T${t.season_number} · E${e.episode_number} ${e.name||''}${ok ? ' · ★ '+f(e.vote_average) : ' · sin nota todavía'}${visto ? ' · visto' : ''}`;
+        return `<button type="button" class="calor-c${ok?'':' sin'}${visto?' visto':''}" style="${ok?`--c:${_calorColor(e.vote_average)}`:''}" title="${_escHtml(tit)}" aria-label="${_escHtml(tit)}" onclick="calorIr(${t.season_number},${e.episode_number})">${ok ? f(e.vote_average) : ''}</button>`;
+      }).join('') + '</div>';
+      el.innerHTML = `<div class="curva-t">🔥 Mapa de capítulos <span>cada casilla, la nota de un capítulo · toca para ir a él</span></div>
+        <div class="calor-wrap"><div class="calor-ejes"><div class="calor-s"></div>${Array.from({length:filas},(_,i)=>`<div class="calor-n">${i+1}</div>`).join('')}</div>${ts.map(col).join('')}</div>
+        <div class="calor-leyenda"><span><i style="--c:#c43d36"></i>flojo</span><span><i style="--c:#e2c547"></i>normal</span><span><i style="--c:#4aa860"></i>bueno</span><span><i style="--c:#17693b"></i>top</span><span><i class="visto-i"></i>visto</span></div>`;
+      el.hidden = false;
+    }
+    // Desde el mapa: abre esa temporada y lleva al capítulo, resaltándolo un momento
+    async function calorIr(s, e){
+      const link = document.getElementById(`toggle-temp-${s}`); if(!link) return;
+      if(link.dataset.abierto !== '1') await toggleEpisodiosSeason(s);
+      const fila = document.querySelectorAll(`#episodios-temp-${s} .episodio-row`)[e-1]; if(!fila) return;
+      fila.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
+      fila.classList.remove('destello'); void fila.offsetWidth; fila.classList.add('destello');
     }
     function _pintarCurva(){
       const el = document.getElementById('d-curva'), c = window._curvaActual; if(!el || !c) return;
@@ -1119,4 +1156,57 @@
         window.similaresActuales=similares.sort((a,b)=>(b.vote_average||0)-(a.vote_average||0)).slice(0,60);
         _simIniciar(item, window.similaresActuales, div, false);
       }catch(e){if(peliculaActual!==item)return;div.innerHTML='<span style="color:var(--k-767973);font-size:13px">No se pudo cargar.</span>';}
+    }
+
+    // ── Póster de la ficha con efecto 3D y brillo ──
+    // Se inclina siguiendo el ratón o el dedo (y, en Android, al mover el móvil), con un reflejo que se desliza por encima.
+    (function(){
+      const wrap = document.querySelector('.d-poster-wrap'); if(!wrap) return;
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      wrap.classList.add('poster-3d');
+      if(!wrap.querySelector('.poster-brillo')) wrap.insertAdjacentHTML('beforeend', '<span class="poster-brillo" aria-hidden="true"></span>');
+      let raf = 0, objetivo = {x:0, y:0};
+      const aplicar = ()=>{ raf = 0; wrap.classList.toggle('inclinado', Math.abs(objetivo.x)+Math.abs(objetivo.y) > 0.08); wrap.style.setProperty('--rx', (objetivo.y*-12).toFixed(2)+'deg'); wrap.style.setProperty('--ry', (objetivo.x*14).toFixed(2)+'deg');
+        wrap.style.setProperty('--bx', (50+objetivo.x*60).toFixed(1)+'%'); wrap.style.setProperty('--by', (50+objetivo.y*60).toFixed(1)+'%'); };
+      const mover = (x, y)=>{ if(quieto.matches) return; objetivo = {x:Math.max(-1,Math.min(1,x)), y:Math.max(-1,Math.min(1,y))}; if(!raf) raf = requestAnimationFrame(aplicar); };
+      const soltar = ()=>{ wrap.classList.remove('activo'); objetivo = {x:0, y:0}; if(!raf) raf = requestAnimationFrame(aplicar); };
+      wrap.addEventListener('pointermove', e=>{ const r = wrap.getBoundingClientRect(); wrap.classList.add('activo'); mover((e.clientX-r.left)/r.width*2-1, (e.clientY-r.top)/r.height*2-1); });
+      wrap.addEventListener('pointerleave', soltar); wrap.addEventListener('pointerup', soltar); wrap.addEventListener('pointercancel', soltar);
+      // Android (y navegadores que no piden permiso): inclinación del móvil, solo con la ficha a la vista
+      if(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function'){
+        let base = null;
+        window.addEventListener('deviceorientation', e=>{
+          if(e.gamma==null || !document.getElementById('p-detalle')?.classList.contains('activa') || wrap.classList.contains('activo')) return;
+          if(!base) base = {b:e.beta, g:e.gamma};
+          mover((e.gamma-base.g)/25, (e.beta-base.b)/25);
+        });
+        document.addEventListener('visibilitychange', ()=>{ base = null; });
+      }
+    })();
+    // Al abrir cada ficha, el reflejo cruza el póster una vez
+    function _posterDestello(){
+      const b = document.querySelector('.d-poster-wrap .poster-brillo'); if(!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      b.classList.remove('pasada'); void b.offsetWidth; b.classList.add('pasada');
+      setTimeout(()=>b.classList.remove('pasada'), 1200);
+    }
+
+    // ── Cuenta atrás de estreno (cines, llegada a casa o próximo capítulo) ──
+    // Hasta las 00:00 de ese día en tu hora. Más de 60 días: no tiene gracia contar segundos, solo se enseña la fecha.
+    function _cuentaAtrasHTML(fechaISO, texto){
+      const fin = new Date(fechaISO+'T00:00:00').getTime();
+      if(!(fin > Date.now()) || fin - Date.now() > 60*86400000) return '';
+      setTimeout(_cuentaAtrasTic, 0);
+      return `<div class="cuenta-atras" data-fin="${fin}"><div class="ca-t">⏳ ${_escHtml(texto)}</div><div class="ca-n" aria-live="off"></div></div>`;
+    }
+    function _cuentaAtrasTic(){
+      const els = document.querySelectorAll('.pantalla.activa .cuenta-atras[data-fin]');
+      els.forEach(el=>{
+        let s = Math.max(0, Math.floor((Number(el.dataset.fin) - Date.now())/1000));
+        if(!s){ el.querySelector('.ca-n').textContent = '¡Ya está aquí!'; el.removeAttribute('data-fin'); return; }
+        const d = Math.floor(s/86400); s -= d*86400; const h = Math.floor(s/3600); s -= h*3600; const m = Math.floor(s/60); s -= m*60;
+        const caja = (n, u) => `<span class="ca-c"><b>${String(n).padStart(2,'0')}</b><small>${u}</small></span>`;
+        el.querySelector('.ca-n').innerHTML = (d ? caja(d, d===1?'día':'días') : '') + caja(h,'h') + caja(m,'min') + caja(s,'s');
+      });
+      clearTimeout(window._caT);
+      if(document.querySelector('.cuenta-atras[data-fin]')) window._caT = setTimeout(_cuentaAtrasTic, 1000 - Date.now()%1000);
     }

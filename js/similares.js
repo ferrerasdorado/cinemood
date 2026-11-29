@@ -804,7 +804,9 @@
       if(casa) lineas.push(dias(casa)>0 ? `🏠 <b>En casa (alquiler o compra digital) el ${larga(casa)}${casaPais}</b>` : `🏠 Ya se puede ver en casa desde el ${larga(casa)}${casaPais}`);
       else if(cineRef && dias(cineRef)>-240) lineas.push('🏠 Aún sin fecha para verla en casa');
       if(!lineas.length) return;
-      el.innerHTML = lineas.map(l=>`<div>${l}</div>`).join('');
+      // Cuenta atrás viva para lo que está por llegar (primero el cine; si ya está en cines, la llegada a casa)
+      const cuenta = cineES && dias(cineES)>0 ? _cuentaAtrasHTML(cineES, 'Se estrena en cines en') : casa && dias(casa)>0 && !casaPais ? _cuentaAtrasHTML(casa, 'Llega a casa en') : '';
+      el.innerHTML = cuenta + lineas.map(l=>`<div>${l}</div>`).join('');
       el.style.display = 'block';
     }
     function _idiomaMayus(c){ const n = _idioma(c) || c; return n.charAt(0).toUpperCase()+n.slice(1); }
