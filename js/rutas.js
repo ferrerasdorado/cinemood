@@ -685,14 +685,10 @@
     // ── Nivel del ranking (S–D) desde la ficha, debajo de la nota ──
     function _claveRk(p){ return `${p._tipo}:${p.id}`; }
     function _nivelDeTitulo(k){ const o = rankingLeer(); return (RK_NIVELES.find(([n])=>(o[n]||[]).includes(k))||[])[0] || null; }
-    function _pintarNivelFicha(visible){
-      const row = document.getElementById('d-nivel-row'), p = peliculaActual;
-      if(!row) return;
-      if(!visible || !p){ row.style.display='none'; row.innerHTML=''; return; }
-      const actual = _nivelDeTitulo(_claveRk(p));
-      row.innerHTML = `<span class="d-nivel-k">Ranking</span>` + RK_NIVELES.map(([n,c])=>
-        `<button type="button" class="d-nivel${actual===n?' activo':''}" style="--c:${c}" onclick="ponerNivelFicha('${n}')" aria-pressed="${actual===n}">${n}</button>`).join('');
-      row.style.display = 'flex';
+    // El ranking S–D se quitó: con la nota del 1 al 10 basta para recomendaciones y predicciones
+    function _pintarNivelFicha(){
+      const row = document.getElementById('d-nivel-row');
+      if(row){ row.style.display='none'; row.innerHTML=''; }
     }
     function _colocarEnNivel(k, nivel){
       const o = rankingLeer();

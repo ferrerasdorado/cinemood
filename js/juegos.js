@@ -36,7 +36,7 @@
         <div class="pq-k">Nota</div>
         <div class="pq-notas">${Array.from({length:10},(_,k)=>k+1).map(n=>`<button type="button" class="pq-nota" onclick="pqPuntuar(${n})">${n}</button>`).join('')}</div>
         <div class="pq-k">Ranking <span>(opcional: elígelo antes de la nota)</span></div>
-        <div class="d-nivel-row pq-niveles">${_filaNiveles('pqNivel', _pq.nivelSel || _nivelDeTitulo(`${it.tipo}:${it.tmdb_id}`))}</div>
+        <div class="d-nivel-row pq-niveles" hidden>${_filaNiveles('pqNivel', _pq.nivelSel || _nivelDeTitulo(`${it.tipo}:${it.tmdb_id}`))}</div>
         <div class="pq-acciones"><button type="button" class="ml-secundario" id="pq-saltar" onclick="pqSaltar()">${_pq.nivelSel ? 'Guardar solo el nivel' : 'No me acuerdo · saltar'}</button></div>
         <p class="rk-ayuda" style="text-align:center">Si no eliges nivel, se coloca solo según la nota.</p>`;
       const sig = _pq.lista[_pq.i+1]; if(sig && sig.poster_path){ const pre = new Image(); pre.src = `https://image.tmdb.org/t/p/w342${sig.poster_path}`; }
@@ -220,7 +220,7 @@
         cuerpo.innerHTML = `<div class="lp-ya">✓ Marcada como vista. ¿Qué nota le pones?</div>
           <div class="pq-notas lp-notas">${Array.from({length:10},(_,k)=>k+1).map(n=>`<button type="button" class="pq-nota" onclick="lpNota(${n})">${n}</button>`).join('')}</div>
           <div class="pq-k">Ranking <span>(opcional: elígelo antes de la nota)</span></div>
-          <div class="d-nivel-row lp-niveles">${_filaNiveles('lpNivel', _nivelDeTitulo(`${o.tipo}:${o.id}`))}</div>
+          <div class="d-nivel-row lp-niveles" hidden>${_filaNiveles('lpNivel', _nivelDeTitulo(`${o.tipo}:${o.id}`))}</div>
           <button type="button" class="lp-btn sec" id="lp-ahora-no" onclick="lpSoloNivel()">Ahora no</button>`;
       } else cuerpo.querySelectorAll('button').forEach(b=>b.disabled = false);
     }

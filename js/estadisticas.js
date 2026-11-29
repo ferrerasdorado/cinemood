@@ -443,7 +443,7 @@
           y += _envolverTexto(ctx, taglineEl.textContent, 540, y, 850, 34)*34 + 10;
         }
 
-        const nivelRk = fila && fila.visto ? _nivelDeTitulo(`${p._tipo}:${p.id}`) : null;
+        const nivelRk = null; // el ranking S–D ya no se usa: basta la nota del 1 al 10
         if(fila && (fila.puntuacion || nivelRk)){
           y += 20;
           ctx.fillStyle = colorAcento; ctx.font='800 60px sans-serif';
