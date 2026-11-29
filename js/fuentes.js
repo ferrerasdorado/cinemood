@@ -183,7 +183,9 @@
       const vivo = ()=>mi===window._fteTurno && window._fte===ctx;
       if(ctx.serieNas && ctx.vista==='capitulos'){ _nasSerieCapitulos(ctx, body, vivo); return; }
       const intro = ctx.serieNas ? _nasSerieIntro(ctx) : ctx.nas ? _nasBloqueAuto() : null;
-      const addons = addonsLeer();
+      let addons = addonsLeer();
+      // Móvil u ordenador nuevo: los addons de tu cuenta aún no se han traído a este aparato
+      if(!addons.length && sesionActual && typeof addonsSync==='function'){ await addonsSync(); if(!vivo()) return; addons = addonsLeer(); }
       if(!addons.length){
         body.replaceChildren(...[intro].filter(Boolean), _fEl('div',{class:'fte-vacio'},
           _fEl('p',{class:'fte-msg',text:'Aún no has añadido addons. Necesitas al menos uno que ofrezca fuentes de vídeo, como Torrentio.'}),

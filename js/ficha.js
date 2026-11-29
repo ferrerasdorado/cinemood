@@ -335,6 +335,8 @@
       if(meta) meta.setAttribute('content', `rgb(${r},${g},${b})`);
     }
 
+    // Nombre del país en español a partir de su código (TMDB lo da en inglés aunque se pida es-ES)
+    function _paisEs(iso){ try{ return iso ? new Intl.DisplayNames(['es'],{type:'region'}).of(iso) : ''; }catch(e){ return ''; } }
     async function abrirDetalle(p, desdeHistorial){
       if(document.getElementById('juntos-hoja')?.style.display==='flex') cerrarJuntos(); // se abre desde la hoja «Juntos en…»
       bsoParar();
@@ -695,12 +697,12 @@
         if(tipo==='movie'){
           if(d.runtime)items.push({val:formatDuracion(d.runtime),label:'Duración'});
           if(d.release_date)items.push({val:d.release_date.substring(0,4),label:'Año'});
-          const pais=d.production_countries?.[0]?.name;if(pais)items.push({val:_escHtml(pais),label:'País'});
+          const pc=d.production_countries?.[0], pais=pc&&(_paisEs(pc.iso_3166_1)||pc.name);if(pais)items.push({val:_escHtml(pais),label:'País'});
           if(d.original_language)items.push({val:_escHtml(_idiomaMayus(d.original_language)),label:'Idioma original'});
         }else{
           if(d.number_of_seasons)items.push({val:`${d.number_of_seasons} temp.`,label:'Temporadas'});
           if(d.number_of_episodes)items.push({val:`${d.number_of_episodes} ep.`,label:'Episodios'});
-          const pais=d.production_countries?.[0]?.name;if(pais)items.push({val:_escHtml(pais),label:'País'});
+          const pc=d.production_countries?.[0], pais=pc&&(_paisEs(pc.iso_3166_1)||pc.name);if(pais)items.push({val:_escHtml(pais),label:'País'});
           if(d.first_air_date&&d.last_air_date){const finalizada=d.status==='Ended'||d.status==='Canceled';const fin=finalizada?d.last_air_date.substring(0,4):'hoy';items.push({val:`${d.first_air_date.substring(0,4)}–${fin}`,label:'Emisión'});}
           if(d.original_language)items.push({val:_escHtml(_idiomaMayus(d.original_language)),label:'Idioma original'});
         }
