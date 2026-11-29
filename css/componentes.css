@@ -205,18 +205,11 @@
 .episodio-row.destello{animation:destelloEp 1.6s ease-out}
 @keyframes destelloEp{0%,30%{background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 28%,transparent)}100%{background:transparent}}
 
-/* Póster 3D con brillo */
+/* Póster 3D */
 .d-poster-wrap.poster-3d{position:relative;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s;border-radius:8px;will-change:transform}
 .d-poster-wrap.poster-3d.activo{transition:transform .08s linear}
 .d-poster-wrap.poster-3d img{border-radius:8px;display:block}
-.poster-brillo{position:absolute;inset:0;border-radius:8px;pointer-events:none;overflow:hidden;mix-blend-mode:soft-light;
-  background:radial-gradient(circle at var(--bx,50%) var(--by,50%),rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 35%,transparent 60%);opacity:0;transition:opacity .3s}
-.d-poster-wrap.poster-3d.activo .poster-brillo,.d-poster-wrap.poster-3d.inclinado .poster-brillo{opacity:1}
-.poster-brillo::after{content:"";position:absolute;top:-20%;bottom:-20%;width:45%;left:-60%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}
-.poster-brillo.pasada{opacity:1;background:none}
-.poster-brillo.pasada::after{animation:posterPasada 1.1s ease-out forwards}
-@keyframes posterPasada{to{left:130%}}
-@media (prefers-reduced-motion: reduce){.d-poster-wrap.poster-3d{transform:none}.poster-brillo::after{display:none}}
+@media (prefers-reduced-motion: reduce){.d-poster-wrap.poster-3d{transform:none}}
 
 /* Cuenta atrás de estreno */
 .cuenta-atras{margin:2px 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 14%,transparent);border:1px solid color-mix(in srgb,var(--acento-detalle,var(--acento)) 35%,transparent)}

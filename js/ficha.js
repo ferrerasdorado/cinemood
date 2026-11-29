@@ -420,7 +420,6 @@
       window.episodiosVistosGuardado = {};
       irA('p-detalle', false, desdeHistorial);
       if(typeof _telePintar==='function') _telePintar();
-      setTimeout(()=>{ if(peliculaActual===p) _posterDestello(); }, 450);
       cargarEstadoBiblioteca();
       _pintarNotaPrevista(p);
       // La ficha se enseña entera en cuanto llegan los datos principales y la clasificación por edad
@@ -1158,16 +1157,15 @@
       }catch(e){if(peliculaActual!==item)return;div.innerHTML='<span style="color:var(--k-767973);font-size:13px">No se pudo cargar.</span>';}
     }
 
-    // ── Póster de la ficha con efecto 3D y brillo ──
-    // Se inclina siguiendo el ratón o el dedo (y, en Android, al mover el móvil), con un reflejo que se desliza por encima.
+    // ── Póster de la ficha con efecto 3D ──
+    // Se inclina siguiendo el ratón o el dedo (y, en Android, al mover el móvil).
     (function(){
       const wrap = document.querySelector('.d-poster-wrap'); if(!wrap) return;
       const quieto = matchMedia('(prefers-reduced-motion: reduce)');
       wrap.classList.add('poster-3d');
-      if(!wrap.querySelector('.poster-brillo')) wrap.insertAdjacentHTML('beforeend', '<span class="poster-brillo" aria-hidden="true"></span>');
       let raf = 0, objetivo = {x:0, y:0};
       const aplicar = ()=>{ raf = 0; wrap.classList.toggle('inclinado', Math.abs(objetivo.x)+Math.abs(objetivo.y) > 0.08); wrap.style.setProperty('--rx', (objetivo.y*-12).toFixed(2)+'deg'); wrap.style.setProperty('--ry', (objetivo.x*14).toFixed(2)+'deg');
-        wrap.style.setProperty('--bx', (50+objetivo.x*60).toFixed(1)+'%'); wrap.style.setProperty('--by', (50+objetivo.y*60).toFixed(1)+'%'); };
+        };
       const mover = (x, y)=>{ if(quieto.matches) return; objetivo = {x:Math.max(-1,Math.min(1,x)), y:Math.max(-1,Math.min(1,y))}; if(!raf) raf = requestAnimationFrame(aplicar); };
       const soltar = ()=>{ wrap.classList.remove('activo'); objetivo = {x:0, y:0}; if(!raf) raf = requestAnimationFrame(aplicar); };
       wrap.addEventListener('pointermove', e=>{ const r = wrap.getBoundingClientRect(); wrap.classList.add('activo'); mover((e.clientX-r.left)/r.width*2-1, (e.clientY-r.top)/r.height*2-1); });
@@ -1183,12 +1181,6 @@
         document.addEventListener('visibilitychange', ()=>{ base = null; });
       }
     })();
-    // Al abrir cada ficha, el reflejo cruza el póster una vez
-    function _posterDestello(){
-      const b = document.querySelector('.d-poster-wrap .poster-brillo'); if(!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      b.classList.remove('pasada'); void b.offsetWidth; b.classList.add('pasada');
-      setTimeout(()=>b.classList.remove('pasada'), 1200);
-    }
 
     // ── Cuenta atrás de estreno (cines, llegada a casa o próximo capítulo) ──
     // Hasta las 00:00 de ese día en tu hora. Más de 60 días: no tiene gracia contar segundos, solo se enseña la fecha.
