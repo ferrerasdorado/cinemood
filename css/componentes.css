@@ -172,9 +172,11 @@
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 
 /* Luz ambiente en la ficha: un resplandor del color del póster detrás de la cabecera */
-#p-detalle::before{content:"";position:absolute;inset:0 0 auto 0;height:900px;pointer-events:none;z-index:0;opacity:0;transition:opacity .6s;
-  background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--acento-detalle,transparent) 38%,transparent) 0%,transparent 70%)}
-#p-detalle[style*="--acento-detalle"]::before{opacity:1}
+#p-detalle::after{content:"";position:absolute;inset:0 0 auto 0;height:1100px;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s;
+  background:radial-gradient(90% 55% at 50% 22%,color-mix(in srgb,var(--acento-detalle,transparent) 55%,transparent) 0%,color-mix(in srgb,var(--acento-detalle,transparent) 18%,transparent) 55%,transparent 80%);mix-blend-mode:multiply}
+#p-detalle[style*="--acento-detalle"]::after{opacity:1}
+:root[data-theme="dark"] #p-detalle::after{mix-blend-mode:screen;opacity:.0}
+:root[data-theme="dark"] #p-detalle[style*="--acento-detalle"]::after{opacity:.7}
 
 /* Esqueleto de «Te propongo» mientras se calcula: la forma de la tarjeta, sin texto */
 .noche-esqueleto{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:22px}
