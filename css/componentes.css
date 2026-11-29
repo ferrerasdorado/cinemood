@@ -221,7 +221,7 @@
 /* Cuenta atrás de estreno */
 .cuenta-atras{margin:2px 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 14%,transparent);border:1px solid color-mix(in srgb,var(--acento-detalle,var(--acento)) 35%,transparent)}
 .ca-t{font-size:12px;font-weight:700;margin-bottom:6px}
-.ca-n{display:flex;gap:6px;flex-wrap:wrap}
-.ca-c{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:5px 6px;border-radius:8px;background:rgba(0,0,0,.28);color:#fff}
-.ca-c b{font-size:20px;line-height:1;font-variant-numeric:tabular-nums}
+.ca-n{display:flex;gap:5px}
+.ca-c{display:flex;flex-direction:column;align-items:center;flex:1 1 0;min-width:0;max-width:58px;padding:5px 2px;border-radius:8px;background:rgba(0,0,0,.28);color:#fff}
+.ca-c b{font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
 .ca-c small{font-size:9.5px;opacity:.75;margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
