@@ -349,20 +349,26 @@
       const vale = o && document.startViewTransition && Date.now()-o.t < 1000 && o.img.isConnected && p && p.poster_path
         && (o.img.currentSrc||o.img.src).includes(p.poster_path) && !matchMedia('(prefers-reduced-motion: reduce)').matches
         && o.img.getBoundingClientRect().width > 30;
-      if(!vale) return _abrirDetalleReal(p, desdeHistorial);
+      if(!vale || document.hidden) return _abrirDetalleReal(p, desdeHistorial);
       const destino = document.getElementById('d-poster');
+      let promesa = null;
+      const abrirYa = ()=>{ if(!promesa) promesa = _abrirDetalleReal(p, desdeHistorial); return promesa; };
       o.img.style.viewTransitionName = 'cm-poster';
-      let promesa;
-      const t = document.startViewTransition(()=>{
-        o.img.style.viewTransitionName = '';
-        promesa = _abrirDetalleReal(p, desdeHistorial);
-        // El póster pequeño ya está cargado: se usa mientras llega el grande, para que la animación no aterrice en un hueco
-        const grande = destino.getAttribute('src'), peque = o.img.currentSrc||o.img.src;
-        if(grande && grande!==peque){ destino.src = peque; const pre = new Image(); pre.onload = ()=>{ if(destino.getAttribute('src')===peque && peliculaActual===p) destino.src = grande; }; pre.src = grande; }
-        destino.style.viewTransitionName = 'cm-poster';
-      });
-      t.finished.finally(()=>{ destino.style.viewTransitionName = ''; o.img.style.viewTransitionName = ''; });
-      return t.updateCallbackDone.then(()=>promesa);
+      let t;
+      try{
+        t = document.startViewTransition(()=>{
+          o.img.style.viewTransitionName = '';
+          abrirYa();
+          // El póster pequeño ya está cargado: se usa mientras llega el grande, para que la animación no aterrice en un hueco
+          const grande = destino.getAttribute('src'), peque = o.img.currentSrc||o.img.src;
+          if(grande && grande!==peque){ destino.src = peque; const pre = new Image(); pre.onload = ()=>{ if(destino.getAttribute('src')===peque && peliculaActual===p) destino.src = grande; }; pre.src = grande; }
+          destino.style.viewTransitionName = 'cm-poster';
+        });
+      }catch(e){ o.img.style.viewTransitionName = ''; return abrirYa(); }
+      const limpiar = ()=>{ destino.style.viewTransitionName = ''; o.img.style.viewTransitionName = ''; };
+      t.ready.catch(()=>{}); t.finished.then(limpiar, limpiar);
+      // Si el navegador cancela la animación (pestaña en segundo plano, otra transición…), la ficha se abre igual
+      return t.updateCallbackDone.then(abrirYa, ()=>{ limpiar(); return abrirYa(); });
     }
     async function _abrirDetalleReal(p, desdeHistorial){
       if(document.getElementById('juntos-hoja')?.style.display==='flex') cerrarJuntos(); // se abre desde la hoja «Juntos en…»
