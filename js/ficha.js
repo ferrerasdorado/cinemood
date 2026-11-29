@@ -337,7 +337,34 @@
 
     // Nombre del país en español a partir de su código (TMDB lo da en inglés aunque se pida es-ES)
     function _paisEs(iso){ try{ return iso ? new Intl.DisplayNames(['es'],{type:'region'}).of(iso) : ''; }catch(e){ return ''; } }
-    async function abrirDetalle(p, desdeHistorial){
+    // Transición del póster a la ficha (como en las apps nativas): el póster que pulsas «vuela» hasta su sitio en la ficha.
+    // Solo si el navegador lo admite, no se ha pedido reducir el movimiento y el clic fue en el póster de ese mismo título.
+    let _vtOrigen = null;
+    document.addEventListener('click', e=>{
+      const img = e.target.closest && (e.target.closest('img') || e.target.closest('.desc-card, .similar-card, .desc-rk')?.querySelector('img'));
+      _vtOrigen = img && /image\.tmdb\.org\/t\/p\//.test(img.currentSrc||img.src) ? {img, t:Date.now()} : null;
+    }, true);
+    function abrirDetalle(p, desdeHistorial){
+      const o = _vtOrigen; _vtOrigen = null;
+      const vale = o && document.startViewTransition && Date.now()-o.t < 1000 && o.img.isConnected && p && p.poster_path
+        && (o.img.currentSrc||o.img.src).includes(p.poster_path) && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        && o.img.getBoundingClientRect().width > 30;
+      if(!vale) return _abrirDetalleReal(p, desdeHistorial);
+      const destino = document.getElementById('d-poster');
+      o.img.style.viewTransitionName = 'cm-poster';
+      let promesa;
+      const t = document.startViewTransition(()=>{
+        o.img.style.viewTransitionName = '';
+        promesa = _abrirDetalleReal(p, desdeHistorial);
+        // El póster pequeño ya está cargado: se usa mientras llega el grande, para que la animación no aterrice en un hueco
+        const grande = destino.getAttribute('src'), peque = o.img.currentSrc||o.img.src;
+        if(grande && grande!==peque){ destino.src = peque; const pre = new Image(); pre.onload = ()=>{ if(destino.getAttribute('src')===peque && peliculaActual===p) destino.src = grande; }; pre.src = grande; }
+        destino.style.viewTransitionName = 'cm-poster';
+      });
+      t.finished.finally(()=>{ destino.style.viewTransitionName = ''; o.img.style.viewTransitionName = ''; });
+      return t.updateCallbackDone.then(()=>promesa);
+    }
+    async function _abrirDetalleReal(p, desdeHistorial){
       if(document.getElementById('juntos-hoja')?.style.display==='flex') cerrarJuntos(); // se abre desde la hoja «Juntos en…»
       bsoParar();
       const origenPrevio=document.querySelector('.pantalla.activa')?.id;
@@ -385,6 +412,7 @@
       window.temporadasSeriesActual = null;
       window.episodiosVistosGuardado = {};
       irA('p-detalle', false, desdeHistorial);
+      if(typeof _telePintar==='function') _telePintar();
       cargarEstadoBiblioteca();
       _pintarNotaPrevista(p);
       // La ficha se enseña entera en cuanto llegan los datos principales y la clasificación por edad

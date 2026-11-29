@@ -47,6 +47,8 @@ object App {
     var fuentes by mutableStateOf<PanelFuentes?>(null)
     var menu by mutableStateOf<Menu?>(null)
     var aviso by mutableStateOf<Pair<String, Boolean>?>(null)
+    /** «Reproducir en la tele» desde el móvil: la ficha de este título arranca sola (id, temporada, capítulo) */
+    var autoVer: Triple<Int, Int?, Int?>? = null
     private var turnoAviso = 0
     /** Qué elemento tenía el foco en cada pantalla, para devolverlo al volver atrás */
     val focoGuardado = HashMap<String, String>()

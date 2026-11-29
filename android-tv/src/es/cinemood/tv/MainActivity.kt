@@ -54,6 +54,7 @@ import es.cinemood.tv.ui.TemaCineMood
 // ahora cada pantalla es nativa y solo se descargan los datos.
 class MainActivity : ComponentActivity() {
     override fun onCreate(estado: Bundle?) {
+        es.cinemood.tv.datos.Tele.iniciar(application)
         super.onCreate(estado)
         Red.iniciar(applicationContext)
         CacheDisco.iniciar(applicationContext)
@@ -94,6 +95,8 @@ class MainActivity : ComponentActivity() {
         if (!Sesion.iniciada) return
         App.menu = null; App.fuentes = null
         App.irA(Pestana.INICIO)
+        if (u.getQueryParameter("auto") == "1")   // cinemood://ficha/tv/1396?auto=1&t=2&e=3
+            App.autoVer = Triple(id, u.getQueryParameter("t")?.toIntOrNull(), u.getQueryParameter("e")?.toIntOrNull())
         App.ficha(es.cinemood.tv.datos.Titulo(id, tipo, "", null, null, "", 0.0, ""))
     }
 }

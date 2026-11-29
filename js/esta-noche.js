@@ -87,7 +87,7 @@
     async function cargarNocheInicio(){
       const box = document.getElementById('inicio-noche'); if(!box) return;
       if(!sesionActual){ box.innerHTML = ''; return; }
-      if(!box.innerHTML) box.innerHTML = '<div class="noche-hero skeleton" style="align-items:center;justify-content:center"><span style="color:rgba(255,255,255,.75);font-size:14px">Preparando tus recomendaciones…</span></div>';
+      if(!box.innerHTML) box.innerHTML = '<div class="noche-hero skeleton noche-esqueleto" aria-busy="true" aria-label="Preparando tus recomendaciones"><i style="width:38%;height:11px"></i><i style="width:78%;height:30px"></i><i style="width:46%;height:26px;border-radius:13px"></i><i style="width:64%;height:12px"></i><span class="ne-botones"><i style="width:84px;height:38px;border-radius:19px"></i><i style="width:110px;height:38px;border-radius:19px"></i></span></div>';
       try{
         const r = await _nocheMazo(false);
         if(!r) { box.innerHTML = ''; return; }

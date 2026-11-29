@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=80ab2ce6">
   <link rel="stylesheet" href="css/acceso.css?v=fd2e64dc">
-  <link rel="stylesheet" href="css/componentes.css?v=9b780c5b">
+  <link rel="stylesheet" href="css/componentes.css?v=3e1b1d28">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -638,6 +638,7 @@
         <div class="d-accion-btn" id="btn-coleccion" onclick="abrirColOverlay('anadir')"><span>📋</span><span>Colección</span></div>
         <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span>📤</span><span>Compartir</span></div>
       </div>
+      <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true">📺</span><span class="btn-tele-txt"><b>Reproducir en la tele</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
       <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">🚫 La dejé</button>
       <div class="d-antes" id="d-antes" style="display:none"></div>
       <div class="d-puntuacion-row" id="d-puntuacion-row" style="display:none"></div>
@@ -1154,7 +1155,7 @@
   <script src="js/navegacion.js?v=e5d35dd6"></script>
   <script src="js/animo.js?v=1d3cc21a"></script>
   <script src="js/descubre.js?v=ac1b4cc7"></script>
-  <script src="js/ficha.js?v=cfc026d1"></script>
+  <script src="js/ficha.js?v=22d312d0"></script>
   <script src="js/similares.js?v=d43f55ea"></script>
   <script src="js/especiales.js?v=d0ad9239"></script>
   <script src="js/colecciones.js?v=f61821eb"></script>
@@ -1166,12 +1167,13 @@
   <script src="js/herramientas.js?v=1cc41103"></script>
   <script src="js/cuenta.js?v=876d6242"></script>
   <script src="js/premios.js?v=2cc04885"></script>
-  <script src="js/esta-noche.js?v=b879e5ab"></script>
+  <script src="js/esta-noche.js?v=61daf0a3"></script>
   <script src="js/prediccion.js?v=207e778c"></script>
   <script src="js/addons.js?v=cb813685"></script>
   <script src="js/fuentes.js?v=c87673ee"></script>
   <script src="js/reproductor.js?v=b8b25d4b"></script>
   <script src="js/progreso.js?v=20e1e13d"></script>
+  <script src="js/tele.js?v=f44d5b62"></script>
   <script src="js/subtitulos.js?v=e0ab1815"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
   <script src="js/hosters.js?v=3743bfc6"></script>

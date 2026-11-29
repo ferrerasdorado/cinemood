@@ -115,6 +115,15 @@ fun PantallaFicha(t0: Titulo) {
             Contexto(t, n, e, episodios?.firstOrNull { temporada == n && it.numero == e }?.nombre ?: "")
         }
     }
+    // Enviado desde el móvil con «Reproducir en la tele»: en cuanto está la ficha, empieza (en series, por donde vas)
+    LaunchedEffect(d, gustoListo) {
+        val pedido = App.autoVer ?: return@LaunchedEffect
+        if (d == null || pedido.first != t0.id) return@LaunchedEffect
+        App.autoVer = null
+        if (t0.esSerie) kotlinx.coroutines.delay(800)   // a que lleguen los capítulos vistos y el progreso
+        val c = if (pedido.second != null && pedido.third != null) Contexto(d!!.t, pedido.second, pedido.third) else contextoVer()
+        App.reproducirAuto(ctx, c)
+    }
     fun marcarCapitulos(n: Int, eps: List<Int>, visto: Boolean) {
         ambito.launch {
             try {
