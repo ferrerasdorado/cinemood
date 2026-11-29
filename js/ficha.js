@@ -312,7 +312,8 @@
             }catch(e){ resolve(null); } // canvas contaminado por CORS u otro fallo: degradamos al acento fijo
           };
           img.onerror = ()=>resolve(null);
-          img.src = src;
+          // Copia aparte y en pequeño: si se reutiliza el póster ya cargado (pedido sin permiso CORS), el navegador no deja leer sus colores
+          img.src = String(src).replace(/\/t\/p\/w\d+\//,'/t/p/w92/') + (String(src).includes('?') ? '&' : '?') + 'cm=color';
         }catch(e){ resolve(null); }
       });
     }
