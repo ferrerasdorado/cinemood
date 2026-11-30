@@ -205,20 +205,6 @@ dices qué quieres ver y lo buscan. CineMood hace eso mismo y añade lo que ning
 
 > Kodi, Stremio y Nuvio te dan las herramientas para ver. CineMood te dice **qué** ver, **dónde**, y te lo pone.
 
----|---|---|
-| Addons para encontrar fuentes y subtítulos | ✅ | ✅ (protocolo de Stremio) |
-| Reproductor para la tele con 4K, HDR, Dolby y DTS | ✅ | ✅ |
-| Interfaz para el mando | ✅ | ✅ |
-| **Sabe qué te gusta** y predice tu nota | — | ✅ |
-| **Te propone qué ver** según ánimo, compañía y tiempo | — | ✅ |
-| **Elige la fuente por ti** según el aparato | — | ✅ |
-| Móvil, ordenador y tele con la **misma cuenta** | — | ✅ |
-| **Seguir viendo** en el mismo minuto en cualquier aparato | — | ✅ |
-| **Enviar a la tele desde el móvil** | — | ✅ |
-| Sin instalar nada en el móvil | — | ✅ (es una web) |
-
-> Kodi te da las herramientas; CineMood te dice qué ver, dónde, y te lo pone.
-
 ---
 
 ## Cómo se usa con el mando
