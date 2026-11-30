@@ -303,7 +303,7 @@
         const torrentsSolo = !ctx.nas && vistos.some(r=>r.clase.tipo==='no' && _hashDeFuente(r.s));
         pie.replaceChildren(...[
           lista.length>mostrar ? _fEl('button',{type:'button',class:'fte-btn fte-mostrar-mas',onclick:()=>{ mostrar+=FTE_PAGINA; pintar(); }},`Mostrar ${Math.min(FTE_PAGINA,lista.length-mostrar)} más · quedan ${lista.length-mostrar}`) : null,
-          torrentsSolo ? _fEl('p',{class:'fte-nota-corta',text:'«Torrent» significa que no se puede ver aquí sin un servicio como AllDebrid configurado en el addon, pero sí puedes enviarlo al NAS.'}) : null].filter(Boolean));
+          torrentsSolo ? _fEl('p',{class:'fte-nota-corta',text:'«Torrent» significa que no se puede ver aquí sin un servicio como AllDebrid configurado en el addon' + (_conNas() ? ', pero sí puedes enviarlo al NAS.' : '.')}) : null].filter(Boolean));
       }
       pintar();
       cands.forEach((a,proveedor)=>{

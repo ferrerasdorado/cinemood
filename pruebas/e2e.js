@@ -100,6 +100,8 @@ function instalarDbFalsa() {
   sesionActual = { user: { id: 'usuario-de-prueba', email: 'prueba@ejemplo.test' } };
   sb.auth.getSession = async () => ({ data: { session: { access_token: 'token-de-prueba', user: sesionActual.user } }, error: null });
   _cmPermitidoCache.set('usuario-de-prueba', true);
+  localStorage.setItem('cm:admin:usuario-de-prueba', '1');   // la cuenta de prueba es la administradora: tiene NAS
+  document.documentElement.classList.add('con-nas');
   document.body.classList.remove('sin-sesion');
   document.getElementById('gate').style.display = 'none';
 }

@@ -249,8 +249,9 @@ private fun TarjetaFuente(f: Fuente, pf: PanelFuentes, modifier: Modifier, c: an
     fun accion() {
         if (pf.nas) { App.fuentes = null; enviarNas(pf.ctx.t, listOf(parte)); return }
         if (f.sePuedeVer) App.reproducir(c, f, pf.ctx, resto)
-        else App.menu = Menu("Es un torrent", "No se puede ver aquí sin un servicio como AllDebrid configurado en el addon, pero sí puedes descargarlo en tu NAS.", listOfNotNull(
+        else if (App.conNas) App.menu = Menu("Es un torrent", "No se puede ver aquí sin un servicio como AllDebrid configurado en el addon, pero sí puedes descargarlo en tu NAS.", listOfNotNull(
             if (f.hash != null) OpcionMenu(textoNas, "⬇") { App.fuentes = null; enviarNas(pf.ctx.t, listOf(parte)) } else null))
+        else App.menu = Menu("Es un torrent", "No se puede ver aquí: hace falta un servicio como AllDebrid configurado en el addon.", emptyList())
     }
     Surface(
         onClick = { accion() },
@@ -258,7 +259,7 @@ private fun TarjetaFuente(f: Fuente, pf: PanelFuentes, modifier: Modifier, c: an
             App.menu = Menu(f.torrent, f.origen, listOfNotNull(
                 if (f.sePuedeVer && !pf.nas) OpcionMenu("Ver aquí", "▶") { App.reproducir(c, f, pf.ctx, resto) } else null,
                 if (f.sePuedeVer) OpcionMenu("Abrir en VLC", "🟠") { Externo.abrirEnVLC(c, f.url, pf.ctx.t.nombre) } else null,
-                if (f.hash != null) OpcionMenu(textoNas, "⬇") { App.fuentes = null; enviarNas(pf.ctx.t, listOf(parte)) } else null,
+                if (f.hash != null && App.conNas) OpcionMenu(textoNas, "⬇") { App.fuentes = null; enviarNas(pf.ctx.t, listOf(parte)) } else null,
             ))
         },
         modifier = modifier.fillMaxWidth(),

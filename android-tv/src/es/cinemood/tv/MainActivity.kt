@@ -126,6 +126,8 @@ private fun Raiz() {
             androidx.compose.runtime.LaunchedEffect(actual) { App.entradaPantalla = System.currentTimeMillis(); App.huboTecla = false }
             // Tus addons se piden al abrir la app: el panel «Ver» ya los tiene al pulsar
             androidx.compose.runtime.LaunchedEffect(Unit) { try { es.cinemood.tv.datos.Fuentes.addons() } catch (e: Exception) { } }
+            // ¿Esta cuenta tiene NAS? (solo la administradora)
+            androidx.compose.runtime.LaunchedEffect(Unit) { App.conNas = try { es.cinemood.tv.datos.Bd.select("cm_admins", "select=user_id&user_id=eq.${Sesion.uid}").length() > 0 } catch (e: Exception) { false } }
             // Tu modelo de gustos se prepara por detrás (la primera vez pide las fichas de lo que has puntuado)
             androidx.compose.runtime.LaunchedEffect(Unit) { try { es.cinemood.tv.datos.Gusto.preparar() } catch (e: Exception) { } }
             // Cada pantalla conserva su posición (scroll) aunque se salga y se vuelva a ella

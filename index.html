@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CineMood</title>
-  <meta name="description" content="CineMood: qué ver según tu estado de ánimo, tu lista de películas y series, y fuentes para verlas o descargarlas en tu NAS.">
+  <meta name="description" content="CineMood: qué ver según tu estado de ánimo, tu lista de películas y series, y fuentes para verlas con tus addons.">
   <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=29762913">
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
-  <link rel="stylesheet" href="css/fuentes-nas.css?v=80ab2ce6">
+  <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
   <link rel="stylesheet" href="css/acceso.css?v=fd2e64dc">
   <link rel="stylesheet" href="css/componentes.css?v=ed6c9429">
   <link rel="stylesheet" href="css/modo-tele.css?v=55d46b95">
@@ -638,7 +638,7 @@
         <div class="d-accion-btn" id="btn-pendiente" onclick="togglePendiente()"><span>➕</span><span>Pendiente</span></div>
         <div class="d-accion-btn" id="btn-visto" onclick="toggleVisto()"><span>✅</span><span>Vista</span></div>
         <div class="d-accion-btn" id="btn-ver" onclick="verFuentesFicha()"><span>▶</span><span>Ver</span></div>
-        <div class="d-accion-btn" id="btn-descargar-nas" role="button" tabindex="0" aria-label="Solicitar descarga al NAS" title="Solicitar descarga al NAS" onclick="solicitarDescargaNAS()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();solicitarDescargaNAS();}"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" focusable="false" style="display:inline-block;vertical-align:middle"><path fill="#E5A00D" d="M5 2h7l7 10-7 10H5l7-10z"/></svg></span><span>NAS</span></div>
+        <div class="d-accion-btn solo-nas" id="btn-descargar-nas" role="button" tabindex="0" aria-label="Solicitar descarga al NAS" title="Solicitar descarga al NAS" onclick="solicitarDescargaNAS()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();solicitarDescargaNAS();}"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" focusable="false" style="display:inline-block;vertical-align:middle"><path fill="#E5A00D" d="M5 2h7l7 10-7 10H5l7-10z"/></svg></span><span>NAS</span></div>
         <div class="d-accion-btn" id="btn-coleccion" onclick="abrirColOverlay('anadir')"><span>📋</span><span>Colección</span></div>
         <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span>📤</span><span>Compartir</span></div>
       </div>
@@ -733,7 +733,7 @@
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirAddons()"><span>🧩</span>Mis addons</button>
           <button type="button" class="tu-btn" onclick="abrirVideos()"><span>🎞️</span>Mis vídeos</button>
-          <button type="button" class="tu-btn" onclick="abrirMisDescargas()"><span>📥</span>Mis descargas</button>
+          <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span>📥</span>Mis descargas</button>
         </div>
         <div class="tu-sec">Ajustes</div>
         <div class="section-label">🔔 Avisos en este móvil</div>
@@ -779,7 +779,7 @@
       </div>
       <div class="acerca">
         <div class="acerca-marca"><img src="icon.svg" alt="" width="56" height="56"><div><b>CineMood</b><span>Qué ver según cómo estás</span></div></div>
-        <p>Recomienda películas y series según tu estado de ánimo, guarda lo que quieres ver y lo que has visto, y te deja verlo con tus addons o mandarlo a descargar a tu NAS para tenerlo en Plex.</p>
+        <p>Recomienda películas y series según tu estado de ánimo, guarda lo que quieres ver y lo que has visto, y te deja verlo con tus addons<span class="solo-nas"> o mandarlo a descargar a tu NAS para tenerlo en Plex</span>.</p>
         <div class="section-label">Tus datos</div>
         <ul>
           <li>Tu lista, notas, colecciones y solicitudes de descarga se guardan en tu cuenta (Supabase). Solo tú puedes verlas.</li>
@@ -1169,12 +1169,12 @@
   <script src="js/estadisticas.js?v=aebcb8f8"></script>
   <script src="js/extras-ficha.js?v=1dd5303a"></script>
   <script src="js/herramientas.js?v=1cc41103"></script>
-  <script src="js/cuenta.js?v=876d6242"></script>
+  <script src="js/cuenta.js?v=2f6f9fb3"></script>
   <script src="js/premios.js?v=2cc04885"></script>
   <script src="js/esta-noche.js?v=74d1ada6"></script>
   <script src="js/prediccion.js?v=207e778c"></script>
   <script src="js/addons.js?v=cb813685"></script>
-  <script src="js/fuentes.js?v=79952235"></script>
+  <script src="js/fuentes.js?v=245762d2"></script>
   <script src="js/reproductor.js?v=82ccd79d"></script>
   <script src="js/progreso.js?v=20e1e13d"></script>
   <script src="js/tele.js?v=f44d5b62"></script>
@@ -1182,7 +1182,7 @@
   <script src="js/subtitulos.js?v=e0ab1815"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
   <script src="js/hosters.js?v=3743bfc6"></script>
-  <script src="js/nas.js?v=1dba534e"></script>
+  <script src="js/nas.js?v=d81c6384"></script>
   <script src="js/mi-lista.js?v=d80120a3"></script>
   <script src="js/app.js?v=dad4b376"></script>
   <script src="js/mi-lista-arranque.js?v=375fe791"></script>

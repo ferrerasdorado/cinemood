@@ -117,6 +117,11 @@ function instalarSesionFalsa() {
   await esperar(2500);
   await page.evaluate(instalarSesionFalsa);
 
+  // 0) Una cuenta que no es la administradora no ve nada del NAS
+  await esperar(1500);
+  ok(await page.evaluate(() => !document.documentElement.classList.contains('con-nas') && getComputedStyle(document.getElementById('btn-descargar-nas')).display === 'none' && [...document.querySelectorAll('.tu-btn')].every(b => !/Mis descargas/.test(b.textContent) || getComputedStyle(b).display === 'none')),
+    'Una cuenta normal no ve el botón «NAS» ni «Mis descargas»');
+
   // 1) Entrar con 📺
   const boton = movil ? '.inicio-mis-acciones .btn-modo-tele' : '.pc-nav button:has-text("Modo tele")';
   ok(await page.isVisible(boton), 'Botón 📺 «Modo tele» a la vista ' + (movil ? 'en la cabecera del móvil' : 'en la barra de arriba'));

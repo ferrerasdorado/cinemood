@@ -210,3 +210,6 @@
 
 /* iPhone: los campos de menos de 16px hacen que Safari amplíe la página al tocarlos */
 @media (max-width:767px){.fte-sel select,.fte-fila-orden input[type=search],.fte-fila-orden select,.fte-filtros select{font-size:16px}}
+
+/* El NAS solo lo ve la cuenta administradora (js/nas.js pone «con-nas» en <html>) */
+html:not(.con-nas) .solo-nas{display:none !important}

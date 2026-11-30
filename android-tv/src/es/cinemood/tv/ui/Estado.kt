@@ -46,6 +46,8 @@ object App {
     var pestana by mutableStateOf(Pestana.INICIO)
     var fuentes by mutableStateOf<PanelFuentes?>(null)
     var menu by mutableStateOf<Menu?>(null)
+    /** El NAS (descargas) solo es para la cuenta administradora (tabla cm_admins); el resto no lo ve */
+    var conNas by mutableStateOf(false)
     /** Sube al cerrar un menú: el foco vuelve a donde estabas (ver focoRecordado) */
     var versionFoco by mutableStateOf(0)
     /** Tarjeta a la que debe volver el foco al cerrar un menú (mientras, nada más se guarda como «último foco») */
@@ -65,7 +67,7 @@ object App {
 
     /** Al cerrar sesión o caducar: nada de la cuenta anterior se queda en memoria */
     fun limpiarCuenta() {
-        cacheLista = null; cacheParaTi = emptyList(); ultimaBusqueda = ""; menu = null; fuentes = null
+        cacheLista = null; cacheParaTi = emptyList(); ultimaBusqueda = ""; menu = null; fuentes = null; conNas = false
         focoGuardado.clear()
         es.cinemood.tv.datos.Fuentes.olvidar()
         es.cinemood.tv.datos.Gusto.olvidar()

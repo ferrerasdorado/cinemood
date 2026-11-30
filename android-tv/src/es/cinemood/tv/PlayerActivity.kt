@@ -383,7 +383,7 @@ class PlayerActivity : ComponentActivity() {
         fase = Fase.BUSCANDO; mensaje = "Buscando la mejor fuente en tus addons…"
         lifecycleScope.launch {
             val lista = try { buscar(c) } catch (e: Exception) { mensaje = e.message ?: "No se pudo buscar."; fase = Fase.ERROR; return@launch }
-            if (lista.isEmpty()) { mensaje = "Ninguno de tus addons tiene ahora una fuente que se pueda ver aquí. Prueba con «Fuentes» o envíalo al NAS."; fase = Fase.ERROR; return@launch }
+            if (lista.isEmpty()) { mensaje = "Ninguno de tus addons tiene ahora una fuente que se pueda ver aquí. Prueba con «Fuentes»" + (if (es.cinemood.tv.ui.App.conNas) " o envíalo al NAS." else "."); fase = Fase.ERROR; return@launch }
             candidatos = lista.toMutableList(); indice = 0
             abrirActual((Progreso.preparar(this@PlayerActivity, c.t, c.temporada, c.episodio) * 1000).let { if (c.desdeCero) 0L else it })
         }

@@ -215,7 +215,7 @@
       const perfil = await _avisosPerfilLeer() || {}, tipos = perfil.tipos || _avisosTipos.map(x=>x[0]), plats = perfil.plats || [];
       box.innerHTML = `<div class="avisos-ok">✓ Avisos activados en este móvil</div>
         ${_avisosTipos.map(([k,t])=>`<label class="ml-preferencia"><input type="checkbox" ${tipos.includes(k)?'checked':''} onchange="avisosTipo('${k}', this.checked)"> ${t}</label>`).join('')}
-        <label class="ml-preferencia"><input type="checkbox" ${tipos.includes('sin-descargas')?'':'checked'} onchange="avisosTipo('descargas', this.checked)"> ${_AVISO_DESCARGAS[1]}</label>
+        ${_conNas() ? `<label class="ml-preferencia"><input type="checkbox" ${tipos.includes('sin-descargas')?'':'checked'} onchange="avisosTipo('descargas', this.checked)"> ${_AVISO_DESCARGAS[1]}</label>` : ''}
         <div class="section-label" style="margin-top:12px">¿De qué plataformas? <span style="text-transform:none;letter-spacing:0;font-weight:500">(sin marcar ninguna: de cualquiera)</span></div>
         <div class="noche-chips">${DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>`<button type="button" class="noche-chip${plats.includes(id)?' activo':''}" onclick="avisosPlat('${id}', this)">${_escHtml(n)}</button>`).join('')}</div>
         <div class="avisos-btns"><button type="button" class="ml-secundario" onclick="avisosPrueba(this)">Enviarme uno de prueba</button><button type="button" class="ml-secundario" onclick="desactivarAvisos(this)">Desactivar</button></div>`;

@@ -10,8 +10,20 @@
     // Avisos del NAS: el aviso flotante común de la app (js/dialogos.js)
     const _nasAviso = (texto, esError) => _aviso(texto, esError);
 
+    // ── Solo para la cuenta administradora (tabla cm_admins, la de ferrerasdorado): el resto no ve nada del NAS ──
+    // La clase «con-nas» en <html> enseña lo marcado con «solo-nas» (css/fuentes-nas.css)
+    const _conNas = () => document.documentElement.classList.contains('con-nas');
+    let _nasUidVisto;
+    setInterval(()=>{
+      const uid = sesionActual ? sesionActual.user.id : null;
+      if(uid===_nasUidVisto) return;
+      _nasUidVisto = uid;
+      if(!uid){ document.documentElement.classList.remove('con-nas'); return; }
+      _esAdmin().then(ok=>{ if(_nasUidVisto===uid) document.documentElement.classList.toggle('con-nas', !!ok); }).catch(()=>{});
+    }, 700);
+
     async function solicitarDescargaNAS(){
-      if(_nasEnviando) return;
+      if(_nasEnviando || !_conNas()) return;
       if(!sesionActual){ _nasAviso('Inicia sesión para enviar descargas al NAS.', true); return; }
       const p = peliculaActual; if(!p) return;
       // Películas: se abre la hoja de fuentes en «modo NAS» para elegir proveedor y torrent
@@ -236,6 +248,7 @@
     const _NAS_COLS = 'id,tmdb_id,tipo,titulo,temporada,episodio,estado,fuente,error_mensaje,info_hash,creada_en,actualizada_en';
 
     async function abrirMisDescargas(){
+      if(!_conNas() && !(await _esAdmin())) return;
       irA('p-nas');
       await cargarMisDescargas();
     }
@@ -524,7 +537,7 @@
     // «Enviar al NAS» dentro de «Ver»: solo en torrents. En series, el capítulo elegido arriba
     // (o la temporada / serie entera si el torrent es un pack, avisándolo).
     function _nasBotonEnVer(s, a, ctx, estado, tipoT){
-      if(!_hashDeFuente(s)) return null;
+      if(!_conNas() || !_hashDeFuente(s)) return null;
       const {parte, texto, aviso} = _nasParteTorrent(s, a, ctx, tipoT);
       const etiqueta = ctx.tipo==='tv' && parte.episodio==null ? texto.replace(/^Enviar /,'Enviar al NAS ') : 'Enviar al NAS';
       return _fEl('button',{type:'button',class:'fte-btn',title:aviso||'',onclick:async e=>{

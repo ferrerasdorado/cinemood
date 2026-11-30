@@ -96,7 +96,7 @@ fun PantallaTu(alSalir: () -> Unit) {
         item {
             Seccion("Acerca de CineMood TV") {
                 Texto("Versión 3.0 · app nativa para Android TV (Kotlin, Jetpack Compose y Media3).", tam = 14, color = C.suave)
-                Texto("Usa tu misma cuenta, lista, addons y NAS que la web y el móvil.", tam = 14, color = C.suave)
+                Texto(if (App.conNas) "Usa tu misma cuenta, lista, addons y NAS que la web y el móvil." else "Usa tu misma cuenta, lista y addons que la web y el móvil.", tam = 14, color = C.suave)
                 Texto("Datos de películas y series: TMDB. Este producto usa la API de TMDB, pero no está respaldado ni certificado por TMDB.", tam = 13, color = C.tenue)
             }
         }
