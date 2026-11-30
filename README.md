@@ -4,7 +4,7 @@
 
 # CineMood
 
-**Qué ver según cómo te sientes. En el móvil, en el ordenador y en la tele.**
+**Qué ver según cómo te sientes. En el móvil, en el ordenador y en Android TV.**
 
 CineMood aprende de tus valoraciones y te dice qué valoración le darías a cada película o serie antes de verla.
 Te propone qué ver esta noche según tu ánimo, tu tiempo y tus plataformas, y cuando lo eliges, lo pone:
@@ -18,7 +18,7 @@ busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-3.0-B8302D)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
 
-<img src="docs/capturas/tele-inicio.jpg" alt="Inicio de CineMood en la tele" width="900" />
+<img src="docs/capturas/tele-inicio.jpg" alt="Inicio de CineMood en Android TV" width="900" />
 
 </div>
 
@@ -34,8 +34,8 @@ busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
   - [¿Qué vemos esta noche?](#qué-vemos-esta-noche)
   - [Fichas de películas y series](#fichas-de-películas-y-series)
   - [Ver: tus addons y la mejor fuente](#ver-tus-addons-y-la-mejor-fuente)
-  - [La app de la tele](#la-app-de-la-tele)
-  - [El móvil y la tele, juntos](#el-móvil-y-la-tele-juntos)
+  - [La app de Android TV](#la-app-de-android-tv)
+  - [El móvil y Android TV, juntos](#el-móvil-y-android-tv-juntos)
   - [Modo tele en el móvil](#modo-tele-en-el-móvil)
   - [Mi lista, Tú y mucho más](#mi-lista-tú-y-mucho-más)
 - [CineMood frente a Kodi, Stremio y Nuvio](#cinemood-frente-a-kodi-stremio-y-nuvio)
@@ -60,19 +60,19 @@ completo para decidir qué ver y verlo, con tres caras que comparten la misma cu
 
 - **La web** (PWA): se usa en el navegador o se instala en el iPhone, Android o el ordenador como una app más.
 - **La app de Android TV**: nativa, pensada para el mando, con su propio reproductor.
-- **El modo tele**: la interfaz de la tele dentro del móvil puesto en horizontal.
+- **El modo tele**: la interfaz de Android TV dentro del móvil puesto en horizontal.
 
 Lo que haces en un sitio aparece en los demás: tu lista, tus valoraciones, tus addons y **por dónde vas** en cada
-película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en el mismo minuto.
+película o capítulo. Empiezas una serie en Android TV y la sigues en el móvil en el mismo minuto.
 
 ### Novedades de la 3.0
 
 - 📺 **App de Android TV nativa**, con reproductor propio (4K, HDR, Dolby Vision, Dolby y DTS a la barra).
-- 📱 **Modo tele en el móvil**: la interfaz de la tele en el móvil puesto en horizontal.
-- 🔁 **«Seguir viendo» compartido** entre tele, móvil y ordenador, en el mismo minuto.
+- 📱 **Modo tele en el móvil**: la interfaz de Android TV en el móvil puesto en horizontal.
+- 🔁 **«Seguir viendo» compartido** entre Android TV, móvil y ordenador, en el mismo minuto.
 - 📲 **Reproducir en la tele** desde la ficha del móvil, al momento y sin Chromecast.
 - ✨ Ficha nueva en la web: **luz ambiente**, **póster 3D**, **mapa de capítulos**, cuenta atrás e índice fijo.
-- 🎬 **Tráiler dentro de la app** de la tele, sin saltar a YouTube.
+- 🎬 **Tráiler dentro de la app** de Android TV, sin saltar a YouTube.
 
 Todo el historial está en [CHANGELOG.md](CHANGELOG.md).
 
@@ -153,13 +153,13 @@ Todo el historial está en [CHANGELOG.md](CHANGELOG.md).
 
 <table>
 <tr>
-<td width="50%"><img src="docs/capturas/tele-ficha.jpg" alt="Ficha de Matrix en la tele" /></td>
+<td width="50%"><img src="docs/capturas/tele-ficha.jpg" alt="Ficha de Matrix en Android TV" /></td>
 <td width="50%"><img src="docs/capturas/tele-serie.jpg" alt="Ficha de una serie con sus capítulos" /></td>
 </tr>
 </table>
 
 - Logo oficial, valoración del público, edad recomendada, duración, frase promocional, **tu valoración** o la que le darías.
-- **Tráiler** dentro de la app (en la tele, a pantalla completa y sin saltar a YouTube).
+- **Tráiler** dentro de la app (en Android TV, a pantalla completa y sin saltar a YouTube).
 - Series con **temporadas y capítulos**, por dónde vas y capítulos vistos sincronizados.
 - **Reparto**, **saga en orden** (con «esta» marcada) y **más como esta**.
 - En la web, además:
@@ -179,7 +179,7 @@ Todo el historial está en [CHANGELOG.md](CHANGELOG.md).
   debrid, o addons de subtítulos) y se guardan en tu cuenta, para todos tus aparatos.
 - **▶ Ver elige solo**: pregunta a todos tus addons a la vez y empieza con la mejor fuente **para ese aparato**:
   - primero lo que el debrid tiene listo («⚡ Al instante»), en castellano, y en buena calidad;
-  - en la **tele**, casi todo vale (MKV, 4K, HDR, Dolby Vision, audio Dolby y DTS directo a la barra de sonido);
+  - en **Android TV**, casi todo vale (MKV, 4K, HDR, Dolby Vision, audio Dolby y DTS directo a la barra de sonido);
   - en el **iPhone o el navegador**, solo lo que ese navegador puede reproducir: CineMood lee del nombre del
     archivo el contenedor y los códecs y se lo pregunta al propio navegador (`canPlayType`). Se salta las MKV o
     el audio DTS en Safari, por ejemplo.
@@ -188,7 +188,7 @@ Todo el historial está en [CHANGELOG.md](CHANGELOG.md).
   calidad, búsqueda y etiquetas claras (⚡ Al instante, 4K, HDR, tamaño, semillas, temporada completa…).
 - En el navegador, lo que no se puede ver ahí se abre en **VLC** con un toque.
 
-### La app de la tele
+### La app de Android TV
 
 <table>
 <tr>
@@ -205,18 +205,18 @@ Una app **nativa** de Android TV (Kotlin + Compose para TV + Media3), no la web 
 - **Descubre** por plataforma, **Top 10 de hoy** con los números grandes, géneros y estados de ánimo.
 - **Buscador** con teclado en pantalla para el mando, que también encuentra personas (y sus títulos más famosos).
 - **Reproductor propio**: elige y cambia de fuente solo, panel de audio y subtítulos (los del archivo y los de
-  tus addons), avance con miniaturas, **siguiente capítulo** en los créditos, audio por FFmpeg cuando la tele no
+  tus addons), avance con miniaturas, **siguiente capítulo** en los créditos, audio por FFmpeg cuando Android TV no
   puede, Dolby Vision y ajuste a 24 Hz.
 - **Seguir viendo** también en la pantalla de inicio de Android TV.
 - Rápida en descodificadores modestos: perfil de arranque precompilado, caché en disco e imágenes ligeras.
 
 <p align="center"><img src="docs/capturas/tele-descubre.jpg" alt="Descubre por plataforma" width="760" /></p>
 
-### El móvil y la tele, juntos
+### El móvil y Android TV, juntos
 
-- **Reproducir en la tele**: cuando la app de la tele está abierta, la ficha del móvil enseña
-  «📺 Reproducir en la tele». Al pulsarlo, la tele abre ese título y empieza, en tiempo real (sin Chromecast).
-- **Seguir viendo** compartido: el minuto exacto viaja contigo entre la tele, el móvil y el ordenador.
+- **Reproducir en la tele**: cuando la app de Android TV está abierta, la ficha del móvil enseña
+  «📺 Reproducir en la tele». Al pulsarlo, Android TV abre ese título y empieza, en tiempo real (sin Chromecast).
+- **Seguir viendo** compartido: el minuto exacto viaja contigo entre Android TV, el móvil y el ordenador.
 - Tu **lista**, tus **valoraciones**, tus **addons** y los **capítulos vistos** son los mismos en todos lados.
 
 ### Modo tele en el móvil
@@ -228,8 +228,8 @@ Una app **nativa** de Android TV (Kotlin + Compose para TV + Media3), no la web 
 </tr>
 </table>
 
-- El botón **📺** convierte la web en la interfaz de la tele: portada con tráiler, filas de carteles con tu valoración
-  prevista, Top 10 y una ficha igual que la de la tele.
+- El botón **📺** convierte la web en la interfaz de Android TV: portada con tráiler, filas de carteles con tu valoración
+  prevista, Top 10 y una ficha igual que la de Android TV.
 - En Android se pone a **pantalla completa y en horizontal**; en el iPhone te pide girarlo.
 - «Ver» empieza solo con una fuente que el móvil puede reproducir; **📱 Modo normal** para volver.
 
@@ -264,7 +264,7 @@ dices qué quieres ver y lo buscan. CineMood hace eso mismo y añade lo que ning
 | **Predice la valoración que le darías** a cada título, aprendiendo de las tuyas | — | — | — | ✅ |
 | **Te propone qué ver** según tu ánimo, con quién lo ves y el tiempo que tienes | — | — | — | ✅ |
 | **Tu ADN de cine**: qué valoras de verdad y por qué te gustó cada una | — | — | — | ✅ |
-| La interfaz de la tele **en el móvil en horizontal** (modo tele) | — | — | — | ✅ |
+| La interfaz de Android TV **en el móvil en horizontal** (modo tele) | — | — | — | ✅ |
 | Ficha con **mapa de capítulos por valoración**, dónde se rodó, premios, versiones y «acaba a las…» | — | — | — | ✅ |
 | **Maratones** con rutas, **premios con porra** y juegos como **Seis grados** | — | — | — | ✅ |
 
@@ -304,8 +304,8 @@ Las actualizaciones llegan solas: cuando hay versión nueva, la app avisa con «
 
 ### Android TV
 
-1. En la tele, activa las **opciones de desarrollador** y la **depuración (inalámbrica o por red)**.
-2. Desde el ordenador, con la tele en la misma red:
+1. En Android TV, activa las **opciones de desarrollador** y la **depuración (inalámbrica o por red)**.
+2. Desde el ordenador, con Android TV en la misma red:
 
    ```bash
    cd android-tv
@@ -314,7 +314,7 @@ Las actualizaciones llegan solas: cuando hay versión nueva, la app avisa con «
    ```
 
    `instalar.sh` la instala y la deja **precompilada**, para que vaya fluida desde el primer uso.
-3. Abre CineMood en la tele e inicia sesión con la misma cuenta (solo la primera vez).
+3. Abre CineMood en Android TV e inicia sesión con la misma cuenta (solo la primera vez).
 
 ### Cuentas
 
@@ -335,7 +335,7 @@ sus propios datos.
 |---|---|---|
 | **Una cuenta de CineMood** | Sí | Entrar, y que tu lista, valoraciones y progreso te sigan a todos lados. [Pide acceso](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml) |
 | **Un navegador actual** (Safari, Chrome, Edge, Firefox) | Sí, para la web | Usar CineMood en el móvil o el ordenador |
-| **Una tele con Android TV 7 o posterior** | No | La app de la tele (Google TV, Chromecast con Google TV, descodificadores Android TV…) |
+| **Una tele con Android TV 7 o posterior** | No | La app de Android TV (Google TV, Chromecast con Google TV, descodificadores Android TV…) |
 | **Addons de Stremio** con fuentes | Solo para ver | Que «Ver» encuentre dónde reproducir. Sin ellos, CineMood sigue recomendando, puntuando y llevando tu lista |
 | **Un servicio debrid** configurado en tu addon | No | Que las fuentes salgan «⚡ Al instante» y a máxima velocidad |
 
@@ -364,17 +364,17 @@ no con las de otras personas.
 </details>
 
 <details>
-<summary><b>¿Por qué en el iPhone algunas fuentes no se ven y en la tele sí?</b></summary>
+<summary><b>¿Por qué en el iPhone algunas fuentes no se ven y en Android TV sí?</b></summary>
 
-Safari no abre archivos MKV ni algunos audios (DTS, TrueHD). La tele tiene su propio reproductor y abre de todo.
+Safari no abre archivos MKV ni algunos audios (DTS, TrueHD). Android TV tiene su propio reproductor y abre de todo.
 Por eso, en el iPhone, «Ver» elige solo fuentes que Safari puede reproducir, y las demás te las ofrece para
 abrirlas en VLC.
 </details>
 
 <details>
-<summary><b>¿Necesito Chromecast para mandar algo a la tele?</b></summary>
+<summary><b>¿Necesito Chromecast para mandar algo a Android TV?</b></summary>
 
-No. Con la app de CineMood abierta en la tele, la ficha del móvil enseña «📺 Reproducir en la tele» y la tele
+No. Con la app de CineMood abierta en Android TV, la ficha del móvil enseña «📺 Reproducir en la tele» y Android TV
 empieza al momento. Funciona por internet, con tu cuenta, sin estar emparejados.
 </details>
 
@@ -400,7 +400,7 @@ te responderemos allí mismo.
 - **Web**: no tiene paso de compilación (HTML, CSS y JavaScript que el navegador carga tal cual). Después de
   cambiar algo en `css/` o `js/`, ejecuta `python3 herramientas/versionar.py` para que los móviles descarguen la
   versión nueva.
-- **Tele**: JDK 17 y el SDK de Android; `android-tv/compilar.sh` compila y firma la APK.
+- **Android TV**: JDK 17 y el SDK de Android; `android-tv/compilar.sh` compila y firma la APK.
 - **Pruebas** de extremo a extremo con Playwright (sin tocar ninguna cuenta real):
 
   ```bash
@@ -425,7 +425,7 @@ El historial de cambios está en **[CHANGELOG.md](CHANGELOG.md)**.
                  Servidor de CineMood
    ├─ Cuentas: inicio de sesión (registros cerrados por ahora)
    ├─ Base de datos: lista, valoraciones, progreso, addons… (cada cuenta solo lo suyo)
-   ├─ Tiempo real: «Reproducir en la tele» (móvil → tele al momento)
+   ├─ Tiempo real: «Reproducir en la tele» (móvil → Android TV al momento)
    └─ Funciones: catálogo, valoraciones externas, avisos push y Top 10
                          │
                          ▼
@@ -436,7 +436,7 @@ El historial de cambios está en **[CHANGELOG.md](CHANGELOG.md)**.
   avisos push. Reproductor integrado con `<video>`, **hls.js** y **mpegts.js**.
 - **Recomendaciones**: un modelo de regresión que se entrena en tu propio dispositivo con tus valoraciones y se guarda
   en tu cuenta (los avisos de «te va a encantar» lo usan desde el servidor).
-- **Tele**: Compose para TV con el foco gestionado a mano para que el mando nunca se pierda, **Media3 (ExoPlayer)**
+- **Android TV**: Compose para TV con el foco gestionado a mano para que el mando nunca se pierda, **Media3 (ExoPlayer)**
   con el descodificador de audio **FFmpeg**, OkHttp, Coil y una conexión en tiempo real propia para recibir lo que
   mandas desde el móvil.
 
@@ -445,7 +445,7 @@ El historial de cambios está en **[CHANGELOG.md](CHANGELOG.md)**.
 | Parte | Con qué está hecha |
 |---|---|
 | Web y modo tele | HTML, CSS y JavaScript sin frameworks · Service Worker (PWA) · Web Push · hls.js · mpegts.js · Leaflet |
-| App de la tele | Kotlin · Jetpack Compose para TV · Media3 (ExoPlayer) + FFmpeg · OkHttp · Coil |
+| App de Android TV | Kotlin · Jetpack Compose para TV · Media3 (ExoPlayer) + FFmpeg · OkHttp · Coil |
 | Cuentas y datos | Servidor propio: cuentas, base de datos con seguridad por filas, tiempo real y funciones |
 | Datos de cine | TMDB · OMDb · Wikipedia y Wikidata · YouTube |
 | Pruebas | Playwright (de extremo a extremo, en iPhone y ordenador) |
@@ -467,7 +467,7 @@ docs/                 Capturas
 
 Ideas para las próximas versiones:
 
-- Entrar en la tele **escaneando un QR** con el móvil, sin escribir la contraseña con el mando.
+- Entrar en Android TV **escaneando un QR** con el móvil, sin escribir la contraseña con el mando.
 - **Temporizador** para apagar al terminar el capítulo.
 - **Perfiles** dentro de una misma cuenta, con sus propias valoraciones y recomendaciones.
 - Más idiomas además del español.
