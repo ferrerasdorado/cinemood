@@ -287,8 +287,10 @@
       cerrarFeedTrailers();
       abrirDetalle({id:it.tmdb_id, _tipo:it.tipo, title:it.t, poster_path:it.poster||null, release_date:it.f, vote_average:it.voto});
     }
-    // ── NOTAS EXTERNAS (IMDb, Rotten Tomatoes, Metacritic) vía OMDb: clave gratuita de omdbapi.com ──
-    const OMDB_KEY = '8f16c621';
+    // ── NOTAS EXTERNAS (IMDb, Rotten Tomatoes, Metacritic) vía OMDb ──
+    // La clave de OMDb no está en la web: la pone la función de Supabase «omdb-proxy» (supabase/functions/omdb-proxy),
+    // que además comprueba que la sesión es de una cuenta autorizada, como el catálogo.
+    const OMDB_PROXY = TMDB_PROXY.replace('tmdb-proxy', 'omdb-proxy');
     // Recuadro bajo la nota con lo que llega tarde («Basada en…», crítica frente a público)
     function _fichaExtra(id, texto){
       const el = document.getElementById(id); if(!el) return;
@@ -304,7 +306,7 @@
       const el = document.getElementById('d-notas-ext'); if(!el) return;
       el.innerHTML = ''; el.style.display = 'none'; _fichaExtra('d-notas-gap', '');
       const sinNotas = ()=>{ if(peliculaActual===p) el.classList.remove('reservado'); };   // su hueco reservado se recoge
-      if(!OMDB_KEY){ sinNotas(); return; }
+      if(!OMDB_PROXY || window._omdbSinServicio){ sinNotas(); return; }
       try{
         const imdb = await _imdbIdDe(tipo, id);
         const d = window._omdbCache[imdb] || await _omdbDatos(imdb);
@@ -330,7 +332,15 @@
     }
     function _omdbDatos(imdb){
       window._omdbProm = window._omdbProm || {};
-      if(!window._omdbProm[imdb]) window._omdbProm[imdb] = fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdb)}&apikey=${OMDB_KEY}`, {credentials:'omit'}).then(r=>r.json()).catch(e=>{ delete window._omdbProm[imdb]; throw e; });
+      if(window._omdbSinServicio) return Promise.resolve(null);
+      if(!window._omdbProm[imdb]) window._omdbProm[imdb] = (async ()=>{
+        const {data} = await sb.auth.getSession(), t = data && data.session && data.session.access_token;
+        if(!t) throw new Error('sin sesión');
+        const r = await fetch(`${OMDB_PROXY}?i=${encodeURIComponent(imdb)}`, {headers:{Authorization:'Bearer '+t, apikey:SUPABASE_KEY}, credentials:'omit', referrerPolicy:'no-referrer'});
+        // Si la función aún no está desplegada (o le falta la clave), no se vuelve a preguntar en esta visita
+        if(r.status===404 || r.status===503){ window._omdbSinServicio = true; return null; }
+        return r.json();
+      })().catch(e=>{ delete window._omdbProm[imdb]; throw e; });
       return window._omdbProm[imdb];
     }
     // ── PREMIOS: los importantes, con categoría y persona (Wikidata), más el recuento total (OMDb) ──

@@ -287,7 +287,7 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
    ├─ Auth: inicio de sesión (sin registro abierto)
    ├─ Postgres + RLS: lista, notas, progreso, addons… (cada cuenta solo lo suyo)
    ├─ Realtime: «Reproducir en la tele» (móvil → tele al momento)
-   └─ Edge Functions: proxy de TMDB, avisos push, Top 10, panel de usuarios
+   └─ Edge Functions: proxys de TMDB y OMDb, avisos push, Top 10, panel de usuarios
                          │
                          ▼
    TMDB (catálogo) · tus addons de Stremio (fuentes y subtítulos) · YouTube (tráileres)
@@ -305,13 +305,12 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
 
 ## Seguridad y privacidad
 
-- **Ninguna clave secreta en el código.** Las que van en la web son públicas por diseño: la *publishable key* de
-  Supabase (no da acceso a nada por sí sola) y la clave pública de los avisos push. La excepción es la clave
-  gratuita de **OMDb** (notas de IMDb y Metacritic), que va en `js/similares.js`: solo da notas públicas, pero
-  alguien podría gastar su cupo diario.
+- **Ninguna clave secreta en el código.** Las únicas que van en la web son públicas por diseño: la
+  *publishable key* de Supabase (no da acceso a nada por sí sola) y la clave pública de los avisos push.
 - **Cada cuenta solo ve lo suyo**: todas las tablas tienen seguridad por filas (RLS) en el servidor.
-- **La clave de TMDB no sale nunca al navegador**: el catálogo pasa por una función de Supabase que además
-  comprueba que la sesión es de una cuenta autorizada.
+- **Las claves de TMDB y OMDb no salen nunca al navegador**: el catálogo y las notas de IMDb y Metacritic pasan
+  por funciones de Supabase (`tmdb-proxy` y `omdb-proxy`) que además comprueban que la sesión es de una cuenta
+  autorizada.
 - **Sin registro abierto** y con lista de cuentas permitidas: aunque alguien se saltara la pantalla de entrada,
   el servidor no le daría catálogo ni datos.
 - Las claves de servicio, de los avisos push y del NAS viven en los secretos de Supabase y en archivos que

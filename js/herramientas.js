@@ -3,7 +3,7 @@
 
     // ══ DESCUBRE: «Al público le encantó y la crítica no» (TMDB alta, Metacritic baja; se guarda una semana) ══
     async function _descPublicoVsCritica(pg){
-      if(pg>1 || !OMDB_KEY) return {lista:[], paginas:1};
+      if(pg>1 || !OMDB_PROXY || window._omdbSinServicio) return {lista:[], paginas:1};
       const sem = Math.floor(Date.now()/(7*864e5)), clave = `cm:publicoCritica:${sem}`;
       let ids = null; try{ ids = JSON.parse(localStorage.getItem(clave)||'null'); }catch(e){}
       let base = [];
