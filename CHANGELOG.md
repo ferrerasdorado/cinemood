@@ -1,0 +1,64 @@
+# Historial de cambios
+
+Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en el historial de commits.
+
+## [3.0] · 28–30 de noviembre de 2026 · La tele nativa y el modo tele
+
+### App de Android TV, ahora nativa
+- Reescrita en **Kotlin + Compose para TV + Media3** en lugar de cargar la web en un navegador: mucho más fluida
+  en descodificadores modestos.
+- **Reproductor propio**: elige la fuente solo y pasa a la siguiente si falla, audio y subtítulos (del archivo y
+  de tus addons), avance con miniaturas, siguiente capítulo, audio con FFmpeg, Dolby y DTS directo a la barra,
+  Dolby Vision y cambio a 24 Hz.
+- Portada con etiquetas («Nº 1 esta semana», «Recién llegada», «Próximamente»), edad, valoración en % y
+  **tráiler mudo** de fondo.
+- **Para ti** (tu nota prevista), **Te va a encantar**, **¿Qué vemos esta noche?**, estados de ánimo,
+  **Sorpréndeme**, Top 10 y saga en la ficha.
+- Buscador con teclado en pantalla, por coincidencia, popularidad y personas.
+- **Seguir viendo** en la pantalla de inicio de Android TV.
+- **Tráiler dentro de la app**, a pantalla completa, sin saltar a YouTube.
+- Barra de arriba **fija**; mantener OK abre el menú sin pulsar nada al soltar, y el foco vuelve a donde estabas.
+
+### El móvil y la tele, juntos
+- **«Seguir viendo» compartido** entre tele, móvil y ordenador, en el mismo minuto.
+- **Reproducir en la tele** desde el móvil, en tiempo real (Supabase Realtime).
+
+### Web
+- **Modo tele**: la interfaz de la tele en el móvil en horizontal, con «Ver» que elige solo una fuente que el
+  móvil puede reproducir.
+- Ficha: **luz ambiente** con el color del póster, **póster 3D**, **mapa de calor de capítulos**, **cuenta atrás**
+  de estrenos, **índice de secciones** fijo y «**si empiezas ya, acaba a las…**».
+- «Ver» trae los addons de tu cuenta en un aparato nuevo; país de la ficha en español.
+- Fuera el ranking S/A/B/C/D: basta la nota del 1 al 10.
+- Sin dibujos animados en lo que se propone.
+- El NAS solo lo ve la cuenta administradora.
+
+## [2.5] · 26–27 de noviembre de 2026 · Ver, NAS y pulido
+
+- La app se separa en `css/` y `js/`, un archivo por apartado.
+- **«Ver» rediseñado**: filtros de idioma y calidad, orden recomendado, etiquetas claras, «Mostrar más» y menú «⋯».
+- **¿Se ve aquí?**: la app sabe qué fuentes reproduce el navegador (contenedor y códecs) y ofrece VLC para el resto.
+- **NAS**: películas, series por temporada (packs), capítulos sueltos o la serie entera, y **Mis descargas** con
+  progreso, cancelar y reintentar.
+- Accesibilidad (teclado, lector de pantalla, contraste), diálogos propios, modo oscuro y ficha sin saltos al abrir.
+- Barra superior adaptable a cualquier ancho y zoom.
+
+## [2.0] · 11–22 de noviembre de 2026 · Tele, usuarios y juegos
+
+- **Modo TV** y primera app de Android TV (web en un navegador interno).
+- **Panel de usuarios** para la cuenta administradora: crear cuentas, ver quién usa la app y cuándo, saludo con
+  tu nombre.
+- **Seis grados**: el camino más corto entre dos actores.
+- Similares con filtros, «Lo bueno» en Descubre, **mezclas para ti**, «algo entre estas dos» y explorador.
+- Estado de las series, «lo que pasó hasta ahora», **versiones y remakes**, «¿qué versión ver?» y crítica frente
+  a público.
+- Premios: BAFTA, Globos de Oro, Venecia y Berlín.
+
+## [1.0] · 7–8 de noviembre de 2026 · Primera versión
+
+- Recomendaciones **según tu estado de ánimo**, tu lista y tus notas.
+- **Le pondrías un…**: predicción de tu nota en la ficha, en los pósters y en Mi lista.
+- **Esta noche**, **Tu ADN de cine** y **por qué te gustó**.
+- **Avisos en el móvil**: episodios nuevos, llegadas a tus plataformas y estrenos.
+- **¿Cuál de estas?**: escáner de capturas y de la cámara.
+- **Especiales**: maratones de Marvel y X-Men con rutas, y los premios (Óscar, Goya, Cannes) con tu porra.

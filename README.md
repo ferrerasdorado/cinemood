@@ -1,185 +1,360 @@
+<div align="center">
+
+<img src="icon-512.png" alt="CineMood" width="140" />
+
 # CineMood
 
-Qué ver según tu estado de ánimo: recomendaciones, tu lista, especiales y tráilers. Además, permite ver
-fuentes de vídeo de tus addons y mandar descargas a un NAS que las deja listas en Plex.
+**Qué ver según cómo te sientes. En el móvil, en el ordenador y en la tele.**
 
-Web: https://ferrerasdorado.github.io/cinemood/
+CineMood aprende de las notas que pones y te dice cuánto le pondrías a cada película o serie antes de verla.
+Te propone qué ver esta noche según tu ánimo, tu tiempo y tus plataformas, y cuando lo eliges, lo pone:
+busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 
-Es una aplicación web (PWA) sin paso de compilación: HTML, CSS y JavaScript que el navegador carga tal cual.
-Funciona en el móvil (se puede instalar en la pantalla de inicio) y en el ordenador.
+[![Web](https://img.shields.io/badge/web-ferrerasdorado.github.io%2Fcinemood-B8302D?logo=googlechrome&logoColor=white)](https://ferrerasdorado.github.io/cinemood/)
+![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Android%20%C2%B7%20ordenador-5A0FC8?logo=pwa&logoColor=white)
+![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20para%20TV-7F52FF?logo=kotlin&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-cuenta%20y%20sincronizaci%C3%B3n-3FCF8E?logo=supabase&logoColor=white)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-3.0-B8302D)
+![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
 
-## Estructura
+<img src="docs/capturas/tele-inicio.jpg" alt="Inicio de CineMood en la tele" width="900" />
+
+</div>
+
+---
+
+## Índice
+
+- [Qué es CineMood](#qué-es-cinemood)
+- [Funciones](#funciones)
+  - [Te conoce: tu nota prevista](#te-conoce-tu-nota-prevista)
+  - [¿Qué vemos esta noche?](#qué-vemos-esta-noche)
+  - [Fichas de películas y series](#fichas-de-películas-y-series)
+  - [Ver: tus addons y la mejor fuente](#ver-tus-addons-y-la-mejor-fuente)
+  - [La app de la tele](#la-app-de-la-tele)
+  - [El móvil y la tele, juntos](#el-móvil-y-la-tele-juntos)
+  - [Modo tele en el móvil](#modo-tele-en-el-móvil)
+  - [Mi lista, Tú y mucho más](#mi-lista-tú-y-mucho-más)
+- [CineMood frente a Kodi](#cinemood-frente-a-kodi)
+- [Cómo se usa con el mando](#cómo-se-usa-con-el-mando)
+- [Instalación](#instalación)
+- [Compilar y desarrollar](#compilar-y-desarrollar)
+- [Cómo está hecho](#cómo-está-hecho)
+- [Seguridad y privacidad](#seguridad-y-privacidad)
+- [Créditos](#créditos)
+- [Licencia](#licencia)
+- [Aviso legal](#aviso-legal)
+
+---
+
+## Qué es CineMood
+
+CineMood empezó como un recomendador de cine «según tu estado de ánimo» y ha acabado siendo un centro
+completo para decidir qué ver y verlo, con tres caras que comparten la misma cuenta:
+
+- **La web** (PWA): se usa en el navegador o se instala en el iPhone, Android o el ordenador como una app más.
+- **La app de Android TV**: nativa, pensada para el mando, con su propio reproductor.
+- **El modo tele**: la interfaz de la tele dentro del móvil puesto en horizontal.
+
+Lo que haces en un sitio aparece en los demás: tu lista, tus notas, tus addons y **por dónde vas** en cada
+película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en el mismo minuto.
+
+---
+
+## Funciones
+
+### Te conoce: tu nota prevista
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/tele-te-va-a-encantar.jpg" alt="Te va a encantar" /></td>
+<td width="50%"><img src="docs/capturas/movil-inicio.jpg" alt="Inicio en el móvil" /></td>
+</tr>
+</table>
+
+- Con cada nota que pones (del 1 al 10), CineMood entrena un **modelo de tus gustos**: géneros, directores,
+  actores, época, país, duración y cómo valora el público. Con él predice **cuánto le pondrías** a cualquier título:
+  «Para ti 8,7».
+- La nota prevista sale en los carteles, en la ficha («Le pondrías un 9») y ordena las propuestas.
+- **Te va a encantar**: lo que mejor encaja contigo entre lo popular, lo mejor valorado y lo que es tendencia,
+  sin lo que ya has visto.
+- **Tu ADN de cine**, **por qué te gustó** (los motivos al puntuar) y **lo que valoras de verdad**.
+- Nada de dibujos animados en lo que te propone (si quieres animación, está en su propia fila).
+
+### ¿Qué vemos esta noche?
+
+<p align="center"><img src="docs/capturas/tele-esta-noche.jpg" alt="¿Qué vemos esta noche?" width="760" /></p>
+
+- Eliges **cómo te sientes** (aburrido, triste, contento, estresado, romántico, pensativo), **con quién lo ves**
+  (solo, en pareja, en familia, con amigos) y **cuánto tiempo tienes**, y te propone **tres títulos** ordenados por
+  la nota que le pondrías. «Otras 3» si no te convencen.
+- En la web, además, solo en **tus plataformas** (Netflix, Prime Video, Disney+, Max, Movistar+…) y con lo que
+  dura cada uno.
+- **Sorpréndeme**: un título bien valorado al azar, según un ánimo al azar.
+
+### Fichas de películas y series
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/tele-ficha.jpg" alt="Ficha de Matrix en la tele" /></td>
+<td width="50%"><img src="docs/capturas/tele-serie.jpg" alt="Ficha de una serie con sus capítulos" /></td>
+</tr>
+</table>
+
+- Logo oficial, nota, edad recomendada, duración, frase promocional, **tu nota** o la que le pondrías.
+- **Tráiler** dentro de la app (en la tele, a pantalla completa y sin saltar a YouTube).
+- Series con **temporadas y capítulos**, por dónde vas y capítulos vistos sincronizados.
+- **Reparto**, **saga en orden** (con «esta» marcada) y **más como esta**.
+- En la web, además:
+  - **luz ambiente** con el color del póster y **póster 3D** que se inclina con el ratón o el móvil;
+  - **índice de secciones** fijo arriba;
+  - **«si empiezas ya, acaba a las 23:40»** y cuenta atrás de los estrenos;
+  - **mapa de calor de capítulos** por nota (toca uno y te lleva a él);
+  - **dónde verla** en tus plataformas, **dónde se rodó** en un mapa, premios, IMDb y Metacritic, Wikipedia,
+    **versiones y remakes**, **¿qué versión ver?** (montajes del director, ediciones extendidas) y
+    **lo que pasó hasta ahora** en una serie.
+
+### Ver: tus addons y la mejor fuente
+
+<p align="center"><img src="docs/capturas/tele-fuentes.jpg" alt="Elegir fuente" width="760" /></p>
+
+- CineMood habla el **protocolo de addons de Stremio**: añades los tuyos (por ejemplo Torrentio con tu servicio
+  debrid, o addons de subtítulos) y se guardan en tu cuenta, para todos tus aparatos.
+- **▶ Ver elige solo**: pregunta a todos tus addons a la vez y empieza con la mejor fuente **para ese aparato**:
+  - primero lo que el debrid tiene listo («⚡ Al instante»), en castellano, y en buena calidad;
+  - en la **tele**, casi todo vale (MKV, 4K, HDR, Dolby Vision, audio Dolby y DTS directo a la barra de sonido);
+  - en el **iPhone o el navegador**, solo lo que ese navegador puede reproducir: CineMood lee del nombre del
+    archivo el contenedor y los códecs y se lo pregunta al propio navegador (`canPlayType`). Se salta las MKV o
+    el audio DTS en Safari, por ejemplo.
+- Si una fuente no arranca, **pasa sola a la siguiente**.
+- **☰ Fuentes** para elegir tú: filtros de idioma (castellano, latino, inglés + subtítulos en español),
+  calidad, búsqueda y etiquetas claras (⚡ Al instante, 4K, HDR, tamaño, semillas, temporada completa…).
+- En el navegador, lo que no se puede ver ahí se abre en **VLC** con un toque.
+
+### La app de la tele
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/tele-series.jpg" alt="Series con tráiler en la portada" /></td>
+<td width="50%"><img src="docs/capturas/tele-buscar.jpg" alt="Buscador con teclado en pantalla" /></td>
+</tr>
+</table>
+
+Una app **nativa** de Android TV (Kotlin + Compose para TV + Media3), no la web metida en un navegador:
+
+- **Portada** que cambia sola con logos, etiquetas («Nº 1 esta semana», «Recién llegada», «Próximamente»),
+  edad y valoración, y **tráiler sin sonido** de fondo cuando te quedas en ella.
+- Pestañas **🔍 · Inicio · Descubre · Series · Películas · Mi lista** en una barra fija arriba.
+- **Descubre** por plataforma, **Top 10 de hoy** con los números grandes, géneros y estados de ánimo.
+- **Buscador** con teclado en pantalla para el mando, que también encuentra personas (y sus títulos más famosos).
+- **Reproductor propio**: elige y cambia de fuente solo, panel de audio y subtítulos (los del archivo y los de
+  tus addons), avance con miniaturas, **siguiente capítulo** en los créditos, audio por FFmpeg cuando la tele no
+  puede, Dolby Vision y ajuste a 24 Hz.
+- **Seguir viendo** también en la pantalla de inicio de Android TV.
+- Rápida en descodificadores modestos: perfil de arranque precompilado, caché en disco e imágenes ligeras.
+
+<p align="center"><img src="docs/capturas/tele-descubre.jpg" alt="Descubre por plataforma" width="760" /></p>
+
+### El móvil y la tele, juntos
+
+- **Reproducir en la tele**: cuando la app de la tele está abierta, la ficha del móvil enseña
+  «📺 Reproducir en la tele». Al pulsarlo, la tele abre ese título y empieza, en tiempo real (sin Chromecast).
+- **Seguir viendo** compartido: el minuto exacto viaja contigo entre la tele, el móvil y el ordenador.
+- Tu **lista**, tus **notas**, tus **addons** y los **capítulos vistos** son los mismos en todos lados.
+
+### Modo tele en el móvil
+
+- El botón **📺** convierte la web en la interfaz de la tele: portada con tráiler, filas de carteles con tu nota
+  prevista, Top 10 y una ficha igual que la de la tele.
+- En Android se pone a **pantalla completa y en horizontal**; en el iPhone te pide girarlo.
+- «Ver» empieza solo con una fuente que el móvil puede reproducir; **📱 Modo normal** para volver.
+
+### Mi lista, Tú y mucho más
+
+- **Mi lista**: pendientes y vistas, notas del 1 al 10, colecciones, gestos en el móvil (desliza para marcar
+  como vista o quitar), resumen y copia de seguridad.
+- **Tú**: estadísticas, **tu año en cine**, actividad y evolución de tus gustos, **la red de tu cine** (un mapa
+  de lo que has visto y cómo se conecta), logros, puntuar rápido y «¿la has visto?».
+- **Especiales**: maratones de **Marvel** y **X-Men** con rutas (completa, sin opcionales, solo las clave) y los
+  **premios** (Óscar, Goya, Cannes, BAFTA, Globos de Oro, Venecia, Berlín) con cuántas has visto y tu porra.
+- **Seis grados**: el camino más corto entre dos actores, con reto aleatorio.
+- **¿Cuál de estas?**: apunta con la cámara a una cartelera o una captura y te dice cuál te gustaría más.
+- **Avisos en el móvil**: capítulo nuevo de tus series, algo que te va a encantar llega a tu plataforma, y el
+  estreno del viernes que más encaja contigo.
+- Modo oscuro (y OLED), colores de acento, accesible con teclado y lector de pantalla.
+
+---
+
+## CineMood frente a Kodi
+
+| | Kodi | CineMood |
+|---|---|---|
+| Addons para encontrar fuentes y subtítulos | ✅ | ✅ (protocolo de Stremio) |
+| Reproductor para la tele con 4K, HDR, Dolby y DTS | ✅ | ✅ |
+| Interfaz para el mando | ✅ | ✅ |
+| **Sabe qué te gusta** y predice tu nota | — | ✅ |
+| **Te propone qué ver** según ánimo, compañía y tiempo | — | ✅ |
+| **Elige la fuente por ti** según el aparato | — | ✅ |
+| Móvil, ordenador y tele con la **misma cuenta** | — | ✅ |
+| **Seguir viendo** en el mismo minuto en cualquier aparato | — | ✅ |
+| **Enviar a la tele desde el móvil** | — | ✅ |
+| Sin instalar nada en el móvil | — | ✅ (es una web) |
+
+> Kodi te da las herramientas; CineMood te dice qué ver, dónde, y te lo pone.
+
+---
+
+## Cómo se usa con el mando
+
+| Dónde | Botón | Qué hace |
+|---|---|---|
+| Cualquier fila | **Mantener OK** | Menú del título: abrir la ficha, añadir a Mi lista, marcar como vista (en «Seguir viendo», quitarlo) |
+| Ficha | **▶ Ver / Reanudar** | Empieza solo con la mejor fuente (en series, por el capítulo en el que vas) |
+| Ficha | **☰ Fuentes** | Elegir tú la fuente |
+| Ficha | **OK** en un capítulo | Reproduce ese capítulo |
+| Ficha | **🎬 Tráiler** | Tráiler a pantalla completa (OK pausa, ◀ ▶ 10 s, Atrás vuelve) |
+| Reproductor | **OK** | Pausa / sigue |
+| Reproductor | **◀ ▶** | Avanzar y retroceder con miniaturas |
+| Reproductor | **▼** | Audio y subtítulos |
+| Cualquier pantalla | **Atrás** | Vuelve; desde una pestaña, a Inicio |
+
+---
+
+## Instalación
+
+### Web (móvil y ordenador)
+
+Abre **<https://ferrerasdorado.github.io/cinemood/>** e inicia sesión.
+
+- **iPhone**: en Safari, *Compartir → Añadir a pantalla de inicio*.
+- **Android**: en Chrome, *⋮ → Instalar aplicación*.
+- **Ordenador**: en Chrome o Edge, el icono de instalar de la barra de direcciones.
+
+Las actualizaciones llegan solas: cuando hay versión nueva, la app avisa con «Actualizar».
+
+### Android TV
+
+1. En la tele, activa las **opciones de desarrollador** y la **depuración (inalámbrica o por red)**.
+2. Desde el ordenador, con la tele en la misma red:
+
+   ```bash
+   cd android-tv
+   ./compilar.sh                 # genera CineMood-TV.apk
+   ./instalar.sh 192.168.1.X:5555
+   ```
+
+   `instalar.sh` la instala y la deja **precompilada**, para que vaya fluida desde el primer uso.
+3. Abre CineMood en la tele e inicia sesión con la misma cuenta (solo la primera vez).
+
+### Cuentas
+
+CineMood es **privado**: no hay registro abierto. Las cuentas las crea la persona administradora desde
+*Tú → Panel de usuarios*, y cada cuenta solo ve sus propios datos.
+
+---
+
+## Compilar y desarrollar
+
+- **Web**: no tiene paso de compilación (HTML, CSS y JavaScript que el navegador carga tal cual). Después de
+  cambiar algo en `css/` o `js/`, ejecuta `python3 herramientas/versionar.py` para que los móviles descarguen la
+  versión nueva.
+- **Tele**: JDK 17 y el SDK de Android; `android-tv/compilar.sh` compila y firma la APK.
+- **Base de datos**: los SQL de `supabase/` se ejecutan en el SQL Editor de Supabase.
+- **Pruebas** de extremo a extremo con Playwright (sin tocar ninguna cuenta real):
+
+  ```bash
+  npm install --no-save playwright && npx playwright install chromium
+  node pruebas/e2e.js                          # «Ver», fuentes, reproductor… como un iPhone
+  DISP="Desktop Chrome" node pruebas/e2e.js    # lo mismo en el ordenador
+  node pruebas/e2e-modo-tele.js                # el modo tele en un iPhone en horizontal
+  ```
+
+La guía técnica completa (estructura de archivos, cómo funciona «Ver», el NAS, la app de la tele…) está en
+**[docs/DESARROLLO.md](docs/DESARROLLO.md)**, y el historial de cambios en **[CHANGELOG.md](CHANGELOG.md)**.
+
+---
+
+## Cómo está hecho
 
 ```
-index.html            Pantallas de la app (solo HTML) y dos scripts mínimos de arranque (tema y modo TV,
-                      en línea para que no se vea un parpadeo de colores al abrir)
-css/                  Estilos, en el orden en que se aplican
-  app.css             Base de toda la app
-  editorial.css       Rediseño editorial, cabecera fija, menú inferior y modo oscuro
-  fuentes-nas.css     Hoja «Ver», NAS, «Mis descargas», addons y vídeos
-  acceso.css          Pantalla de entrada
-  componentes.css     Avisos, diálogos, foco con teclado y ajustes comunes (ficha, Mi lista, Tú, Acerca de)
-js/                   Lógica, un archivo por apartado (nucleo, dialogos, accesibilidad, navegacion,
-                      descubre, ficha, fuentes, reproductor, subtitulos, hosters, nas, cuenta…). Se cargan
-                      como scripts clásicos y comparten el ámbito global.
-  app.js              Lo único que se ejecuta al cargar, en orden. Se carga después de los demás,
-                      así todas las funciones ya existen cuando arranca.
-sw.js                 Service worker: abre la app al instante y avisa cuando hay versión nueva
-supabase/             SQL de las tablas (ejecutar en el SQL Editor de Supabase)
-  nas.sql             Cola de descargas del NAS, permisos y seguridad por usuario
-nas/                  Servicio que corre en el NAS (Python)
-pruebas/e2e.js        Prueba automática de «Ver», «NAS» y «Mis descargas» en móvil y escritorio
-herramientas/         versionar.py: actualiza el ?v= de css/ y js/ en index.html
+ Móvil / ordenador (PWA)          Android TV (app nativa)
+ HTML + CSS + JavaScript          Kotlin + Compose para TV + Media3
+          │                                   │
+          └──────────────┬────────────────────┘
+                         ▼
+                     Supabase
+   ├─ Auth: inicio de sesión (sin registro abierto)
+   ├─ Postgres + RLS: lista, notas, progreso, addons… (cada cuenta solo lo suyo)
+   ├─ Realtime: «Reproducir en la tele» (móvil → tele al momento)
+   └─ Edge Functions: proxy de TMDB, avisos push, Top 10, panel de usuarios
+                         │
+                         ▼
+   TMDB (catálogo) · tus addons de Stremio (fuentes y subtítulos) · YouTube (tráileres)
 ```
 
-Después de cambiar cualquier archivo de `css/` o `js/`, ejecuta `python3 herramientas/versionar.py`
-antes de subirlo. Así los móviles descargan la versión nueva en lugar de usar la guardada.
+- **Web**: JavaScript sin frameworks, un archivo por apartado (`js/`), service worker para abrir al instante y
+  avisos push. Reproductor integrado con `<video>`, **hls.js** y **mpegts.js**.
+- **Recomendaciones**: un modelo de regresión que se entrena en tu propio dispositivo con tus notas y se guarda
+  en tu cuenta (los avisos de «te va a encantar» lo usan desde el servidor).
+- **Tele**: Compose para TV con el foco gestionado a mano para que el mando nunca se pierda, **Media3 (ExoPlayer)**
+  con el descodificador de audio **FFmpeg**, OkHttp, Coil y un cliente propio del protocolo Phoenix de Supabase
+  Realtime para recibir lo que mandas desde el móvil.
 
-## Ver, descargar y NAS
+---
 
-En la ficha de una película o serie:
+## Seguridad y privacidad
 
-- **▶ Ver** pregunta a tus addons (Torrentio, StremThru, etc.) por fuentes de ese título:
-  - Filtros rápidos de **idioma** y **calidad**, búsqueda por nombre, orden (**Recomendado**: primero lo que
-    el debrid tiene listo, luego en español —castellano antes que latino— y buena calidad) y «Más filtros».
-  - Se muestran **20 resultados** y «Mostrar más». Cada tarjeta lleva etiquetas (⚡ Al instante, 1080p, HDR,
-    tamaño, semillas, idioma, «Temporada completa»…), el nombre del torrent y **un botón principal**:
-    **Reproducir** (reproductor integrado, con hls.js y mpegts.js) o **Enviar al NAS** si es un torrent.
-  - El resto de acciones va en **«⋯»**: Abrir en VLC, Copiar enlace, Descargar y Enviar al NAS.
-  - **¿Se ve aquí?** Un navegador no reproduce cualquier archivo (Safari no abre MKV; ninguno descodifica audio
-    DTS ni TrueHD; HEVC y AC-3 dependen del equipo). Del nombre del archivo se sacan contenedor y códecs y se
-    pregunta al navegador (`canPlayType`): las compatibles llevan «▶ Se ve aquí» y van primero; las demás,
-    «Mejor en VLC», con VLC como botón principal. Hay un chip para ver solo las que se ven aquí.
-  - Si una fuente no arranca en 12 s, o se ve sin sonido, el reproductor lo dice y ofrece **«Probar otra que se
-    ve aquí»**, «Abrir en VLC» o seguir esperando.
-  - Al final, plegado, **«Buscar también en webs de descargas»** (Cinecalidad + AllDebrid): solo busca al abrirlo.
-- **NAS**:
-  - En una **película**, la misma lista con solo torrents, o «Que elija el NAS».
-  - En una **serie**, arriba se elige **«Toda la serie»** o una **temporada** (T1, T2…), y dentro de cada
-    temporada hay dos pestañas:
-    - **Temporada completa**: los **packs** con la temporada entera, o «Que elija el NAS» (busca el mejor pack).
-    - **Capítulos**: la lista de capítulos con su nombre. Se marcan varios y el NAS busca un torrent **de cada
-      capítulo** (nunca un pack), o «Elegir torrent» en uno para escogerlo; ahí los packs están ocultos salvo
-      que se pidan.
-    - **Toda la serie**: packs con todas las temporadas, o «Que elija el NAS» (un pack por temporada).
-  - Si en «Ver» de un capítulo eliges un torrent que es un pack, el botón lo dice («Enviar al NAS la
-    temporada 5») y se apunta como temporada completa.
-- No se repite lo que ya está en la cola. Los avisos salen dentro de la app, no en ventanas del navegador.
+- **Ninguna clave secreta en el código.** Las que van en la web son públicas por diseño: la *publishable key* de
+  Supabase (no da acceso a nada por sí sola) y la clave pública de los avisos push. La excepción es la clave
+  gratuita de **OMDb** (notas de IMDb y Metacritic), que va en `js/similares.js`: solo da notas públicas, pero
+  alguien podría gastar su cupo diario.
+- **Cada cuenta solo ve lo suyo**: todas las tablas tienen seguridad por filas (RLS) en el servidor.
+- **La clave de TMDB no sale nunca al navegador**: el catálogo pasa por una función de Supabase que además
+  comprueba que la sesión es de una cuenta autorizada.
+- **Sin registro abierto** y con lista de cuentas permitidas: aunque alguien se saltara la pantalla de entrada,
+  el servidor no le daría catálogo ni datos.
+- Las claves de servicio, de los avisos push y del NAS viven en los secretos de Supabase y en archivos que
+  **no se suben** al repositorio (`.gitignore`).
+- Tus addons pueden llevar dentro tu acceso a un servicio debrid: se guardan en **tu** cuenta y la app avisa de
+  que no compartas sus enlaces.
 
-El reproductor integrado tiene **Subtítulos** (de tus addons de subtítulos, primero en español) y
-**Abrir en VLC** debajo del vídeo.
+---
 
-### Cómo se distingue un capítulo de un pack
+## Créditos
 
-Los addons ponen el nombre del torrent en la primera línea y, si es un pack, el archivo del capítulo en la
-segunda. Con eso se clasifica cada torrent (`_fteTipoTorrent` en `js/fuentes.js` y `tipo_torrent` en
-`nas/cinemood_nas.py`, con las mismas reglas):
+- **[TMDB](https://www.themoviedb.org/)**: catálogo, imágenes, repartos y tráileres.
+  *This product uses the TMDB API but is not endorsed or certified by TMDB.*
+- **[Supabase](https://supabase.com/)**: cuentas, base de datos, tiempo real y funciones.
+- **[Stremio](https://www.stremio.com/)**: el protocolo de addons que usa CineMood para fuentes y subtítulos.
+- **[Wikipedia](https://www.wikipedia.org/) y [Wikidata](https://www.wikidata.org/)**: resúmenes, premios,
+  lugares de rodaje, versiones y remakes.
+- **[OMDb](https://www.omdbapi.com/)**: notas de IMDb y Metacritic.
+- **[Leaflet](https://leafletjs.com/)** con mapas de **Esri**, **[world-atlas](https://github.com/topojson/world-atlas)**
+  y **topojson**: los mapas.
+- **[hls.js](https://github.com/video-dev/hls.js)** y **[mpegts.js](https://github.com/xqq/mpegts.js)**:
+  reproducción en el navegador. **[Tesseract.js](https://tesseract.projectnaptha.com/)**: leer carteles con la cámara.
+- **[Media3 / ExoPlayer](https://developer.android.com/media/media3)** (Apache 2.0; el lector de MKV de
+  `android-tv/src/es/cinemood/tv/mkv/` es una versión adaptada del suyo) y el
+  **[descodificador FFmpeg de Jellyfin](https://github.com/jellyfin/jellyfin-androidx-media)**.
+- Tipografías **Satoshi** y **Cabinet Grotesk** de [Indian Type Foundry](https://www.indiantypefoundry.com/)
+  vía [Fontshare](https://www.fontshare.com/) (ITF Free Font License, incluida en `android-tv/assets/licencias/`).
 
-| Nombre del torrent | Tipo |
-|---|---|
-| `Breaking.Bad.S01E01.Pilot.1080p…`, `…1x01…` | un capítulo |
-| `Breaking.Bad.S01.1080p…`, `Season 1`, `1ª Temporada Completa`, `S01E01-07` | temporada entera |
-| `Breaking Bad Complete S01-S05…`, `Seasons 1-5`, `1ª a 5ª Temporada` | serie entera |
+---
 
-**Tú → 📥 Mis descargas del NAS** muestra todo lo enviado, agrupado por título y con su estado
-(en cola, buscando torrent, descargando, completada, error, sin fuentes o cancelada). Se actualiza sola
-cada 15 segundos mientras haya algo en marcha. Lo que se está descargando lleva su barra con porcentaje, tamaño, velocidad y tiempo
-restante, que el NAS copia desde RDT-Client. Desde ahí se puede:
+## Licencia
 
-- **Cancelar descarga**: el NAS borra el torrent de RDT-Client (sin borrar lo ya descargado).
-- **Reintentar** lo que falló o **volver a pedir** lo cancelado.
-- **Quitar de la lista** lo que ya no está en marcha.
+CineMood es software libre: puedes redistribuirlo y modificarlo bajo los términos de la
+**GNU General Public License v3.0** publicada por la Free Software Foundation. Se distribuye con la esperanza de
+que sea útil, pero **sin ninguna garantía**. El texto completo está en [LICENSE](LICENSE).
 
-Si un torrent desaparece de RDT-Client (que suele quitarlo al terminar), la solicitud pasa a «completada»
-si ya iba por el 95 % o más, y a «cancelada» si se borró a medias.
+Las bibliotecas y tipografías de terceros mantienen sus propias licencias (Apache 2.0, MIT, ITF FFL…).
 
-- **Atascada**: si una descarga lleva `ATASCO_MIN` minutos (15 por defecto) sin avanzar, sale marcada y con
-  **«Probar con otro torrent»**: se cancela y se vuelve a pedir; el NAS descarta los torrents que ya fallaron.
-- **Aviso al móvil al terminar** («📥 Descarga terminada»), desactivable en Tú → Ajustes → Avisos. Lo manda el
-  NAS a través de la función `supabase/functions/cinemood-avisos` (hay que publicarla, ver abajo).
+---
 
-### Cómo funciona por dentro
+## Aviso legal
 
-```
-App ──insert──▶ Supabase (solicitudes_descarga) ◀──lee y actualiza── nas/cinemood_nas.py
-                                                                        │ magnet (hash + trackers)
-                                                                        ▼
-                                                     RDT-Client ──▶ AllDebrid / Real-Debrid
-                                                                        │
-                                                                        ▼
-                                                     Carpetas Peliculas / Series ──▶ Plex
-```
-
-- La app solo escribe lo que pide el usuario (`tmdb_id`, `tipo`, `titulo`, `temporada`, `episodio` y,
-  si eliges el torrent, `info_hash` y `fuente`). El estado solo lo cambia el NAS, con la clave de servicio.
-- Con seguridad a nivel de fila, cada usuario solo ve y borra sus propias solicitudes (ver `supabase/nas.sql`).
-- Del torrent elegido se guarda solo el hash, nunca el enlace: el enlace de un addon con debrid lleva
-  dentro la clave privada de esa cuenta.
-
-Para entrar en RDT-Client desde fuera de casa, lo recomendable es una VPN como Tailscale en el NAS
-y en el móvil, en lugar de abrir su puerto en el router.
-
-### Accesibilidad y detalles de interfaz
-
-- Se puede hacer zoom; en iPhone los campos de texto van a 16 px para que Safari no amplíe solo.
-- Todo lo que se pulsa funciona con teclado y lector de pantalla (`js/accesibilidad.js`); foco visible.
-- Sin ventanas del navegador: avisos, confirmaciones y campos propios de la app (`js/dialogos.js`).
-- Géneros de series que TMDB no traduce («Action & Adventure»…) se traducen al recibirlos (`js/app.js`).
-- Contraste mínimo de 4,5 en textos, en modo claro y oscuro.
-
-### Puesta en marcha del NAS
-
-1. Ejecuta `supabase/nas.sql` en el SQL Editor de Supabase (se puede volver a ejecutar entero cuando cambie).
-1. Para el aviso al terminar una descarga: en Supabase → Edge Functions → `cinemood-avisos`, pega el contenido
-   de `supabase/functions/cinemood-avisos/index.ts` y pulsa Deploy.
-2. En el NAS: `pip install -r nas/requirements.txt`, copia `nas/.env.example` como `.env`, rellénalo
-   y arranca `python3 nas/cinemood_nas.py`.
-
-## App para Android TV (`android-tv/`)
-
-La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.
-La anterior cargaba la web entera (más de 1 MB de JavaScript) en un navegador interno e iba lenta en descodificadores modestos;
-ahora cada pantalla se dibuja de forma nativa y solo se descargan los datos. Usa **la misma cuenta, Mi lista, addons y NAS**
-que la web y el móvil (Supabase), así que lo que se hace en un sitio aparece en los demás.
-
-- **Pantallas:** Inicio (portada que cambia sola, «Seguir viendo», Mi lista, estados de ánimo, tendencias…), Descubre
-  (por plataforma, joyas poco vistas, clásicos…), Series, Películas, Buscar, Mi lista y Tú (addons y Mis descargas).
-- **Ficha** a pantalla completa con logo, datos, temporadas y capítulos, reparto y recomendaciones. Botones: Ver, Mi lista,
-  Marcar vista, NAS y Tráiler.
-- **Elegir fuente:** panel lateral con tus addons y las mismas etiquetas que la web (⚡ Al instante, 4K, HDR, Castellano,
-  packs…). Se reproduce en el reproductor nativo (Media3), con subtítulos de tus addons y VLC como alternativa.
-- **NAS:** película, temporada, todas las temporadas, un capítulo (manteniendo OK) o eligiendo el torrent.
-- **Reproductor propio:** «Reproducir» busca en tus addons y elige la fuente (al instante, en español, 1080p o 4K ligero);
-  si una falla pasa sola a la siguiente y si se corta a mitad reintenta en el mismo punto. Audio con FFmpeg cuando la tele
-  no puede (MP3, AC-3, DTS, TrueHD), panel de audio y subtítulos (del archivo y de tus addons; con audio en inglés pone
-  solos los subtítulos en español), avanzar/retroceder con miniaturas y «Siguiente capítulo» en los créditos.
-- **Capítulos vistos** sincronizados con la web (ticks, marcar capítulo o temporada; se marcan solos al terminar).
-- **Inicio:** Top 10 de hoy, «Sorpréndeme», saga de cada película en su ficha y «Seguir viendo» en la pantalla de
-  inicio de Android TV (si el lanzador de la tele lo admite).
-- **Rápida en teles modestas:** perfil de arranque (*baseline profile*) para que Android la precompile, R8, imágenes en
-  RGB565, copia en disco de Inicio para abrir al instante y precarga de la ficha al pasar el foco por un cartel.
-
-Código: `android-tv/src/es/cinemood/tv/` (`datos/` = Supabase, TMDB, addons, lista y NAS; `ui/` = pantallas).
-Compilar: `android-tv/compilar.sh` · instalar en la tele por ADB y precompilar: `android-tv/instalar.sh [IP:PUERTO]`.
-
-### «Seguir viendo» compartido entre aparatos
-
-Por dónde vas en cada película o capítulo se guarda en tu cuenta (tabla `mi_progreso`): empiezas en la tele y sigues en
-el móvil en el mismo minuto, y al revés. Hay que ejecutar una vez `supabase/progreso.sql` en Supabase → SQL Editor;
-mientras no exista la tabla, cada aparato recuerda solo lo suyo, como antes.
-
-## Pruebas
-
-```
-npm install --no-save playwright && npx playwright install chromium
-node pruebas/e2e.js                      # como un iPhone 13
-DISP="Desktop Chrome" node pruebas/e2e.js
-```
-
-Recorre el flujo completo sin tocar ninguna cuenta real: la sesión y la base de datos se simulan
-dentro del navegador con las mismas reglas que `supabase/nas.sql`.
-
-## Mejoras futuras
-
-- Elegir el archivo exacto dentro de un torrent con la temporada entera, para descargar solo un capítulo.
-- Pasar los archivos de `js/` a módulos ES con `import`/`export` para que cada uno declare lo que usa.
+CineMood **no aloja, no sube y no distribuye contenido**. Es un cliente que consulta servicios de terceros que
+configura cada persona con sus propias cuentas y addons. Cada uno es responsable de cumplir las leyes de su país
+y las condiciones de los servicios que use. CineMood no tiene relación con TMDB, Stremio, YouTube, las
+plataformas de streaming ni ninguno de los servicios mencionados.
