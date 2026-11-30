@@ -12,7 +12,7 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
   Dolby Vision y cambio a 24 Hz.
 - Portada con etiquetas («Nº 1 esta semana», «Recién llegada», «Próximamente»), edad, valoración en % y
   **tráiler mudo** de fondo.
-- **Para ti** (tu nota prevista), **Te va a encantar**, **¿Qué vemos esta noche?**, estados de ánimo,
+- **Para ti** (tu valoración prevista), **Te va a encantar**, **¿Qué vemos esta noche?**, estados de ánimo,
   **Sorpréndeme**, Top 10 y saga en la ficha.
 - Buscador con teclado en pantalla, por coincidencia, popularidad y personas.
 - **Seguir viendo** en la pantalla de inicio de Android TV.
@@ -21,7 +21,7 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
 
 ### El móvil y la tele, juntos
 - **«Seguir viendo» compartido** entre tele, móvil y ordenador, en el mismo minuto.
-- **Reproducir en la tele** desde el móvil, en tiempo real (Supabase Realtime).
+- **Reproducir en la tele** desde el móvil, en tiempo real.
 
 ### Web
 - **Modo tele**: la interfaz de la tele en el móvil en horizontal, con «Ver» que elige solo una fuente que el
@@ -29,17 +29,14 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
 - Ficha: **luz ambiente** con el color del póster, **póster 3D**, **mapa de calor de capítulos**, **cuenta atrás**
   de estrenos, **índice de secciones** fijo y «**si empiezas ya, acaba a las…**».
 - «Ver» trae los addons de tu cuenta en un aparato nuevo; país de la ficha en español.
-- Fuera el ranking S/A/B/C/D: basta la nota del 1 al 10.
+- Fuera el ranking S/A/B/C/D: basta la puntuación del 1 al 10.
 - Sin dibujos animados en lo que se propone.
-- El NAS solo lo ve la cuenta administradora.
 
-## [2.5] · 26–27 de noviembre de 2026 · Ver, NAS y pulido
+## [2.5] · 26–27 de noviembre de 2026 · Ver y pulido
 
 - La app se separa en `css/` y `js/`, un archivo por apartado.
 - **«Ver» rediseñado**: filtros de idioma y calidad, orden recomendado, etiquetas claras, «Mostrar más» y menú «⋯».
 - **¿Se ve aquí?**: la app sabe qué fuentes reproduce el navegador (contenedor y códecs) y ofrece VLC para el resto.
-- **NAS**: películas, series por temporada (packs), capítulos sueltos o la serie entera, y **Mis descargas** con
-  progreso, cancelar y reintentar.
 - Accesibilidad (teclado, lector de pantalla, contraste), diálogos propios, modo oscuro y ficha sin saltos al abrir.
 - Barra superior adaptable a cualquier ancho y zoom.
 
@@ -55,8 +52,8 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
 
 ## [1.0] · 7–8 de noviembre de 2026 · Primera versión
 
-- Recomendaciones **según tu estado de ánimo**, tu lista y tus notas.
-- **Le pondrías un…**: predicción de tu nota en la ficha, en los pósters y en Mi lista.
+- Recomendaciones **según tu estado de ánimo**, tu lista y tus valoraciones.
+- **Le pondrías un…**: predicción de tu valoración en la ficha, en los pósters y en Mi lista.
 - **Esta noche**, **Tu ADN de cine** y **por qué te gustó**.
 - **Avisos en el móvil**: episodios nuevos, llegadas a tus plataformas y estrenos.
 - **¿Cuál de estas?**: escáner de capturas y de la cámara.

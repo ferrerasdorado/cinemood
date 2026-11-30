@@ -6,7 +6,7 @@
 
 **Qué ver según cómo te sientes. En el móvil, en el ordenador y en la tele.**
 
-CineMood aprende de las notas que pones y te dice cuánto le pondrías a cada película o serie antes de verla.
+CineMood aprende de tus valoraciones y te dice qué valoración le darías a cada película o serie antes de verla.
 Te propone qué ver esta noche según tu ánimo, tu tiempo y tus plataformas, y cuando lo eliges, lo pone:
 busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 
@@ -15,7 +15,6 @@ busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Android%20%C2%B7%20ordenador-5A0FC8?logo=pwa&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20para%20TV-7F52FF?logo=kotlin&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-cuenta%20y%20sincronizaci%C3%B3n-3FCF8E?logo=supabase&logoColor=white)
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-3.0-B8302D)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
 
@@ -28,8 +27,10 @@ busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 ## Índice
 
 - [Qué es CineMood](#qué-es-cinemood)
+  - [Novedades de la 3.0](#novedades-de-la-30)
 - [Funciones](#funciones)
-  - [Te conoce: tu nota prevista](#te-conoce-tu-nota-prevista)
+  - [La web, en el móvil y en el ordenador](#la-web-en-el-móvil-y-en-el-ordenador)
+  - [Te conoce: tu valoración prevista](#te-conoce-tu-valoración-prevista)
   - [¿Qué vemos esta noche?](#qué-vemos-esta-noche)
   - [Fichas de películas y series](#fichas-de-películas-y-series)
   - [Ver: tus addons y la mejor fuente](#ver-tus-addons-y-la-mejor-fuente)
@@ -40,8 +41,11 @@ busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 - [CineMood frente a Kodi, Stremio y Nuvio](#cinemood-frente-a-kodi-stremio-y-nuvio)
 - [Cómo se usa con el mando](#cómo-se-usa-con-el-mando)
 - [Instalación](#instalación)
+- [Qué necesitas](#qué-necesitas)
+- [Preguntas frecuentes](#preguntas-frecuentes)
 - [Compilar y desarrollar](#compilar-y-desarrollar)
 - [Cómo está hecho](#cómo-está-hecho)
+- [Hoja de ruta](#hoja-de-ruta)
 - [Seguridad y privacidad](#seguridad-y-privacidad)
 - [Créditos](#créditos)
 - [Licencia](#licencia)
@@ -58,28 +62,77 @@ completo para decidir qué ver y verlo, con tres caras que comparten la misma cu
 - **La app de Android TV**: nativa, pensada para el mando, con su propio reproductor.
 - **El modo tele**: la interfaz de la tele dentro del móvil puesto en horizontal.
 
-Lo que haces en un sitio aparece en los demás: tu lista, tus notas, tus addons y **por dónde vas** en cada
+Lo que haces en un sitio aparece en los demás: tu lista, tus valoraciones, tus addons y **por dónde vas** en cada
 película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en el mismo minuto.
+
+### Novedades de la 3.0
+
+- 📺 **App de Android TV nativa**, con reproductor propio (4K, HDR, Dolby Vision, Dolby y DTS a la barra).
+- 📱 **Modo tele en el móvil**: la interfaz de la tele en el móvil puesto en horizontal.
+- 🔁 **«Seguir viendo» compartido** entre tele, móvil y ordenador, en el mismo minuto.
+- 📲 **Reproducir en la tele** desde la ficha del móvil, al momento y sin Chromecast.
+- ✨ Ficha nueva en la web: **luz ambiente**, **póster 3D**, **mapa de capítulos**, cuenta atrás e índice fijo.
+- 🎬 **Tráiler dentro de la app** de la tele, sin saltar a YouTube.
+
+Todo el historial está en [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## Funciones
 
-### Te conoce: tu nota prevista
+### La web, en el móvil y en el ordenador
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/web-inicio-oscuro.jpg" alt="Inicio en el ordenador, tema oscuro" /></td>
+<td width="50%"><img src="docs/capturas/web-inicio-claro.jpg" alt="Inicio en el ordenador, tema claro" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Tema oscuro…</sub></td>
+<td align="center"><sub>…o claro, con un toque en 🌙 / ☀️</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/capturas/web-ficha.jpg" alt="Ficha de Matrix con luz ambiente" /></td>
+<td width="50%"><img src="docs/capturas/web-mapa-capitulos.jpg" alt="Mapa de capítulos de Breaking Bad" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Ficha con luz ambiente, «si empiezas ya, acaba a las…» e índice de secciones</sub></td>
+<td align="center"><sub>Mapa de capítulos por valoración y los mejor valorados</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/capturas/movil-ficha.jpg" alt="Ficha en el móvil" /></td>
+<td width="33%"><img src="docs/capturas/movil-descubre.jpg" alt="Descubre en el móvil" /></td>
+<td width="33%"><img src="docs/capturas/movil-mi-lista.jpg" alt="Mi lista en el móvil" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Ficha</sub></td>
+<td align="center"><sub>Descubre</sub></td>
+<td align="center"><sub>Mi lista</sub></td>
+</tr>
+</table>
+
+- Funciona en cualquier navegador y **se instala como una app** en el iPhone, Android o el ordenador.
+- **Tema claro u oscuro** con un toque, menú inferior en el móvil y barra arriba en el ordenador.
+- Abre al instante y avisa cuando hay versión nueva.
+
+### Te conoce: tu valoración prevista
 
 <table>
 <tr>
 <td width="50%"><img src="docs/capturas/tele-te-va-a-encantar.jpg" alt="Te va a encantar" /></td>
-<td width="50%"><img src="docs/capturas/movil-inicio.jpg" alt="Inicio en el móvil" /></td>
+<td width="50%"><img src="docs/capturas/movil-esta-noche.jpg" alt="Esta noche: «Le pondrías un 9,2»" /></td>
 </tr>
 </table>
 
-<p align="center"><img src="docs/capturas/tele-ficha-para-ti.jpg" alt="Ficha con «Para ti 8,6»: la nota que le pondrías" width="760" /></p>
+<p align="center"><img src="docs/capturas/tele-ficha-para-ti.jpg" alt="Ficha con «Para ti 8,6»: la valoración que le darías" width="760" /></p>
 
-- Con cada nota que pones (del 1 al 10), CineMood entrena un **modelo de tus gustos**: géneros, directores,
+- Con cada valoración que das (del 1 al 10), CineMood entrena un **modelo de tus gustos**: géneros, directores,
   actores, época, país, duración y cómo valora el público. Con él predice **cuánto le pondrías** a cualquier título:
   «Para ti 8,7».
-- La nota prevista sale en los carteles, en la ficha («Le pondrías un 9») y ordena las propuestas.
+- La valoración prevista sale en los carteles, en la ficha («Le pondrías un 9») y ordena las propuestas.
 - **Te va a encantar**: lo que mejor encaja contigo entre lo popular, lo mejor valorado y lo que es tendencia,
   sin lo que ya has visto.
 - **Tu ADN de cine**, **por qué te gustó** (los motivos al puntuar) y **lo que valoras de verdad**.
@@ -91,7 +144,7 @@ película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en
 
 - Eliges **cómo te sientes** (aburrido, triste, contento, estresado, romántico, pensativo), **con quién lo ves**
   (solo, en pareja, en familia, con amigos) y **cuánto tiempo tienes**, y te propone **tres títulos** ordenados por
-  la nota que le pondrías. «Otras 3» si no te convencen.
+  la valoración que le darías. «Otras 3» si no te convencen.
 - En la web, además, solo en **tus plataformas** (Netflix, Prime Video, Disney+, Max, Movistar+…) y con lo que
   dura cada uno.
 - **Sorpréndeme**: un título bien valorado al azar, según un ánimo al azar.
@@ -105,7 +158,7 @@ película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en
 </tr>
 </table>
 
-- Logo oficial, nota, edad recomendada, duración, frase promocional, **tu nota** o la que le pondrías.
+- Logo oficial, valoración del público, edad recomendada, duración, frase promocional, **tu valoración** o la que le darías.
 - **Tráiler** dentro de la app (en la tele, a pantalla completa y sin saltar a YouTube).
 - Series con **temporadas y capítulos**, por dónde vas y capítulos vistos sincronizados.
 - **Reparto**, **saga en orden** (con «esta» marcada) y **más como esta**.
@@ -113,7 +166,7 @@ película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en
   - **luz ambiente** con el color del póster y **póster 3D** que se inclina con el ratón o el móvil;
   - **índice de secciones** fijo arriba;
   - **«si empiezas ya, acaba a las 23:40»** y cuenta atrás de los estrenos;
-  - **mapa de calor de capítulos** por nota (toca uno y te lleva a él);
+  - **mapa de calor de capítulos** por valoración (toca uno y te lleva a él);
   - **dónde verla** en tus plataformas, **dónde se rodó** en un mapa, premios, IMDb y Metacritic, Wikipedia,
     **versiones y remakes**, **¿qué versión ver?** (montajes del director, ediciones extendidas) y
     **lo que pasó hasta ahora** en una serie.
@@ -164,18 +217,25 @@ Una app **nativa** de Android TV (Kotlin + Compose para TV + Media3), no la web 
 - **Reproducir en la tele**: cuando la app de la tele está abierta, la ficha del móvil enseña
   «📺 Reproducir en la tele». Al pulsarlo, la tele abre ese título y empieza, en tiempo real (sin Chromecast).
 - **Seguir viendo** compartido: el minuto exacto viaja contigo entre la tele, el móvil y el ordenador.
-- Tu **lista**, tus **notas**, tus **addons** y los **capítulos vistos** son los mismos en todos lados.
+- Tu **lista**, tus **valoraciones**, tus **addons** y los **capítulos vistos** son los mismos en todos lados.
 
 ### Modo tele en el móvil
 
-- El botón **📺** convierte la web en la interfaz de la tele: portada con tráiler, filas de carteles con tu nota
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/web-modo-tele.jpg" alt="Modo tele en el ordenador, con el tráiler de fondo" /></td>
+<td width="50%"><img src="docs/capturas/movil-modo-tele.jpg" alt="Ficha en el modo tele del móvil en horizontal" /></td>
+</tr>
+</table>
+
+- El botón **📺** convierte la web en la interfaz de la tele: portada con tráiler, filas de carteles con tu valoración
   prevista, Top 10 y una ficha igual que la de la tele.
 - En Android se pone a **pantalla completa y en horizontal**; en el iPhone te pide girarlo.
 - «Ver» empieza solo con una fuente que el móvil puede reproducir; **📱 Modo normal** para volver.
 
 ### Mi lista, Tú y mucho más
 
-- **Mi lista**: pendientes y vistas, notas del 1 al 10, colecciones, gestos en el móvil (desliza para marcar
+- **Mi lista**: pendientes y vistas, puntuaciones del 1 al 10, colecciones, gestos en el móvil (desliza para marcar
   como vista o quitar), resumen y copia de seguridad.
 - **Tú**: estadísticas, **tu año en cine**, actividad y evolución de tus gustos, **la red de tu cine** (un mapa
   de lo que has visto y cómo se conecta), logros, puntuar rápido y «¿la has visto?».
@@ -185,7 +245,9 @@ Una app **nativa** de Android TV (Kotlin + Compose para TV + Media3), no la web 
 - **¿Cuál de estas?**: apunta con la cámara a una cartelera o una captura y te dice cuál te gustaría más.
 - **Avisos en el móvil**: capítulo nuevo de tus series, algo que te va a encantar llega a tu plataforma, y el
   estreno del viernes que más encaja contigo.
-- Modo oscuro (y OLED), colores de acento, accesible con teclado y lector de pantalla.
+- **Tema claro u oscuro** en la web: se cambia con un toque en 🌙 / ☀️ (arriba en el móvil y en el ordenador) y se
+  recuerda; por defecto sigue el del sistema. Además, **negro puro** para pantallas OLED y varios **colores de acento**.
+- Accesible con teclado y lector de pantalla, y se puede hacer zoom.
 
 ---
 
@@ -199,11 +261,11 @@ dices qué quieres ver y lo buscan. CineMood hace eso mismo y añade lo que ning
 | Addons de Stremio para fuentes y subtítulos | Los suyos | ✅ | ✅ | ✅ |
 | App para Android TV con 4K, HDR y Dolby | ✅ | ✅ | ✅ | ✅ |
 | «Seguir viendo» en el mismo minuto en otros aparatos | Con addons | ✅ | ✅ | ✅ |
-| **Predice la nota que le pondrías** a cada título, aprendiendo de las tuyas | — | — | — | ✅ |
+| **Predice la valoración que le darías** a cada título, aprendiendo de las tuyas | — | — | — | ✅ |
 | **Te propone qué ver** según tu ánimo, con quién lo ves y el tiempo que tienes | — | — | — | ✅ |
 | **Tu ADN de cine**: qué valoras de verdad y por qué te gustó cada una | — | — | — | ✅ |
 | La interfaz de la tele **en el móvil en horizontal** (modo tele) | — | — | — | ✅ |
-| Ficha con **mapa de capítulos por nota**, dónde se rodó, premios, versiones y «acaba a las…» | — | — | — | ✅ |
+| Ficha con **mapa de capítulos por valoración**, dónde se rodó, premios, versiones y «acaba a las…» | — | — | — | ✅ |
 | **Maratones** con rutas, **premios con porra** y juegos como **Seis grados** | — | — | — | ✅ |
 
 > Kodi, Stremio y Nuvio te dan las herramientas para ver. CineMood te dice **qué** ver, **dónde**, y te lo pone.
@@ -267,13 +329,78 @@ sus propios datos.
 
 ---
 
+## Qué necesitas
+
+| | ¿Obligatorio? | Para qué |
+|---|---|---|
+| **Una cuenta de CineMood** | Sí | Entrar, y que tu lista, valoraciones y progreso te sigan a todos lados. [Pide acceso](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml) |
+| **Un navegador actual** (Safari, Chrome, Edge, Firefox) | Sí, para la web | Usar CineMood en el móvil o el ordenador |
+| **Una tele con Android TV 7 o posterior** | No | La app de la tele (Google TV, Chromecast con Google TV, descodificadores Android TV…) |
+| **Addons de Stremio** con fuentes | Solo para ver | Que «Ver» encuentre dónde reproducir. Sin ellos, CineMood sigue recomendando, puntuando y llevando tu lista |
+| **Un servicio debrid** configurado en tu addon | No | Que las fuentes salgan «⚡ Al instante» y a máxima velocidad |
+
+---
+
+## Preguntas frecuentes
+
+<details>
+<summary><b>¿Es gratis?</b></summary>
+
+Sí. CineMood no cobra nada ni tiene publicidad. Lo único de pago, si lo usas, es tu propio servicio debrid.
+</details>
+
+<details>
+<summary><b>¿Puedo usarlo solo para que me recomiende, sin ver nada?</b></summary>
+
+Claro. Recomendar, puntuar, tu lista, los especiales y las estadísticas funcionan sin ningún addon. Los addons
+solo hacen falta para el botón «Ver».
+</details>
+
+<details>
+<summary><b>¿Cuántas valoraciones necesita para acertar?</b></summary>
+
+Empieza a predecir a partir de 8 valoraciones, y cuantas más das, mejor afina. La predicción se calcula con tus propias valoraciones,
+no con las de otras personas.
+</details>
+
+<details>
+<summary><b>¿Por qué en el iPhone algunas fuentes no se ven y en la tele sí?</b></summary>
+
+Safari no abre archivos MKV ni algunos audios (DTS, TrueHD). La tele tiene su propio reproductor y abre de todo.
+Por eso, en el iPhone, «Ver» elige solo fuentes que Safari puede reproducir, y las demás te las ofrece para
+abrirlas en VLC.
+</details>
+
+<details>
+<summary><b>¿Necesito Chromecast para mandar algo a la tele?</b></summary>
+
+No. Con la app de CineMood abierta en la tele, la ficha del móvil enseña «📺 Reproducir en la tele» y la tele
+empieza al momento. Funciona por internet, con tu cuenta, sin estar emparejados.
+</details>
+
+<details>
+<summary><b>¿Qué pasa con mis datos?</b></summary>
+
+Se guardan en tu cuenta y solo los ve tu cuenta. CineMood no los comparte con nadie, no tiene publicidad y no usa
+analíticas de terceros. Más detalles en [Seguridad y privacidad](#seguridad-y-privacidad).
+</details>
+
+<details>
+<summary><b>¿Cómo consigo una cuenta?</b></summary>
+
+Los registros están cerrados temporalmente. Pide tu plaza con el
+[formulario de solicitud](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml) y
+te responderemos allí mismo.
+</details>
+
+---
+
 ## Compilar y desarrollar
 
 - **Web**: no tiene paso de compilación (HTML, CSS y JavaScript que el navegador carga tal cual). Después de
   cambiar algo en `css/` o `js/`, ejecuta `python3 herramientas/versionar.py` para que los móviles descarguen la
   versión nueva.
 - **Tele**: JDK 17 y el SDK de Android; `android-tv/compilar.sh` compila y firma la APK.
-- **Base de datos**: los SQL de `supabase/` se ejecutan en el SQL Editor de Supabase.
 - **Pruebas** de extremo a extremo con Playwright (sin tocar ninguna cuenta real):
 
   ```bash
@@ -283,8 +410,7 @@ sus propios datos.
   node pruebas/e2e-modo-tele.js                # el modo tele en un iPhone en horizontal
   ```
 
-La guía técnica completa (estructura de archivos, cómo funciona «Ver», el NAS, la app de la tele…) está en
-**[docs/DESARROLLO.md](docs/DESARROLLO.md)**, y el historial de cambios en **[CHANGELOG.md](CHANGELOG.md)**.
+El historial de cambios está en **[CHANGELOG.md](CHANGELOG.md)**.
 
 ---
 
@@ -296,11 +422,11 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
           │                                   │
           └──────────────┬────────────────────┘
                          ▼
-                     Supabase
-   ├─ Auth: inicio de sesión (registros cerrados por ahora)
-   ├─ Postgres + RLS: lista, notas, progreso, addons… (cada cuenta solo lo suyo)
-   ├─ Realtime: «Reproducir en la tele» (móvil → tele al momento)
-   └─ Edge Functions: proxys de TMDB y OMDb, avisos push, Top 10 y gestión de cuentas
+                 Servidor de CineMood
+   ├─ Cuentas: inicio de sesión (registros cerrados por ahora)
+   ├─ Base de datos: lista, valoraciones, progreso, addons… (cada cuenta solo lo suyo)
+   ├─ Tiempo real: «Reproducir en la tele» (móvil → tele al momento)
+   └─ Funciones: catálogo, valoraciones externas, avisos push y Top 10
                          │
                          ▼
    TMDB (catálogo) · tus addons de Stremio (fuentes y subtítulos) · YouTube (tráileres)
@@ -308,26 +434,57 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
 
 - **Web**: JavaScript sin frameworks, un archivo por apartado (`js/`), service worker para abrir al instante y
   avisos push. Reproductor integrado con `<video>`, **hls.js** y **mpegts.js**.
-- **Recomendaciones**: un modelo de regresión que se entrena en tu propio dispositivo con tus notas y se guarda
+- **Recomendaciones**: un modelo de regresión que se entrena en tu propio dispositivo con tus valoraciones y se guarda
   en tu cuenta (los avisos de «te va a encantar» lo usan desde el servidor).
 - **Tele**: Compose para TV con el foco gestionado a mano para que el mando nunca se pierda, **Media3 (ExoPlayer)**
-  con el descodificador de audio **FFmpeg**, OkHttp, Coil y un cliente propio del protocolo Phoenix de Supabase
-  Realtime para recibir lo que mandas desde el móvil.
+  con el descodificador de audio **FFmpeg**, OkHttp, Coil y una conexión en tiempo real propia para recibir lo que
+  mandas desde el móvil.
+
+### Tecnologías
+
+| Parte | Con qué está hecha |
+|---|---|
+| Web y modo tele | HTML, CSS y JavaScript sin frameworks · Service Worker (PWA) · Web Push · hls.js · mpegts.js · Leaflet |
+| App de la tele | Kotlin · Jetpack Compose para TV · Media3 (ExoPlayer) + FFmpeg · OkHttp · Coil |
+| Cuentas y datos | Servidor propio: cuentas, base de datos con seguridad por filas, tiempo real y funciones |
+| Datos de cine | TMDB · OMDb · Wikipedia y Wikidata · YouTube |
+| Pruebas | Playwright (de extremo a extremo, en iPhone y ordenador) |
+
+### Estructura del proyecto
+
+```
+index.html            La web: todas las pantallas
+css/  js/             Estilos y lógica, un archivo por apartado (ficha, fuentes, reproductor, modo-tele…)
+sw.js  manifest.json  La parte de app instalable (PWA)
+android-tv/           La app nativa de Android TV (Kotlin)
+pruebas/              Pruebas automáticas con Playwright
+docs/                 Capturas
+```
+
+---
+
+## Hoja de ruta
+
+Ideas para las próximas versiones:
+
+- Entrar en la tele **escaneando un QR** con el móvil, sin escribir la contraseña con el mando.
+- **Temporizador** para apagar al terminar el capítulo.
+- **Perfiles** dentro de una misma cuenta, con sus propias valoraciones y recomendaciones.
+- Más idiomas además del español.
 
 ---
 
 ## Seguridad y privacidad
 
 - **Ninguna clave secreta en el código.** Las únicas que van en la web son públicas por diseño: la
-  *publishable key* de Supabase (no da acceso a nada por sí sola) y la clave pública de los avisos push.
+  clave pública del servidor (no da acceso a nada por sí sola) y la clave pública de los avisos push.
 - **Cada cuenta solo ve lo suyo**: todas las tablas tienen seguridad por filas (RLS) en el servidor.
-- **Las claves de TMDB y OMDb no salen nunca al navegador**: el catálogo y las notas de IMDb y Metacritic pasan
-  por funciones de Supabase (`tmdb-proxy` y `omdb-proxy`) que además comprueban que la sesión es de una cuenta
+- **Las claves de TMDB y OMDb no salen nunca al navegador**: el catálogo y las valoraciones de IMDb y Metacritic pasan
+  por funciones del servidor que además comprueban que la sesión es de una cuenta
   autorizada.
 - **Registros cerrados** y lista de cuentas permitidas: aunque alguien se saltara la pantalla de entrada, el
   servidor no le daría catálogo ni datos.
-- Las claves de servicio, de los avisos push y del NAS viven en los secretos de Supabase y en archivos que
-  **no se suben** al repositorio (`.gitignore`).
+- Las claves privadas viven en los secretos del servidor y en archivos que **no se suben** al repositorio.
 - Tus addons pueden llevar dentro tu acceso a un servicio debrid: se guardan en **tu** cuenta y la app avisa de
   que no compartas sus enlaces.
 
@@ -337,11 +494,10 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
 
 - **[TMDB](https://www.themoviedb.org/)**: catálogo, imágenes, repartos y tráileres.
   *This product uses the TMDB API but is not endorsed or certified by TMDB.*
-- **[Supabase](https://supabase.com/)**: cuentas, base de datos, tiempo real y funciones.
 - **[Stremio](https://www.stremio.com/)**: el protocolo de addons que usa CineMood para fuentes y subtítulos.
 - **[Wikipedia](https://www.wikipedia.org/) y [Wikidata](https://www.wikidata.org/)**: resúmenes, premios,
   lugares de rodaje, versiones y remakes.
-- **[OMDb](https://www.omdbapi.com/)**: notas de IMDb y Metacritic.
+- **[OMDb](https://www.omdbapi.com/)**: valoraciones de IMDb y Metacritic.
 - **[Leaflet](https://leafletjs.com/)** con mapas de **Esri**, **[world-atlas](https://github.com/topojson/world-atlas)**
   y **topojson**: los mapas.
 - **[hls.js](https://github.com/video-dev/hls.js)** y **[mpegts.js](https://github.com/xqq/mpegts.js)**:
