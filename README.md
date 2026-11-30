@@ -131,7 +131,7 @@ El historial completo está disponible en [CHANGELOG.md](CHANGELOG.md).
   géneros, dirección, reparto, época, país de origen, duración y la acogida del público.
 - Con ese modelo, CineMood estima la **valoración prevista** de cualquier título («Para ti 8,7»), que aparece en
   los carteles, en la ficha y en la ordenación de todas las propuestas.
-- **Te va a encantar** selecciona, entre lo más popular, lo mejor valorado y las tendencias, los títulos con mayor
+- **Te va a encantar** selecciona, entre lo más popular, lo más valorado y las tendencias, los títulos con mayor
   valoración prevista que aún no se han visto.
 - **Para ti** explica cada recomendación con el título visto que la motiva («❤ El diario de Noa»).
 - Las propuestas excluyen la animación, que sigue disponible en su propia categoría.
@@ -156,7 +156,7 @@ El historial completo está disponible en [CHANGELOG.md](CHANGELOG.md).
   **tres propuestas** ordenadas por valoración prevista.
 - En la web, las propuestas se limitan además a las **plataformas contratadas** (Netflix, Prime Video, Disney+,
   Max, Movistar+…) e indican dónde ver cada título y cuánto dura.
-- **Sorpréndeme** elige un título al azar entre los mejor valorados.
+- **Sorpréndeme** elige un título al azar entre los más valorados.
 
 ### Fichas de películas, series y personas
 
