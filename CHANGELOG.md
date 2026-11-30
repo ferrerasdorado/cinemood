@@ -46,8 +46,7 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
 ## [2.0] · 11–22 de noviembre de 2026 · Tele, usuarios y juegos
 
 - **Modo TV** y primera app de Android TV (web en un navegador interno).
-- **Panel de usuarios** para la cuenta administradora: crear cuentas, ver quién usa la app y cuándo, saludo con
-  tu nombre.
+- **Gestión de cuentas** y saludo con tu nombre.
 - **Seis grados**: el camino más corto entre dos actores.
 - Similares con filtros, «Lo bueno» en Descubre, **mezclas para ti**, «algo entre estas dos» y explorador.
 - Estado de las series, «lo que pasó hasta ahora», **versiones y remakes**, «¿qué versión ver?» y crítica frente

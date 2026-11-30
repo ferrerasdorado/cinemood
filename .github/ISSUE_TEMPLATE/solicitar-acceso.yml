@@ -1,0 +1,54 @@
+name: "🎟️ Solicitar acceso a CineMood"
+description: Los registros están cerrados temporalmente. Pide tu plaza y te avisaremos aquí mismo.
+title: "Solicitud de acceso: "
+labels: ["solicitud de acceso"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por tu interés en **CineMood**! 🎬
+
+        Ahora mismo los registros están **cerrados temporalmente**. Rellena esto y te responderemos en esta misma
+        solicitud cuando haya una plaza para ti. GitHub te avisará por correo de la respuesta.
+
+        > ⚠️ Esta solicitud es **pública**. No escribas tu email, teléfono ni ningún dato personal: te pediremos lo
+        > necesario por un canal privado cuando toque.
+  - type: input
+    id: nombre
+    attributes:
+      label: ¿Cómo te llamamos?
+      description: Tu nombre o un alias.
+      placeholder: Por ejemplo, Lucía
+    validations:
+      required: true
+  - type: checkboxes
+    id: aparatos
+    attributes:
+      label: ¿Dónde lo usarías?
+      options:
+        - label: 📱 iPhone
+        - label: 🤖 Móvil Android
+        - label: 💻 Ordenador
+        - label: 📺 Tele con Android TV
+  - type: textarea
+    id: gustos
+    attributes:
+      label: ¿Qué te apetece ver?
+      description: Opcional. Nos ayuda a saber qué esperas de CineMood.
+      placeholder: Series de misterio, alguna peli los viernes, clásicos…
+  - type: dropdown
+    id: conociste
+    attributes:
+      label: ¿Cómo has conocido CineMood?
+      options:
+        - Me lo ha contado alguien
+        - En clase
+        - Buscando en GitHub
+        - Otro
+  - type: checkboxes
+    id: aviso
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Entiendo que esta solicitud es pública y no he escrito mi email ni otros datos personales.
+          required: true

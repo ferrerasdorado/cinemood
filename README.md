@@ -11,6 +11,7 @@ Te propone qué ver esta noche según tu ánimo, tu tiempo y tus plataformas, y 
 busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
 
 [![Web](https://img.shields.io/badge/web-ferrerasdorado.github.io%2Fcinemood-B8302D?logo=googlechrome&logoColor=white)](https://ferrerasdorado.github.io/cinemood/)
+[![Solicitar acceso](https://img.shields.io/badge/%F0%9F%8E%9F%EF%B8%8F-solicitar%20acceso-555)](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Android%20%C2%B7%20ordenador-5A0FC8?logo=pwa&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20para%20TV-7F52FF?logo=kotlin&logoColor=white)
@@ -72,6 +73,8 @@ película o capítulo. Empiezas una serie en la tele y la sigues en el móvil en
 <td width="50%"><img src="docs/capturas/movil-inicio.jpg" alt="Inicio en el móvil" /></td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/capturas/tele-ficha-para-ti.jpg" alt="Ficha con «Para ti 8,6»: la nota que le pondrías" width="760" /></p>
 
 - Con cada nota que pones (del 1 al 10), CineMood entrena un **modelo de tus gustos**: géneros, directores,
   actores, época, país, duración y cómo valora el público. Con él predice **cuánto le pondrías** a cualquier título:
@@ -209,6 +212,8 @@ dices qué quieres ver y lo buscan. CineMood hace eso mismo y añade lo que ning
 
 ## Cómo se usa con el mando
 
+<p align="center"><img src="docs/capturas/tele-menu-mando.jpg" alt="Menú al mantener OK sobre un cartel" width="640" /></p>
+
 | Dónde | Botón | Qué hace |
 |---|---|---|
 | Cualquier fila | **Mantener OK** | Menú del título: abrir la ficha, añadir a Mi lista, marcar como vista (en «Seguir viendo», quitarlo) |
@@ -251,8 +256,14 @@ Las actualizaciones llegan solas: cuando hay versión nueva, la app avisa con «
 
 ### Cuentas
 
-CineMood es **privado**: no hay registro abierto. Las cuentas las crea la persona administradora desde
-*Tú → Panel de usuarios*, y cada cuenta solo ve sus propios datos.
+Ahora mismo los **registros están cerrados temporalmente**. Si quieres probar CineMood, pide tu plaza:
+
+<p align="center">
+  <a href="https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml"><img src="https://img.shields.io/badge/%F0%9F%8E%9F%EF%B8%8F%20Solicitar%20acceso-B8302D?style=for-the-badge" alt="Solicitar acceso" /></a>
+</p>
+
+Te responderemos en tu propia solicitud cuando haya una plaza (GitHub te avisa por correo). Cada cuenta solo ve
+sus propios datos.
 
 ---
 
@@ -286,10 +297,10 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
           └──────────────┬────────────────────┘
                          ▼
                      Supabase
-   ├─ Auth: inicio de sesión (sin registro abierto)
+   ├─ Auth: inicio de sesión (registros cerrados por ahora)
    ├─ Postgres + RLS: lista, notas, progreso, addons… (cada cuenta solo lo suyo)
    ├─ Realtime: «Reproducir en la tele» (móvil → tele al momento)
-   └─ Edge Functions: proxys de TMDB y OMDb, avisos push, Top 10, panel de usuarios
+   └─ Edge Functions: proxys de TMDB y OMDb, avisos push, Top 10 y gestión de cuentas
                          │
                          ▼
    TMDB (catálogo) · tus addons de Stremio (fuentes y subtítulos) · YouTube (tráileres)
@@ -313,8 +324,8 @@ La guía técnica completa (estructura de archivos, cómo funciona «Ver», el N
 - **Las claves de TMDB y OMDb no salen nunca al navegador**: el catálogo y las notas de IMDb y Metacritic pasan
   por funciones de Supabase (`tmdb-proxy` y `omdb-proxy`) que además comprueban que la sesión es de una cuenta
   autorizada.
-- **Sin registro abierto** y con lista de cuentas permitidas: aunque alguien se saltara la pantalla de entrada,
-  el servidor no le daría catálogo ni datos.
+- **Registros cerrados** y lista de cuentas permitidas: aunque alguien se saltara la pantalla de entrada, el
+  servidor no le daría catálogo ni datos.
 - Las claves de servicio, de los avisos push y del NAS viven en los secretos de Supabase y en archivos que
   **no se suben** al repositorio (`.gitignore`).
 - Tus addons pueden llevar dentro tu acceso a un servicio debrid: se guardan en **tu** cuenta y la app avisa de
