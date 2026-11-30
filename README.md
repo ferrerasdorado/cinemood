@@ -195,7 +195,7 @@ El historial completo está disponible en [CHANGELOG.md](CHANGELOG.md).
   responde al ratón o a la inclinación del móvil y **hora de finalización** («si empiezas ya, acaba a las 23:39»).
 - **Índice de secciones** fijo: información, rodaje, tráiler, música, reparto, episodios, similares y dónde ver.
 - **Series**: temporadas y episodios, progreso de visionado, **mapa de episodios** coloreado por valoración (con
-  acceso directo a cada uno) y los episodios mejor valorados.
+  acceso directo a cada uno) y los episodios más valorados.
 - **Contexto**: localizaciones de rodaje en un mapa, resumen de Wikipedia, premios, valoraciones de IMDb y
   Metacritic, **versiones y remakes**, guía de montajes y saga en orden cronológico.
 - **Reparto**: cada intérprete indica en qué otros títulos ya lo ha visto el usuario («Lo viste en John Wick 4 y
