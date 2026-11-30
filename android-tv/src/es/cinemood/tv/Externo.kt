@@ -28,7 +28,10 @@ object Externo {
         }
     }
 
-    fun abrirTrailer(ctx: Context, clave: String) {
+    /** El tráiler se ve dentro de CineMood, a pantalla completa (TrailerActivity); si no arranca, en YouTube */
+    fun abrirTrailer(ctx: Context, clave: String, titulo: String? = null) = TrailerActivity.abrir(ctx, clave, titulo)
+
+    fun abrirTrailerEnYouTube(ctx: Context, clave: String) {
         val web = Uri.parse("https://www.youtube.com/watch?v=$clave")
         try {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, web).setPackage("com.google.android.youtube.tv").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

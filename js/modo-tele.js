@@ -177,7 +177,7 @@
       vista.append(_mtFilaAsync('Joyas mejor valoradas', _mtJ('/movie/top_rated&language=es-ES').then(d=>_mtLista(d,'movie'))));
     }
     // «¿Cómo te sientes hoy?»: cada ánimo abre una fila con lo que mejor le va (y tu nota prevista delante)
-    const _MT_ANIMOS = [['😴','Aburrido',{movie:'28|12',tv:'10759'}],['😢','Triste',{movie:'35|16',tv:'35'}],['😄','Contento',{movie:'10751|16|35',tv:'16|35'}],
+    const _MT_ANIMOS = [['😴','Aburrido',{movie:'28|12',tv:'10759'}],['😢','Triste',{movie:'35|10751',tv:'35'}],['😄','Contento',{movie:'35|12|14',tv:'35|10765'}],
       ['😤','Estresado',{movie:'35|10402',tv:'35'}],['🥰','Romántico',{movie:'10749',tv:'18'}],['🤔','Pensativo',{movie:'18|9648',tv:'9648|18'}],['😱','Con miedo',{movie:'27|53',tv:'9648'}]];
     function _mtAnimo(){
       const caja = _mtE('section',{class:'mt-fila mt-animo'});
@@ -192,7 +192,7 @@
         _mtE('button',{type:'button',class:'mt-chip',onclick:_mtSorprendeme},'🎲 Sorpréndeme'),
         _MT_ANIMOS.map(([ic,n,g])=>_mtE('button',{type:'button',class:'mt-chip',onclick:ev=>{
           chips.querySelectorAll('.mt-chip').forEach(c=>c.classList.toggle('on', c===ev.currentTarget));
-          const q = t=>_mtJ(`/discover/${t}&language=es-ES&with_genres=${g[t]}&sort_by=popularity.desc&vote_average.gte=6.8&vote_count.gte=300`).then(d=>_mtLista(d,t));
+          const q = t=>_mtJ(`/discover/${t}&language=es-ES&with_genres=${g[t]}&without_genres=16,10762&sort_by=popularity.desc&vote_average.gte=6.8&vote_count.gte=300`).then(d=>_mtLista(d,t));
           const prom = Promise.all([q('movie'), q('tv')]).then(([a,b])=>_mtOrdenarPorGusto([...a,...b]).slice(0,24));
           filaRes.replaceChildren(_mtFilaAsync(`Para cuando estás ${n.toLowerCase()}`, prom, {prevista:true}));
         }}, _mtE('span',{'aria-hidden':'true'},ic+' '), n)));
@@ -201,13 +201,14 @@
     }
     function _mtOrdenarPorGusto(items){
       const vistos = new Set();
-      return items.filter(x=>{ const k = x.id+'-'+x.tipo; if(vistos.has(k) || _mtVisto(x)) return false; vistos.add(k); return true; })
+      // lo que se te propone: sin lo que ya has visto y sin dibujos animados
+      return items.filter(x=>{ const k = x.id+'-'+x.tipo; if(vistos.has(k) || _mtVisto(x) || (x.generos||[]).some(g=>g===16||g===10762)) return false; vistos.add(k); return true; })
         .map(x=>({x, v:_mtPrevista(x) ?? x.voto*0.9})).sort((a,b)=>b.v-a.v).map(o=>o.x);
     }
     async function _mtSorprendeme(){
       const t = Math.random()<0.5 ? 'movie' : 'tv', pg = 1 + Math.floor(Math.random()*5);
       try{
-        const d = await _mtJ(`/discover/${t}&language=es-ES&sort_by=vote_count.desc&vote_average.gte=7.2&page=${pg}`);
+        const d = await _mtJ(`/discover/${t}&language=es-ES&sort_by=vote_count.desc&vote_average.gte=7.2&without_genres=16,10762&page=${pg}`);
         const lista = _mtOrdenarPorGusto(_mtLista(d, t)).slice(0, 8);
         if(lista.length) mtAbrirFicha(lista[Math.floor(Math.random()*lista.length)]);
       }catch(e){ _aviso('No se pudo consultar el catálogo.', true); }

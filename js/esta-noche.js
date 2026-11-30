@@ -23,7 +23,7 @@
       const tipos = o.tipo==='todo' ? ['movie','tv'] : [o.tipo], rutas = [];
       tipos.forEach(t=>{
         const rt = t==='movie' ? `&with_runtime.gte=65${o.min ? `&with_runtime.lte=${o.min}` : ''}` : '';
-        const sin = t==='movie' ? '99,10770' : '10763,10764,10767,99';
+        const sin = t==='movie' ? '99,10770,16' : '10763,10764,10767,99,16,10762';   // sin documentales, realities ni dibujos animados
         [1,2,3].forEach(pg=>rutas.push([t, `/discover/${t}&language=es-ES${pq}${rt}&without_genres=${sin}&sort_by=popularity.desc&vote_count.gte=${t==='movie'?150:80}&page=${pg}`]));
         [1,2].forEach(pg=>rutas.push([t, `/discover/${t}&language=es-ES${pq}${rt}&without_genres=${sin}&sort_by=vote_average.desc&vote_count.gte=${t==='movie'?600:250}&page=${pg}`]));
       });
@@ -33,7 +33,7 @@
       const vistos = window.idsVistosSet || new Set(), ya = new Set(), cands = [];
       const meter = x => { const k = `${x.id}-${x._tipo}`; if(ya.has(k) || vistos.has(k) || esOculta(x.id, x._tipo) || (x._tipo==='tv' && esAbandonada(x.id))) return; ya.add(k); cands.push(x); };
       pend.forEach(x=>meter({id:x.tmdb_id, _tipo:x.tipo, title:x.titulo, poster_path:x.poster_path, release_date:x.anio ? x.anio+'-01-01' : '', _pend:true}));
-      listas.flat().filter(x=>x.backdrop_path || x.poster_path).forEach(meter);
+      listas.flat().filter(x=>(x.backdrop_path || x.poster_path) && !(x.genre_ids||[]).some(g=>g===16||g===10762)).forEach(meter);
       const rapida = x => { const v = _notaRapida(x); return (v==null ? m.fit.media : v) + (x._pend ? 0.35 : 0); };
       const top = cands.map(x=>({x, v:rapida(x)})).sort((a,b)=>b.v-a.v).slice(0,16).map(o=>o.x);
       const nombresPlat = {}; DESC_PLATAFORMAS.forEach(([id,n])=>{ if(id) nombresPlat[id] = n; });

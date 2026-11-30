@@ -142,7 +142,7 @@ object Tele {
 
     /** Abre la ficha (también si estabas en el reproductor: se cierra y vuelve a CineMood) */
     private fun abrir(tipo: String, id: Int, titulo: String, ver: Boolean, t: Int?, e: Int?) {
-        App.aviso = ((if (ver) "📱 Reproduciendo desde el móvil: " else "📱 Desde el móvil: ") + titulo.ifBlank { "…" }) to false
+        App.avisar((if (ver) "📱 Reproduciendo desde el móvil: " else "📱 Desde el móvil: ") + titulo.ifBlank { "…" })   // se quita solo a los pocos segundos
         val extra = if (ver) "?auto=1" + (if (t != null && e != null) "&t=$t&e=$e" else "") else ""
         val i = Intent(app, MainActivity::class.java)
             .setData(Uri.parse("cinemood://ficha/$tipo/$id$extra"))

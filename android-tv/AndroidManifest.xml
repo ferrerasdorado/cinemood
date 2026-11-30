@@ -59,5 +59,12 @@
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:screenOrientation="landscape"
             android:theme="@style/TemaCineMoodTV" />
+
+        <activity
+            android:name=".TrailerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:screenOrientation="landscape"
+            android:theme="@style/TemaCineMoodTV" />
     </application>
 </manifest>

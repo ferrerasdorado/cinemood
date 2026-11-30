@@ -163,8 +163,10 @@ fun PantallaPestana(p: Pestana) {
         if (p == Pestana.INICIO) pendientes = try { MiLista.cargar().filter { it.pendiente && !it.visto }.map { it.t }.take(30) } catch (e: Exception) { emptyList() }
     }
     val estadoLista = rememberLazyListState()
-    LazyColumn(Modifier.fillMaxSize(), state = estadoLista, contentPadding = PaddingValues(bottom = 60.dp)) {
-        item(key = "barra") { BarraSuperior(p) }
+    // La barra de arriba se queda fija: el contenido se desplaza por debajo
+    Column(Modifier.fillMaxSize()) {
+    BarraSuperior(p)
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), state = estadoLista, contentPadding = PaddingValues(top = 6.dp, bottom = 60.dp)) {
         val d = datos
         if (d == null) {
             item(key = "cargando") { if (error != null) Cargando(error!!) else Cargando() }
@@ -199,6 +201,7 @@ fun PantallaPestana(p: Pestana) {
         }
         if (p == Pestana.SERIES || p == Pestana.PELICULAS) item(key = "generos") { FilaGeneros(if (p == Pestana.SERIES) "tv" else "movie") }
         if (p == Pestana.INICIO) item(key = "tmdb") { Texto("Datos de películas y series: TMDB", Modifier.padding(start = MARGEN.dp, top = 30.dp), tam = 12, color = C.tenue) }
+    }
     }
 }
 
@@ -517,9 +520,10 @@ fun PantallaMiLista() {
         "series" -> l?.filter { it.t.esSerie }
         else -> l
     }?.map { it.t } ?: emptyList()
-    Rejilla(visibles, "lista-$filtro", pedirPrimero = false, etiqueta = { t -> l?.firstOrNull { it.t.clave == t.clave }?.puntuacion?.let { "★ $it" } ?: "" }, cabecera = {
+    Column(Modifier.fillMaxSize()) {
+    BarraSuperior(Pestana.MI_LISTA)
+    Rejilla(visibles, "lista-$filtro", Modifier.weight(1f), pedirPrimero = false, etiqueta = { t -> l?.firstOrNull { it.t.clave == t.clave }?.puntuacion?.let { "★ $it" } ?: "" }, cabecera = {
         Column {
-            BarraSuperior(Pestana.MI_LISTA, conMargen = false)
             Row(Modifier.padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Texto("Mi lista", tam = 28, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
                 Spacer(Modifier.width(24.dp))
@@ -534,4 +538,5 @@ fun PantallaMiLista() {
             }, Modifier.padding(bottom = 6.dp), tam = 14, color = C.suave)
         }
     })
+    }
 }

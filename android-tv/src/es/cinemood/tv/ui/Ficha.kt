@@ -234,7 +234,7 @@ fun PantallaFicha(t0: Titulo) {
                             val c = contextoVer().copy(desdeCero = true)
                             Boton("Desde el principio", { App.reproducirAuto(ctx, c) }, Modifier.focoRecordado("inicio"), icono = "⟲")
                         }
-                        d?.trailer?.let { k -> run { Boton("Tráiler", { Externo.abrirTrailer(ctx, k) }, Modifier.focoRecordado("trailer"), icono = "🎬") } }
+                        d?.trailer?.let { k -> run { Boton("Tráiler", { Externo.abrirTrailer(ctx, k, d.t.nombre) }, Modifier.focoRecordado("trailer"), icono = "🎬") } }
                     }
                     if (puntuando) {
                         val fr = remember { androidx.compose.ui.focus.FocusRequester() }

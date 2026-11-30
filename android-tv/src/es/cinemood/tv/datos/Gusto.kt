@@ -200,6 +200,7 @@ object Gusto {
             crudos.mapNotNull { (t, o) ->
                 val ti = Catalogo.titulo(o, t) ?: return@mapNotNull null
                 if (ti.poster == null || ti.clave in vistos) return@mapNotNull null
+                if (esAnimacion(o)) return@mapNotNull null   // nada de dibujos animados en lo que se te propone
                 val pr = prever(t, InfoNota.deLista(t, o)) ?: return@mapNotNull null
                 ti to pr.nota
             }.distinctBy { it.first.clave }.sortedByDescending { it.second }.take(cuantos + 10)
@@ -210,6 +211,12 @@ object Gusto {
             val exacta = try { Catalogo.detalle(ti.tipo, ti.id).info?.let { prever(ti.tipo, it)?.nota } } catch (e: Exception) { null }
             ti to (exacta ?: n)
         } } }.awaitAll().filter { it.second >= minimo }.sortedByDescending { it.second }.take(cuantos)
+    }
+
+    /** Dibujos animados (o infantil): fuera de las propuestas */
+    private fun esAnimacion(o: org.json.JSONObject): Boolean {
+        val g = o.optJSONArray("genre_ids") ?: return false
+        return (0 until g.length()).any { g.optInt(it) == 16 || g.optInt(it) == 10762 }
     }
 
     fun fmt(v: Double) = String.format("%.1f", v).replace('.', ',')

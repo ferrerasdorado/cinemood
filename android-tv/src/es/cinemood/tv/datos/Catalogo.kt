@@ -156,12 +156,12 @@ object Catalogo {
     /** Estados de ánimo: los mismos criterios que la web (géneros que valen y géneros que no) */
     data class Animo(val clave: String, val emoji: String, val nombre: String, val pelis: String, val series: String)
     val ANIMOS = listOf(
-        Animo("aburrido", "😴", "Aburrido", "with_genres=28|12|878|53&without_genres=99,10749,10402", "with_genres=10759|10765|80|9648&without_genres=99"),
-        Animo("triste", "😢", "Triste", "with_genres=35|16|10751|10402&without_genres=27,10752,53", "with_genres=35|16|10751&without_genres=10768,80"),
-        Animo("contento", "😄", "Contento", "with_genres=35|12|14|10402&without_genres=27,10752", "with_genres=35|10759|10765|16&without_genres=10768,80"),
-        Animo("estresado", "😤", "Estresado", "with_genres=35|16|10751|12&without_genres=27,53,80,10752", "with_genres=35|16|10751&without_genres=80,9648,10768"),
-        Animo("romantico", "🥰", "Romántico", "with_genres=10749&without_genres=27,10752", "with_genres=18|35&without_genres=80,10768&vote_average.gte=7"),
-        Animo("pensativo", "🤔", "Pensativo", "with_genres=18|878|9648|36|99&without_genres=28,12,16,10751,35&vote_average.gte=7", "with_genres=18|10765|9648|99&without_genres=35,16,10751,10759&vote_average.gte=7.5"),
+        Animo("aburrido", "😴", "Aburrido", "with_genres=28|12|878|53&without_genres=99,10749,10402,16", "with_genres=10759|10765|80|9648&without_genres=99,16,10762"),
+        Animo("triste", "😢", "Triste", "with_genres=35|10751|10402&without_genres=27,10752,53,16", "with_genres=35|10751&without_genres=10768,80,16,10762"),
+        Animo("contento", "😄", "Contento", "with_genres=35|12|14|10402&without_genres=27,10752,16", "with_genres=35|10759|10765&without_genres=10768,80,16,10762"),
+        Animo("estresado", "😤", "Estresado", "with_genres=35|10751|12&without_genres=27,53,80,10752,16", "with_genres=35|10751&without_genres=80,9648,10768,16,10762"),
+        Animo("romantico", "🥰", "Romántico", "with_genres=10749&without_genres=27,10752,16", "with_genres=18|35&without_genres=80,10768,16,10762&vote_average.gte=7"),
+        Animo("pensativo", "🤔", "Pensativo", "with_genres=18|878|9648|36|99&without_genres=28,12,16,10751,35&vote_average.gte=7", "with_genres=18|10765|9648|99&without_genres=35,16,10751,10759,10762&vote_average.gte=7.5"),
     )
     suspend fun animo(a: Animo, tipo: String, pagina: Int = 1) =
         descubrir(tipo, (if (tipo == "tv") a.series else a.pelis) + "&vote_count.gte=300&sort_by=vote_average.desc", pagina)

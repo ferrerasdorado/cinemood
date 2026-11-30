@@ -57,8 +57,9 @@ fun PantallaTu(alSalir: () -> Unit) {
     LaunchedEffect(Unit) {
         addons = try { Fuentes.addons(forzar = true) } catch (e: Exception) { emptyList() }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 60.dp)) {
-        item { BarraSuperior(Pestana.TU) }
+    Column(Modifier.fillMaxSize()) {
+    BarraSuperior(Pestana.TU)
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 60.dp)) {
         item {
             Column(Modifier.padding(horizontal = MARGEN.dp, vertical = 10.dp)) {
                 Texto("Tú", tam = 30, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
@@ -99,6 +100,7 @@ fun PantallaTu(alSalir: () -> Unit) {
                 Texto("Datos de películas y series: TMDB. Este producto usa la API de TMDB, pero no está respaldado ni certificado por TMDB.", tam = 13, color = C.tenue)
             }
         }
+    }
     }
 }
 
