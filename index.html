@@ -85,7 +85,7 @@
       <button class="pc-nav-btn" type="button" onclick="abrirDescubre()" title="Descubre"><span class="pc-ico" aria-hidden="true">🧭</span><span class="pc-txt">Descubre</span></button>
       <button class="pc-nav-btn" type="button" onclick="abrirBiblioteca()" title="Mi lista"><span class="pc-ico pc-ico-solo" aria-hidden="true">🔖</span><span class="pc-txt">Mi lista</span></button>
       <button class="pc-nav-btn" type="button" onclick="abrirFeedTrailers()" title="Tráilers"><span class="pc-ico" aria-hidden="true">▶️</span><span class="pc-txt">Tráilers</span></button>
-      <button class="pc-nav-btn" type="button" onclick="mtActivar(true)" title="Modo tele: como en la app de la tele"><span class="pc-ico" aria-hidden="true">📺</span><span class="pc-txt">Modo tele</span></button>
+      <button class="pc-nav-btn" type="button" onclick="mtActivar(true)" title="Modo TV: la interfaz de la app de Android TV"><span class="pc-ico" aria-hidden="true">📺</span><span class="pc-txt">Modo TV</span></button>
       <button class="pc-nav-btn btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro">🌙</button>
       <button class="pc-nav-btn" type="button" onclick="location.reload()" title="Empezar de cero" data-reiniciar><span class="pc-ico" aria-hidden="true">🔄</span><span class="pc-txt">Reiniciar</span></button>
       <button class="pc-nav-btn" type="button" id="pc-cuenta-btn" onclick="mostrarCuenta()" title="Tú"><span class="pc-ico" aria-hidden="true">👤</span><span class="pc-txt">Tú</span></button>
@@ -100,7 +100,7 @@
         </div>
         <div class="inicio-mis-acciones" style="display:flex;gap:8px">
           <button class="mi-lista-mobile" type="button" onclick="abrirBiblioteca()">Mi lista</button>
-          <button class="cuenta-btn-mobile btn-modo-tele" type="button" onclick="mtActivar(true)" aria-label="Modo tele" title="Modo tele: como en la app de la tele">📺</button>
+          <button class="cuenta-btn-mobile btn-modo-tele" type="button" onclick="mtActivar(true)" aria-label="Modo TV" title="Modo TV: la interfaz de la app de Android TV">📺</button>
           <button class="cuenta-btn-mobile btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro">🌙</button>
           <div class="cuenta-btn-mobile" id="cuenta-btn-mobile" onclick="mostrarCuenta()">👤</div>
         </div>
@@ -256,7 +256,7 @@
         <h2>¿Cuál de estas?</h2>
         <span></span>
       </div>
-      <p class="esc-intro">Apunta con la cámara a la tele, a una cartelera o a una lista y te digo, en directo, cuál te va a gustar más. También vale una captura.</p>
+      <p class="esc-intro">Apunta con la cámara a la TV, a una cartelera o a una lista y te digo, en directo, cuál te va a gustar más. También vale una captura.</p>
       <div class="esc-vivo" id="esc-vivo" hidden>
         <video id="esc-video" playsinline muted autoplay></video>
         <div class="esc-mira"></div>
@@ -642,7 +642,7 @@
         <div class="d-accion-btn" id="btn-coleccion" onclick="abrirColOverlay('anadir')"><span>📋</span><span>Colección</span></div>
         <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span>📤</span><span>Compartir</span></div>
       </div>
-      <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true">📺</span><span class="btn-tele-txt"><b>Reproducir en la tele</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
+      <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true">📺</span><span class="btn-tele-txt"><b>Reproducir en la TV</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
       <nav class="d-indice" id="d-indice" aria-label="Secciones de la ficha" hidden></nav>
       <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">🚫 La dejé</button>
       <div class="d-antes" id="d-antes" style="display:none"></div>
@@ -1177,8 +1177,8 @@
   <script src="js/fuentes.js?v=245762d2"></script>
   <script src="js/reproductor.js?v=82ccd79d"></script>
   <script src="js/progreso.js?v=20e1e13d"></script>
-  <script src="js/tele.js?v=f44d5b62"></script>
-  <script src="js/modo-tele.js?v=dc77f962"></script>
+  <script src="js/tele.js?v=067037fd"></script>
+  <script src="js/modo-tele.js?v=65b418cb"></script>
   <script src="js/subtitulos.js?v=e0ab1815"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
   <script src="js/hosters.js?v=3743bfc6"></script>

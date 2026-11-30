@@ -1,4 +1,4 @@
-// CineMood · prueba de extremo a extremo del «Modo tele» (js/modo-tele.js)
+// CineMood · prueba de extremo a extremo del «Modo TV» (js/modo-tele.js)
 //
 // Como un iPhone en horizontal (o un ordenador): entrar con 📺, portada y filas, ficha, «Ver» que elige sola
 // la fuente que se ve en este navegador (y no la MKV), «Fuentes» por encima, atrás, series, girar el móvil,
@@ -123,10 +123,10 @@ function instalarSesionFalsa() {
     'Una cuenta normal no ve el botón «NAS» ni «Mis descargas»');
 
   // 1) Entrar con 📺
-  const boton = movil ? '.inicio-mis-acciones .btn-modo-tele' : '.pc-nav button:has-text("Modo tele")';
-  ok(await page.isVisible(boton), 'Botón 📺 «Modo tele» a la vista ' + (movil ? 'en la cabecera del móvil' : 'en la barra de arriba'));
+  const boton = movil ? '.inicio-mis-acciones .btn-modo-tele' : '.pc-nav button:has-text("Modo TV")';
+  ok(await page.isVisible(boton), 'Botón 📺 «Modo TV» a la vista ' + (movil ? 'en la cabecera del móvil' : 'en la barra de arriba'));
   await page.click(boton); await esperar(1500);
-  ok(await page.evaluate(() => !document.getElementById('mt').hidden && document.documentElement.classList.contains('mt-on')), 'Al pulsarlo se abre el modo tele');
+  ok(await page.evaluate(() => !document.getElementById('mt').hidden && document.documentElement.classList.contains('mt-on')), 'Al pulsarlo se abre el modo TV');
   ok(await page.evaluate(() => localStorage.getItem('cm:modoTele') === '1'), 'Se recuerda que está puesto');
   ok(await page.isVisible('.mt-hero .mt-hero-titulo:has-text("Matrix")'), 'Portada grande con el Nº 1 de la semana');
   ok(await page.isVisible('.mt-hero .mt-tag:has-text("Nº 1 esta semana")'), 'Etiqueta «Nº 1 esta semana»');
@@ -157,7 +157,7 @@ function instalarSesionFalsa() {
   ok(/_prueba\.mp4/.test(src), 'Empieza solo con la fuente que se puede ver aquí (no la MKV 4K): ' + src.split('/').pop());
   ok(await page.isHidden('#mt-cargando'), 'El aviso de «buscando» se quita al empezar');
   const encima = await page.evaluate(() => { const r = document.getElementById('visor').getBoundingClientRect(); const el = document.elementFromPoint(r.width / 2, r.height / 2); return !!(el && el.closest('#visor')); });
-  ok(encima, 'El reproductor se ve por encima del modo tele');
+  ok(encima, 'El reproductor se ve por encima del modo TV');
   await foto('3-reproduciendo');
   await page.evaluate(() => cerrarVisor()); await esperar(1200);
   ok(await page.isVisible('#mt-ficha .mt-f-titulo'), 'Al cerrar el reproductor vuelves a la ficha');
@@ -165,14 +165,14 @@ function instalarSesionFalsa() {
   // 4) «Fuentes» abre la lista de siempre, por encima
   await page.click('#mt-ficha .mt-btn:has-text("Fuentes")'); await esperar(2500);
   const fuentesEncima = await page.evaluate(() => { const m = document.getElementById('fuentes-modal'); if (!m.classList.contains('activo')) return false; const s = m.querySelector('.fte-sheet').getBoundingClientRect(); const el = document.elementFromPoint(s.left + s.width / 2, s.top + 40); return !!(el && el.closest('#fuentes-modal')); });
-  ok(fuentesEncima, '«Fuentes» abre la lista de fuentes por encima del modo tele');
+  ok(fuentesEncima, '«Fuentes» abre la lista de fuentes por encima del modo TV');
   ok(await page.isVisible('.fte-tag.vlc:has-text("Mejor en VLC")'), 'En la lista, la MKV sale como «Mejor en VLC»');
   await foto('4-fuentes');
   await page.evaluate(() => cerrarFuentes()); await esperar(400);
 
-  // 5) Atrás (botón del móvil) cierra la ficha y no sale del modo tele
+  // 5) Atrás (botón del móvil) cierra la ficha y no sale del modo TV
   await page.goBack(); await esperar(800);
-  ok(await page.evaluate(() => document.getElementById('mt-ficha').hidden && !document.getElementById('mt').hidden), '«Atrás» cierra la ficha y sigues en el modo tele');
+  ok(await page.evaluate(() => document.getElementById('mt-ficha').hidden && !document.getElementById('mt').hidden), '«Atrás» cierra la ficha y sigues en el modo TV');
 
   // 6) Serie: «Ver T1 · E1», temporadas y capítulos; tocar un capítulo empieza ese capítulo
   await page.click('.mt-tarjeta[data-k="1396-tv"] >> nth=0'); await esperar(1800);
@@ -222,13 +222,13 @@ function instalarSesionFalsa() {
   // 9) Al recargar vuelve a entrar solo; «Modo normal» lo quita
   await page.reload({ waitUntil: 'load' }); await esperar(2000);
   await page.evaluate(instalarSesionFalsa); await esperar(1500);
-  ok(await page.evaluate(() => !document.getElementById('mt').hidden), 'Al volver a abrir la app sigue en el modo tele');
+  ok(await page.evaluate(() => !document.getElementById('mt').hidden), 'Al volver a abrir la app sigue en el modo TV');
   await page.click('.mt-salir'); await esperar(500);
   ok(await page.evaluate(() => document.getElementById('mt').hidden && !document.documentElement.classList.contains('mt-on') && !localStorage.getItem('cm:modoTele')), '«Modo normal» vuelve a la app de siempre');
   ok(await page.evaluate(() => getComputedStyle(document.body).overflow !== 'hidden'), 'La app normal se puede desplazar otra vez');
   ok(!(await page.evaluate(() => window.__escrito.filter(x => x.tabla === 'mi_progreso').length)), 'Probar 2 s de vídeo no guarda nada en «Seguir viendo»');
 
-  console.log(`\n=== Modo tele · ${DISP} ===\n` + resultados.join('\n'));
+  console.log(`\n=== Modo TV · ${DISP} ===\n` + resultados.join('\n'));
   console.log('Errores de JavaScript en la página:', errores.length ? '\n  ' + errores.join('\n  ') : 'ninguno');
   if (errores.length) fallos++;
   console.log(fallos ? `\n${fallos} fallos` : '\nTodo correcto');

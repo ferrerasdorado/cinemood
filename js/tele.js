@@ -21,7 +21,7 @@
           _telePintar();
         })
         .on('broadcast', {event:'abierto'}, ({payload})=>{
-          _aviso('📺 '+((payload && payload.titulo) ? `«${payload.titulo}» en la tele` : 'Enviado a la tele'));
+          _aviso('📺 '+((payload && payload.titulo) ? `«${payload.titulo}» en la TV` : 'Enviado a la TV'));
           const b = document.getElementById('btn-tele'); if(b) b.classList.remove('enviando');
         })
         .subscribe();
@@ -42,7 +42,7 @@
       const b = document.getElementById('btn-tele'); if(b) b.classList.add('enviando');
       const tipo = p._tipo==='tv' ? 'tv' : 'movie';
       const r = await _teleCanal.send({type:'broadcast', event:'abrir', payload:{tipo, id:p.id, titulo:p.title||p.name||'', accion: accion==='ficha' ? 'ficha' : 'ver'}});
-      if(r!=='ok'){ if(b) b.classList.remove('enviando'); _aviso('No se pudo avisar a la tele. ¿Sigue abierta CineMood en ella?', true); return; }
+      if(r!=='ok'){ if(b) b.classList.remove('enviando'); _aviso('No se pudo avisar a la TV. ¿Sigue abierta CineMood en ella?', true); return; }
       // Si la tele no confirma en 4 s, se quita el «enviando» igualmente
       setTimeout(()=>{ if(b) b.classList.remove('enviando'); }, 4000);
     }

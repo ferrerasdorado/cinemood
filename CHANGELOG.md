@@ -2,7 +2,7 @@
 
 Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en el historial de commits.
 
-## [3.0] · 28–30 de noviembre de 2026 · Android TV nativa y el modo tele
+## [3.0] · 28–30 de noviembre de 2026 · Android TV nativa y el Modo TV
 
 ### App de Android TV, ahora nativa
 - Reescrita en **Kotlin + Compose para TV + Media3** en lugar de cargar la web en un navegador: mucho más fluida
@@ -21,10 +21,10 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
 
 ### El móvil y Android TV, juntos
 - **«Seguir viendo» compartido** entre Android TV, móvil y ordenador, en el mismo minuto.
-- **Reproducir en la tele** desde el móvil, en tiempo real.
+- **Reproducir en la TV** desde el móvil, en tiempo real.
 
 ### Web
-- **Modo tele**: la interfaz de Android TV en el móvil en horizontal, con «Ver» que elige solo una fuente que el
+- **Modo TV**: la interfaz de Android TV en el móvil en horizontal, con «Ver» que elige solo una fuente que el
   móvil puede reproducir.
 - Ficha: **luz ambiente** con el color del póster, **póster 3D**, **mapa de calor de capítulos**, **cuenta atrás**
   de estrenos, **índice de secciones** fijo y «**si empiezas ya, acaba a las…**».

@@ -46,7 +46,7 @@
 
     // ── Entrar y salir ──
     function mtActivar(desdeBoton){
-      if(!sesionActual){ _aviso('Entra con tu cuenta para usar el modo tele.'); return; }
+      if(!sesionActual){ _aviso('Entra con tu cuenta para usar el modo TV.'); return; }
       _mtConstruir();
       MT.on = true;
       try{ localStorage.setItem(MT_LS, '1'); }catch(e){}
@@ -88,7 +88,7 @@
     function _mtConstruir(){
       if(document.getElementById('mt')) return;
       const nav = [['buscar','🔍','Buscar'],['inicio','Inicio'],['descubre','Descubre'],['tv','Series'],['movie','Películas'],['lista','Mi lista']];
-      const raiz = _mtE('div',{id:'mt',class:'mt',hidden:true,role:'application','aria-label':'CineMood, modo tele'},
+      const raiz = _mtE('div',{id:'mt',class:'mt',hidden:true,role:'application','aria-label':'CineMood, modo TV'},
         _mtE('header',{class:'mt-barra'},
           _mtE('div',{class:'mt-logo'}, _mtE('span',{class:'mt-logo-ic','aria-hidden':'true'},'🎬'), _mtE('span',{},'Cine', _mtE('b',{},'Mood'))),
           _mtE('nav',{class:'mt-nav'}, nav.map(([v,t,l])=>_mtE('button',{type:'button',class:'mt-nav-b'+(v==='buscar'?' mt-nav-lupa':''),'data-v':v,'aria-label':l||t,onclick:()=>mtIr(v)},t))),
@@ -104,10 +104,10 @@
         _mtE('div',{class:'mt-girar'},
           _mtE('div',{class:'mt-girar-ic','aria-hidden':'true'},'📱↻'),
           _mtE('p',{class:'mt-girar-t'},'Gira el móvil'),
-          _mtE('p',{class:'mt-girar-s'},'El modo tele está pensado para verse en horizontal, como una tele.'),
+          _mtE('p',{class:'mt-girar-s'},'El modo TV está pensado para verse en horizontal, como en una pantalla de televisión.'),
           _mtE('div',{class:'mt-girar-acc'},
             _mtE('button',{type:'button',class:'mt-btn',onclick:()=>document.documentElement.classList.add('mt-vertical')},'Seguir en vertical'),
-            _mtE('button',{type:'button',class:'mt-btn',onclick:mtSalir},'Salir del modo tele'))));
+            _mtE('button',{type:'button',class:'mt-btn',onclick:mtSalir},'Salir del modo TV'))));
       document.body.appendChild(raiz);
       document.addEventListener('keydown', e=>{
         if(!MT.on || e.key!=='Escape') return;
@@ -272,7 +272,7 @@
       const pintar = ()=>{
         chips.replaceChildren(...tabs.map(([v,n])=>_mtE('button',{type:'button',class:'mt-chip'+(MT.listaTab===v?' on':''),onclick:()=>{ MT.listaTab = v; pintar(); }}, n)));
         const f = filas.filter(x=>MT.listaTab==='pend' ? x.pendiente && !x.visto : MT.listaTab==='vistas' ? x.visto : MT.listaTab==='series' ? x.tipo==='tv' : true);
-        estado.textContent = `${f.length} ${f.length===1?'título':'títulos'} · sincronizada con la web, el móvil y la tele`;
+        estado.textContent = `${f.length} ${f.length===1?'título':'títulos'} · sincronizada con la web, el móvil y Android TV`;
         rejilla.replaceChildren(...f.slice(0,240).map(x=>{
           const it = _mtItem({id:x.tmdb_id, title:x.titulo, poster_path:x.poster_path, release_date:x.anio ? x.anio+'-01-01' : ''}, x.tipo);
           const c = _mtTarjeta(it);
