@@ -36,7 +36,7 @@ busca en tus addons la mejor fuente para el aparato en el que estás y empieza.
   - [El móvil y la tele, juntos](#el-móvil-y-la-tele-juntos)
   - [Modo tele en el móvil](#modo-tele-en-el-móvil)
   - [Mi lista, Tú y mucho más](#mi-lista-tú-y-mucho-más)
-- [CineMood frente a Kodi](#cinemood-frente-a-kodi)
+- [CineMood frente a Kodi, Stremio y Nuvio](#cinemood-frente-a-kodi-stremio-y-nuvio)
 - [Cómo se usa con el mando](#cómo-se-usa-con-el-mando)
 - [Instalación](#instalación)
 - [Compilar y desarrollar](#compilar-y-desarrollar)
@@ -186,10 +186,26 @@ Una app **nativa** de Android TV (Kotlin + Compose para TV + Media3), no la web 
 
 ---
 
-## CineMood frente a Kodi
+## CineMood frente a Kodi, Stremio y Nuvio
 
-| | Kodi | CineMood |
-|---|---|---|
+Kodi, [Stremio](https://www.stremio.com/) y [Nuvio](https://nuvio.tv/) son muy buenos **reproductores**: les
+dices qué quieres ver y lo buscan. CineMood hace eso mismo y añade lo que ninguno hace, **ayudarte a decidir**:
+
+| | Kodi | Stremio | Nuvio | **CineMood** |
+|---|:---:|:---:|:---:|:---:|
+| Addons para fuentes y subtítulos | Los suyos | ✅ | ✅ (los de Stremio) | ✅ (los de Stremio) |
+| App para Android TV con 4K, HDR y Dolby | ✅ | ✅ | ✅ | ✅ |
+| «Seguir viendo» en el mismo minuto en otros aparatos | Con addons | ✅ | ✅ | ✅ |
+| **Predice la nota que le pondrías** a cada título, aprendiendo de las tuyas | — | — | — | ✅ |
+| **Te propone qué ver** según tu ánimo, con quién lo ves y el tiempo que tienes | — | — | — | ✅ |
+| **Tu ADN de cine**: qué valoras de verdad y por qué te gustó cada una | — | — | — | ✅ |
+| La interfaz de la tele **en el móvil en horizontal** (modo tele) | — | — | — | ✅ |
+| Ficha con **mapa de capítulos por nota**, dónde se rodó, premios, versiones y «acaba a las…» | — | — | — | ✅ |
+| **Maratones** con rutas, **premios con porra** y juegos como **Seis grados** | — | — | — | ✅ |
+
+> Kodi, Stremio y Nuvio te dan las herramientas para ver. CineMood te dice **qué** ver, **dónde**, y te lo pone.
+
+---|---|---|
 | Addons para encontrar fuentes y subtítulos | ✅ | ✅ (protocolo de Stremio) |
 | Reproductor para la tele con 4K, HDR, Dolby y DTS | ✅ | ✅ |
 | Interfaz para el mando | ✅ | ✅ |
