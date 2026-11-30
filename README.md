@@ -193,7 +193,7 @@ dices qué quieres ver y lo buscan. CineMood hace eso mismo y añade lo que ning
 
 | | Kodi | Stremio | Nuvio | **CineMood** |
 |---|:---:|:---:|:---:|:---:|
-| Addons para fuentes y subtítulos | Los suyos | ✅ | ✅ (los de Stremio) | ✅ (los de Stremio) |
+| Addons de Stremio para fuentes y subtítulos | Los suyos | ✅ | ✅ | ✅ |
 | App para Android TV con 4K, HDR y Dolby | ✅ | ✅ | ✅ | ✅ |
 | «Seguir viendo» en el mismo minuto en otros aparatos | Con addons | ✅ | ✅ | ✅ |
 | **Predice la nota que le pondrías** a cada título, aprendiendo de las tuyas | — | — | — | ✅ |
