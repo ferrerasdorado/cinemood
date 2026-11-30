@@ -87,7 +87,12 @@ fun Modifier.focoRecordado(clave: String, pedirSiNada: Boolean = false): Modifie
     val pantalla = LocalPantalla.current
     val fr = remember { FocusRequester() }
     val ventana = androidx.compose.ui.platform.LocalWindowInfo.current
-    LaunchedEffect(pantalla, clave) {
+    LaunchedEffect(pantalla, clave, App.versionFoco) {
+        // Al cerrar un menú: la tarjeta desde la que se abrió recupera el foco
+        if (App.volverFoco != null) {
+            if (App.volverFoco == clave) { delay(30); runCatching { fr.requestFocus() }; App.focoGuardado[pantalla] = clave; App.volverFoco = null }
+            return@LaunchedEffect
+        }
         val guardado = App.focoGuardado[pantalla]
         if (guardado == clave || (guardado == null && pedirSiNada)) {
             // La tele pone el foco por su cuenta en lo primero que encuentra (la lupa) justo al abrir:
@@ -98,7 +103,7 @@ fun Modifier.focoRecordado(clave: String, pedirSiNada: Boolean = false): Modifie
             delay(120); if (App.focoGuardado[pantalla] == null || App.focoGuardado[pantalla] == clave) runCatching { fr.requestFocus() }
         }
     }
-    return this.focusRequester(fr).onFocusChanged { if (it.isFocused && App.huboTecla) App.focoGuardado[pantalla] = clave }
+    return this.focusRequester(fr).onFocusChanged { if (it.isFocused && App.huboTecla && App.volverFoco == null) App.focoGuardado[pantalla] = clave }
 }
 
 @Composable

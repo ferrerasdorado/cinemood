@@ -300,7 +300,15 @@ private fun Etiquetas(f: Fuente, pf: PanelFuentes) {
 @Composable
 fun MenuUI(m: Menu) {
     val fr = remember { FocusRequester() }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+    // Si el menú se abrió manteniendo OK pulsado, al soltarlo no debe «pulsar» la primera opción:
+    // hasta que llegue una pulsación nueva de OK, se ignoran las repeticiones y el soltar de la anterior
+    var armado by remember(m) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).onPreviewKeyEvent { e ->
+        val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+        if (!ok || armado) return@onPreviewKeyEvent false
+        if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armado = true; false }   // pulsación nueva: vale
+        else { if (e.type == KeyEventType.KeyUp) armado = true; true }                                      // la que abrió el menú: se ignora
+    }, contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 560.dp).background(C.superficie, RoundedCornerShape(12.dp)).border(1.dp, C.linea, RoundedCornerShape(12.dp))
                 .padding(28.dp).focusGroup().focusProperties { exit = { FocusRequester.Cancel } },
@@ -315,6 +323,16 @@ fun MenuUI(m: Menu) {
         }
     }
     LaunchedEffect(m) { delay(50); runCatching { fr.requestFocus() } }
+    // Al cerrar, el foco vuelve a la tarjeta desde la que se abrió (la tele lo mandaría a la lupa y se perdería el sitio)
+    val pantalla = App.pila.lastOrNull()?.clave
+    val volverA = remember { pantalla?.let { App.focoGuardado[it] } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose {
+        if (pantalla != null && volverA != null && App.pila.lastOrNull()?.clave == pantalla) {
+            App.volverFoco = volverA
+            App.ambito.launch { kotlinx.coroutines.delay(1500); if (App.volverFoco == volverA) App.volverFoco = null }   // por si esa tarjeta ya no está
+        }
+        App.versionFoco++
+    } }
 }
 
 @Composable

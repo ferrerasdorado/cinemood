@@ -46,6 +46,10 @@ object App {
     var pestana by mutableStateOf(Pestana.INICIO)
     var fuentes by mutableStateOf<PanelFuentes?>(null)
     var menu by mutableStateOf<Menu?>(null)
+    /** Sube al cerrar un menú: el foco vuelve a donde estabas (ver focoRecordado) */
+    var versionFoco by mutableStateOf(0)
+    /** Tarjeta a la que debe volver el foco al cerrar un menú (mientras, nada más se guarda como «último foco») */
+    var volverFoco: String? = null
     var aviso by mutableStateOf<Pair<String, Boolean>?>(null)
     /** «Reproducir en la tele» desde el móvil: la ficha de este título arranca sola (id, temporada, capítulo) */
     var autoVer: Triple<Int, Int?, Int?>? = null
