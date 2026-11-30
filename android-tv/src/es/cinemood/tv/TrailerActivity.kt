@@ -62,6 +62,7 @@ class TrailerActivity : Activity() {
 
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
+            alpha = 0f   // oculto hasta que el vídeo corre: así no se ven los botones de YouTube mientras carga
             isFocusable = false; isFocusableInTouchMode = false
             isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false
             settings.javaScriptEnabled = true
@@ -104,6 +105,7 @@ class TrailerActivity : Activity() {
         web.evaluateJavascript(limpiar + "(function(){var v=document.querySelector('video');if(!v)return 'no';v.muted=false;v.volume=1;if(v.paused)v.play();return (v.paused||v.currentTime<0.2)?'no':'si';})()") { r ->
             if (r?.contains("si") == true) {
                 empezado = true
+                web.animate().alpha(1f).setDuration(500).start()
                 estado.text = "OK pausa  ·  ◀ ▶ 10 s  ·  Atrás para volver"
                 principal.postDelayed(ocultarCapa, 3500)
                 vigilarFin()
