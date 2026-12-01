@@ -433,6 +433,7 @@
         window._enlaceHecho = true;
         _abrirEnlaceDirecto(); // un enlace compartido se abre solo después de entrar
       }
+      _tvComprobarHash(); // si se abrió con un código de TV (#tv=...), ofrecer vincular
     }
     async function gateLogin(ev){
       if(ev) ev.preventDefault();

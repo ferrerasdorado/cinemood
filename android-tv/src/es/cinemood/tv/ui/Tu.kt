@@ -3,6 +3,7 @@
 package es.cinemood.tv.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
@@ -42,11 +45,14 @@ import androidx.tv.material3.Surface
 import es.cinemood.tv.datos.Addon
 import es.cinemood.tv.datos.Descarga
 import es.cinemood.tv.datos.Fuentes
+import es.cinemood.tv.datos.LoginTv
 import es.cinemood.tv.datos.Nas
 import es.cinemood.tv.datos.Sesion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // CineMood TV · «Tú»: tu cuenta, tus addons, Mis descargas del NAS e iniciar sesión.
 
@@ -182,6 +188,8 @@ fun PantallaDescargas() {
 
 @Composable
 fun PantallaEntrar(alEntrar: () -> Unit) {
+    var modoQr by remember { mutableStateOf(false) }
+    if (modoQr) { PantallaEntrarQr(alEntrar, { modoQr = false }); return }
     var email by remember { mutableStateOf("") }
     var clave by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -211,9 +219,73 @@ fun PantallaEntrar(alEntrar: () -> Unit) {
             CampoTexto(clave, { clave = it }, "Contraseña", Modifier.fillMaxWidth(), contrasena = true, frExterno = frClave, onListo = { runCatching { frBoton.requestFocus() } })
             Spacer(Modifier.height(18.dp))
             Boton(if (entrando) "Entrando…" else "Entrar", { entrar() }, Modifier.fillMaxWidth().focusRequester(frBoton), principal = true)
+            Spacer(Modifier.height(10.dp))
+            Boton("📱  Entrar con el móvil (QR)", { modoQr = true }, Modifier.fillMaxWidth())
             if (error != null) { Spacer(Modifier.height(14.dp)); Texto(error!!, tam = 15, color = C.acentoTexto) }
             Spacer(Modifier.height(24.dp))
             Texto("Solo la primera vez: después la tele recuerda la sesión.", tam = 13, color = C.tenue)
+        }
+    }
+}
+
+/** Generar el QR como mapa de bits (en blanco y negro) */
+private fun generarQr(texto: String, tam: Int): android.graphics.Bitmap {
+    val hints = mapOf(com.google.zxing.EncodeHintType.MARGIN to 1)
+    val m = com.google.zxing.qrcode.QRCodeWriter().encode(texto, com.google.zxing.BarcodeFormat.QR_CODE, tam, tam, hints)
+    val bmp = android.graphics.Bitmap.createBitmap(tam, tam, android.graphics.Bitmap.Config.ARGB_8888)
+    val neg = android.graphics.Color.BLACK; val bla = android.graphics.Color.WHITE
+    for (x in 0 until tam) for (y in 0 until tam) bmp.setPixel(x, y, if (m[x, y]) neg else bla)
+    return bmp
+}
+
+@Composable
+fun PantallaEntrarQr(alEntrar: () -> Unit, alVolver: () -> Unit) {
+    var code by remember { mutableStateOf<String?>(null) }
+    var qr by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var estado by remember { mutableStateOf("Preparando el código…") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val frVolver = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            try {
+                val c = LoginTv.crear(); code = c; error = null; estado = "Esperando a que lo confirmes en el móvil…"
+                qr = withContext(Dispatchers.Default) { generarQr(LoginTv.url(c), 440).asImageBitmap() }
+                var vigente = true
+                while (isActive && vigente) {
+                    delay(2500)
+                    when (try { LoginTv.sondear(c) } catch (ex: Exception) { "" }) {
+                        "ok" -> { alEntrar(); return@LaunchedEffect }
+                        "expirado" -> vigente = false   // el código caducó: se genera otro
+                    }
+                }
+            } catch (ex: Exception) {
+                error = "Sin conexión. Reintentando…"; delay(4000)
+            }
+        }
+    }
+    LaunchedEffect(Unit) { delay(120); runCatching { frVolver.requestFocus() } }
+
+    CajaCentrada(Modifier.background(C.fondo)) {
+        Column(Modifier.widthIn(max = 620.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Logo(tam = 30)
+            Spacer(Modifier.height(12.dp))
+            Texto("Entrar con el móvil", tam = 22, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
+            Spacer(Modifier.height(8.dp))
+            Texto("Apunta con la cámara del móvil a este código. Se abrirá CineMood: inicia sesión (si no lo estás) y pulsa «Vincular esta TV».", tam = 15, color = C.suave)
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.size(240.dp).background(Color.White).padding(10.dp), contentAlignment = Alignment.Center) {
+                val q = qr
+                if (q != null) Image(q, contentDescription = "Código QR para entrar con el móvil", modifier = Modifier.fillMaxSize())
+                else Texto("…", tam = 30, color = Color.Black)
+            }
+            Spacer(Modifier.height(16.dp))
+            code?.let { Texto("¿No puedes escanear? Abre cinemood en el móvil y escribe el código:  $it", tam = 14, color = C.suave) }
+            Spacer(Modifier.height(10.dp))
+            Texto(estado, tam = 13, color = C.tenue)
+            error?.let { Spacer(Modifier.height(6.dp)); Texto(it, tam = 13, color = C.acentoTexto) }
+            Spacer(Modifier.height(22.dp))
+            Boton("Mejor con email y contraseña", { alVolver() }, Modifier.focusRequester(frVolver))
         }
     }
 }

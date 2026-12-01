@@ -101,6 +101,8 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'io.coil-kt:coil-compose:2.7.0'
+    // Generar el QR para «Entrar con el móvil» (login desde el teléfono)
+    implementation 'com.google.zxing:core:3.5.3'
     // Instala el perfil de arranque al abrir la app por primera vez (también si se instala a mano con el APK)
     implementation 'androidx.profileinstaller:profileinstaller:1.3.1'
     // «Seguir viendo» en la pantalla de inicio de Android TV
