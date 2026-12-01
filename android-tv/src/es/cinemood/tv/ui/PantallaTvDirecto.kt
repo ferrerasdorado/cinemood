@@ -178,29 +178,56 @@ fun PantallaTvDirecto() {
                     Cargando(if (pais.id == "pluto") "Cargando la parrilla de Pluto TV…" else "Abriendo la lista «${pais.nombre}»…")
                 }
                 else -> {
+                    // Categorías en orden de aparición. Cada grupo es UN bloque de la lista (índice 4 + posición),
+                    // así los chips de categoría pueden saltar directamente a él (útil en Pluto TV, con muchas filas).
+                    val grupos = canales.map { it.grupo }.distinct()
+                    item(key = "categorias-${pais.id}") {
+                        if (grupos.size > 1) LazyRow(
+                            contentPadding = PaddingValues(horizontal = MARGEN.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            item(key = "cat-tit") { Box(Modifier.height(36.dp), contentAlignment = Alignment.Center) { Texto("Ir a:", tam = 13, color = C.suave) } }
+                            items(grupos, key = { "cat-$it" }) { g ->
+                                Chip(g, false, onClick = {
+                                    val canal0 = canales.first { it.grupo == g }
+                                    App.pila.lastOrNull()?.clave?.let { App.focoGuardado[it] = (if (lista) "tvl-" else "tv-") + canal0.id }
+                                    App.versionFoco++
+                                    ambito.launch { estadoLista.animateScrollToItem(4 + grupos.indexOf(g)) }
+                                }, modifier = Modifier.focoRecordado("cat-${pais.id}-$g"))
+                            }
+                        }
+                    }
                     item(key = "nota-${pais.id}") {
                         val nota = when {
                             pais.id == "pluto" -> "Pluto TV es un servicio gratuito con anuncios. Parrilla en directo de ${canales.size} canales."
                             pais.id.startsWith("m3u-") -> "Tu lista «${pais.nombre}» · ${canales.size} canales. Se gestiona desde la web: Tú → Listas de TV."
                             else -> null
                         }
-                        if (nota != null) Texto(nota, Modifier.padding(start = MARGEN.dp, bottom = 2.dp), tam = 13, color = C.suave)
+                        if (nota != null) Texto(nota, Modifier.padding(start = MARGEN.dp, top = 6.dp, bottom = 2.dp), tam = 13, color = C.suave)
                     }
-                    canales.groupBy { it.grupo }.forEach { (grupo, delGrupo) ->
-                        if (lista) {
-                            item(key = "cab-${pais.id}-$grupo") {
-                                Texto(grupo, Modifier.padding(start = MARGEN.dp, top = 22.dp, bottom = 8.dp), tam = 20, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
-                            }
-                            items(delGrupo, key = { "l-${it.id}" }) { canal ->
-                                FilaCanal(canal, Modifier.padding(horizontal = MARGEN.dp, vertical = 4.dp)) {
-                                    CanalesDirecto.zapping = delGrupo
-                                    CanalDirectoActivity.abrir(it, canal)
+                    grupos.forEach { grupo ->
+                        val delGrupo = canales.filter { it.grupo == grupo }
+                        item(key = "grupo-${pais.id}-$grupo") {
+                            Column(Modifier.padding(top = 22.dp)) {
+                                Texto(grupo, Modifier.padding(start = MARGEN.dp, bottom = if (lista) 8.dp else 10.dp), tam = 20, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
+                                if (lista) {
+                                    delGrupo.forEach { canal ->
+                                        FilaCanal(canal, Modifier.padding(horizontal = MARGEN.dp, vertical = 4.dp)) {
+                                            CanalesDirecto.zapping = delGrupo
+                                            CanalDirectoActivity.abrir(it, canal)
+                                        }
+                                    }
+                                } else LazyRow(
+                                    contentPadding = PaddingValues(horizontal = MARGEN.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    items(delGrupo, key = { it.id }) { canal ->
+                                        TarjetaCanal(canal) {
+                                            CanalesDirecto.zapping = delGrupo
+                                            CanalDirectoActivity.abrir(it, canal)
+                                        }
+                                    }
                                 }
-                            }
-                        } else fila("canales-${pais.id}-$grupo", grupo, delGrupo, { it.id }) { canal ->
-                            TarjetaCanal(canal) {
-                                CanalesDirecto.zapping = delGrupo
-                                CanalDirectoActivity.abrir(it, canal)
                             }
                         }
                     }
