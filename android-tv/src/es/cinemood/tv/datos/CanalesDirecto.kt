@@ -1,6 +1,8 @@
 package es.cinemood.tv.datos
 
 import es.cinemood.tv.R
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -302,5 +304,55 @@ object Epg {
         if (i < 0) return c
         val sig = lista.getOrNull(i + 1)
         return c.copy(ahora = lista[i].titulo, hasta = hora(lista[i].fin), siguiente = sig?.let { hora(it.inicio) + " · " + it.titulo })
+    }
+}
+
+// ── Canales favoritos ──
+// Se marcan con una pulsación larga en «En directo» y aparecen juntos en la categoría ⭐ Favoritos.
+// Se guardan en la propia tele (incluyendo nombre, logo y de dónde son), así siguen ahí aunque no hayas
+// entrado en Pluto TV o en tu lista en esta sesión.
+data class FavCanal(val canal: CanalDirecto, val paisId: String, val paisNombre: String, val bandera: String)
+
+object Favoritos {
+    private const val PREFS = "cm_tv_fav"
+    private var ctx: android.content.Context? = null
+    private val items = LinkedHashMap<String, FavCanal>()
+    var version by androidx.compose.runtime.mutableStateOf(0)
+        private set
+
+    fun iniciar(c: android.content.Context) {
+        if (ctx != null) return
+        ctx = c.applicationContext
+        runCatching {
+            val a = JSONArray(c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString("items", "[]"))
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                val canal = CanalDirecto(o.getString("id"), o.getString("nombre"), o.optInt("logo"), o.getString("url"),
+                    o.optString("emisora"), o.optString("grupo"), o.optString("logoUrl").takeIf { it.isNotBlank() }, epgId = o.optString("epgId").takeIf { it.isNotBlank() })
+                items[canal.id] = FavCanal(canal, o.optString("paisId"), o.optString("paisNombre"), o.optString("bandera"))
+            }
+        }
+    }
+
+    fun es(id: String) = items.containsKey(id)
+    val hay get() = items.isNotEmpty()
+    val lista get() = items.values.toList()
+
+    fun alternar(canal: CanalDirecto, paisId: String, paisNombre: String, bandera: String): Boolean {
+        val añadido = if (items.remove(canal.id) == null) { items[canal.id] = FavCanal(canal, paisId, paisNombre, bandera); true } else false
+        guardar(); version++
+        return añadido
+    }
+
+    private fun guardar() {
+        val c = ctx ?: return
+        val a = JSONArray()
+        items.values.forEach { f ->
+            a.put(JSONObject().put("id", f.canal.id).put("nombre", f.canal.nombre).put("logo", f.canal.logo)
+                .put("url", f.canal.url).put("emisora", f.canal.emisora).put("grupo", f.canal.grupo)
+                .put("logoUrl", f.canal.logoUrl ?: "").put("epgId", f.canal.epgId ?: "")
+                .put("paisId", f.paisId).put("paisNombre", f.paisNombre).put("bandera", f.bandera))
+        }
+        c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putString("items", a.toString()).apply()
     }
 }

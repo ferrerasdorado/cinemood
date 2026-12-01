@@ -76,14 +76,20 @@ private val PLACA_OSCURA = Color(0xFF2B2F2C)
 fun PantallaTvDirecto() {
     // Pestañas: los países fijos, Pluto TV y, al final, las listas M3U que hayas añadido desde la web (Tú → Listas de TV)
     var listas by remember { mutableStateOf<List<ListaTv>>(emptyList()) }
-    LaunchedEffect(Unit) { listas = ListasTv.mias() }
-    val pestanas = remember(listas) { CanalesDirecto.paises + listas.map { PaisTv("m3u-${it.id}", it.nombre, "📋", emptyList(), dinamico = true) } }
+    val ctxFav = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { es.cinemood.tv.datos.Favoritos.iniciar(ctxFav); listas = ListasTv.mias() }
+    // ⭐ Favoritos va la primera (solo si tienes alguno); luego los países y tus listas M3U
+    val favHay = es.cinemood.tv.datos.Favoritos.version.let { es.cinemood.tv.datos.Favoritos.hay }
+    val pestanas = remember(listas, es.cinemood.tv.datos.Favoritos.version) {
+        (if (es.cinemood.tv.datos.Favoritos.hay) listOf(PaisTv("fav", "Favoritos", "⭐", emptyList(), dinamico = true)) else emptyList()) +
+        CanalesDirecto.paises + listas.map { PaisTv("m3u-${it.id}", it.nombre, "📋", emptyList(), dinamico = true) }
+    }
     var pais by remember { mutableStateOf(CanalesDirecto.paises.first()) }
     val cargados = remember { mutableStateMapOf<String, List<CanalDirecto>>() }
     val errores = remember { mutableStateMapOf<String, String>() }
     var intento by remember { mutableIntStateOf(0) }
     LaunchedEffect(pais, intento) {
-        if (!pais.dinamico || (cargados[pais.id] != null && intento == 0)) return@LaunchedEffect
+        if (pais.id == "fav" || !pais.dinamico || (cargados[pais.id] != null && intento == 0)) return@LaunchedEffect
         errores.remove(pais.id)
         val p = pais
         try {
@@ -97,7 +103,10 @@ fun PantallaTvDirecto() {
     }
     // Guía de programación: la de TDTChannels para España y la que declare cada lista M3U (url-tvg)
     var guia by remember { mutableStateOf<Map<String, List<Programa>>>(emptyMap()) }
-    val base = if (pais.dinamico) cargados[pais.id].orEmpty() else pais.canales
+    val favs = es.cinemood.tv.datos.Favoritos.version.let { es.cinemood.tv.datos.Favoritos.lista }
+    // Si quitas el último favorito estando en esa pestaña, vuelve a España
+    LaunchedEffect(es.cinemood.tv.datos.Favoritos.version) { if (pais.id == "fav" && !es.cinemood.tv.datos.Favoritos.hay) pais = CanalesDirecto.paises.first() }
+    val base = when { pais.id == "fav" -> favs.map { it.canal }; pais.dinamico -> cargados[pais.id].orEmpty(); else -> pais.canales }
     LaunchedEffect(pais.id, base.size) {
         guia = emptyMap()
         val url = when { pais.id == "es" -> CanalesDirecto.EPG_ESPANA; pais.id.startsWith("m3u-") -> ListasTv.guias[pais.id.removePrefix("m3u-")]; else -> null } ?: return@LaunchedEffect
@@ -174,13 +183,15 @@ fun PantallaTvDirecto() {
                         Boton("Reintentar", { intento++ }, principal = true)
                     }
                 }
-                pais.dinamico && cargados[pais.id] == null -> item(key = "cargando") {
+                pais.id != "fav" && pais.dinamico && cargados[pais.id] == null -> item(key = "cargando") {
                     Cargando(if (pais.id == "pluto") "Cargando la parrilla de Pluto TV…" else "Abriendo la lista «${pais.nombre}»…")
                 }
                 else -> {
-                    // Categorías en orden de aparición. Cada grupo es UN bloque de la lista (índice 4 + posición),
-                    // así los chips de categoría pueden saltar directamente a él (útil en Pluto TV, con muchas filas).
-                    val grupos = canales.map { it.grupo }.distinct()
+                    // En Favoritos se agrupan por el país de origen; en el resto, por su categoría.
+                    val grupoDe: (CanalDirecto) -> String = if (pais.id == "fav") {
+                        val m = favs.associate { it.canal.id to "${it.bandera}  ${it.paisNombre}" }; { c -> m[c.id] ?: "Favoritos" }
+                    } else { c -> c.grupo }
+                    val grupos = canales.map(grupoDe).distinct()
                     item(key = "categorias-${pais.id}") {
                         if (grupos.size > 1) LazyRow(
                             contentPadding = PaddingValues(horizontal = MARGEN.dp),
@@ -199,6 +210,7 @@ fun PantallaTvDirecto() {
                     }
                     item(key = "nota-${pais.id}") {
                         val nota = when {
+                            pais.id == "fav" -> "Mantén pulsado OK sobre un canal para quitarlo de favoritos."
                             pais.id == "pluto" -> "Pluto TV es un servicio gratuito con anuncios. Parrilla en directo de ${canales.size} canales."
                             pais.id.startsWith("m3u-") -> "Tu lista «${pais.nombre}» · ${canales.size} canales. Se gestiona desde la web: Tú → Listas de TV."
                             else -> null
@@ -206,13 +218,13 @@ fun PantallaTvDirecto() {
                         if (nota != null) Texto(nota, Modifier.padding(start = MARGEN.dp, top = 6.dp, bottom = 2.dp), tam = 13, color = C.suave)
                     }
                     grupos.forEach { grupo ->
-                        val delGrupo = canales.filter { it.grupo == grupo }
+                        val delGrupo = canales.filter { grupoDe(it) == grupo }
                         item(key = "grupo-${pais.id}-$grupo") {
                             Column(Modifier.padding(top = 22.dp)) {
                                 Texto(grupo, Modifier.padding(start = MARGEN.dp, bottom = if (lista) 8.dp else 10.dp), tam = 20, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
                                 if (lista) {
                                     delGrupo.forEach { canal ->
-                                        FilaCanal(canal, Modifier.padding(horizontal = MARGEN.dp, vertical = 4.dp)) {
+                                        FilaCanal(canal, Modifier.padding(horizontal = MARGEN.dp, vertical = 4.dp), onLongClick = { marcarFavorito(canal, pais, favs) }) {
                                             CanalesDirecto.zapping = delGrupo
                                             CanalDirectoActivity.abrir(it, canal)
                                         }
@@ -222,7 +234,7 @@ fun PantallaTvDirecto() {
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
                                     items(delGrupo, key = { it.id }) { canal ->
-                                        TarjetaCanal(canal) {
+                                        TarjetaCanal(canal, onLongClick = { marcarFavorito(canal, pais, favs) }) {
                                             CanalesDirecto.zapping = delGrupo
                                             CanalDirectoActivity.abrir(it, canal)
                                         }
@@ -276,9 +288,10 @@ private fun logoClaro(res: Int): Boolean {
 }
 
 @Composable
-private fun TarjetaCanal(canal: CanalDirecto, onClick: (android.content.Context) -> Unit) {
+private fun TarjetaCanal(canal: CanalDirecto, onLongClick: (() -> Unit)? = null, onClick: (android.content.Context) -> Unit) {
     val ctx = LocalContext.current
     val forma = RoundedCornerShape(10.dp)
+    val favorito = es.cinemood.tv.datos.Favoritos.version.let { es.cinemood.tv.datos.Favoritos.es(canal.id) }
     val claro = when {
         canal.logo != 0 -> logoClaro(canal.logo)
         canal.logoUrl != null -> true          // los logos de Pluto TV están pensados para fondo oscuro
@@ -288,6 +301,7 @@ private fun TarjetaCanal(canal: CanalDirecto, onClick: (android.content.Context)
     Column(Modifier.width(180.dp)) {
         Surface(
             onClick = { onClick(ctx) },
+            onLongClick = onLongClick?.let { { it() } },
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).focoRecordado("tv-${canal.id}"),
             shape = ClickableSurfaceDefaults.shape(forma),
             colors = ClickableSurfaceDefaults.colors(containerColor = placa, focusedContainerColor = placa),
@@ -308,6 +322,7 @@ private fun TarjetaCanal(canal: CanalDirecto, onClick: (android.content.Context)
                         else -> Texto(canal.nombre, tam = 17, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta, centrado = true, lineas = 2)
                     }
                 }
+                if (favorito) Texto("⭐", Modifier.align(Alignment.TopEnd).padding(8.dp), tam = 15)
             }
         }
         Spacer(Modifier.height(9.dp))
@@ -331,11 +346,14 @@ private fun LogoCanal(canal: CanalDirecto, modifier: Modifier, relleno: androidx
 
 /** Vista de lista: una fila por canal con su logo, lo que se emite ahora (hasta qué hora) y lo siguiente */
 @Composable
-private fun FilaCanal(canal: CanalDirecto, modifier: Modifier = Modifier, etiqueta: String? = null, onClick: (android.content.Context) -> Unit) {
+private fun FilaCanal(canal: CanalDirecto, modifier: Modifier = Modifier, etiqueta: String? = null, onLongClick: (() -> Unit)? = null, onClick: (android.content.Context) -> Unit) {
     val ctx = LocalContext.current
     val forma = RoundedCornerShape(10.dp)
+    val favorito = es.cinemood.tv.datos.Favoritos.version.let { es.cinemood.tv.datos.Favoritos.es(canal.id) }
+    val estrella = if (favorito) "⭐ " else ""
     Surface(
         onClick = { onClick(ctx) },
+        onLongClick = onLongClick?.let { { it() } },
         modifier = modifier.fillMaxWidth().focoRecordado("tvl-${canal.id}"),
         shape = ClickableSurfaceDefaults.shape(forma),
         colors = ClickableSurfaceDefaults.colors(containerColor = C.superficie, focusedContainerColor = C.superficie3),
@@ -348,14 +366,14 @@ private fun FilaCanal(canal: CanalDirecto, modifier: Modifier = Modifier, etique
             // En el buscador (con etiqueta de país) va todo en una columna: el hueco es más estrecho
             if (etiqueta != null) {
                 Column(Modifier.weight(1f)) {
-                    Texto(canal.nombre, tam = 16, peso = FontWeight.Bold, color = C.tinta, lineas = 1)
+                    Texto(estrella + canal.nombre, tam = 16, peso = FontWeight.Bold, color = C.tinta, lineas = 1)
                     Texto(etiqueta, tam = 12, color = C.suave, lineas = 1)
                     canal.ahora?.let { Texto("Ahora: $it" + (canal.hasta?.let { h -> " · hasta las $h" } ?: ""), tam = 12, color = C.acentoTexto, lineas = 1) }
                 }
                 return@Row
             }
             Column(Modifier.width(230.dp)) {
-                Texto(canal.nombre, tam = 16, peso = FontWeight.Bold, color = C.tinta, lineas = 1)
+                Texto(estrella + canal.nombre, tam = 16, peso = FontWeight.Bold, color = C.tinta, lineas = 1)
                 Texto(canal.emisora, tam = 12, color = C.suave, lineas = 1)
             }
             Spacer(Modifier.width(18.dp))
@@ -449,3 +467,12 @@ private fun BuscadorCanales(pestanas: List<PaisTv>, listas: List<ListaTv>, carga
 }
 
 private class Indexado(val c: CanalDirecto, val p: PaisTv, val clave: String, val nombre: String)
+
+private fun marcarFavorito(canal: CanalDirecto, pais: PaisTv, favs: List<es.cinemood.tv.datos.FavCanal>) {
+    val origen = if (pais.id == "fav") favs.firstOrNull { it.canal.id == canal.id } else null
+    val pid = origen?.paisId ?: pais.id
+    val pnombre = origen?.paisNombre ?: pais.nombre
+    val bandera = origen?.bandera ?: pais.bandera
+    val add = es.cinemood.tv.datos.Favoritos.alternar(canal, pid, pnombre, bandera)
+    App.avisar(if (add) "⭐ «${canal.nombre}» añadido a Favoritos" else "«${canal.nombre}» quitado de Favoritos")
+}
