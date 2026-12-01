@@ -31,6 +31,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +55,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import es.cinemood.tv.CanalDirectoActivity
 import es.cinemood.tv.datos.CanalDirecto
 import es.cinemood.tv.datos.CanalesDirecto
@@ -113,9 +116,26 @@ fun PantallaTvDirecto() {
     }
     if (buscando) { BuscadorCanales(pestanas, listas, cargados, cerrarBuscador); return }
 
+    // Atrás: si has bajado por los canales, vuelve arriba (a las categorías) en vez de salir de «En directo».
+    // Así no te sales de la app sin querer y vuelves al menú de un toque.
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
+    val ambito = rememberCoroutineScope()
+    val paisAhora = rememberUpdatedState(pais)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        App.alAtras = {
+            if (estadoLista.firstVisibleItemIndex > 0 || estadoLista.firstVisibleItemScrollOffset > 0) {
+                App.pila.lastOrNull()?.clave?.let { App.focoGuardado[it] = "pais-${paisAhora.value.id}" }
+                App.versionFoco++
+                ambito.launch { estadoLista.animateScrollToItem(0) }
+                true
+            } else false
+        }
+        onDispose { App.alAtras = null }
+    }
+
     Column(Modifier.fillMaxSize()) {
         BarraSuperior(Pestana.TV_DIRECTO)
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(top = 4.dp, bottom = 60.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), state = estadoLista, contentPadding = PaddingValues(top = 4.dp, bottom = 60.dp)) {
             item(key = "cabecera") {
                 Column(Modifier.padding(start = MARGEN.dp, end = MARGEN.dp, top = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -130,7 +150,7 @@ fun PantallaTvDirecto() {
                         Chip("☰  Lista", lista, onClick = { lista = true; CanalesDirecto.vistaLista = true }, modifier = Modifier.focoRecordado("tv-lista"))
                     }
                     Spacer(Modifier.height(4.dp))
-                    Texto("Canales gratuitos y en abierto, sin suscripción. En el reproductor, ▲ ▼ cambian de canal.", tam = 14, color = C.suave)
+                    Texto("Canales gratuitos y en abierto. ◀ Atrás vuelve a las categorías · en el reproductor, ▲ ▼ cambian de canal.", tam = 14, color = C.suave)
                 }
             }
             item(key = "paises") {
