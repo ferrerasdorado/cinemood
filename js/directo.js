@@ -63,6 +63,8 @@
 ];
     const DIR_FAV_LS = 'cm:favDirecto';
     let _dirPais = 'es', _dirCanales = {}, _dirQuery = '', _dirBuscarT = null;   // caché de canales de listas M3U por id de lista
+    let _dirVista = (()=>{ try{ return localStorage.getItem('cm:dirVista')||'lista'; }catch(e){ return 'lista'; } })();
+    function dirVista(v){ _dirVista=v; try{ localStorage.setItem('cm:dirVista', v); }catch(e){} renderDirecto(); }
     const _dirNorm = t => (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
     function _dirFavLeer(){ try{ const a = JSON.parse(localStorage.getItem(DIR_FAV_LS)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
@@ -99,7 +101,7 @@
     function _dirPestanas(){
       const fav = _dirFavLeer();
       const listas = (typeof listasTvLeer==='function' ? listasTvLeer() : []).map(l=>({id:'m3u-'+l.id, nombre:l.nombre, bandera:'📋', m3u:l}));
-      return [...(fav.length?[{id:'fav', nombre:'Favoritos', bandera:'⭐'}]:[]), ...DIR_PAISES.map(p=>({id:p.id, nombre:p.nombre, bandera:p.bandera})), ...listas];
+      return [{id:'todos', nombre:'Todos', bandera:'📺'}, ...(fav.length?[{id:'fav', nombre:'Favoritos', bandera:'⭐'}]:[]), ...DIR_PAISES.map(p=>({id:p.id, nombre:p.nombre, bandera:p.bandera})), ...listas];
     }
 
     async function _dirCanalesDe(pest){
@@ -141,43 +143,85 @@
       document.getElementById('dir-paises').replaceChildren(...pests.map(p=>
         _fEl('button',{type:'button',class:'noche-chip'+(!buscando && p.id===_dirPais?' activo':''),onclick:()=>{ _dirQuery=''; const b=document.getElementById('dir-buscar'); if(b) b.value=''; _dirPais=p.id; renderDirecto(); }}, p.bandera+' '+p.nombre)));
       cont.replaceChildren(_fEl('p',{class:'fte-msg',text:'Cargando canales…'}));
+
+      // Barra: cambiar entre cuadrícula y lista
+      const barra = _fEl('div',{class:'dir-barra'},
+        _fEl('button',{type:'button',class:'dir-vista'+(_dirVista==='lista'?' on':''),onclick:()=>dirVista('lista')},'☰ Lista'),
+        _fEl('button',{type:'button',class:'dir-vista'+(_dirVista==='rejilla'?' on':''),onclick:()=>dirVista('rejilla')},'▦ Cuadrícula'));
+
       if(buscando){
         const q = _dirNorm(_dirQuery);
         const todos = await _dirTodos();
-        const res = todos.filter(x=>_dirNorm(x.c.n+' '+x.c.e+' '+x.c.g+' '+x.pais).includes(q)).slice(0,120);
-        if(!res.length){ cont.replaceChildren(_fEl('p',{class:'fte-msg',text:'Ninguna cadena con «'+_dirQuery+'».'})); return; }
-        cont.replaceChildren(
+        const res = todos.filter(x=>_dirNorm(x.c.n+' '+x.c.e+' '+x.c.g+' '+x.pais).includes(q)).slice(0,150);
+        if(!res.length){ cont.replaceChildren(barra, _fEl('p',{class:'fte-msg',text:'Ninguna cadena con «'+_dirQuery+'».'})); return; }
+        const items = res.map(x=>_dirItem(x.c, {id:'fav', nombre:x.pais, bandera:x.bandera}, x.pais, x.bandera));
+        cont.replaceChildren(barra,
           _fEl('p',{class:'fte-nota',text:res.length+' '+(res.length===1?'cadena':'cadenas')+' con «'+_dirQuery+'»'}),
-          _fEl('div',{class:'dir-rejilla'}, ...res.map(x=>_dirTarjeta(x.c, {id:'fav', nombre:x.pais, bandera:x.bandera}, x.pais, x.bandera))));
+          _fEl('div',{class:_dirVista==='lista'?'dir-lista':'dir-rejilla'}, ...items));
+        return;
+      }
+
+      if(pest.id==='todos'){
+        const todos = await _dirTodos();
+        const grupos = [...new Set(todos.map(x=>x.bandera+'  '+x.pais))];
+        cont.replaceChildren(barra,
+          _fEl('p',{class:'fte-nota',text:'Todas las cadenas, de todos los países y tus listas. Si una no carga, es que no se puede ver en el navegador.'}),
+          ...grupos.map(g=>_fEl('div',{class:'dir-grupo'},
+            _fEl('div',{class:'section-label',text:g}),
+            _fEl('div',{class:_dirVista==='lista'?'dir-lista':'dir-rejilla'},
+              ...todos.filter(x=>x.bandera+'  '+x.pais===g).map(x=>_dirItem(x.c, pest, x.pais, x.bandera))))));
         return;
       }
       let canales = [];
       try{ canales = await _dirCanalesDe(pest); }
-      catch(e){ cont.replaceChildren(_fEl('p',{class:'fte-msg fte-err',text:'No se ha podido abrir esta lista. Puede que no permita verse desde el navegador.'})); return; }
-      if(!canales.length){ cont.replaceChildren(_fEl('p',{class:'fte-msg',text: pest.id==='fav'?'Todavía no tienes canales favoritos. Pulsa la ⭐ en cualquier canal.':'No hay canales aquí.'})); return; }
-      // Agrupar: favoritos por país; el resto por categoría
+      catch(e){ cont.replaceChildren(barra, _fEl('p',{class:'fte-msg fte-err',text:'No se ha podido abrir esta lista. Puede que no permita verse desde el navegador.'})); return; }
+      if(!canales.length){ cont.replaceChildren(barra, _fEl('p',{class:'fte-msg',text: pest.id==='fav'?'Todavía no tienes canales favoritos. Pulsa la ⭐ en cualquier canal.':'No hay canales aquí.'})); return; }
       const grupoDe = pest.id==='fav' ? (c=>(c.bandera?c.bandera+' ':'')+(c.pais||'Favoritos')) : (c=>c.g||'Canales');
       const grupos = [...new Set(canales.map(grupoDe))];
       cont.replaceChildren(
-        _fEl('p',{class:'fte-nota',text: pest.id==='fav' ? 'Pulsa la ⭐ de un canal para quitarlo.' : 'Canales gratuitos y en abierto. Si alguno no se ve en el navegador, ábrelo en la app de la tele.'}),
+        barra,
+        _fEl('p',{class:'fte-nota',text: pest.id==='fav' ? 'Pulsa la ⭐ de un canal para quitarlo.' : 'Canales gratuitos y en abierto. Si una cadena no carga, es que no permite verse en el navegador: ábrela en la app de la tele.'}),
         ...grupos.map(g=>_fEl('div',{class:'dir-grupo'},
           _fEl('div',{class:'section-label',text:g}),
-          _fEl('div',{class:'dir-rejilla'}, ...canales.filter(c=>grupoDe(c)===g).map(c=>_dirTarjeta(c, pest))))));
+          _fEl('div',{class:_dirVista==='lista'?'dir-lista':'dir-rejilla'}, ...canales.filter(c=>grupoDe(c)===g).map(c=>_dirItem(c, pest))))));
+    }
+
+    // Una cadena, en cuadrícula o en lista según la vista elegida
+    function _dirItem(c, pest, paisForz, bandForz){
+      return _dirVista==='lista' ? _dirFila(c, pest, paisForz, bandForz) : _dirTarjeta(c, pest, paisForz, bandForz);
+    }
+
+    function _dirLogo(c){
+      return c.logo
+        ? _fEl('img',{loading:'lazy',src:c.logo,alt:'',onerror:"this.replaceWith(Object.assign(document.createElement('span'),{className:'dir-logo-txt',textContent:this.alt||''}))"})
+        : _fEl('span',{class:'dir-logo-txt',text:c.n});
     }
 
     function _dirTarjeta(c, pest, paisForz, bandForz){
       const fav = _dirEsFav(c.id);
       const paisN = paisForz!=null ? paisForz : (pest.id==='fav' ? (c.pais||'') : pest.nombre);
       const bandera = bandForz!=null ? bandForz : (pest.id==='fav' ? (c.bandera||'') : pest.bandera);
-      const placa = _fEl('div',{class:'dir-placa'}, c.logo
-        ? _fEl('img',{loading:'lazy',src:c.logo,alt:'',onerror:"this.replaceWith(Object.assign(document.createElement('span'),{className:'dir-nombre',textContent:this.alt||''}))"})
-        : _fEl('span',{class:'dir-logo-txt',text:c.n}));
       const estrella = _fEl('button',{type:'button',class:'dir-fav'+(fav?' on':''),'aria-label':fav?'Quitar de favoritos':'Añadir a favoritos',
         onclick:e=>{ e.stopPropagation(); dirAlternarFav(c, paisN, bandera); }}, fav?'⭐':'☆');
       return _fEl('div',{class:'dir-card'},
-        _fEl('button',{type:'button',class:'dir-card-btn','aria-label':'Ver '+c.n,onclick:()=>directoVer(c)}, placa, estrella),
+        _fEl('button',{type:'button',class:'dir-card-btn','aria-label':'Ver '+c.n,onclick:()=>directoVer(c)}, _fEl('div',{class:'dir-placa'}, _dirLogo(c)), estrella),
         _fEl('div',{class:'dir-card-tit',text:c.n}),
         _fEl('div',{class:'dir-card-sub',text:c.e||paisN||''}));
+    }
+
+    // Fila compacta: logo pequeño + nombre + cadena/país + estrella (caben muchas más en pantalla)
+    function _dirFila(c, pest, paisForz, bandForz){
+      const fav = _dirEsFav(c.id);
+      const paisN = paisForz!=null ? paisForz : (pest.id==='fav' ? (c.pais||'') : pest.nombre);
+      const bandera = bandForz!=null ? bandForz : (pest.id==='fav' ? (c.bandera||'') : pest.bandera);
+      return _fEl('div',{class:'dir-row'},
+        _fEl('button',{type:'button',class:'dir-row-btn','aria-label':'Ver '+c.n,onclick:()=>directoVer(c)},
+          _fEl('div',{class:'dir-placa dir-placa-mini'}, _dirLogo(c)),
+          _fEl('div',{class:'dir-row-txt'},
+            _fEl('div',{class:'dir-card-tit',text:c.n}),
+            _fEl('div',{class:'dir-card-sub',text:[c.e, paisForz].filter(Boolean).join(' · ')||c.e||''}))),
+        _fEl('button',{type:'button',class:'dir-fav dir-fav-row'+(fav?' on':''),'aria-label':fav?'Quitar de favoritos':'Añadir a favoritos',
+          onclick:e=>{ e.stopPropagation(); dirAlternarFav(c, paisN, bandera); }}, fav?'⭐':'☆'));
     }
 
     function directoVer(c){
