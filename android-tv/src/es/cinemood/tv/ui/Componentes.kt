@@ -287,7 +287,7 @@ fun BarraSuperior(actual: Pestana, conMargen: Boolean = true) {
     ) {
         Logo()
         Spacer(Modifier.weight(1f))
-        listOf(Pestana.BUSCAR, Pestana.INICIO, Pestana.DESCUBRE, Pestana.SERIES, Pestana.PELICULAS, Pestana.MI_LISTA).forEach { p ->
+        listOf(Pestana.BUSCAR, Pestana.INICIO, Pestana.DESCUBRE, Pestana.SERIES, Pestana.PELICULAS, Pestana.MI_LISTA, Pestana.TV_DIRECTO).forEach { p ->
             PestanaBoton(p, p == actual)
             Spacer(Modifier.width(6.dp))
         }
