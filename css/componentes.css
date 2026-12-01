@@ -240,3 +240,7 @@
 .d-indice{flex-wrap:wrap;overflow:visible}
 .d-indice-b{flex:1 1 calc(25% - 6px);min-width:0;padding:7px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (min-width:700px){.d-indice{flex-wrap:nowrap}.d-indice-b{flex:1 1 0}}
+
+/* Listas de TV: mensaje de éxito */
+.auth-error.ok{color:#2f7d4f}
+[data-theme="dark"] .auth-error.ok{color:#7fcf9a}

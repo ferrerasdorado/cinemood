@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
   <link rel="stylesheet" href="css/acceso.css?v=fd2e64dc">
-  <link rel="stylesheet" href="css/componentes.css?v=ed6c9429">
+  <link rel="stylesheet" href="css/componentes.css?v=94a134e9">
   <link rel="stylesheet" href="css/modo-tele.css?v=55d46b95">
 </head>
 <body class="sin-sesion">
@@ -733,6 +733,7 @@
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirAddons()"><span>🧩</span>Mis addons</button>
           <button type="button" class="tu-btn" onclick="abrirVideos()"><span>🎞️</span>Mis vídeos</button>
+          <button type="button" class="tu-btn" onclick="abrirListasTv()"><span>📡</span>Listas de TV</button>
           <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span>📥</span>Mis descargas</button>
         </div>
         <div class="tu-sec">Ajustes</div>
@@ -825,6 +826,27 @@
       </div>
       <p class="fte-nota" id="addon-sync"></p>
       <p class="fte-nota">Cada addon ve qué títulos abres, y el servidor de cada vídeo ve tu dirección IP. La dirección de un addon puede llevar dentro tus claves (por ejemplo de un servicio de descargas): no la compartas.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-listas-tv">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Listas de TV</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota">Añade listas M3U de canales en abierto. Se guardan en tu cuenta y aparecen en la app de Android TV, en <b>En directo</b>, como una pestaña más.</p>
+      <div class="section-label">Tus listas</div>
+      <div id="ltv-lista"></div>
+      <p class="fte-nota" id="ltv-sync"></p>
+      <hr class="section-divider">
+      <div class="section-label">Añadir una lista</div>
+      <input aria-label="Nombre de la lista" class="auth-input" id="ltv-nombre" placeholder="Nombre (por ejemplo: TDT España)" maxlength="60" autocomplete="off">
+      <input aria-label="Dirección de la lista M3U" class="auth-input" id="ltv-url" type="url" placeholder="https://…/lista.m3u" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" class="cta-btn" id="ltv-btn" onclick="listaTvAnadir()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Añadir lista</button>
+      <div class="auth-error" id="ltv-error" role="status" aria-live="polite"></div>
+      <p class="fte-nota">Usa solo listas de canales gratuitos y en abierto. CineMood no aloja ningún canal: solo reproduce los que contenga tu lista.</p>
     </div>
   </div>
 
@@ -1181,6 +1203,7 @@
   <script src="js/modo-tele.js?v=65b418cb"></script>
   <script src="js/subtitulos.js?v=e0ab1815"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
+  <script src="js/listas-tv.js?v=34a0b737"></script>
   <script src="js/hosters.js?v=3743bfc6"></script>
   <script src="js/nas.js?v=d81c6384"></script>
   <script src="js/mi-lista.js?v=d80120a3"></script>

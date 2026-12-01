@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 // Las pestañas de arriba son pantallas raíz; la ficha, las categorías y el resto se apilan encima
 // y el botón Atrás del mando las va quitando.
 
-enum class Pestana(val texto: String) { BUSCAR("Buscar"), INICIO("Inicio"), DESCUBRE("Descubre"), SERIES("Series"), PELICULAS("Películas"), MI_LISTA("Mi lista"), TU("Tú") }
+enum class Pestana(val texto: String) { BUSCAR("Buscar"), INICIO("Inicio"), DESCUBRE("Descubre"), SERIES("Series"), PELICULAS("Películas"), MI_LISTA("Mi lista"), TV_DIRECTO("En directo"), TU("Tú") }
 
 sealed class Pantalla(val clave: String) {
     class Raiz(val p: Pestana) : Pantalla("raiz-${p.name}")
