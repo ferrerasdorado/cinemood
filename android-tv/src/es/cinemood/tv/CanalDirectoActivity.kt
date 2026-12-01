@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -60,6 +62,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import es.cinemood.tv.datos.CanalDirecto
+import es.cinemood.tv.datos.CanalesDirecto
 import es.cinemood.tv.datos.Red
 import es.cinemood.tv.ui.Boton
 import es.cinemood.tv.ui.C as Col
@@ -79,18 +82,23 @@ class CanalDirectoActivity : ComponentActivity() {
         private const val EX_URL = "url"
         private const val EX_EMISORA = "emisora"
         private const val EX_LOGO = "logo"
+        private const val EX_POS = "pos"
 
         fun abrir(c: Context, canal: CanalDirecto) {
+            val lista = CanalesDirecto.zapping.ifEmpty { listOf(canal) }
+            CanalesDirecto.zapping = lista
             c.startActivity(
                 Intent(c, CanalDirectoActivity::class.java)
-                    .putExtra(EX_NOMBRE, canal.nombre).putExtra(EX_URL, canal.url)
-                    .putExtra(EX_EMISORA, canal.emisora).putExtra(EX_LOGO, canal.logo)
+                    .putExtra(EX_URL, canal.url).putExtra(EX_POS, lista.indexOfFirst { it.id == canal.id }.coerceAtLeast(0))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
     }
 
     private lateinit var player: ExoPlayer
+    private var lista: List<CanalDirecto> = emptyList()
+    private var pos by mutableStateOf(0)
+    private val canal get() = lista.getOrNull(pos)
     private var cargando by mutableStateOf(true)
     private var error by mutableStateOf("")
     private var controles by mutableStateOf(true)
@@ -100,11 +108,10 @@ class CanalDirectoActivity : ComponentActivity() {
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val nombre = intent.getStringExtra(EX_NOMBRE).orEmpty()
+        lista = CanalesDirecto.zapping
+        pos = intent.getIntExtra(EX_POS, 0).coerceIn(0, (lista.size - 1).coerceAtLeast(0))
         val url = intent.getStringExtra(EX_URL).orEmpty()
-        val emisora = intent.getStringExtra(EX_EMISORA).orEmpty()
-        val logo = intent.getIntExtra(EX_LOGO, 0)
-        if (url.isBlank()) { finish(); return }
+        if (url.isBlank() || lista.isEmpty()) { finish(); return }
 
         // Misma conexión (OkHttp) que el resto de la app
         val http = OkHttpDataSource.Factory(Red.clienteVideo).setUserAgent("CineMoodTV/3.0 (AndroidTV; Media3)")
@@ -132,14 +139,12 @@ class CanalDirectoActivity : ComponentActivity() {
             .build()
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) { cargando = playbackState == Player.STATE_BUFFERING }
-            override fun onPlayerError(e: PlaybackException) { error = "No se ha podido conectar con $nombre.\n${e.errorCodeName}" }
+            override fun onPlayerError(e: PlaybackException) { error = "No se ha podido conectar con ${canal?.nombre.orEmpty()}.\n${e.errorCodeName}" }
         })
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
-        player.playWhenReady = true
+        sintonizar(pos)
 
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) { override fun handleOnBackPressed() { finish() } })
-        setContent { TemaCineMood { Pantalla(nombre, emisora, logo) } }
+        setContent { TemaCineMood { Pantalla() } }
 
         // La información del canal se enseña un momento y se oculta sola
         lifecycleScope.launch {
@@ -152,12 +157,34 @@ class CanalDirectoActivity : ComponentActivity() {
 
     private fun mostrarControles() { controles = true; ultimaTecla = System.currentTimeMillis() }
 
+    /** Cambia al canal de la posición p (con vuelta al principio o al final), como con el mando de la tele */
+    private fun sintonizar(p: Int) {
+        if (lista.isEmpty()) return
+        pos = ((p % lista.size) + lista.size) % lista.size
+        error = ""; cargando = true
+        player.setMediaItem(MediaItem.fromUri(lista[pos].url))
+        player.prepare()
+        player.playWhenReady = true
+        mostrarControles()
+    }
+
+    // Al salir con Home se para (y no se queda sonando de fondo); al volver, sigue en directo
+    override fun onStop() { super.onStop(); if (::player.isInitialized) player.pause() }
+    override fun onStart() { super.onStart(); if (::player.isInitialized && lista.isNotEmpty()) { player.seekToDefaultPosition(); player.play() } }
+
     @Composable
-    private fun Pantalla(nombre: String, emisora: String, logo: Int) {
+    private fun Pantalla() {
+        val c = canal ?: return
+        val nombre = c.nombre; val emisora = c.emisora; val logo = c.logo
         Box(
             Modifier.fillMaxSize().background(Color.Black).focusRequester(frRaiz).focusable().onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                if (e.key == Key.Back) { finish(); true } else { mostrarControles(); true }
+                when (e.key) {
+                    Key.Back -> { finish(); true }
+                    Key.DirectionUp, Key.ChannelUp -> { sintonizar(pos - 1); true }
+                    Key.DirectionDown, Key.ChannelDown -> { sintonizar(pos + 1); true }
+                    else -> { mostrarControles(); true }
+                }
             },
         ) {
             AndroidView(
@@ -174,13 +201,26 @@ class CanalDirectoActivity : ComponentActivity() {
 
             AnimatedVisibility(controles, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart)) {
                 Row(
-                    Modifier.padding(40.dp).background(Col.fondo.copy(alpha = 0.85f), RoundedCornerShape(10.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+                    Modifier.padding(40.dp).background(Col.fondo.copy(alpha = 0.88f), RoundedCornerShape(12.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (logo != 0) { Image(painterResource(logo), nombre, Modifier.height(28.dp)); Spacer(Modifier.width(12.dp)) }
+                    Box(Modifier.size(width = 96.dp, height = 54.dp).background(Col.superficie2, RoundedCornerShape(8.dp)).padding(8.dp), contentAlignment = Alignment.Center) {
+                        when {
+                            logo != 0 -> Image(painterResource(logo), nombre, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            c.logoUrl != null -> coil.compose.AsyncImage(c.logoUrl, nombre, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                            else -> Texto(nombre.take(3), tam = 14, peso = FontWeight.Bold, color = Col.tinta)
+                        }
+                    }
+                    Spacer(Modifier.width(16.dp))
                     Column {
-                        Texto(nombre, tam = 16, peso = FontWeight.Bold, color = Col.tinta)
-                        Texto("● EN DIRECTO" + if (emisora.isNotEmpty()) "  ·  $emisora" else "", tam = 12, color = Col.acentoTexto)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Texto(nombre, tam = 18, peso = FontWeight.ExtraBold, color = Col.tinta, lineas = 1)
+                            Spacer(Modifier.width(10.dp))
+                            es.cinemood.tv.ui.EnDirecto(pequeno = true)
+                        }
+                        Texto(c.ahora?.let { "Ahora: $it" + (c.hasta?.let { h -> "  ·  hasta las $h" } ?: "") } ?: emisora, tam = 13, color = Col.suave, lineas = 1)
+                        c.siguiente?.let { Texto("Después: $it", tam = 12, color = Col.suave.copy(alpha = 0.8f), lineas = 1) }
+                        if (lista.size > 1) Texto("▲ ▼  cambiar de canal  ·  ${pos + 1} de ${lista.size}", tam = 12, color = Col.suave.copy(alpha = 0.8f), lineas = 1)
                     }
                 }
             }
