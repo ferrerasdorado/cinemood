@@ -62,7 +62,8 @@
   ]},
 ];
     const DIR_FAV_LS = 'cm:favDirecto';
-    let _dirPais = 'es', _dirCanales = {};   // caché de canales de listas M3U por id de lista
+    let _dirPais = 'es', _dirCanales = {}, _dirQuery = '', _dirBuscarT = null;   // caché de canales de listas M3U por id de lista
+    const _dirNorm = t => (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
     function _dirFavLeer(){ try{ const a = JSON.parse(localStorage.getItem(DIR_FAV_LS)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
     function _dirFavGuardar(l){ try{ localStorage.setItem(DIR_FAV_LS, JSON.stringify(l)); }catch(e){} }
@@ -72,6 +73,21 @@
       if(l.some(x=>x.id===c.id)){ l = l.filter(x=>x.id!==c.id); _aviso('«'+c.n+'» fuera de Favoritos'); }
       else { l = [...l, {...c, pais:paisNombre, bandera}]; _aviso('⭐ «'+c.n+'» en Favoritos'); }
       _dirFavGuardar(l); renderDirecto();
+    }
+
+    function dirBuscar(v){
+      clearTimeout(_dirBuscarT);
+      _dirBuscarT = setTimeout(()=>{ _dirQuery = (v||'').trim(); renderDirecto(); }, 250);
+    }
+
+    // Reúne todos los canales (países + tus listas M3U), cargando las listas que falten
+    async function _dirTodos(){
+      const todos = [];
+      DIR_PAISES.forEach(p=>p.canales.forEach(c=>todos.push({c, pais:p.nombre, bandera:p.bandera})));
+      for(const l of (typeof listasTvLeer==='function' ? listasTvLeer() : [])){
+        try{ (await _dirCanalesDe({id:'m3u-'+l.id})).forEach(c=>todos.push({c, pais:l.nombre, bandera:'📋'})); }catch(e){}
+      }
+      return todos;
     }
 
     async function abrirDirecto(){
@@ -120,10 +136,21 @@
       const pests = _dirPestanas();
       if(!pests.some(p=>p.id===_dirPais)) _dirPais = pests[0] ? pests[0].id : 'es';
       const pest = pests.find(p=>p.id===_dirPais) || pests[0];
-      // Chips de países/listas
+      const buscando = !!_dirQuery;
+      // Chips de países/listas (atenuados mientras buscas)
       document.getElementById('dir-paises').replaceChildren(...pests.map(p=>
-        _fEl('button',{type:'button',class:'noche-chip'+(p.id===_dirPais?' activo':''),onclick:()=>{ _dirPais=p.id; renderDirecto(); }}, p.bandera+' '+p.nombre)));
+        _fEl('button',{type:'button',class:'noche-chip'+(!buscando && p.id===_dirPais?' activo':''),onclick:()=>{ _dirQuery=''; const b=document.getElementById('dir-buscar'); if(b) b.value=''; _dirPais=p.id; renderDirecto(); }}, p.bandera+' '+p.nombre)));
       cont.replaceChildren(_fEl('p',{class:'fte-msg',text:'Cargando canales…'}));
+      if(buscando){
+        const q = _dirNorm(_dirQuery);
+        const todos = await _dirTodos();
+        const res = todos.filter(x=>_dirNorm(x.c.n+' '+x.c.e+' '+x.c.g+' '+x.pais).includes(q)).slice(0,120);
+        if(!res.length){ cont.replaceChildren(_fEl('p',{class:'fte-msg',text:'Ninguna cadena con «'+_dirQuery+'».'})); return; }
+        cont.replaceChildren(
+          _fEl('p',{class:'fte-nota',text:res.length+' '+(res.length===1?'cadena':'cadenas')+' con «'+_dirQuery+'»'}),
+          _fEl('div',{class:'dir-rejilla'}, ...res.map(x=>_dirTarjeta(x.c, {id:'fav', nombre:x.pais, bandera:x.bandera}, x.pais, x.bandera))));
+        return;
+      }
       let canales = [];
       try{ canales = await _dirCanalesDe(pest); }
       catch(e){ cont.replaceChildren(_fEl('p',{class:'fte-msg fte-err',text:'No se ha podido abrir esta lista. Puede que no permita verse desde el navegador.'})); return; }
@@ -138,10 +165,10 @@
           _fEl('div',{class:'dir-rejilla'}, ...canales.filter(c=>grupoDe(c)===g).map(c=>_dirTarjeta(c, pest))))));
     }
 
-    function _dirTarjeta(c, pest){
+    function _dirTarjeta(c, pest, paisForz, bandForz){
       const fav = _dirEsFav(c.id);
-      const paisN = pest.id==='fav' ? (c.pais||'') : pest.nombre;
-      const bandera = pest.id==='fav' ? (c.bandera||'') : pest.bandera;
+      const paisN = paisForz!=null ? paisForz : (pest.id==='fav' ? (c.pais||'') : pest.nombre);
+      const bandera = bandForz!=null ? bandForz : (pest.id==='fav' ? (c.bandera||'') : pest.bandera);
       const placa = _fEl('div',{class:'dir-placa'}, c.logo
         ? _fEl('img',{loading:'lazy',src:c.logo,alt:'',onerror:"this.replaceWith(Object.assign(document.createElement('span'),{className:'dir-nombre',textContent:this.alt||''}))"})
         : _fEl('span',{class:'dir-logo-txt',text:c.n}));
