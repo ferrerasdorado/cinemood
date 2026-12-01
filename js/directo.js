@@ -226,4 +226,19 @@
 
     function directoVer(c){
       reproducirFuente({url:c.u, name:c.n}, {tipo:'directo', tmdbId:'tv-'+c.id, titulo:c.n, fuente:c.e||'En directo'});
+      // Muchas cadenas no permiten verse desde un navegador (CORS). Si a los 11 s no ha arrancado, se avisa claro.
+      const v = document.getElementById('visor-video');
+      clearTimeout(window._dirVigia);
+      window._dirVigia = setTimeout(()=>{
+        const ov = document.getElementById('visor'); if(!ov || !ov.classList.contains('activo')) return;
+        if(v && v.currentTime > 0.5) return;   // ya se está viendo
+        const err = document.getElementById('visor-error'); if(!err) return;
+        err.replaceChildren(
+          _fEl('p',{text:'«'+c.n+'» no se puede ver desde el navegador: la cadena no da permiso para reproducirse aquí.'}),
+          _fEl('p',{class:'fte-nota',text:'En la app de CineMood para la tele sí se ve. También puedes probar a abrirla en VLC.'}),
+          _fEl('div',{class:'visor-error-acc'},
+            _fEl('button',{type:'button',class:'visor-btn',onclick:ev=>{ _abrirVLCVisor(ev); if(_esVLCiOS() && !_esAndroid()) location.href = document.getElementById('visor-vlc-link').href; }},'Abrir en VLC'),
+            _fEl('button',{type:'button',class:'visor-btn prim',onclick:cerrarVisor},'Cerrar')));
+        err.hidden = false;
+      }, 11000);
     }
