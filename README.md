@@ -17,7 +17,7 @@ inicia la reproducción.
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Android%20%C2%B7%20ordenador-5A0FC8?logo=pwa&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20para%20TV-7F52FF?logo=kotlin&logoColor=white)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-3.0-B8302D)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-3.1-B8302D)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
 
 <img src="docs/capturas/tele-inicio.jpg" alt="Pantalla de inicio de CineMood en Android TV" width="900" />
@@ -29,13 +29,14 @@ inicia la reproducción.
 ## Índice
 
 - [Descripción general](#descripción-general)
-  - [Novedades de la versión 3.0](#novedades-de-la-versión-30)
+  - [Novedades de la versión 3.1](#novedades-de-la-versión-31)
 - [Funcionalidades](#funcionalidades)
   - [Aplicación web para móvil y ordenador](#aplicación-web-para-móvil-y-ordenador)
   - [Valoración prevista](#valoración-prevista)
   - [Recomendación según el contexto](#recomendación-según-el-contexto)
   - [Fichas de películas, series y personas](#fichas-de-películas-series-y-personas)
   - [Reproducción: addons y selección automática de fuente](#reproducción-addons-y-selección-automática-de-fuente)
+  - [TV en directo](#tv-en-directo)
   - [Aplicación nativa para Android TV](#aplicación-nativa-para-android-tv)
   - [Continuidad entre dispositivos](#continuidad-entre-dispositivos)
   - [Modo TV en el móvil](#modo-tv-en-el-móvil)
@@ -70,7 +71,7 @@ Toda la actividad se sincroniza entre dispositivos: la lista, las valoraciones, 
 reproducción** de cada película o episodio. Una serie iniciada en Android TV puede continuarse en el móvil en el
 mismo minuto.
 
-### Novedades de la versión 3.0
+### Novedades de la versión 3.1
 
 - 📺 **Aplicación nativa para Android TV**, con reproductor propio compatible con 4K, HDR, Dolby Vision y salida
   directa de audio Dolby y DTS.
@@ -80,6 +81,7 @@ mismo minuto.
 - ✨ **Ficha renovada en la web**: iluminación ambiental, póster 3D, mapa de episodios, cuenta atrás de estrenos e
   índice de secciones.
 - 🎬 **Tráileres integrados** en la aplicación de Android TV, sin salir a YouTube.
+- 📡 **TV en directo**: canales gratuitos y en abierto (TDT española, Pluto TV y más), tus propias listas M3U, guía de programación y favoritos, tanto en Android TV como en la web.
 
 El historial completo está disponible en [CHANGELOG.md](CHANGELOG.md).
 
@@ -278,6 +280,26 @@ Aplicación **nativa** (Kotlin, Jetpack Compose para TV y Media3), no una págin
 - En Android activa la **pantalla completa en horizontal**; en iPhone solicita girar el dispositivo.
 - **Ver** inicia directamente una fuente compatible con el móvil. **📱 Modo normal** devuelve a la interfaz
   habitual.
+
+### TV en directo
+
+Sección **📡 En directo** con canales de televisión **gratuitos y en abierto** (sin suscripción ni registro),
+disponible tanto en la aplicación de Android TV como en la web (móvil y ordenador).
+
+- **Canales oficiales** agrupados por país: TDT y autonómicas de **España**, y una selección de **Reino Unido,
+  Irlanda, Estados Unidos y Venezuela**. Solo emisiones oficiales de cada cadena o de sus distribuidores
+  gratuitos; nada de canales de pago reemitidos sin permiso.
+- **Pluto TV**: su parrilla completa en directo, cargada desde su API oficial, con lo que se emite en cada canal
+  (solo en la aplicación de Android TV).
+- **Tus listas M3U**: añades la dirección de una lista desde *Tú → Listas de TV* y queda guardada en tu cuenta;
+  aparece como una pestaña más, con sus canales y, si la lista la trae, su guía.
+- **Guía de programación (EPG)**: cada canal muestra qué emite ahora (y a qué hora termina), a partir de guías
+  abiertas como la de TDTChannels.
+- **Buscador de canales** en todos los países y listas a la vez, **favoritos**, vista en **lista** o
+  **cuadrícula**, y cambio de canal con ▲▼ en el reproductor (Android TV).
+- La reproducción usa el **reproductor propio** de cada plataforma. En el navegador, los canales que no autorizan
+  su emisión fuera de su web (CORS) se avisan con claridad y se ofrece abrirlos en VLC; en la aplicación de
+  Android TV no existe esa limitación.
 
 ### Biblioteca, perfil de gustos y contenidos especiales
 
