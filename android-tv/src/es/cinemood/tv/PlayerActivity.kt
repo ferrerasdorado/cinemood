@@ -166,6 +166,10 @@ class PlayerActivity : ComponentActivity() {
     private var duracion by mutableLongStateOf(0L)
     private var reproduciendo by mutableStateOf(false)
     private var panelPistas by mutableStateOf(false)
+    private var panelTemporiz by mutableStateOf(false)
+    private var tempAlTerminar by mutableStateOf(false)
+    private var tempFinMs by mutableStateOf(0L)
+    private var tempRestante by mutableStateOf(0L)
     private var versionPistas by mutableIntStateOf(0)
 
     // Avanzar / retroceder con miniaturas
@@ -206,6 +210,10 @@ class PlayerActivity : ComponentActivity() {
                     revisarCreditos()
                 }
                 if (controles && objetivo == null && !panelPistas && reproduciendo && System.currentTimeMillis() - ultimaTecla > 5000) controles = false
+                if (tempFinMs > 0L) {
+                    tempRestante = tempFinMs - System.currentTimeMillis()
+                    if (tempRestante <= 0L) { tempFinMs = 0L; tempRestante = 0L; guardarProgreso(); runCatching { player.pause() }; finish() }
+                }
             }
         }
     }
@@ -532,6 +540,7 @@ class PlayerActivity : ComponentActivity() {
         guardarProgreso()
         if (!vistoMarcado) marcarVisto()
         val sig = siguiente
+        if (tempAlTerminar) { finish(); return }
         if (sig != null && !siguienteDescartado) irASiguiente(sig) else finish()
     }
 
@@ -652,7 +661,7 @@ class PlayerActivity : ComponentActivity() {
         ultimaTecla = System.currentTimeMillis()
         if (!abajo) return k == Key.Back
         if (k == Key.Back) return false   // se gestiona al soltar
-        if (fase != Fase.VIENDO || panelPistas) return false
+        if (fase != Fase.VIENDO || panelPistas || panelTemporiz) return false
         when (code) {
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { if (player.isPlaying) player.pause() else player.play(); controles = true; return true }
             android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { saltar(true); return true }
@@ -681,6 +690,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun atras() {
         when {
+            panelTemporiz -> panelTemporiz = false
             panelPistas -> panelPistas = false
             objetivo != null -> { objetivo = null; miniatura = null; player.play() }
             cuentaAtras != null -> { cuentaAtras = null; siguienteDescartado = true }
@@ -695,8 +705,8 @@ class PlayerActivity : ComponentActivity() {
     @Composable
     private fun Pantalla() {
         // La pantalla entera recibe el foco: si no, las teclas del mando se las queda la tele (sale el volumen)
-        LaunchedEffect(controles, panelPistas, cuentaAtras, fase) {
-            if (!controles && !panelPistas && cuentaAtras == null && fase != Fase.ERROR) { delay(50); runCatching { frRaiz.requestFocus() } }
+        LaunchedEffect(controles, panelPistas, panelTemporiz, cuentaAtras, fase) {
+            if (!controles && !panelPistas && !panelTemporiz && cuentaAtras == null && fase != Fase.ERROR) { delay(50); runCatching { frRaiz.requestFocus() } }
         }
         Box(
             Modifier.fillMaxSize().background(Color.Black).focusRequester(frRaiz).focusable().onPreviewKeyEvent { e ->
@@ -757,6 +767,7 @@ class PlayerActivity : ComponentActivity() {
             AnimatedVisibility(controles && fase == Fase.VIENDO, enter = fadeIn(), exit = fadeOut()) { Controles() }
             objetivo?.let { ms -> Salto(ms) }
             if (panelPistas) PanelPistas()
+            if (panelTemporiz) PanelTemporizador()
             cuentaAtras?.let { n -> siguiente?.let { s -> TarjetaSiguiente(s, n) } }
             if (aviso.isNotEmpty()) Texto(aviso, Modifier.align(Alignment.TopCenter).padding(top = 30.dp)
                 .background(Col.superficie3.copy(alpha = 0.95f), RoundedCornerShape(10.dp)).padding(horizontal = 22.dp, vertical = 12.dp), tam = 16, color = Col.tinta)
@@ -807,12 +818,13 @@ class PlayerActivity : ComponentActivity() {
                     if (indice + 1 < candidatos.size) Boton("Otra fuente", { siguienteFuente(player.currentPosition, "cambio a mano") }, icono = "⇄", pequeno = true)
                     siguiente?.let { s -> Boton("Siguiente capítulo", { irASiguiente(s) }, icono = "⏭", pequeno = true) }
                     f?.url?.let { u -> Boton("VLC", { guardarProgreso(); player.pause(); Externo.abrirEnVLC(this@PlayerActivity, u, c.t.nombre) }, icono = "🟠", pequeno = true) }
+                    Boton(tempEtiqueta(), { panelTemporiz = true }, icono = "🌙", pequeno = true)
                 }
                 Spacer(Modifier.height(10.dp))
                 Texto("◀ ▶ avanzar o retroceder viendo la imagen · OK pausa", tam = 13, color = Col.tenue)
             }
         }
-        LaunchedEffect(panelPistas, cuentaAtras) { if (!panelPistas && cuentaAtras == null) { delay(60); runCatching { frPrimero.requestFocus() } } }
+        LaunchedEffect(panelPistas, panelTemporiz, cuentaAtras) { if (!panelPistas && !panelTemporiz && cuentaAtras == null) { delay(60); runCatching { frPrimero.requestFocus() } } }
     }
 
     @Composable
@@ -833,6 +845,43 @@ class PlayerActivity : ComponentActivity() {
                 Texto("OK para saltar aquí · Atrás para cancelar", tam = 14, color = Col.suave)
             }
         }
+    }
+
+    private fun tempEtiqueta(): String = when {
+        tempAlTerminar -> "Apagar: al terminar"
+        tempFinMs > 0L -> "Apagar: " + tiempo(tempRestante.coerceAtLeast(0))
+        else -> "Temporizador"
+    }
+
+    private fun ponerTemporizador(min: Int, alTerminar: Boolean) {
+        tempAlTerminar = alTerminar
+        tempFinMs = if (min > 0) System.currentTimeMillis() + min * 60_000L else 0L
+        tempRestante = tempFinMs - System.currentTimeMillis()
+        panelTemporiz = false
+    }
+
+    @Composable
+    private fun PanelTemporizador() {
+        val fr = remember { FocusRequester() }
+        val activo = tempAlTerminar || tempFinMs > 0L
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f))) {
+            Column(
+                Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(520.dp).background(Col.superficie).padding(horizontal = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(Modifier.height(30.dp))
+                Texto("Temporizador de apagado", tam = 22, peso = FontWeight.ExtraBold, titulo = true, color = Col.tinta)
+                Texto("CineMood se cerrara cuando toque. Util para ver algo antes de dormir.", tam = 14, color = Col.suave)
+                Spacer(Modifier.height(10.dp))
+                OpcionPista("Desactivado", !activo, Modifier.focusRequester(fr)) { ponerTemporizador(0, false) }
+                OpcionPista("Al terminar el capitulo", tempAlTerminar) { ponerTemporizador(0, true) }
+                OpcionPista("En 15 minutos", !tempAlTerminar && tempFinMs > 0L && tempRestante in 1..(16*60_000L)) { ponerTemporizador(15, false) }
+                OpcionPista("En 30 minutos", false) { ponerTemporizador(30, false) }
+                OpcionPista("En 45 minutos", false) { ponerTemporizador(45, false) }
+                OpcionPista("En 60 minutos", false) { ponerTemporizador(60, false) }
+            }
+        }
+        LaunchedEffect(Unit) { delay(80); runCatching { fr.requestFocus() } }
     }
 
     @Composable

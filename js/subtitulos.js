@@ -23,6 +23,8 @@
 
     function _subtitulosAlternar(){
       const panel = document.getElementById('visor-subs'), btn = document.getElementById('visor-subs-btn');
+      const tp = document.getElementById('visor-temp'); if(tp) tp.hidden = true;
+      const tb = document.getElementById('visor-temp-btn'); if(tb) tb.setAttribute('aria-expanded','false');
       panel.hidden = !panel.hidden;
       btn.setAttribute('aria-expanded', String(!panel.hidden));
       if(!panel.hidden && !_subs.buscado){ _subs.buscado = true; _subtitulosBuscar(panel); }
