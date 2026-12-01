@@ -11,6 +11,7 @@
 
     // Se sube como mucho cada 30 s (y siempre al pausar o cerrar)
     async function progresoSubir(ctx, pos, dur, forzar){
+      if(ctx && ctx.tipo==='directo') return;
       if(_progSinTabla || !sesionActual || !ctx || !(pos>5)) return;
       const k = _progClave(ctx), ahora = Date.now();
       if(!forzar && ahora - (_progUltimaSubida[k]||0) < 30000) return;
@@ -27,6 +28,7 @@
 
     // Terminado: fuera de «Seguir viendo» (en series, también los capítulos anteriores que quedaran a medias)
     async function progresoTerminado(ctx){
+      if(ctx && ctx.tipo==='directo') return;
       if(_progSinTabla || !sesionActual || !ctx) return;
       let q = sb.from('mi_progreso').delete().eq('user_id', sesionActual.user.id).eq('tmdb_id', ctx.tmdbId).eq('tipo', ctx.tipo);
       if(ctx.tipo==='tv') q = q.or(`temporada.lt.${ctx.season},and(temporada.eq.${ctx.season},episodio.lte.${ctx.episode})`);
@@ -36,6 +38,7 @@
 
     // Antes de reproducir: si en otro aparato llegaste más lejos, se sigue desde ahí (espera como mucho 1,2 s)
     async function progresoTraerPos(ctx, claveLocal){
+      if(ctx && ctx.tipo==='directo') return;
       if(_progSinTabla || !sesionActual) return;
       try{
         const r = await Promise.race([

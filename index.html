@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
   <link rel="stylesheet" href="css/acceso.css?v=fd2e64dc">
-  <link rel="stylesheet" href="css/componentes.css?v=94a134e9">
+  <link rel="stylesheet" href="css/componentes.css?v=340821ff">
   <link rel="stylesheet" href="css/modo-tele.css?v=55d46b95">
 </head>
 <body class="sin-sesion">
@@ -85,6 +85,7 @@
       <button class="pc-nav-btn" type="button" onclick="abrirDescubre()" title="Descubre"><span class="pc-ico" aria-hidden="true">🧭</span><span class="pc-txt">Descubre</span></button>
       <button class="pc-nav-btn" type="button" onclick="abrirBiblioteca()" title="Mi lista"><span class="pc-ico pc-ico-solo" aria-hidden="true">🔖</span><span class="pc-txt">Mi lista</span></button>
       <button class="pc-nav-btn" type="button" onclick="abrirFeedTrailers()" title="Tráilers"><span class="pc-ico" aria-hidden="true">▶️</span><span class="pc-txt">Tráilers</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirDirecto()" title="Canales de TV en directo"><span class="pc-ico" aria-hidden="true">📡</span><span class="pc-txt">En directo</span></button>
       <button class="pc-nav-btn" type="button" onclick="mtActivar(true)" title="Modo TV: la interfaz de la app de Android TV"><span class="pc-ico" aria-hidden="true">📺</span><span class="pc-txt">Modo TV</span></button>
       <button class="pc-nav-btn btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro">🌙</button>
       <button class="pc-nav-btn" type="button" onclick="location.reload()" title="Empezar de cero" data-reiniciar><span class="pc-ico" aria-hidden="true">🔄</span><span class="pc-txt">Reiniciar</span></button>
@@ -100,6 +101,7 @@
         </div>
         <div class="inicio-mis-acciones" style="display:flex;gap:8px">
           <button class="mi-lista-mobile" type="button" onclick="abrirBiblioteca()">Mi lista</button>
+          <button class="cuenta-btn-mobile" type="button" onclick="abrirDirecto()" aria-label="En directo" title="Canales de TV en directo">📡</button>
           <button class="cuenta-btn-mobile btn-modo-tele" type="button" onclick="mtActivar(true)" aria-label="Modo TV" title="Modo TV: la interfaz de la app de Android TV">📺</button>
           <button class="cuenta-btn-mobile btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro">🌙</button>
           <div class="cuenta-btn-mobile" id="cuenta-btn-mobile" onclick="mostrarCuenta()">👤</div>
@@ -829,6 +831,18 @@
     </div>
   </div>
 
+  <div class="pantalla" id="p-directo">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-inicio', true)">‹ Atrás</span>
+        <h2>En directo</h2>
+        <span></span>
+      </div>
+      <div class="noche-chips" id="dir-paises" style="margin-bottom:14px"></div>
+      <div id="dir-cont"></div>
+    </div>
+  </div>
+
   <div class="pantalla" id="p-listas-tv">
     <div class="wrap">
       <div class="pantalla-header">
@@ -1198,12 +1212,13 @@
   <script src="js/addons.js?v=cb813685"></script>
   <script src="js/fuentes.js?v=245762d2"></script>
   <script src="js/reproductor.js?v=82ccd79d"></script>
-  <script src="js/progreso.js?v=20e1e13d"></script>
+  <script src="js/progreso.js?v=5bcf605d"></script>
   <script src="js/tele.js?v=067037fd"></script>
   <script src="js/modo-tele.js?v=65b418cb"></script>
   <script src="js/subtitulos.js?v=e0ab1815"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
   <script src="js/listas-tv.js?v=34a0b737"></script>
+  <script src="js/directo.js?v=648410b1"></script>
   <script src="js/hosters.js?v=3743bfc6"></script>
   <script src="js/nas.js?v=d81c6384"></script>
   <script src="js/mi-lista.js?v=d80120a3"></script>
