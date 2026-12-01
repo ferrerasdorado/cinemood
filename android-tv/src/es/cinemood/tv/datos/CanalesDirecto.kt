@@ -112,6 +112,13 @@ object CanalesDirecto {
         PaisTv("ve", "Venezuela", "🇻🇪", venezuela),
     )
 
+    /** Cómo se ven los canales: cuadrícula (tarjetas) o lista (con la guía). Se recuerda mientras la app está abierta */
+    @Volatile var vistaLista = false
+
+    /** Para buscar sin tildes ni mayúsculas («telesur» encuentra «teleSUR», «galicia» encuentra «TVG · Galicia») */
+    private val marcas = Regex("\\p{Mn}+")
+    fun normalizar(t: String): String = marcas.replace(java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD), "")
+
     /** Los canales de la fila que se está viendo: en el reproductor, ▲ ▼ cambian al anterior o al siguiente */
     @Volatile var zapping: List<CanalDirecto> = emptyList()
 
@@ -221,7 +228,8 @@ object ListasTv {
                     val inf = info!!
                     val attrs = atributo.findAll(inf).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
                     val nombre = inf.substringAfterLast(",").trim().ifBlank { attrs["tvg-name"].orEmpty() }.ifBlank { "Canal ${out.size + 1}" }
-                    val grupo = (attrs["group-title"] ?: grupoExt).orEmpty().trim().ifBlank { "Canales" }
+                    val grupo = (attrs["group-title"] ?: grupoExt).orEmpty().trim().split(";").first().trim()
+                        .let { if (it.isBlank() || it.equals("Undefined", true)) "Otros" else it }
                     out.add(CanalDirecto("m3u-$prefijo-${out.size}", nombre.take(60), 0, l, grupo, grupo,
                         logoUrl = attrs["tvg-logo"]?.takeIf { it.startsWith("http") }, epgId = attrs["tvg-id"]?.takeIf { it.isNotBlank() }))
                     info = null

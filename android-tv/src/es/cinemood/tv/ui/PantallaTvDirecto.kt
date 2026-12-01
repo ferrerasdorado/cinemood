@@ -34,6 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -95,6 +102,16 @@ fun PantallaTvDirecto() {
         guia = try { Epg.guia(url, ids) } catch (e: Exception) { emptyMap() }
     }
     val canales = remember(base, guia) { if (guia.isEmpty()) base else base.map { Epg.aplicar(it, guia) } }
+    var lista by remember { mutableStateOf(CanalesDirecto.vistaLista) }
+    var buscando by remember { mutableStateOf(false) }
+    val frBuscar = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Al salir del buscador, el foco vuelve a «Buscar canal»
+    val cerrarBuscador: () -> Unit = {
+        buscando = false
+        App.pila.lastOrNull()?.clave?.let { App.focoGuardado[it] = "tv-buscar" }
+        App.versionFoco++
+    }
+    if (buscando) { BuscadorCanales(pestanas, listas, cargados, cerrarBuscador); return }
 
     Column(Modifier.fillMaxSize()) {
         BarraSuperior(Pestana.TV_DIRECTO)
@@ -105,6 +122,12 @@ fun PantallaTvDirecto() {
                         Texto("TV en directo", tam = 28, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
                         Spacer(Modifier.width(14.dp))
                         EnDirecto()
+                        Spacer(Modifier.weight(1f))
+                        Chip("🔍  Buscar canal", false, onClick = { buscando = true }, modifier = Modifier.focusRequester(frBuscar).focoRecordado("tv-buscar"))
+                        Spacer(Modifier.width(10.dp))
+                        Chip("▦  Cuadrícula", !lista, onClick = { lista = false; CanalesDirecto.vistaLista = false }, modifier = Modifier.focoRecordado("tv-cuadricula"))
+                        Spacer(Modifier.width(8.dp))
+                        Chip("☰  Lista", lista, onClick = { lista = true; CanalesDirecto.vistaLista = true }, modifier = Modifier.focoRecordado("tv-lista"))
                     }
                     Spacer(Modifier.height(4.dp))
                     Texto("Canales gratuitos y en abierto, sin suscripción. En el reproductor, ▲ ▼ cambian de canal.", tam = 14, color = C.suave)
@@ -117,7 +140,8 @@ fun PantallaTvDirecto() {
                 ) {
                     items(pestanas, key = { it.id }) { p ->
                         Chip(etiquetaPais(p, if (p.dinamico) cargados[p.id]?.size else p.canales.size), p.id == pais.id, onClick = { pais = p },
-                            modifier = Modifier.focoRecordado("pais-${p.id}", pedirSiNada = p == CanalesDirecto.paises.first()))
+                            // ▲ desde los países va a «Buscar canal» (si no, saltaría a la barra de arriba)
+                            modifier = Modifier.focusProperties { up = frBuscar }.focoRecordado("pais-${p.id}", pedirSiNada = p == CanalesDirecto.paises.first()))
                     }
                 }
             }
@@ -142,10 +166,20 @@ fun PantallaTvDirecto() {
                         }
                         if (nota != null) Texto(nota, Modifier.padding(start = MARGEN.dp, bottom = 2.dp), tam = 13, color = C.suave)
                     }
-                    canales.groupBy { it.grupo }.forEach { (grupo, lista) ->
-                        fila("canales-${pais.id}-$grupo", grupo, lista, { it.id }) { canal ->
+                    canales.groupBy { it.grupo }.forEach { (grupo, delGrupo) ->
+                        if (lista) {
+                            item(key = "cab-${pais.id}-$grupo") {
+                                Texto(grupo, Modifier.padding(start = MARGEN.dp, top = 22.dp, bottom = 8.dp), tam = 20, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
+                            }
+                            items(delGrupo, key = { "l-${it.id}" }) { canal ->
+                                FilaCanal(canal, Modifier.padding(horizontal = MARGEN.dp, vertical = 4.dp)) {
+                                    CanalesDirecto.zapping = delGrupo
+                                    CanalDirectoActivity.abrir(it, canal)
+                                }
+                            }
+                        } else fila("canales-${pais.id}-$grupo", grupo, delGrupo, { it.id }) { canal ->
                             TarjetaCanal(canal) {
-                                CanalesDirecto.zapping = lista
+                                CanalesDirecto.zapping = delGrupo
                                 CanalDirectoActivity.abrir(it, canal)
                             }
                         }
@@ -234,3 +268,137 @@ private fun TarjetaCanal(canal: CanalDirecto, onClick: (android.content.Context)
         Texto(canal.ahora?.let { "Ahora: $it" } ?: canal.emisora, tam = 12, color = C.suave, lineas = 1)
     }
 }
+
+/** Logo del canal centrado y contenido, sobre la placa que le corresponde (clara u oscura) */
+@Composable
+private fun LogoCanal(canal: CanalDirecto, modifier: Modifier, relleno: androidx.compose.foundation.layout.PaddingValues) {
+    val claro = if (canal.logo != 0) logoClaro(canal.logo) else true
+    Box(modifier.background(if (claro) PLACA_OSCURA else PLACA_CLARA, RoundedCornerShape(8.dp)).padding(relleno), contentAlignment = Alignment.Center) {
+        when {
+            canal.logo != 0 -> Image(painterResource(canal.logo), canal.nombre, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            canal.logoUrl != null -> AsyncImage(canal.logoUrl, canal.nombre, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else -> Texto(canal.nombre, tam = 12, peso = FontWeight.ExtraBold, color = C.tinta, centrado = true, lineas = 2)
+        }
+    }
+}
+
+/** Vista de lista: una fila por canal con su logo, lo que se emite ahora (hasta qué hora) y lo siguiente */
+@Composable
+private fun FilaCanal(canal: CanalDirecto, modifier: Modifier = Modifier, etiqueta: String? = null, onClick: (android.content.Context) -> Unit) {
+    val ctx = LocalContext.current
+    val forma = RoundedCornerShape(10.dp)
+    Surface(
+        onClick = { onClick(ctx) },
+        modifier = modifier.fillMaxWidth().focoRecordado("tvl-${canal.id}"),
+        shape = ClickableSurfaceDefaults.shape(forma),
+        colors = ClickableSurfaceDefaults.colors(containerColor = C.superficie, focusedContainerColor = C.superficie3),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.015f),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, C.tinta), shape = forma)),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            LogoCanal(canal, Modifier.size(width = 104.dp, height = 58.dp), PaddingValues(horizontal = 16.dp, vertical = 10.dp))
+            Spacer(Modifier.width(18.dp))
+            // En el buscador (con etiqueta de país) va todo en una columna: el hueco es más estrecho
+            if (etiqueta != null) {
+                Column(Modifier.weight(1f)) {
+                    Texto(canal.nombre, tam = 16, peso = FontWeight.Bold, color = C.tinta, lineas = 1)
+                    Texto(etiqueta, tam = 12, color = C.suave, lineas = 1)
+                    canal.ahora?.let { Texto("Ahora: $it" + (canal.hasta?.let { h -> " · hasta las $h" } ?: ""), tam = 12, color = C.acentoTexto, lineas = 1) }
+                }
+                return@Row
+            }
+            Column(Modifier.width(230.dp)) {
+                Texto(canal.nombre, tam = 16, peso = FontWeight.Bold, color = C.tinta, lineas = 1)
+                Texto(canal.emisora, tam = 12, color = C.suave, lineas = 1)
+            }
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                if (canal.ahora != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Texto("AHORA", tam = 10, peso = FontWeight.ExtraBold, color = C.acentoTexto)
+                        Spacer(Modifier.width(8.dp))
+                        Texto(canal.ahora + (canal.hasta?.let { "  ·  hasta las $it" } ?: ""), tam = 14, peso = FontWeight.Medium, color = C.tinta, lineas = 1)
+                    }
+                    canal.siguiente?.let { Texto("Después  $it", tam = 12, color = C.suave, lineas = 1) }
+                } else Texto("Sin guía de programación", tam = 13, color = C.suave.copy(alpha = 0.7f), lineas = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Buscador de canales: busca en todos los países, en Pluto TV y en tus listas M3U a la vez,
+ * por nombre del canal, emisora, grupo o lo que se emite ahora. Teclado a la izquierda y resultados a la derecha.
+ */
+@Composable
+private fun BuscadorCanales(pestanas: List<PaisTv>, listas: List<ListaTv>, cargados: MutableMap<String, List<CanalDirecto>>, alCerrar: () -> Unit) {
+    var texto by remember { mutableStateOf("") }
+    var cargando by remember { mutableStateOf(true) }
+    // Se cargan Pluto TV y las listas que aún no se hubieran abierto (los errores se ignoran: se busca en lo que haya)
+    LaunchedEffect(Unit) {
+        if (cargados["pluto"] == null) runCatching { cargados["pluto"] = CanalesDirecto.pluto() }
+        listas.forEach { l -> if (cargados["m3u-${l.id}"] == null) runCatching { cargados["m3u-${l.id}"] = ListasTv.canales(l) } }
+        cargando = false
+    }
+    // Índice de búsqueda (texto ya normalizado) y filtrado fuera del hilo principal: con listas de miles de
+    // canales, hacerlo en cada pulsación bloqueaba el mando
+    var indice by remember { mutableStateOf<List<Indexado>>(emptyList()) }
+    LaunchedEffect(cargados.size, cargando) {
+        // La guía de España (ya descargada al ver la pestaña, se reutiliza) para que los resultados digan qué echan
+        val guiaEs = runCatching { Epg.guia(CanalesDirecto.EPG_ESPANA, CanalesDirecto.paises.first().canales.mapNotNull { it.epgId }.toSet()) }.getOrDefault(emptyMap())
+        indice = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            pestanas.flatMap { p -> (if (p.dinamico) cargados[p.id].orEmpty() else if (p.id == "es") p.canales.map { Epg.aplicar(it, guiaEs) } else p.canales).map { c ->
+                Indexado(c, p, CanalesDirecto.normalizar("${c.nombre} ${c.emisora} ${c.grupo} ${c.ahora.orEmpty()} ${p.nombre}"), CanalesDirecto.normalizar(c.nombre))
+            } }
+        }
+    }
+    val q = CanalesDirecto.normalizar(texto.trim())
+    var resultados by remember { mutableStateOf<List<Pair<CanalDirecto, PaisTv>>>(emptyList()) }
+    LaunchedEffect(q, indice) {
+        if (q.isEmpty()) { resultados = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(150)
+        resultados = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            indice.asSequence().filter { q in it.clave }
+                .sortedBy { if (it.nombre.startsWith(q)) 0 else if (q in it.nombre) 1 else 2 }
+                .take(60).map { it.c to it.p }.toList()
+        }
+    }
+    val todos = indice
+    // Atrás cierra el buscador y vuelve a los canales (en vez de irse a Inicio)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        App.alAtras = { alCerrar(); true }
+        onDispose { App.alAtras = null }
+    }
+    Column(Modifier.fillMaxSize()) {
+        BarraSuperior(Pestana.TV_DIRECTO)
+        val frA = remember { androidx.compose.ui.focus.FocusRequester() }
+        // Al abrir, el foco va directo a la «A» del teclado
+        LaunchedEffect(Unit) { kotlinx.coroutines.delay(120); runCatching { frA.requestFocus() } }
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.padding(start = MARGEN.dp, top = 8.dp).width(342.dp)) {
+                Teclado(texto, { texto = it }, Modifier.fillMaxWidth(), frA)
+                Spacer(Modifier.height(14.dp))
+                Boton("‹  Volver a los canales", alCerrar, Modifier.fillMaxWidth(), pequeno = true)
+            }
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 28.dp, end = MARGEN.dp, top = 8.dp, bottom = 60.dp)) {
+                item(key = "titulo") {
+                    Texto(when {
+                        q.isEmpty() -> "Busca un canal en todos los países, Pluto TV y tus listas"
+                        resultados.isEmpty() && cargando -> "Buscando «$texto»…"
+                        resultados.isEmpty() -> "Ningún canal con «$texto»"
+                        else -> "${resultados.size} ${if (resultados.size == 1) "canal" else "canales"} con «$texto»"
+                    }, Modifier.padding(bottom = 10.dp), tam = 18, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta)
+                    if (q.isEmpty()) Texto("Por nombre, cadena, temática o lo que se emite ahora. ${todos.size} canales disponibles" + if (cargando) " (cargando Pluto TV y tus listas…)" else ".", tam = 13, color = C.suave)
+                }
+                items(resultados, key = { (c, p) -> "b-${p.id}-${c.id}" }) { (c, p) ->
+                    FilaCanal(c, Modifier.padding(vertical = 4.dp), etiqueta = "${p.bandera}  ${p.nombre}  ·  ${c.grupo}") {
+                        CanalesDirecto.zapping = resultados.map { it.first }
+                        CanalDirectoActivity.abrir(it, c)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private class Indexado(val c: CanalDirecto, val p: PaisTv, val clave: String, val nombre: String)

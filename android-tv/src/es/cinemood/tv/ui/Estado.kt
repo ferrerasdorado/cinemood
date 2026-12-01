@@ -94,8 +94,12 @@ object App {
     var huboTecla = false
 
     /** Atrás: cierra lo que esté abierto encima; devuelve false si ya no hay a dónde volver */
+    /** Una pantalla puede quedarse con el Atrás (p. ej. el buscador de canales lo usa para cerrarse) */
+    var alAtras: (() -> Boolean)? = null
+
     fun atras(): Boolean {
         if (menu != null) { menu = null; return true }
+        alAtras?.let { if (it()) return true }
         if (fuentes != null) { fuentes = null; return true }
         if (pila.size > 1) { pila.removeAt(pila.lastIndex); return true }
         if (pestana != Pestana.INICIO) { irA(Pestana.INICIO); return true }
