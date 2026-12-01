@@ -66,8 +66,10 @@ fun PantallaTvDirecto() {
                     }
                 }
             } else {
-                fila("canales-${pais.id}", "Generalistas · ${pais.nombre}", pais.canales, { it.id }) { canal ->
-                    TarjetaCanal(canal) { CanalDirectoActivity.abrir(ctx, canal) }
+                pais.canales.groupBy { it.grupo }.forEach { (grupo, canales) ->
+                    fila("canales-${pais.id}-$grupo", "$grupo · ${pais.nombre}", canales, { it.id }) { canal ->
+                        TarjetaCanal(canal) { CanalDirectoActivity.abrir(ctx, canal) }
+                    }
                 }
             }
         }
@@ -87,7 +89,8 @@ private fun TarjetaCanal(canal: CanalDirecto, onClick: () -> Unit) {
             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, C.tinta), shape = forma)),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Image(painterResource(canal.logo), canal.nombre, Modifier.fillMaxWidth(0.55f))
+                if (canal.logo != 0) Image(painterResource(canal.logo), canal.nombre, Modifier.fillMaxWidth(0.55f))
+                else Texto(canal.nombre, Modifier.padding(10.dp), tam = 15, peso = FontWeight.Bold, color = C.suave, centrado = true, lineas = 2)
             }
         }
         Spacer(Modifier.height(8.dp))
