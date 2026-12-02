@@ -741,6 +741,7 @@
           <button type="button" class="tu-btn" onclick="abrirVideos()"><span>🎞️</span>Mis vídeos</button>
           <button type="button" class="tu-btn" onclick="abrirListasTv()"><span>📡</span>Listas de TV</button>
           <button type="button" class="tu-btn" onclick="abrirVincularTv()"><span>📺</span>Vincular una TV</button>
+          <button type="button" class="tu-btn" onclick="irA('p-guia-tv')"><span>🤖</span>Instalar en Android TV</button>
           <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span>📥</span>Mis descargas</button>
         </div>
         <div class="tu-sec">Ajustes</div>
@@ -868,6 +869,31 @@
       <button type="button" class="cta-btn" id="ltv-btn" onclick="listaTvAnadir()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Añadir lista</button>
       <div class="auth-error" id="ltv-error" role="status" aria-live="polite"></div>
       <p class="fte-nota">Usa solo listas de canales gratuitos y en abierto. CineMood no aloja ningún canal: solo reproduce los que contenga tu lista.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-guia-tv">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Instalar en Android TV</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota">CineMood tiene una <b>app nativa para Android TV</b> (Google TV, Chromecast con Google TV, Fire TV y similares), con reproductor propio pensado para el mando. Se instala en un par de minutos.</p>
+
+      <a class="cta-btn" id="tv-descargar" href="https://github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;border:0;width:100%;box-sizing:border-box;cursor:pointer;margin:4px 0 14px">⬇️ Descargar la app (APK)</a>
+
+      <div class="section-label">Opción fácil · con «Downloader»</div>
+      <div class="guia-paso"><span class="guia-num">1</span><div class="guia-paso-t">En la tele, instala la app gratuita <b>«Downloader»</b> (está en Google Play / la tienda de tu tele).</div></div>
+      <div class="guia-paso"><span class="guia-num">2</span><div class="guia-paso-t">Abre Downloader y escribe esta dirección (y pulsa «Ir» / «Go»):
+        <code class="guia-url">github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk</code></div></div>
+      <div class="guia-paso"><span class="guia-num">3</span><div class="guia-paso-t">Cuando acabe de descargar, pulsa <b>Instalar</b>. Si la tele pide permitir «orígenes desconocidos», acéptalo (es normal al instalar apps fuera de la tienda).</div></div>
+      <div class="guia-paso"><span class="guia-num">4</span><div class="guia-paso-t">Abre CineMood y entra con tu cuenta. 💡 Truco: usa <b>«Entrar con el móvil»</b> y escanea el QR, así no escribes la contraseña con el mando.</div></div>
+
+      <div class="section-label">Opción con USB</div>
+      <div class="guia-paso"><span class="guia-num">•</span><div class="guia-paso-t">Descarga el APK con el botón de arriba, cópialo a un pendrive, conéctalo a la tele y ábrelo con un explorador de archivos para instalarlo.</div></div>
+
+      <p class="fte-nota">La app es la misma cuenta que la web y el móvil: tu lista, «Seguir viendo», valoraciones y Premium se comparten en todos tus dispositivos.</p>
     </div>
   </div>
 
