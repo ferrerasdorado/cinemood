@@ -39,7 +39,7 @@
           sesionActual = null;
           premiumActivo = false; premiumListo = false;
           _gateAplicar();
-          document.getElementById('gate-error').textContent='Esta sesión no permite acceder a CineMood. Inicia sesión con una cuenta autorizada.';
+          document.getElementById('gate-error').textContent='Esta cuenta todavía no puede entrar: si acabas de registrarte, espera a que se apruebe tu alta.';
           return;
         }
         sesionActual = {...session,user:data.user};

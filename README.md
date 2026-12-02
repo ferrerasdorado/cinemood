@@ -450,14 +450,9 @@ Las actualizaciones se aplican automáticamente: cuando hay una versión nueva, 
 
 ### Cuentas
 
-Los **registros están cerrados temporalmente**. Para solicitar una plaza:
-
-<p align="center">
-  <a href="https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml"><img src="https://img.shields.io/badge/%F0%9F%8E%9F%EF%B8%8F%20Solicitar%20acceso-B8302D?style=for-the-badge" alt="Solicitar acceso" /></a>
-</p>
-
-La respuesta se publica en la propia solicitud, y GitHub la notifica por correo electrónico. Cada cuenta accede
-únicamente a sus propios datos.
+El **registro está abierto**: en la pantalla de entrada, «¿No tienes cuenta? Regístrate». La cuenta se crea al
+momento, pero no puede entrar en CineMood hasta que un administrador la aprueba (panel «Usuarios de CineMood»,
+dentro de «Tú», visible solo para cuentas administradoras). Cada cuenta accede únicamente a sus propios datos.
 
 ---
 

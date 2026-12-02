@@ -458,6 +458,42 @@
       err.style.color = '#3d6651';
       err.textContent = 'Si ese email tiene cuenta, te hemos enviado un enlace para crear una nueva contraseña.';
     }
+    // ── Registro abierto: la cuenta se crea al momento, pero no entra en la app hasta que un
+    //    administrador la apruebe desde «Tú» (o, si está configurado el email, desde el aviso que recibe) ──
+    let _gateRegistro = false;
+    function gateAlternarModo(){
+      _gateRegistro = !_gateRegistro;
+      document.getElementById('gate-btn').textContent = _gateRegistro ? 'Crear cuenta' : 'Entrar';
+      document.getElementById('gate-alternar-btn').textContent = _gateRegistro ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate';
+      document.getElementById('gate-olvide-btn').style.display = _gateRegistro ? 'none' : '';
+      document.getElementById('gate-pass').autocomplete = _gateRegistro ? 'new-password' : 'current-password';
+      document.getElementById('gate-error').textContent = '';
+    }
+    function gateEnviar(ev){ return _gateRegistro ? gateRegistrar(ev) : gateLogin(ev); }
+    async function gateRegistrar(ev){
+      if(ev) ev.preventDefault();
+      const email = document.getElementById('gate-email').value.trim(), pass = document.getElementById('gate-pass').value;
+      const err = document.getElementById('gate-error'), btn = document.getElementById('gate-btn');
+      err.style.color = '#b3261e'; err.textContent = '';
+      if(!email || !pass){ err.textContent = 'Rellena email y contraseña.'; return false; }
+      if(pass.length < 8){ err.textContent = 'La contraseña tiene que tener al menos 8 caracteres.'; return false; }
+      btn.disabled = true; btn.textContent = 'Creando cuenta…';
+      const { data, error } = await sb.auth.signUp({ email, password: pass });
+      btn.disabled = false; btn.textContent = 'Crear cuenta';
+      if(error){ err.textContent = /already registered|already exists/i.test(error.message) ? 'Ya existe una cuenta con ese email.' : error.message; return false; }
+      if(data?.user){
+        try{
+          await fetch(SUPABASE_URL+'/functions/v1/cinemood-signup', {
+            method:'POST', headers:{'Content-Type':'application/json', 'apikey':SUPABASE_KEY},
+            body: JSON.stringify({accion:'solicitar', user_id:data.user.id, email}),
+          });
+        }catch(e){}
+      }
+      document.getElementById('gate-pass').value = '';
+      err.style.color = '#3d6651';
+      err.textContent = 'Cuenta creada. Un administrador tiene que aprobar tu acceso antes de que puedas entrar; te avisaremos.';
+      return false;
+    }
     function actualizarUICuenta(){
       const logged = !!sesionActual;
       document.getElementById('cuenta-btn-mobile').classList.toggle('logged', logged);

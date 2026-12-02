@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="css/app.css?v=9daca478">
   <link rel="stylesheet" href="css/editorial.css?v=bce1e323">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=083da7a7">
-  <link rel="stylesheet" href="css/acceso.css?v=fc9e1bab">
+  <link rel="stylesheet" href="css/acceso.css?v=b7dfc6ff">
   <link rel="stylesheet" href="css/componentes.css?v=aa47e43c">
   <link rel="stylesheet" href="css/modo-tele.css?v=bab74c3a">
 </head>
@@ -62,14 +62,17 @@
   <div class="gate-box">
     <div class="gate-logo pc-nav-logo" id="gate-logo"><svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg><span>Cine<b>Mood</b></span></div>
     <div class="fte-msg" id="gate-cargando" role="status" style="text-align:center">Comprobando sesión…</div>
-    <form id="gate-form" hidden onsubmit="return gateLogin(event)">
+    <form id="gate-form" hidden onsubmit="return gateEnviar(event)">
       <label class="gate-label" for="gate-email">Email</label>
       <input class="auth-input" id="gate-email" name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false">
       <label class="gate-label" for="gate-pass">Contraseña</label>
       <input class="auth-input" id="gate-pass" name="password" type="password" autocomplete="current-password">
       <button class="cta-btn" id="gate-btn" type="submit">Entrar</button>
       <div class="auth-error" id="gate-error" role="alert"></div>
-      <div class="gate-pie"><button class="gate-olvide" type="button" onclick="gateOlvide()">¿Olvidaste tu contraseña?</button></div>
+      <div class="gate-pie">
+        <button class="gate-olvide" type="button" id="gate-olvide-btn" onclick="gateOlvide()">¿Olvidaste tu contraseña?</button>
+        <button class="gate-olvide" type="button" id="gate-alternar-btn" onclick="gateAlternarModo()">¿No tienes cuenta? Regístrate</button>
+      </div>
     </form>
   </div>
 </div>
@@ -1193,7 +1196,7 @@
   </div>
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
-  <script src="js/nucleo.js?v=f949a070"></script>
+  <script src="js/nucleo.js?v=842e3b92"></script>
   <script src="js/premium.js?v=aed12485"></script>
   <script src="js/dialogos.js?v=4bad524d"></script>
   <script src="js/accesibilidad.js?v=3a294708"></script>
@@ -1204,13 +1207,13 @@
   <script src="js/similares.js?v=7b44b2cd"></script>
   <script src="js/especiales.js?v=f9991b62"></script>
   <script src="js/colecciones.js?v=db76716c"></script>
-  <script src="js/rutas.js?v=f36b35ac"></script>
+  <script src="js/rutas.js?v=bee76165"></script>
   <script src="js/mi-actividad.js?v=c7df49b8"></script>
   <script src="js/juegos.js?v=710f53a5"></script>
   <script src="js/estadisticas.js?v=be6eb456"></script>
   <script src="js/extras-ficha.js?v=fce81505"></script>
   <script src="js/herramientas.js?v=1960a6c5"></script>
-  <script src="js/cuenta.js?v=19cc00d6"></script>
+  <script src="js/cuenta.js?v=9112ad8f"></script>
   <script src="js/premios.js?v=2ad4e9ef"></script>
   <script src="js/esta-noche.js?v=dc15948e"></script>
   <script src="js/prediccion.js?v=46f9e37a"></script>

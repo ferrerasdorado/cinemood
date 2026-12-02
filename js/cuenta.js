@@ -61,6 +61,7 @@
       return p.charAt(0).toUpperCase() + p.slice(1) + '-' + (10 + r(90));
     }
     let _admUsuarios = [];
+    let _admSolicitudes = [];
     async function _adminPintar(){
       const box = document.getElementById('admin-caja'); if(!box) return;
       if(!(await _esAdmin())){ box.style.display = 'none'; box.innerHTML = ''; return; }
@@ -86,8 +87,18 @@
       try{
         const d = await _adminApi({accion:'listar'});
         _admUsuarios = d.usuarios || [];
+        _admSolicitudes = d.solicitudes || [];
         const activos = _admUsuarios.filter(u=>u.ultimo_uso && Date.now()-new Date(u.ultimo_uso) < 7*864e5).length;
-        lista.innerHTML = `<div class="adm-resumen">${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'la ha usado':'la han usado'} esta semana <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div>` +
+        const bloqueSolicitudes = !_admSolicitudes.length ? '' : `<div class="adm-resumen">📝 ${_admSolicitudes.length} ${_admSolicitudes.length===1?'solicitud de registro pendiente':'solicitudes de registro pendientes'}</div>` +
+          _admSolicitudes.map((s,i)=>`<div class="adm-usu">
+            <b>${_escHtml(s.email)}</b>
+            <div class="adm-sub">Pedido ${_admHace(s.creada)} · ${_admFecha(s.creada)}</div>
+            <div class="adm-acc">
+              <button type="button" class="adm-btn peq" onclick="adminAprobarSolicitud(${i}, this)">✅ Aprobar</button>
+              <button type="button" class="adm-btn peq peligro" onclick="adminRechazarSolicitud(${i}, this)">❌ Rechazar</button>
+            </div>
+          </div>`).join('') + `<hr class="section-divider">`;
+        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'la ha usado':'la han usado'} esta semana <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div>` +
           _admUsuarios.map((u,i)=>{
             const uso = u.ultimo_uso ? `🕒 Último uso: <b>${_admHace(u.ultimo_uso)}</b>${u.dispositivo ? ' · en ' + _escHtml(u.dispositivo) : ''}${u.veces ? ` · ${u.veces} ${u.veces===1?'vez':'veces'}` : ''}`
               : u.ultimo_login ? `🕒 Último inicio de sesión: <b>${_admHace(u.ultimo_login)}</b>` : '🕒 Todavía no ha entrado';
@@ -174,6 +185,19 @@
       if(!(await _confirmar(`¿Borrar la cuenta de ${u.email}? Se pierden sus listas y notas, y no se puede deshacer.`, {aceptar:'Borrar la cuenta', peligro:true}))) return;
       btn.disabled = true;
       try{ await _adminApi({accion:'borrar', id:u.id}); _admMsg(`🗑️ Cuenta de ${_escHtml(u.email)} borrada.`, 'ok'); adminCargar(); }
+      catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
+    }
+    async function adminAprobarSolicitud(i, btn){
+      const s = _admSolicitudes[i]; if(!s) return;
+      btn.disabled = true;
+      try{ await _adminApi({accion:'aprobar_solicitud', id:s.id}); _admMsg(`✅ ${_escHtml(s.email)} ya puede entrar en CineMood.`, 'ok'); adminCargar(); }
+      catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
+    }
+    async function adminRechazarSolicitud(i, btn){
+      const s = _admSolicitudes[i]; if(!s) return;
+      if(!(await _confirmar(`¿Rechazar la solicitud de ${s.email}? Se borra la cuenta que se creó al registrarse.`, {aceptar:'Rechazar', peligro:true}))) return;
+      btn.disabled = true;
+      try{ await _adminApi({accion:'rechazar_solicitud', id:s.id}); _admMsg(`❌ Solicitud de ${_escHtml(s.email)} rechazada.`, 'ok'); adminCargar(); }
       catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
     // ══ AVISOS EN EL MÓVIL (Web Push): episodios de hoy, novedades que te van a encantar y el estreno del finde ══

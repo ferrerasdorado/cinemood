@@ -1,5 +1,6 @@
 // CineMood · panel de usuarios. Solo responde a cuentas que estén en la tabla cm_admins.
 // Acciones (POST con JSON): listar · crear {email, password, nombre?} · nombre {id, nombre} · clave {id, password} · bloquear {id, si} · borrar {id}
+//   · aprobar_solicitud {id} · rechazar_solicitud {id}  (altas abiertas pendientes de revisar, cm_solicitudes_acceso)
 // La clave maestra (service role) solo existe aquí, en el servidor: nunca va dentro de la app.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -37,15 +38,21 @@ Deno.serve(async (req) => {
           todos.push(...data.users);
           if (data.users.length < 200) break;
         }
-        const [{ data: accesos }, { data: admins }] = await Promise.all([
+        const [{ data: accesos }, { data: admins }, { data: pendientes }] = await Promise.all([
           sb.from("cm_accesos").select("user_id, ultimo, veces, dispositivo"),
           sb.from("cm_admins").select("user_id"),
+          sb.from("cm_solicitudes_acceso").select("id, user_id, email, creada_en").eq("resuelta", false),
         ]);
-        // las cuentas ya creadas antes quedan autorizadas al abrir el panel
-        await sb.from("cm_permitidos").upsert(todos.map((u: any) => ({ user_id: u.id })), { ignoreDuplicates: true });
+        const idsPendientes = new Set((pendientes || []).map((p: any) => p.user_id));
+        // Las cuentas ya creadas antes quedan autorizadas al abrir el panel (p. ej. las que se crean a mano
+        // aquí mismo) — las que tienen una ALTA ABIERTA sin resolver se quedan fuera: esas las decides tú.
+        await sb.from("cm_permitidos").upsert(
+          todos.filter((u: any) => !idsPendientes.has(u.id)).map((u: any) => ({ user_id: u.id })),
+          { ignoreDuplicates: true },
+        );
         const acc = new Map((accesos || []).map((a: any) => [a.user_id, a]));
         const adm = new Set((admins || []).map((a: any) => a.user_id));
-        const usuarios = todos.map((u: any) => {
+        const usuarios = todos.filter((u: any) => !idsPendientes.has(u.id)).map((u: any) => {
           const a: any = acc.get(u.id) || {};
           return {
             id: u.id, email: u.email, nombre: u.user_metadata?.nombre || "", creado: u.created_at,
@@ -53,7 +60,27 @@ Deno.serve(async (req) => {
             bloqueado: !!(u.banned_until && new Date(u.banned_until) > new Date()), admin: adm.has(u.id), yo: u.id === yo.id,
           };
         }).sort((x, y) => String(y.ultimo_uso || y.ultimo_login || y.creado).localeCompare(String(x.ultimo_uso || x.ultimo_login || x.creado)));
-        return resp({ usuarios });
+        const solicitudes = (pendientes || []).map((p: any) => ({ id: p.id, email: p.email, creada: p.creada_en }))
+          .sort((x: any, y: any) => String(y.creada).localeCompare(String(x.creada)));
+        return resp({ usuarios, solicitudes });
+      }
+      case "aprobar_solicitud": {
+        if (!b.id) return resp({ error: "Falta la solicitud." }, 400);
+        const { data: sol } = await sb.from("cm_solicitudes_acceso").select("*").eq("id", b.id).eq("resuelta", false).maybeSingle();
+        if (!sol) return resp({ error: "Esa solicitud ya no está pendiente." }, 404);
+        const { error } = await sb.from("cm_permitidos").upsert({ user_id: sol.user_id }, { ignoreDuplicates: true });
+        if (error) return resp({ error: error.message }, 500);
+        await sb.from("cm_solicitudes_acceso").update({ resuelta: true, decision: "aprobada", resuelta_en: new Date().toISOString() }).eq("id", sol.id);
+        return resp({ ok: true });
+      }
+      case "rechazar_solicitud": {
+        if (!b.id) return resp({ error: "Falta la solicitud." }, 400);
+        const { data: sol } = await sb.from("cm_solicitudes_acceso").select("*").eq("id", b.id).eq("resuelta", false).maybeSingle();
+        if (!sol) return resp({ error: "Esa solicitud ya no está pendiente." }, 404);
+        await sb.from("cm_solicitudes_acceso").update({ resuelta: true, decision: "rechazada", resuelta_en: new Date().toISOString() }).eq("id", sol.id);
+        // Se borra la cuenta de Auth: si quiere volver a intentarlo, tendrá que registrarse de nuevo
+        await sb.auth.admin.deleteUser(sol.user_id).catch(() => {});
+        return resp({ ok: true });
       }
       case "crear": {
         const email = String(b.email || "").trim().toLowerCase();
