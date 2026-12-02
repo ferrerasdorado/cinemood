@@ -6,6 +6,7 @@
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
     const PREMIUM_FN = SUPABASE_URL + '/functions/v1/cinemood-premium';
+    const STRIPE_FN = SUPABASE_URL + '/functions/v1/cinemood-stripe';
     const PREMIUM_LS = 'cm:premium';
     const PREMIUM_VIGENCIA_SIN_RED_MS = 3 * 24 * 60 * 60 * 1000;   // igual que en Android TV
     const PREMIUM_LIMITE_MI_LISTA = 5;
@@ -130,6 +131,48 @@
       _premiumActualizarUI();
     }
 
+    // Ir a pagar con Stripe (suscripción mensual o anual). Redirige al pago seguro de Stripe.
+    async function premiumIrAPagar(plan){
+      if(!sesionActual){ _aviso('Inicia sesión primero.', true); return; }
+      const btns = document.querySelectorAll('.prem-plan-btn');
+      btns.forEach(b=>b.disabled = true);
+      try{
+        const r = await fetch(STRIPE_FN, { method:'POST',
+          headers:{'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer '+sesionActual.access_token},
+          body: JSON.stringify({accion:'checkout', plan}) });
+        const d = await r.json().catch(()=>({}));
+        if(!r.ok || !d.url) throw new Error(d.error || 'No se ha podido iniciar el pago.');
+        location.href = d.url;   // a la página de pago de Stripe
+      }catch(e){ _aviso(e.message, true); btns.forEach(b=>b.disabled = false); }
+    }
+
+    // Abrir el portal de Stripe para ver/cancelar la suscripción
+    async function premiumGestionar(){
+      if(!sesionActual) return;
+      try{
+        const r = await fetch(STRIPE_FN, { method:'POST',
+          headers:{'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer '+sesionActual.access_token},
+          body: JSON.stringify({accion:'portal'}) });
+        const d = await r.json().catch(()=>({}));
+        if(!r.ok || !d.url) throw new Error(d.error || 'No se ha podido abrir la gestión.');
+        location.href = d.url;
+      }catch(e){ _aviso(e.message, true); }
+    }
+
+    // Al volver del pago (success_url acaba en #premium-ok): refrescar estado y avisar
+    function _premiumComprobarRetorno(){
+      if(!/[#&]premium-ok\b/.test(location.hash || '')) return;
+      try{ history.replaceState(history.state, '', location.pathname + location.search); }catch(e){}
+      _aviso('¡Gracias! Estamos activando tu Premium…');
+      let intentos = 0;
+      const reintentar = ()=>{ premiumComprobar(true).then(()=>{
+        if(premiumActivo){ _aviso('🎉 ¡Ya eres Premium!'); if(typeof irA==='function') irA('p-premium'); }
+        else if(++intentos < 5) setTimeout(reintentar, 2000);   // el webhook puede tardar un par de segundos
+      }).catch(()=>{ if(++intentos < 5) setTimeout(reintentar, 2000); }); };
+      reintentar();
+    }
+    window.addEventListener('hashchange', _premiumComprobarRetorno);
+
     // Refresca el botón de «Tú» y la pantalla de Premium según el estado
     function _premiumActualizarUI(){
       const card = document.getElementById('tu-premium');
@@ -146,4 +189,8 @@
       }
       const zona = document.getElementById('prem-canje-zona');
       if(zona) zona.style.display = premiumActivo ? 'none' : '';
+      const planes = document.getElementById('prem-planes');
+      if(planes) planes.style.display = premiumActivo ? 'none' : '';
+      const gest = document.getElementById('prem-gestionar');
+      if(gest) gest.style.display = premiumActivo ? '' : 'none';
     }

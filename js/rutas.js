@@ -434,6 +434,7 @@
         _abrirEnlaceDirecto(); // un enlace compartido se abre solo después de entrar
       }
       _tvComprobarHash(); // si se abrió con un código de TV (#tv=...), ofrecer vincular
+      if(typeof _premiumComprobarRetorno==='function') _premiumComprobarRetorno(); // vuelta del pago de Stripe
     }
     async function gateLogin(ev){
       if(ev) ev.preventDefault();

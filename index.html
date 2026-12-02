@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=aba66ec3">
+  <link rel="stylesheet" href="css/app.css?v=abef7db7">
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
   <link rel="stylesheet" href="css/acceso.css?v=a3a16b06">
@@ -879,6 +879,20 @@
       </div>
       <p class="prem-estado" id="prem-estado"></p>
       <div class="prem-tabla" id="prem-tabla"></div>
+      <div id="prem-planes">
+        <div class="section-label">Elige tu plan</div>
+        <div class="prem-planes">
+          <button type="button" class="prem-plan-btn" onclick="premiumIrAPagar('mensual')">
+            <b>Mensual</b><span class="prem-plan-precio">1,99 €<small>/mes</small></span><em class="prem-plan-prueba">7 días gratis</em>
+          </button>
+          <button type="button" class="prem-plan-btn prem-plan-destacado" onclick="premiumIrAPagar('anual')">
+            <span class="prem-plan-cinta">Ahorra</span>
+            <b>Anual</b><span class="prem-plan-precio">9,99 €<small>/año</small></span><em class="prem-plan-prueba">7 días gratis</em>
+          </button>
+        </div>
+        <p class="fte-nota">Prueba 7 días gratis. Puedes cancelar cuando quieras. El pago lo gestiona Stripe de forma segura: CineMood no guarda los datos de tu tarjeta.</p>
+      </div>
+      <button type="button" class="cta-btn" id="prem-gestionar" onclick="premiumGestionar()" style="display:none;border:0;width:100%;font-family:inherit;cursor:pointer">Gestionar mi suscripción</button>
       <div id="prem-canje-zona">
         <hr class="section-divider">
         <div class="section-label">¿Tienes un código?</div>
@@ -1218,7 +1232,7 @@
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="js/nucleo.js?v=3d6a8a58"></script>
-  <script src="js/premium.js?v=823953c4"></script>
+  <script src="js/premium.js?v=723a42e6"></script>
   <script src="js/dialogos.js?v=7033055e"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=de1de994"></script>
@@ -1228,7 +1242,7 @@
   <script src="js/similares.js?v=708a9ac2"></script>
   <script src="js/especiales.js?v=d0ad9239"></script>
   <script src="js/colecciones.js?v=f61821eb"></script>
-  <script src="js/rutas.js?v=f06ef250"></script>
+  <script src="js/rutas.js?v=7eb6df2e"></script>
   <script src="js/mi-actividad.js?v=a6d6134e"></script>
   <script src="js/juegos.js?v=12843877"></script>
   <script src="js/estadisticas.js?v=aebcb8f8"></script>
