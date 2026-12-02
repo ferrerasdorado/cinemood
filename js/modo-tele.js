@@ -53,12 +53,14 @@
       document.documentElement.classList.add('mt-on');
       document.getElementById('mt').hidden = false;
       MT.pelAntes = typeof peliculaActual!=='undefined' ? peliculaActual : null;
+      _mtPasoHistorial();   // un paso de historial: así «atrás» cierra el modo TV y no deja la app a medias
       // En el móvil (Android): pantalla completa y en horizontal. En el iPhone no se puede: se pide girarlo.
       if(desdeBoton && _mtMovil()){
         const de = document.documentElement;
         try{
           const p = de.requestFullscreen ? de.requestFullscreen({navigationUI:'hide'}) : null;
-          if(p && p.then) p.then(()=>screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(()=>{});
+          // Solo bloquear la orientación si SIGUES en modo TV cuando se resuelve (evita que se active tras salir)
+          if(p && p.then) p.then(()=>{ if(MT.on && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }).catch(()=>{});
         }catch(e){}
       }
       if(typeof _modeloNotaObtener==='function') _modeloNotaObtener().then(()=>_mtPonerBadges()).catch(()=>{});
@@ -67,16 +69,18 @@
     }
     function mtSalir(){
       if(!MT.on) return;
-      cancelarVerDirecto();
-      _mtParaHero();
-      mtCerrarFicha(true);
+      // Quitar la interfaz de TV SIEMPRE y lo primero: aunque algo falle después, la app normal vuelve
+      // y nunca queda una capa negra tapándola.
+      document.documentElement.classList.remove('mt-on', 'mt-vertical');
+      const mt = document.getElementById('mt'); if(mt) mt.hidden = true;
+      try{ cancelarVerDirecto(); }catch(e){}
+      try{ _mtParaHero(); }catch(e){}
+      try{ mtCerrarFicha(true); }catch(e){}
       MT.on = false;
       try{ localStorage.removeItem(MT_LS); }catch(e){}
-      document.documentElement.classList.remove('mt-on');
-      document.getElementById('mt').hidden = true;
       try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
       try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{}); }catch(e){}
-      if(typeof cargarSeguirViendo==='function') cargarSeguirViendo();
+      try{ if(typeof cargarSeguirViendo==='function') cargarSeguirViendo(); }catch(e){}
     }
     // Si lo dejaste puesto, al abrir la app vuelve a entrar en el modo tele (en cuanto hay sesión)
     const _mtArranque = setInterval(()=>{
@@ -135,7 +139,7 @@
       if(!document.getElementById('mt-cargando').hidden) return {el:mt, cerrar:()=>{ cancelarVerDirecto(); _mtCargando(false); }};
       if(MT.ficha) return {el:document.getElementById('mt-ficha'), cerrar:()=>mtCerrarFicha()};
       if(MT.vista!=='inicio') return {el:mt, cerrar:()=>mtIr('inicio')};
-      return null;
+      return {el:mt, cerrar:()=>mtSalir()};   // en el inicio, «atrás» sale del modo TV (nunca lo deja a medias)
     }
 
     // ── Vistas ──
