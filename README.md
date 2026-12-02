@@ -18,7 +18,7 @@ inicia la reproducción.
 ![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20para%20TV-7F52FF?logo=kotlin&logoColor=white)
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-3.0-B8302D)
-![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
+![Licencia](https://img.shields.io/badge/licencia-propietaria-blue)
 
 <img src="docs/capturas/tele-inicio.jpg" alt="Pantalla de inicio de CineMood en Android TV" width="900" />
 
@@ -592,9 +592,13 @@ Líneas de trabajo previstas para próximas versiones:
 
 ## Licencia
 
-CineMood es software libre: puede redistribuirse y modificarse según los términos de la
-**GNU General Public License v3.0** publicada por la Free Software Foundation. Se distribuye con la esperanza de
-que resulte útil, pero **sin ninguna garantía**. El texto completo se encuentra en [LICENSE](LICENSE).
+CineMood es software propietario. Todos los derechos están reservados: queda prohibida su copia,
+modificación, distribución o uso sin permiso previo y por escrito del autor. Se distribuye con la
+esperanza de que resulte útil, pero **sin ninguna garantía**. El texto completo se encuentra en
+[LICENSE](LICENSE).
+
+Las versiones publicadas antes de este cambio estuvieron bajo GNU General Public License v3.0; quien
+ya recibiera una copia bajo esos términos conserva los derechos que esa licencia le otorgó.
 
 Las bibliotecas y tipografías de terceros conservan sus respectivas licencias (Apache 2.0, MIT, ITF FFL…).
 
