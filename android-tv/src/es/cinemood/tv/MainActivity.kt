@@ -34,6 +34,7 @@ import es.cinemood.tv.ui.App
 import es.cinemood.tv.ui.AvisoUI
 import es.cinemood.tv.ui.C
 import es.cinemood.tv.ui.CacheDisco
+import es.cinemood.tv.ui.CajaCentrada
 import es.cinemood.tv.ui.LocalPantalla
 import es.cinemood.tv.ui.MenuUI
 import es.cinemood.tv.ui.PanelFuentesUI
@@ -45,10 +46,12 @@ import es.cinemood.tv.ui.PantallaEntrar
 import es.cinemood.tv.ui.PantallaFicha
 import es.cinemood.tv.ui.PantallaMiLista
 import es.cinemood.tv.ui.PantallaPestana
+import es.cinemood.tv.ui.PantallaPremiumRequerido
 import es.cinemood.tv.ui.PantallaTu
 import es.cinemood.tv.ui.PantallaTvDirecto
 import es.cinemood.tv.ui.Pestana
 import es.cinemood.tv.ui.TemaCineMood
+import es.cinemood.tv.ui.Texto
 
 // CineMood para Android TV · app nativa.
 // Antes la tele cargaba la web entera en un navegador interno (lento en aparatos modestos);
@@ -129,27 +132,38 @@ private fun Raiz() {
             androidx.compose.runtime.LaunchedEffect(Unit) { try { es.cinemood.tv.datos.Fuentes.addons() } catch (e: Exception) { } }
             // ¿Esta cuenta tiene NAS? (solo la administradora)
             androidx.compose.runtime.LaunchedEffect(Unit) { App.conNas = try { es.cinemood.tv.datos.Bd.select("cm_admins", "select=user_id&user_id=eq.${Sesion.uid}").length() > 0 } catch (e: Exception) { false } }
+            // ¿Esta cuenta es premium? Toda la app de Android TV es Premium: sin eso no se pasa de aquí.
+            androidx.compose.runtime.LaunchedEffect(Unit) { es.cinemood.tv.datos.Premium.comprobar(ctx) }
             // Tu modelo de gustos se prepara por detrás (la primera vez pide las fichas de lo que has puntuado)
             androidx.compose.runtime.LaunchedEffect(Unit) { try { es.cinemood.tv.datos.Gusto.preparar() } catch (e: Exception) { } }
             // Cada pantalla conserva su posición (scroll) aunque se salga y se vuelva a ella
-            guardado.SaveableStateProvider(actual.clave) {
-                CompositionLocalProvider(LocalPantalla provides actual.clave) {
-                    when (actual) {
-                        is Pantalla.Raiz -> when (actual.p) {
-                            Pestana.BUSCAR -> PantallaBuscar()
-                            Pestana.MI_LISTA -> PantallaMiLista()
-                            Pestana.TU -> PantallaTu { Sesion.salir(); CacheDisco.borrarTodo(); App.limpiarCuenta(); conSesion = false }
-                            Pestana.TV_DIRECTO -> PantallaTvDirecto()
-                            else -> PantallaPestana(actual.p)
+            when {
+                !es.cinemood.tv.datos.Premium.listo -> CajaCentrada(Modifier.fillMaxSize()) { Texto("Cargando…", tam = 16, color = C.suave) }
+                !es.cinemood.tv.datos.Premium.activo -> PantallaPremiumRequerido(
+                    alComprobar = { es.cinemood.tv.datos.Premium.comprobar(ctx, forzar = true) },
+                    alCerrarSesion = { Sesion.salir(); CacheDisco.borrarTodo(); App.limpiarCuenta(); conSesion = false },
+                )
+                else -> {
+                    guardado.SaveableStateProvider(actual.clave) {
+                        CompositionLocalProvider(LocalPantalla provides actual.clave) {
+                            when (actual) {
+                                is Pantalla.Raiz -> when (actual.p) {
+                                    Pestana.BUSCAR -> PantallaBuscar()
+                                    Pestana.MI_LISTA -> PantallaMiLista()
+                                    Pestana.TU -> PantallaTu { Sesion.salir(); CacheDisco.borrarTodo(); App.limpiarCuenta(); conSesion = false }
+                                    Pestana.TV_DIRECTO -> PantallaTvDirecto()
+                                    else -> PantallaPestana(actual.p)
+                                }
+                                is Pantalla.Ficha -> PantallaFicha(actual.t)
+                                is Pantalla.Categoria -> PantallaCategoria(actual)
+                                is Pantalla.Descargas -> PantallaDescargas()
+                                is Pantalla.Noche -> es.cinemood.tv.ui.PantallaNoche()
+                            }
                         }
-                        is Pantalla.Ficha -> PantallaFicha(actual.t)
-                        is Pantalla.Categoria -> PantallaCategoria(actual)
-                        is Pantalla.Descargas -> PantallaDescargas()
-                        is Pantalla.Noche -> es.cinemood.tv.ui.PantallaNoche()
                     }
+                    App.fuentes?.let { PanelFuentesUI(it) }
                 }
             }
-            App.fuentes?.let { PanelFuentesUI(it) }
         }
         App.menu?.let { MenuUI(it) }
         AvisoUI(Modifier.align(Alignment.BottomCenter))

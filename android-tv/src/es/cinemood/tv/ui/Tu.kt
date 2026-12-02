@@ -229,7 +229,7 @@ fun PantallaEntrar(alEntrar: () -> Unit) {
 }
 
 /** Generar el QR como mapa de bits (en blanco y negro) */
-private fun generarQr(texto: String, tam: Int): android.graphics.Bitmap {
+fun generarQr(texto: String, tam: Int): android.graphics.Bitmap {
     val hints = mapOf(com.google.zxing.EncodeHintType.MARGIN to 1)
     val m = com.google.zxing.qrcode.QRCodeWriter().encode(texto, com.google.zxing.BarcodeFormat.QR_CODE, tam, tam, hints)
     val bmp = android.graphics.Bitmap.createBitmap(tam, tam, android.graphics.Bitmap.Config.ARGB_8888)
@@ -286,6 +286,49 @@ fun PantallaEntrarQr(alEntrar: () -> Unit, alVolver: () -> Unit) {
             error?.let { Spacer(Modifier.height(6.dp)); Texto(it, tam = 13, color = C.acentoTexto) }
             Spacer(Modifier.height(22.dp))
             Boton("Mejor con email y contraseña", { alVolver() }, Modifier.focusRequester(frVolver))
+        }
+    }
+}
+
+/**
+ * Puerta de entrada de la app: toda la app de Android TV es Premium. Se enseña con tu propia
+ * cuenta ya identificada (para saber a quién saludar y poder comprobar nuevo o cerrar sesión),
+ * pero sin dejar entrar al resto de la app hasta que la cuenta sea Premium.
+ */
+@Composable
+fun PantallaPremiumRequerido(alComprobar: suspend () -> Unit, alCerrarSesion: () -> Unit) {
+    var qr by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var comprobando by remember { mutableStateOf(false) }
+    val ambito = rememberCoroutineScope()
+    val frReintentar = remember { FocusRequester() }
+    val url = "https://ferrerasdorado.github.io/cinemood/#premium"
+
+    LaunchedEffect(Unit) { qr = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { generarQr(url, 300).asImageBitmap() } }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(120); runCatching { frReintentar.requestFocus() } }
+
+    CajaCentrada(Modifier.background(C.fondo)) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Logo(tam = 30)
+            Spacer(Modifier.height(16.dp))
+            Texto("CineMood en tu TV es Premium", tam = 24, peso = FontWeight.ExtraBold, titulo = true, color = C.tinta, centrado = true)
+            Spacer(Modifier.height(8.dp))
+            Texto("En tu móvil puedes seguir usando CineMood gratis. Hazte Premium para disfrutar también de la experiencia definitiva en Android TV.",
+                Modifier.widthIn(max = 460.dp), tam = 15, color = C.suave, centrado = true)
+            Spacer(Modifier.height(22.dp))
+            Box(Modifier.size(180.dp).background(androidx.compose.ui.graphics.Color.White).padding(10.dp), contentAlignment = Alignment.Center) {
+                val q = qr
+                if (q != null) Image(q, contentDescription = "Código para hacerte Premium desde el móvil", modifier = Modifier.fillMaxSize())
+                else Texto("…", tam = 24, color = androidx.compose.ui.graphics.Color.Black)
+            }
+            Spacer(Modifier.height(14.dp))
+            Texto("Apunta con la cámara del móvil, o entra en cinemood.es y hazte Premium desde ahí", tam = 13, color = C.suave, centrado = true)
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Boton(if (comprobando) "Comprobando…" else "Ya lo soy, comprobar de nuevo", {
+                    if (!comprobando) ambito.launch { comprobando = true; try { alComprobar() } finally { comprobando = false } }
+                }, Modifier.focusRequester(frReintentar), principal = true)
+                Boton("Cerrar sesión", alCerrarSesion)
+            }
         }
     }
 }
