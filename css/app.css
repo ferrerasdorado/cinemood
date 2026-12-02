@@ -622,6 +622,7 @@
     .guia-link { flex: none; display: inline-block; padding: 8px 12px; border-radius: 8px; background: var(--acento); color: #fff; font: 700 13px 'Satoshi', -apple-system, sans-serif; text-decoration: none; white-space: nowrap; }
     .guia-link:hover { filter: brightness(1.05); }
     .guia-enlaces .guia-link { background: var(--k-ece9e2); color: var(--k-303330); }
+    .guia-url { display: block; margin-top: 5px; font-size: 11px; color: var(--k-767973); word-break: break-all; background: var(--k-ece9e2); padding: 4px 7px; border-radius: 6px; }
     .buscar-form { display: flex; gap: 8px; margin: 4px 0 10px; }
     .buscar-form input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--k-dedfd8); background: var(--k-fffefb); color: var(--k-303330); font: 500 16px 'Satoshi', -apple-system, sans-serif; outline: none; }
     .buscar-form input:focus { border-color: var(--acento); }
