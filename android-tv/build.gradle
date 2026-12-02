@@ -19,8 +19,8 @@ android {
         applicationId "es.cinemood.tv"
         minSdk 24
         targetSdk 34
-        versionCode 11
-        versionName "3.1"
+        versionCode 12
+        versionName "3.2"
         // Solo los procesadores de las teles (ARM): el APK pesa menos
         ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
     }

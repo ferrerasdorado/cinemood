@@ -162,6 +162,8 @@ private fun Raiz() {
                         }
                     }
                     App.fuentes?.let { PanelFuentesUI(it) }
+                    // Autoactualización: avisa si hay una versión más nueva en GitHub
+                    es.cinemood.tv.ui.ActualizarUI()
                 }
             }
         }
