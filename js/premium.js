@@ -56,21 +56,33 @@
       }catch(e){ return e.message || 'No se ha podido canjear el código.'; }
     }
 
-    // Lo que incluye Premium (para enseñarlo y que entre por los ojos). [icono, ventaja, qué hay en gratis]
-    const PREMIUM_VENTAJAS = [
-      ['🧩', 'Addons sin límite', 'Solo 1'],
-      ['📚', 'Mi lista sin límite', `${PREMIUM_LIMITE_MI_LISTA} + ${PREMIUM_LIMITE_MI_LISTA}`],
-      ['🎬', 'Máxima calidad', 'Hasta 720p'],
-      ['⤓', 'Descargas sin conexión', '—'],
-      ['📡', 'TV en Directo', '—'],
-      ['🧭', 'Explorador', '—'],
-      ['✨', 'Predicción «Para ti»', '—'],
+    // Lo que incluye cada plan (igual que el cartel de cinemood.es).
+    const PREM_GRATIS = [
+      'Pelis y series en un clic',
+      'Fichas completas: nota, sinopsis, tráiler, BSO…',
+      'Recomendaciones según tu estado de ánimo',
+      '1 addon configurable** (con guía)',
+      'Calidad 720p mínima*',
+      'Mi lista · móvil y web',
+      'Modo TV en el móvil',
     ];
+    const PREM_PREMIUM = [
+      'Predicción de tu nota (al valorar 8 títulos)',
+      'Addons ilimitados**',
+      'Siempre la mejor calidad',
+      'TV en directo y listas M3U',
+      'Descargas sin conexión',
+      'Explorador',
+      'App de Android TV',
+    ];
+    const PREM_NOTA_ESTRELLA = '* o la mejor fuente si no hay 720p.';
+    const PREM_NOTA_DEBRID = '** Necesita cuenta AllDebrid o RealDebrid.';
 
+    // Lista de ventajas Premium para el diálogo (que entre por los ojos).
     function _premiumListaVentajas(){
       return _fEl('ul', {class:'prem-ventajas'},
-        ...PREMIUM_VENTAJAS.map(v=>_fEl('li', {},
-          _fEl('span', {class:'prem-ic', text:v[0]}), _fEl('span', {class:'prem-v', text:v[1]}))));
+        ...PREM_PREMIUM.map(v=>_fEl('li', {},
+          _fEl('span', {class:'prem-ic', text:'✓'}), _fEl('span', {class:'prem-v', text:v}))));
     }
 
     /**
@@ -99,15 +111,17 @@
     // ── Pantalla de Premium (desde el botón de «Tú» o desde «Hazte Premium») ──
     function _premiumPintarTabla(){
       const t = document.getElementById('prem-tabla'); if(!t) return;
+      const col = (clase, titulo, sub, destacado, items, notas) => _fEl('div', {class:'prem-col '+clase},
+        destacado ? _fEl('span', {class:'prem-col-cinta', text:'7 días gratis'}) : null,
+        _fEl('b', {class:'prem-col-tit', text:titulo}),
+        _fEl('span', {class:'prem-col-sub', text:sub}),
+        _fEl('ul', {class:'prem-col-lista'},
+          ...items.map(it=>_fEl('li', {},
+            _fEl('span', {class:'prem-check', text:'✓'}), _fEl('span', {text:it})))),
+        ...notas.map(n=>_fEl('p', {class:'prem-col-nota', text:n})));
       t.replaceChildren(
-        _fEl('div', {class:'prem-fila prem-cab'},
-          _fEl('span', {class:'prem-q', text:'Qué incluye'}),
-          _fEl('span', {class:'prem-g', text:'Gratis'}),
-          _fEl('span', {class:'prem-p', text:'Premium'})),
-        ...PREMIUM_VENTAJAS.map(v=>_fEl('div', {class:'prem-fila'},
-          _fEl('span', {class:'prem-q'}, _fEl('span', {class:'prem-ic', text:v[0]}), _fEl('span', {text:v[1]})),
-          _fEl('span', {class:'prem-g', text:v[2]}),
-          _fEl('span', {class:'prem-p', text:'✓'}))));
+        col('prem-col-gratis', 'Gratis', '0 €, para siempre', false, PREM_GRATIS, [PREM_NOTA_ESTRELLA, PREM_NOTA_DEBRID]),
+        col('prem-col-premium', 'Premium', '1,99 €/mes · 9,99 €/año (−58%)', true, PREM_PREMIUM, ['+ todo lo del plan Gratis.', PREM_NOTA_DEBRID]));
     }
 
     function abrirPremium(){
