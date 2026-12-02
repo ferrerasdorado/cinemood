@@ -492,7 +492,7 @@
       }
       document.getElementById('gate-pass').value = '';
       err.style.color = '#3d6651';
-      err.textContent = 'Cuenta creada. Un administrador tiene que aprobar tu acceso antes de que puedas entrar; te avisaremos.';
+      err.textContent = 'Cuenta creada. Tu acceso está pendiente de aprobación: podrás entrar en un máximo de 24 h.';
       return false;
     }
     function actualizarUICuenta(){

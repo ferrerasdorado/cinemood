@@ -12,7 +12,7 @@ película o serie. Con ese modelo propone qué ver según el estado de ánimo, l
 una vez elegido el título, localiza en los addons del usuario la mejor fuente compatible con el dispositivo e
 inicia la reproducción.
 
-[![Web](https://img.shields.io/badge/web-ferrerasdorado.github.io%2Fcinemood-B8302D?logo=googlechrome&logoColor=white)](https://ferrerasdorado.github.io/cinemood/)
+[![Web](https://img.shields.io/badge/web-cinemood.es-B8302D?logo=googlechrome&logoColor=white)](https://cinemood.es)
 [![Solicitar acceso](https://img.shields.io/badge/%F0%9F%8E%9F%EF%B8%8F-solicitar%20acceso-555)](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Android%20%C2%B7%20ordenador-5A0FC8?logo=pwa&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
@@ -370,11 +370,12 @@ quedas sin poder ver algo.
 **Precio:** 1,99 €/mes o 9,99 €/año (equivale a 0,83 €/mes), con **7 días de prueba gratis** en cualquiera de
 los dos planes.
 
-**Código promocional:** en cualquier candado de la app aparece un campo para canjear un código y desbloquear
-Premium al momento.
+**Pago:** la suscripción se gestiona con **Stripe** (pago seguro; CineMood no almacena los datos de la tarjeta).
+Al elegir plan en la pantalla de Premium se abre el pago de Stripe, con **7 días de prueba** y cancelación en
+cualquier momento desde el portal de Stripe.
 
-> ⚠️ **En construcción:** el cobro real (Stripe) todavía no está conectado. De momento Premium solo se activa a
-> mano o con un código promocional, para pruebas.
+**Código promocional:** en la pantalla de Premium hay un campo para canjear un código y desbloquear Premium al
+momento, sin pagar.
 
 ---
 
@@ -423,7 +424,7 @@ ellos ofrece: **ayudar a decidir**.
 
 ### Aplicación web (móvil y ordenador)
 
-Abrir **<https://ferrerasdorado.github.io/cinemood/>** e iniciar sesión.
+Abrir **<https://cinemood.es>** e iniciar sesión. (También disponible en <https://ferrerasdorado.github.io/cinemood/>.)
 
 - **iPhone**: en Safari, *Compartir → Añadir a pantalla de inicio*.
 - **Android**: en Chrome, *⋮ → Instalar aplicación*.
@@ -434,6 +435,10 @@ Las actualizaciones se aplican automáticamente: cuando hay una versión nueva, 
 ### Android TV
 
 > La aplicación de Android TV es **Premium** (ver [Premium](#premium)). No está en ninguna tienda de apps.
+
+**Instalación sencilla (usuarios):** descarga el APK de la [última versión](https://github.com/ferrerasdorado/cinemood/releases/latest) e instálalo en tu Android TV. Dentro de la app web tienes la guía paso a paso en **Tú → Instalar en Android TV** (con la app Downloader o por USB).
+
+**Instalación para desarrollo (ADB):**
 
 1. En el dispositivo Android TV, activar las **opciones de desarrollador** y la **depuración por red**.
 2. Desde un ordenador conectado a la misma red:
