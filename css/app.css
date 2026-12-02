@@ -570,6 +570,30 @@
     .tu-milista-t { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 500 12px 'Satoshi', -apple-system, sans-serif; color: var(--k-767973); }
     .tu-milista-t b { font-size: 16px; color: var(--k-303330); }
     .tu-milista-f { font-size: 22px; color: var(--k-767973); }
+    /* ── Premium ── */
+    .tu-premium { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 14px; border-radius: 12px; border: 1px solid #e3b84d; background: linear-gradient(135deg, #f7df9e, #e9b949); color: #3a2c00; text-align: left; cursor: pointer; }
+    .tu-premium.activo { background: linear-gradient(135deg, #bfead0, #7fcfa3); border-color: #6cc495; color: #0f3a22; }
+    .tu-premium-ic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,0.55); display: inline-flex; align-items: center; justify-content: center; font-size: 22px; }
+    .tu-premium-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 500 12px 'Satoshi', -apple-system, sans-serif; }
+    .tu-premium-t { font-size: 16px; font-weight: 800; }
+    .tu-premium-s { opacity: 0.82; }
+    .tu-premium-f { font-size: 22px; opacity: 0.55; }
+    .prem-estado { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--k-ece9e2); color: var(--k-303330); font: 600 14px 'Satoshi', -apple-system, sans-serif; }
+    .prem-estado.activo { background: #dff2e7; color: #0f3a22; }
+    .prem-tabla { border: 1px solid var(--k-dedfd8); border-radius: 12px; overflow: hidden; }
+    .prem-fila { display: grid; grid-template-columns: 1fr 70px 82px; align-items: center; gap: 8px; padding: 11px 12px; border-top: 1px solid var(--k-dedfd8); font: 600 14px 'Satoshi', -apple-system, sans-serif; color: var(--k-303330); }
+    .prem-fila:first-child { border-top: 0; }
+    .prem-cab { background: var(--k-ece9e2); font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--k-767973); }
+    .prem-q { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .prem-q .prem-ic { font-size: 18px; flex: none; }
+    .prem-g { text-align: center; color: var(--k-767973); }
+    .prem-p { text-align: center; font-weight: 800; color: #2e8a57; }
+    .prem-cab .prem-p { color: var(--acento); }
+    .prem-dlg-intro { margin: 4px 0 9px; font: 700 14px 'Satoshi', -apple-system, sans-serif; color: var(--k-303330); }
+    .prem-ventajas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .prem-ventajas li { display: flex; align-items: center; gap: 10px; font: 600 14px 'Satoshi', -apple-system, sans-serif; color: var(--k-303330); }
+    .prem-ventajas .prem-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--k-f6e6df); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+    .prem-ventajas .prem-v { flex: 1; }
     .buscar-form { display: flex; gap: 8px; margin: 4px 0 10px; }
     .buscar-form input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--k-dedfd8); background: var(--k-fffefb); color: var(--k-303330); font: 500 16px 'Satoshi', -apple-system, sans-serif; outline: none; }
     .buscar-form input:focus { border-color: var(--acento); }

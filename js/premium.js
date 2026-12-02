@@ -54,25 +54,96 @@
       }catch(e){ return e.message || 'No se ha podido canjear el código.'; }
     }
 
+    // Lo que incluye Premium (para enseñarlo y que entre por los ojos). [icono, ventaja, qué hay en gratis]
+    const PREMIUM_VENTAJAS = [
+      ['🧩', 'Addons sin límite', 'Solo 1'],
+      ['📚', 'Mi lista sin límite', `${PREMIUM_LIMITE_MI_LISTA} + ${PREMIUM_LIMITE_MI_LISTA}`],
+      ['🎬', 'Máxima calidad', 'Hasta 720p'],
+      ['⤓', 'Descargas sin conexión', '—'],
+      ['📡', 'TV en Directo', '—'],
+      ['🧭', 'Explorador', '—'],
+      ['✨', 'Predicción «Para ti»', '—'],
+    ];
+
+    function _premiumListaVentajas(){
+      return _fEl('ul', {class:'prem-ventajas'},
+        ...PREMIUM_VENTAJAS.map(v=>_fEl('li', {},
+          _fEl('span', {class:'prem-ic', text:v[0]}), _fEl('span', {class:'prem-v', text:v[1]}))));
+    }
+
     /**
-     * Enseña un diálogo explicando que la función es Premium, con un campo para canjear un
-     * código ahí mismo. Devuelve true si al cerrar el usuario ya es premium (puede seguir con lo
-     * que quería hacer), o false si no.
+     * Al pinchar una función Premium: diálogo con lo que incluye Premium (para que entre por los ojos)
+     * y «Hazte Premium» / «Cancelar». El código NO se pide aquí: se canjea en la pantalla de Premium.
+     * Devuelve siempre false (la acción original no continúa; el usuario va a hacerse Premium).
      */
     async function mostrarPremiumRequerido(mensaje){
-      const campo = _fEl('input', {type:'text', class:'cm-dlg-campo', placeholder:'Código promocional (si tienes uno)', autocomplete:'off', 'aria-label':'Código promocional'});
-      const codigo = await _dialogo({
-        titulo: 'Esto es de CineMood Premium',
+      const cuerpo = _fEl('div', {class:'prem-dlg'},
+        _fEl('div', {class:'prem-dlg-intro', text:'Con CineMood Premium tendrías:'}),
+        _premiumListaVentajas());
+      const ir = await _dialogo({
+        titulo: 'Esto es CineMood Premium',
         texto: mensaje || 'Esta función forma parte de CineMood Premium.',
-        campo,
+        campo: cuerpo,
         botones: [
-          {texto:'Ahora no', valor:null, cancelar:true},
-          {texto:'Canjear código', valor:()=>campo.value, principal:true},
+          {texto:'Cancelar', valor:false, cancelar:true},
+          {texto:'Hazte Premium', valor:true, principal:true},
         ],
       });
-      if(!codigo) return false;
-      const error = await premiumCanjear(codigo);
-      if(error){ _aviso(error, true); return false; }
-      _aviso('¡Listo! Ya eres Premium.');
-      return true;
+      if(ir) abrirPremium();
+      return false;
+    }
+
+    // ── Pantalla de Premium (desde el botón de «Tú» o desde «Hazte Premium») ──
+    function _premiumPintarTabla(){
+      const t = document.getElementById('prem-tabla'); if(!t) return;
+      t.replaceChildren(
+        _fEl('div', {class:'prem-fila prem-cab'},
+          _fEl('span', {class:'prem-q', text:'Qué incluye'}),
+          _fEl('span', {class:'prem-g', text:'Gratis'}),
+          _fEl('span', {class:'prem-p', text:'Premium'})),
+        ...PREMIUM_VENTAJAS.map(v=>_fEl('div', {class:'prem-fila'},
+          _fEl('span', {class:'prem-q'}, _fEl('span', {class:'prem-ic', text:v[0]}), _fEl('span', {text:v[1]})),
+          _fEl('span', {class:'prem-g', text:v[2]}),
+          _fEl('span', {class:'prem-p', text:'✓'}))));
+    }
+
+    function abrirPremium(){
+      irA('p-premium');
+      _premiumPintarTabla();
+      _premiumActualizarUI();
+      premiumComprobar(true).catch(()=>{});   // refresca el estado por si acaba de cambiar
+    }
+
+    async function premiumCanjearPantalla(){
+      const inp = document.getElementById('prem-codigo');
+      const btn = document.getElementById('prem-canjear-btn');
+      const est = document.getElementById('prem-canjear-estado');
+      est.className = 'auth-error'; est.textContent = '';
+      const c = (inp.value || '').trim();
+      if(!c){ est.textContent = 'Escribe un código.'; return; }
+      btn.disabled = true; const t = btn.textContent; btn.textContent = 'Canjeando…';
+      const error = await premiumCanjear(c);
+      btn.disabled = false; btn.textContent = t;
+      if(error){ est.textContent = error; return; }
+      inp.value = '';
+      est.className = 'auth-error ok'; est.textContent = '🎉 ¡Listo! Ya eres Premium.';
+      _premiumActualizarUI();
+    }
+
+    // Refresca el botón de «Tú» y la pantalla de Premium según el estado
+    function _premiumActualizarUI(){
+      const card = document.getElementById('tu-premium');
+      if(card){
+        card.classList.toggle('activo', premiumActivo);
+        const t = card.querySelector('.tu-premium-t'), s = card.querySelector('.tu-premium-s');
+        if(t) t.textContent = premiumActivo ? 'Eres Premium' : 'Hazte Premium';
+        if(s) s.textContent = premiumActivo ? '¡Gracias! Lo tienes todo desbloqueado.' : 'Addons, calidad máxima, TV en directo y mucho más';
+      }
+      const est = document.getElementById('prem-estado');
+      if(est){
+        est.textContent = premiumActivo ? '✓ Tu cuenta es Premium: lo tienes todo desbloqueado.' : 'Tu cuenta es gratis. Hazte Premium para desbloquearlo todo.';
+        est.className = 'prem-estado' + (premiumActivo ? ' activo' : '');
+      }
+      const zona = document.getElementById('prem-canje-zona');
+      if(zona) zona.style.display = premiumActivo ? 'none' : '';
     }

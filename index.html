@@ -20,12 +20,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=9daca478">
-  <link rel="stylesheet" href="css/editorial.css?v=bce1e323">
-  <link rel="stylesheet" href="css/fuentes-nas.css?v=083da7a7">
-  <link rel="stylesheet" href="css/acceso.css?v=b7dfc6ff">
-  <link rel="stylesheet" href="css/componentes.css?v=aa47e43c">
-  <link rel="stylesheet" href="css/modo-tele.css?v=bab74c3a">
+  <link rel="stylesheet" href="css/app.css?v=aba66ec3">
+  <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
+  <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
+  <link rel="stylesheet" href="css/acceso.css?v=a3a16b06">
+  <link rel="stylesheet" href="css/componentes.css?v=651ef2e1">
+  <link rel="stylesheet" href="css/modo-tele.css?v=55d46b95">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -720,6 +720,7 @@
           <div class="lg-meta">Toca para ver tus logros</div>
         </div>
         <button type="button" class="tu-milista" onclick="abrirMisSeries()"><span class="tu-milista-ic">📺</span><span class="tu-milista-t"><b>Mis series</b><span>Por dónde vas y qué sale nuevo</span></span><span class="tu-milista-f">›</span></button>
+        <button type="button" id="tu-premium" class="tu-premium" onclick="abrirPremium()"><span class="tu-premium-ic">⭐</span><span class="tu-premium-txt"><b class="tu-premium-t">Hazte Premium</b><span class="tu-premium-s">Addons, calidad máxima, TV en directo y mucho más</span></span><span class="tu-premium-f">›</span></button>
         <div class="tu-sec">Tu gusto</div>
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirADN()"><span>🧬</span>Tu ADN de cine</button>
@@ -866,6 +867,26 @@
       <button type="button" class="cta-btn" id="ltv-btn" onclick="listaTvAnadir()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Añadir lista</button>
       <div class="auth-error" id="ltv-error" role="status" aria-live="polite"></div>
       <p class="fte-nota">Usa solo listas de canales gratuitos y en abierto. CineMood no aloja ningún canal: solo reproduce los que contenga tu lista.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-premium">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>CineMood Premium</h2>
+        <span></span>
+      </div>
+      <p class="prem-estado" id="prem-estado"></p>
+      <div class="prem-tabla" id="prem-tabla"></div>
+      <div id="prem-canje-zona">
+        <hr class="section-divider">
+        <div class="section-label">¿Tienes un código?</div>
+        <input id="prem-codigo" class="auth-input" placeholder="Código promocional" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código promocional">
+        <button type="button" class="cta-btn" id="prem-canjear-btn" onclick="premiumCanjearPantalla()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Canjear código</button>
+        <div class="auth-error" id="prem-canjear-estado" role="status" aria-live="polite"></div>
+        <p class="fte-nota">Al canjear un código válido, Premium se activa al instante en todos tus dispositivos.</p>
+      </div>
     </div>
   </div>
 
@@ -1196,44 +1217,44 @@
   </div>
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
-  <script src="js/nucleo.js?v=842e3b92"></script>
-  <script src="js/premium.js?v=aed12485"></script>
-  <script src="js/dialogos.js?v=4bad524d"></script>
-  <script src="js/accesibilidad.js?v=3a294708"></script>
-  <script src="js/navegacion.js?v=e7364415"></script>
-  <script src="js/animo.js?v=aa98438f"></script>
-  <script src="js/descubre.js?v=f5cba059"></script>
-  <script src="js/ficha.js?v=8828cb1b"></script>
-  <script src="js/similares.js?v=7b44b2cd"></script>
-  <script src="js/especiales.js?v=f9991b62"></script>
-  <script src="js/colecciones.js?v=db76716c"></script>
-  <script src="js/rutas.js?v=bee76165"></script>
-  <script src="js/mi-actividad.js?v=c7df49b8"></script>
-  <script src="js/juegos.js?v=710f53a5"></script>
-  <script src="js/estadisticas.js?v=be6eb456"></script>
-  <script src="js/extras-ficha.js?v=fce81505"></script>
-  <script src="js/herramientas.js?v=1960a6c5"></script>
-  <script src="js/cuenta.js?v=9112ad8f"></script>
-  <script src="js/premios.js?v=2ad4e9ef"></script>
-  <script src="js/esta-noche.js?v=dc15948e"></script>
-  <script src="js/prediccion.js?v=46f9e37a"></script>
-  <script src="js/addons.js?v=b9680a67"></script>
-  <script src="js/fuentes.js?v=c95b0b1b"></script>
-  <script src="js/reproductor.js?v=1995a79b"></script>
-  <script src="js/progreso.js?v=de488ac1"></script>
-  <script src="js/tele.js?v=599bfb7c"></script>
-  <script src="js/modo-tele.js?v=9a72cc55"></script>
-  <script src="js/subtitulos.js?v=eb1bbe85"></script>
-  <script src="js/videos.js?v=b8418627"></script>
-  <script src="js/listas-tv.js?v=3e3fd46e"></script>
-  <script src="js/directo.js?v=6087e994"></script>
-  <script src="js/vincular-tv.js?v=d9b8e906"></script>
-  <script src="js/hosters.js?v=bd2a0142"></script>
-  <script src="js/nas.js?v=da615d8b"></script>
-  <script src="js/mi-lista.js?v=4e6a8ca8"></script>
-  <script src="js/app.js?v=027438e9"></script>
-  <script src="js/mi-lista-arranque.js?v=296312b7"></script>
-  <script src="js/modo-tv.js?v=f6c873d5"></script>
-  <script src="js/service-worker.js?v=613c56f3"></script>
+  <script src="js/nucleo.js?v=3d6a8a58"></script>
+  <script src="js/premium.js?v=823953c4"></script>
+  <script src="js/dialogos.js?v=7033055e"></script>
+  <script src="js/accesibilidad.js?v=e1e5ac07"></script>
+  <script src="js/navegacion.js?v=de1de994"></script>
+  <script src="js/animo.js?v=1d3cc21a"></script>
+  <script src="js/descubre.js?v=ac1b4cc7"></script>
+  <script src="js/ficha.js?v=fce32af2"></script>
+  <script src="js/similares.js?v=708a9ac2"></script>
+  <script src="js/especiales.js?v=d0ad9239"></script>
+  <script src="js/colecciones.js?v=f61821eb"></script>
+  <script src="js/rutas.js?v=f06ef250"></script>
+  <script src="js/mi-actividad.js?v=a6d6134e"></script>
+  <script src="js/juegos.js?v=12843877"></script>
+  <script src="js/estadisticas.js?v=aebcb8f8"></script>
+  <script src="js/extras-ficha.js?v=1dd5303a"></script>
+  <script src="js/herramientas.js?v=fd4feec6"></script>
+  <script src="js/cuenta.js?v=71cea15f"></script>
+  <script src="js/premios.js?v=2cc04885"></script>
+  <script src="js/esta-noche.js?v=74d1ada6"></script>
+  <script src="js/prediccion.js?v=10d86540"></script>
+  <script src="js/addons.js?v=7d6f53ab"></script>
+  <script src="js/fuentes.js?v=37f321ed"></script>
+  <script src="js/reproductor.js?v=c1aee931"></script>
+  <script src="js/progreso.js?v=5bcf605d"></script>
+  <script src="js/tele.js?v=067037fd"></script>
+  <script src="js/modo-tele.js?v=5929dd72"></script>
+  <script src="js/subtitulos.js?v=451dc0ac"></script>
+  <script src="js/videos.js?v=2fe823c5"></script>
+  <script src="js/listas-tv.js?v=bd77489b"></script>
+  <script src="js/directo.js?v=9e41b4e5"></script>
+  <script src="js/vincular-tv.js?v=06853bd4"></script>
+  <script src="js/hosters.js?v=3743bfc6"></script>
+  <script src="js/nas.js?v=d81c6384"></script>
+  <script src="js/mi-lista.js?v=d80120a3"></script>
+  <script src="js/app.js?v=dad4b376"></script>
+  <script src="js/mi-lista-arranque.js?v=375fe791"></script>
+  <script src="js/modo-tv.js?v=dee43860"></script>
+  <script src="js/service-worker.js?v=9c0366c7"></script>
 </body>
 </html>
