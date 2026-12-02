@@ -9,7 +9,7 @@ const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const STRIPE_KEY = Deno.env.get('STRIPE_SECRET_KEY') || ''
 const WEBHOOK_SECRET = Deno.env.get('STRIPE_WEBHOOK_SECRET') || ''
 
-const stripe = new Stripe(STRIPE_KEY, { httpClient: Stripe.createFetchHttpClient() })
+const stripe = new Stripe(STRIPE_KEY, { apiVersion: '2025-03-31.basil' as any, httpClient: Stripe.createFetchHttpClient() })
 const cryptoProvider = Stripe.createSubtleCryptoProvider()
 const sb = () => createClient(SB_URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } })
 

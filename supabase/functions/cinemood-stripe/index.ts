@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (!STRIPE_KEY) return json({ error: 'Stripe aún no está configurado (falta STRIPE_SECRET_KEY).' }, 503)
 
-  const stripe = new Stripe(STRIPE_KEY, { httpClient: Stripe.createFetchHttpClient() })
+  const stripe = new Stripe(STRIPE_KEY, { apiVersion: '2025-03-31.basil' as any, httpClient: Stripe.createFetchHttpClient() })
   const sb = createClient(SB_URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } })
 
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
