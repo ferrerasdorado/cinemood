@@ -580,7 +580,7 @@
     .tu-premium-f { font-size: 22px; opacity: 0.55; }
     .prem-estado { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--k-ece9e2); color: var(--k-303330); font: 600 14px 'Satoshi', -apple-system, sans-serif; }
     .prem-estado.activo { background: #dff2e7; color: #0f3a22; }
-    .prem-tabla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+    .prem-tabla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; margin-bottom: 18px; }
     .prem-col { position: relative; border: 1px solid var(--k-dedfd8); border-radius: 14px; padding: 16px 14px 14px; background: var(--k-fffefb); }
     .prem-col-premium { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
     .prem-col-cinta { position: absolute; top: -10px; right: 12px; background: var(--acento); color: #fff; font: 700 11px 'Satoshi', -apple-system, sans-serif; padding: 3px 9px; border-radius: 11px; }
@@ -593,7 +593,7 @@
     .prem-check { flex: none; width: 19px; height: 19px; margin-top: 1px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; background: #dff2e7; color: #1d7a45; }
     .prem-col-premium .prem-check { background: var(--k-f6e6df); color: var(--acento); }
     .prem-col-nota { margin: 9px 0 0; font: 500 11px 'Satoshi', -apple-system, sans-serif; color: var(--k-9a9d96); line-height: 1.35; }
-    @media (max-width: 600px){ .prem-tabla { grid-template-columns: 1fr; } }
+    @media (max-width: 600px){ .prem-tabla { grid-template-columns: 1fr; gap: 24px; } }
     .prem-fila { display: grid; grid-template-columns: 1fr 70px 82px; align-items: center; gap: 8px; padding: 11px 12px; border-top: 1px solid var(--k-dedfd8); font: 600 14px 'Satoshi', -apple-system, sans-serif; color: var(--k-303330); }
     .prem-fila:first-child { border-top: 0; }
     .prem-cab { background: var(--k-ece9e2); font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--k-767973); }

@@ -73,7 +73,7 @@
       'TV en directo y listas M3U',
       'Descargas sin conexión',
       'Explorador',
-      'App de Android TV',
+      'APP para Android TV',
     ];
     const PREM_NOTA_ESTRELLA = '* o la mejor fuente si no hay 720p.';
     const PREM_NOTA_DEBRID = '** Necesita cuenta AllDebrid o RealDebrid.';
