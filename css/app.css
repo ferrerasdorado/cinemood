@@ -604,6 +604,24 @@
     .prem-plan-destacado { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
     .prem-plan-cinta { position: absolute; top: -9px; right: 10px; background: var(--acento); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 10px; }
     .prem-plan-btn:disabled { opacity: 0.6; cursor: default; }
+    /* ── Guía de addons ── */
+    .guia-cta { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--k-dedfd8); background: var(--k-fffefb); color: inherit; text-align: left; cursor: pointer; }
+    .guia-cta:hover { border-color: var(--acento); }
+    .guia-cta-ic { flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--k-f6e6df); display: inline-flex; align-items: center; justify-content: center; font-size: 19px; }
+    .guia-cta-t { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 500 12px 'Satoshi', -apple-system, sans-serif; color: var(--k-767973); }
+    .guia-cta-t b { font-size: 15px; color: var(--k-303330); }
+    .guia-cta-f { font-size: 22px; color: var(--k-767973); }
+    .guia-paso { display: flex; gap: 12px; margin: 0 0 14px; }
+    .guia-num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--acento); color: #fff; font: 800 14px 'Satoshi', -apple-system, sans-serif; display: inline-flex; align-items: center; justify-content: center; }
+    .guia-paso-t { flex: 1; font: 500 15px 'Satoshi', -apple-system, sans-serif; color: var(--k-303330); line-height: 1.45; }
+    .guia-paso-t code { background: var(--k-ece9e2); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+    .guia-enlaces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .guia-addon { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--k-dedfd8); border-radius: 10px; margin-bottom: 8px; background: var(--k-fffefb); }
+    .guia-addon-t { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 500 13px 'Satoshi', -apple-system, sans-serif; color: var(--k-767973); min-width: 0; }
+    .guia-addon-t b { font-size: 15px; color: var(--k-303330); }
+    .guia-link { flex: none; display: inline-block; padding: 8px 12px; border-radius: 8px; background: var(--acento); color: #fff; font: 700 13px 'Satoshi', -apple-system, sans-serif; text-decoration: none; white-space: nowrap; }
+    .guia-link:hover { filter: brightness(1.05); }
+    .guia-enlaces .guia-link { background: var(--k-ece9e2); color: var(--k-303330); }
     .buscar-form { display: flex; gap: 8px; margin: 4px 0 10px; }
     .buscar-form input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--k-dedfd8); background: var(--k-fffefb); color: var(--k-303330); font: 500 16px 'Satoshi', -apple-system, sans-serif; outline: none; }
     .buscar-form input:focus { border-color: var(--acento); }

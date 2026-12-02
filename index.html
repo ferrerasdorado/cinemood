@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=abef7db7">
+  <link rel="stylesheet" href="css/app.css?v=ce06d712">
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
   <link rel="stylesheet" href="css/acceso.css?v=a3a16b06">
@@ -812,6 +812,7 @@
         <h2>Mis addons</h2>
         <span></span>
       </div>
+      <button type="button" class="guia-cta" onclick="irA('p-guia-addons')"><span class="guia-cta-ic">📖</span><span class="guia-cta-t"><b>¿Cómo consigo addons?</b><span>Guía rápida: AllDebrid, Torrentio, Comet…</span></span><span class="guia-cta-f">›</span></button>
       <div class="section-label">Añadir un addon</div>
       <input aria-label="https:///manifest.json" class="auth-input" id="addon-url" type="url" placeholder="https://…/manifest.json" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')addonInstalar()">
       <div class="cta-btn" id="addon-btn" onclick="addonInstalar()">Añadir</div>
@@ -867,6 +868,40 @@
       <button type="button" class="cta-btn" id="ltv-btn" onclick="listaTvAnadir()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Añadir lista</button>
       <div class="auth-error" id="ltv-error" role="status" aria-live="polite"></div>
       <p class="fte-nota">Usa solo listas de canales gratuitos y en abierto. CineMood no aloja ningún canal: solo reproduce los que contenga tu lista.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-guia-addons">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-addons', true)">‹ Atrás</span>
+        <h2>Cómo consigo addons</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota">Un <b>addon</b> es una fuente de pelis y series. Para que den buena calidad y vayan fluidos, casi todos usan una cuenta de <b>AllDebrid</b> (un servicio de descargas en la nube, de pago).</p>
+
+      <div class="section-label">Paso 1 · Cuenta de AllDebrid</div>
+      <div class="guia-paso"><span class="guia-num">1</span><div class="guia-paso-t">Crea una cuenta en AllDebrid y luego saca tu <b>API key</b> (una clave personal).
+        <div class="guia-enlaces">
+          <a class="guia-link" href="https://alldebrid.com" target="_blank" rel="noopener">Crear cuenta ↗</a>
+          <a class="guia-link" href="https://alldebrid.com/apikeys" target="_blank" rel="noopener">Mi API key ↗</a>
+        </div></div></div>
+
+      <div class="section-label">Paso 2 · Configura el addon</div>
+      <div class="guia-paso"><span class="guia-num">2</span><div class="guia-paso-t">En la web del addon (su página «Configure»), elige <b>AllDebrid</b>, pega tu API key y ajusta las opciones. Te dará una dirección que acaba en <code>/manifest.json</code>.</div></div>
+
+      <div class="section-label">Paso 3 · Pégalo en CineMood</div>
+      <div class="guia-paso"><span class="guia-num">3</span><div class="guia-paso-t">Copia esa dirección y pégala en <b>Mis addons → Añadir un addon</b>. ¡Listo!</div></div>
+
+      <div class="section-label">Addons recomendados</div>
+      <div class="guia-addon"><div class="guia-addon-t"><b>Torrentio</b><span>El más usado. Torrents + AllDebrid.</span></div><a class="guia-link" href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener">Configurar ↗</a></div>
+      <div class="guia-addon"><div class="guia-addon-t"><b>Comet</b><span>Rápido y moderno. Usa AllDebrid.</span></div><a class="guia-link" href="https://comet.elfhosted.com/configure" target="_blank" rel="noopener">Configurar ↗</a></div>
+      <div class="guia-addon"><div class="guia-addon-t"><b>Jackettio</b><span>Busca en muchos indexadores (Jackett).</span></div><a class="guia-link" href="https://jackettio.elfhosted.com" target="_blank" rel="noopener">Configurar ↗</a></div>
+      <div class="guia-addon"><div class="guia-addon-t"><b>Peerflix</b><span>Enlaces en español e inglés.</span></div><a class="guia-link" href="https://config.peerflix.mov" target="_blank" rel="noopener">Configurar ↗</a></div>
+      <div class="guia-addon"><div class="guia-addon-t"><b>PeLis</b><span>Contenido en español (España).</span></div><a class="guia-link" href="https://stremio-addons.net/addons/pelis" target="_blank" rel="noopener">Configurar ↗</a></div>
+      <div class="guia-addon"><div class="guia-addon-t"><b>StremThru</b><span>Avanzado: da AllDebrid a addons que no lo traen o usa una IP fija. Normalmente no hace falta.</span></div><a class="guia-link" href="https://docs.elfhosted.com/app/stremthru" target="_blank" rel="noopener">Más info ↗</a></div>
+
+      <p class="fte-nota">La dirección de un addon puede llevar tu clave de AllDebrid dentro: guárdala en un sitio tuyo y <b>no la compartas</b>. Usa solo contenido al que tengas derecho.</p>
     </div>
   </div>
 
