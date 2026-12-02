@@ -22,19 +22,21 @@
 
     // Ventana modal común: devuelve una promesa que se resuelve al aceptar o cancelar.
     // Se cierra con Escape o tocando fuera, y el foco vuelve a donde estaba.
-    function _dialogo({titulo, texto, campo, botones}){
+    function _dialogo({titulo, texto, campo, botones, bloqueante}){
       return new Promise(resolver=>{
         const antes = document.activeElement;
+        const _ovPrev = document.body.style.overflow;
         const fondo = _fEl('div',{class:'cm-dlg-fondo'});
         const caja = _fEl('div',{class:'cm-dlg',role:'alertdialog','aria-modal':'true','aria-labelledby':'cm-dlg-tit'});
         const cerrar = valor=>{
           document.removeEventListener('keydown', teclas, true);
+          if(bloqueante) document.body.style.overflow = _ovPrev;   // devolver el scroll
           fondo.remove();
           if(antes && antes.focus) try{ antes.focus(); }catch(e){}
           resolver(valor);
         };
         const teclas = e=>{
-          if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); cerrar(botones.find(b=>b.cancelar)?.valor ?? null); }
+          if(e.key==='Escape' && !bloqueante){ e.preventDefault(); e.stopPropagation(); cerrar(botones.find(b=>b.cancelar)?.valor ?? null); }
           else if(e.key==='Enter' && campo && document.activeElement===campo && campo.tagName==='INPUT'){ e.preventDefault(); cerrar(botones.find(b=>b.principal).valor()); }
           else if(e.key==='Tab'){   // el foco no sale de la ventana
             const f = [...caja.querySelectorAll('button,input,textarea')]; if(!f.length) return;
@@ -51,9 +53,10 @@
           _fEl('div',{class:'cm-dlg-botones'}, ...botones.map(b=>_fEl('button',{type:'button',class:'cm-dlg-btn'+(b.principal?' prim':'')+(b.peligro?' peligro':''),
             onclick:()=>cerrar(typeof b.valor==='function' ? b.valor() : b.valor)}, b.texto))));
         fondo.append(caja);
-        fondo.addEventListener('click', e=>{ if(e.target===fondo) cerrar(botones.find(b=>b.cancelar)?.valor ?? null); });
+        fondo.addEventListener('click', e=>{ if(e.target===fondo && !bloqueante) cerrar(botones.find(b=>b.cancelar)?.valor ?? null); });
         document.addEventListener('keydown', teclas, true);
         document.body.appendChild(fondo);
+        if(bloqueante) document.body.style.overflow = 'hidden';   // bloquea el scroll de fondo
         (campo || caja.querySelector('.cm-dlg-btn.prim') || caja.querySelector('button')).focus();
         if(campo && campo.select) campo.select();
       });

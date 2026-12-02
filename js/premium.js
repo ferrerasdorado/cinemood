@@ -85,6 +85,7 @@
         titulo: 'Esto es CineMood Premium',
         texto: mensaje || 'Esta función forma parte de CineMood Premium.',
         campo: cuerpo,
+        bloqueante: true,   // modal de verdad: sin scroll detrás ni cierre al tocar fuera
         botones: [
           {texto:'Cancelar', valor:false, cancelar:true},
           {texto:'Hazte Premium', valor:true, principal:true},
