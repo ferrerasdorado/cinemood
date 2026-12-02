@@ -31,6 +31,7 @@ inicia la reproducción.
 - [Descripción general](#descripción-general)
   - [Novedades de la versión 3.1](#novedades-de-la-versión-31)
 - [Funcionalidades](#funcionalidades)
+- [Premium](#premium)
   - [Aplicación web para móvil y ordenador](#aplicación-web-para-móvil-y-ordenador)
   - [Valoración prevista](#valoración-prevista)
   - [Recomendación según el contexto](#recomendación-según-el-contexto)
@@ -346,6 +347,37 @@ disponible tanto en la aplicación de Android TV como en la web (móvil y ordena
 
 ---
 
+## Premium
+
+CineMood tiene un plan gratis con todo lo esencial, y un plan **Premium** con las funciones más avanzadas y con
+acceso a la aplicación nativa de Android TV.
+
+| | Gratis | Premium |
+|---|:---:|:---:|
+| Ver películas y series | ✅ | ✅ |
+| Addons | 1 | Ilimitados |
+| Mi lista | 5 películas + 5 series | Ilimitada |
+| Calidad de vídeo | Hasta 720p* | Siempre la mejor disponible |
+| Descargar el archivo / en VLC | — | ✅ |
+| TV en Directo (canales y listas M3U propias) | — | ✅ |
+| Explorador (búsqueda avanzada por filtros) | — | ✅ |
+| Predicción «Para ti» | Se ve que existe, bloqueada | ✅ |
+| **Aplicación de Android TV** | — | ✅ — la experiencia definitiva, en la tele y con el mando |
+
+\* Se busca una fuente en 720p con buenas semillas; si no hay ninguna, se usa la mejor disponible — nunca te
+quedas sin poder ver algo.
+
+**Precio:** 1,99 €/mes o 9,99 €/año (equivale a 0,83 €/mes), con **7 días de prueba gratis** en cualquiera de
+los dos planes.
+
+**Código promocional:** en cualquier candado de la app aparece un campo para canjear un código y desbloquear
+Premium al momento.
+
+> ⚠️ **En construcción:** el cobro real (Stripe) todavía no está conectado. De momento Premium solo se activa a
+> mano o con un código promocional, para pruebas.
+
+---
+
 ## Comparativa con Kodi, Stremio y Nuvio
 
 Kodi, [Stremio](https://www.stremio.com/) y [Nuvio](https://nuvio.tv/) son excelentes **reproductores**: el
@@ -400,6 +432,8 @@ Abrir **<https://ferrerasdorado.github.io/cinemood/>** e iniciar sesión.
 Las actualizaciones se aplican automáticamente: cuando hay una versión nueva, la aplicación ofrece «Actualizar».
 
 ### Android TV
+
+> La aplicación de Android TV es **Premium** (ver [Premium](#premium)). No está en ninguna tienda de apps.
 
 1. En el dispositivo Android TV, activar las **opciones de desarrollador** y la **depuración por red**.
 2. Desde un ordenador conectado a la misma red:
