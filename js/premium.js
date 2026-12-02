@@ -12,6 +12,7 @@
     const PREMIUM_LIMITE_MI_LISTA = 5;
     let premiumActivo = false;
     let premiumListo = false;
+    let _premPlan = 'anual';   // plan elegido en la pantalla (por defecto, el anual)
 
     async function _premiumLlamar(cuerpo){
       const r = await fetch(PREMIUM_FN, {
@@ -113,6 +114,7 @@
       irA('p-premium');
       _premiumPintarTabla();
       _premiumActualizarUI();
+      premiumSeleccionarPlan(_premPlan);   // deja un plan marcado y el botón con su precio
       premiumComprobar(true).catch(()=>{});   // refresca el estado por si acaba de cambiar
     }
 
@@ -132,11 +134,23 @@
       _premiumActualizarUI();
     }
 
-    // Ir a pagar con Stripe (suscripción mensual o anual). Redirige al pago seguro de Stripe.
+    // Marca el plan elegido (sin ir aún a pagar): es instantáneo
+    function premiumSeleccionarPlan(plan){
+      _premPlan = (plan === 'anual') ? 'anual' : 'mensual';
+      document.querySelectorAll('.prem-plan-btn').forEach(b=>b.classList.toggle('seleccionado', b.dataset.plan === _premPlan));
+      const btn = document.getElementById('prem-suscribir');
+      if(btn && !btn.disabled) btn.textContent = _premPlan === 'anual' ? 'Suscribirme · 9,99 €/año' : 'Suscribirme · 1,99 €/mes';
+    }
+
+    // Botón «Suscribirme»: ahora sí, abre el pago del plan elegido
+    function premiumSuscribir(){ return premiumIrAPagar(_premPlan || 'anual'); }
+
+    // Abre el pago seguro de Stripe (el botón muestra «Abriendo…» porque tarda un poco)
     async function premiumIrAPagar(plan){
       if(!sesionActual){ _aviso('Inicia sesión primero.', true); return; }
-      const btns = document.querySelectorAll('.prem-plan-btn');
-      btns.forEach(b=>b.disabled = true);
+      const btn = document.getElementById('prem-suscribir');
+      const antes = btn ? btn.textContent : '';
+      if(btn){ btn.disabled = true; btn.textContent = 'Abriendo pago seguro…'; }
       try{
         const r = await fetch(STRIPE_FN, { method:'POST',
           headers:{'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer '+sesionActual.access_token},
@@ -144,7 +158,7 @@
         const d = await r.json().catch(()=>({}));
         if(!r.ok || !d.url) throw new Error(d.error || 'No se ha podido iniciar el pago.');
         location.href = d.url;   // a la página de pago de Stripe
-      }catch(e){ _aviso(e.message, true); btns.forEach(b=>b.disabled = false); }
+      }catch(e){ _aviso(e.message, true); if(btn){ btn.disabled = false; btn.textContent = antes; } }
     }
 
     // Abrir el portal de Stripe para ver/cancelar la suscripción

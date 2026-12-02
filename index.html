@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=ed2c5b37">
+  <link rel="stylesheet" href="css/app.css?v=99c99644">
   <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9c4fbaa0">
   <link rel="stylesheet" href="css/acceso.css?v=a3a16b06">
@@ -921,14 +921,15 @@
       <div id="prem-planes">
         <div class="section-label">Elige tu plan</div>
         <div class="prem-planes">
-          <button type="button" class="prem-plan-btn" onclick="premiumIrAPagar('mensual')">
+          <button type="button" class="prem-plan-btn" data-plan="mensual" onclick="premiumSeleccionarPlan('mensual')">
             <b>Mensual</b><span class="prem-plan-precio">1,99 €<small>/mes</small></span><em class="prem-plan-prueba">7 días gratis</em>
           </button>
-          <button type="button" class="prem-plan-btn prem-plan-destacado" onclick="premiumIrAPagar('anual')">
+          <button type="button" class="prem-plan-btn prem-plan-destacado" data-plan="anual" onclick="premiumSeleccionarPlan('anual')">
             <span class="prem-plan-cinta">Ahorra</span>
             <b>Anual</b><span class="prem-plan-precio">9,99 €<small>/año</small></span><em class="prem-plan-prueba">7 días gratis</em>
           </button>
         </div>
+        <button type="button" class="cta-btn" id="prem-suscribir" onclick="premiumSuscribir()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Suscribirme</button>
         <p class="fte-nota">Prueba 7 días gratis. Puedes cancelar cuando quieras. El pago lo gestiona Stripe de forma segura: CineMood no guarda los datos de tu tarjeta.</p>
       </div>
       <button type="button" class="cta-btn" id="prem-gestionar" onclick="premiumGestionar()" style="display:none;border:0;width:100%;font-family:inherit;cursor:pointer">Gestionar mi suscripción</button>
@@ -1271,7 +1272,7 @@
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
   <script src="js/nucleo.js?v=3d6a8a58"></script>
-  <script src="js/premium.js?v=c1e261a5"></script>
+  <script src="js/premium.js?v=0921aef9"></script>
   <script src="js/dialogos.js?v=8344f9b1"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=de1de994"></script>
