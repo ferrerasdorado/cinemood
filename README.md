@@ -619,9 +619,6 @@ modificación, distribución o uso sin permiso previo y por escrito del autor. S
 esperanza de que resulte útil, pero **sin ninguna garantía**. El texto completo se encuentra en
 [LICENSE](LICENSE).
 
-Las versiones publicadas antes de este cambio estuvieron bajo GNU General Public License v3.0; quien
-ya recibiera una copia bajo esos términos conserva los derechos que esa licencia le otorgó.
-
 Las bibliotecas y tipografías de terceros conservan sus respectivas licencias (Apache 2.0, MIT, ITF FFL…).
 
 ---
