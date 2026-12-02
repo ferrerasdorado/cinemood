@@ -39,8 +39,11 @@
       const nombresPlat = {}; DESC_PLATAFORMAS.forEach(([id,n])=>{ if(id) nombresPlat[id] = n; });
       const mazo = (await _fetchEnLotes(top, async x=>{
         try{
-          const [pak, prov] = await Promise.all([_fetchDetalleYCreditos(x._tipo, x.id), _tmdbJson(`/${x._tipo}/${x.id}/watch/providers`).catch(()=>({}))]);
-          const d = pak && pak.detalle; if(!d || !d.id) return null;
+          // Una sola petición por título: detalle + créditos + plataformas (append_to_response).
+          const d = await _tmdbJson(`/${x._tipo}/${x.id}&language=es-ES&append_to_response=credits,watch/providers`).catch(()=>null);
+          if(!d || !d.id) return null;
+          const pak = {detalle:d, creditos:d.credits||{}};
+          const prov = d['watch/providers'] || await _tmdbJson(`/${x._tipo}/${x.id}/watch/providers`).catch(()=>({}));
           const enES = ((prov.results||{}).ES||{}).flatrate || [];
           const donde = enES.filter(pv=>plats.includes(String(pv.provider_id)));
           if(!donde.length) return null;

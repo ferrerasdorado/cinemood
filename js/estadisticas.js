@@ -550,10 +550,8 @@
     }
     async function _fetchDetalleYCreditos(tipo, id){
       try{
-        const [d, cr] = await Promise.all([
-          fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=es-ES`).then(r=>r.json()),
-          fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/credits&language=es-ES`).then(r=>r.json())
-        ]);
-        return { detalle:d, creditos:cr };
+        // Una sola petición: detalle + créditos (append_to_response) en vez de dos.
+        const d = await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=es-ES&append_to_response=credits`).then(r=>r.json());
+        return { detalle:d, creditos:(d && d.credits) || {} };
       }catch(e){ return null; }
     }
