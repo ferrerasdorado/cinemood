@@ -7,3 +7,7 @@
 -dontwarn org.openjsse.**
 # El reproductor carga el decodificador FFmpeg por su nombre (reflexión) y usa código nativo
 -keep class androidx.media3.decoder.ffmpeg.** { *; }
+
+# QR (login con el móvil)
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**

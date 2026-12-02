@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 // Las pestañas de arriba son pantallas raíz; la ficha, las categorías y el resto se apilan encima
 // y el botón Atrás del mando las va quitando.
 
-enum class Pestana(val texto: String) { BUSCAR("Buscar"), INICIO("Inicio"), DESCUBRE("Descubre"), SERIES("Series"), PELICULAS("Películas"), MI_LISTA("Mi lista"), TU("Tú") }
+enum class Pestana(val texto: String) { BUSCAR("Buscar"), INICIO("Inicio"), DESCUBRE("Descubre"), SERIES("Series"), PELICULAS("Películas"), MI_LISTA("Mi lista"), TV_DIRECTO("En directo"), TU("Tú") }
 
 sealed class Pantalla(val clave: String) {
     class Raiz(val p: Pestana) : Pantalla("raiz-${p.name}")
@@ -94,8 +94,12 @@ object App {
     var huboTecla = false
 
     /** Atrás: cierra lo que esté abierto encima; devuelve false si ya no hay a dónde volver */
+    /** Una pantalla puede quedarse con el Atrás (p. ej. el buscador de canales lo usa para cerrarse) */
+    var alAtras: (() -> Boolean)? = null
+
     fun atras(): Boolean {
         if (menu != null) { menu = null; return true }
+        alAtras?.let { if (it()) return true }
         if (fuentes != null) { fuentes = null; return true }
         if (pila.size > 1) { pila.removeAt(pila.lastIndex); return true }
         if (pestana != Pestana.INICIO) { irA(Pestana.INICIO); return true }

@@ -240,3 +240,35 @@
 .d-indice{flex-wrap:wrap;overflow:visible}
 .d-indice-b{flex:1 1 calc(25% - 6px);min-width:0;padding:7px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (min-width:700px){.d-indice{flex-wrap:nowrap}.d-indice-b{flex:1 1 0}}
+
+/* Listas de TV: mensaje de éxito */
+.auth-error.ok{color:#2f7d4f}
+[data-theme="dark"] .auth-error.ok{color:#7fcf9a}
+
+/* En directo (js/directo.js) */
+.dir-grupo{margin:18px 0}
+.dir-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.dir-card{min-width:0}
+.dir-card-btn{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
+.dir-placa{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--surface-2,#26211f);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;border:1px solid var(--line,#333)}
+.dir-placa img{max-width:100%;max-height:100%;object-fit:contain}
+.dir-logo-txt{font:800 18px 'Cabinet Grotesk',sans-serif;color:var(--ink);text-align:center;line-height:1.1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dir-card-btn:hover .dir-placa,.dir-card-btn:focus-visible .dir-placa{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.dir-fav{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:15px;cursor:pointer;line-height:1}
+.dir-fav.on{color:#ffd23f}
+.dir-card-tit{font:700 14px/1.3 'Satoshi',sans-serif;color:var(--ink);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-card-sub{font-size:12px;color:var(--muted)}
+
+/* En directo · barra de vista y lista compacta */
+.dir-barra{display:flex;gap:8px;margin-bottom:10px}
+.dir-vista{font:600 13px 'Satoshi',sans-serif;border:1px solid var(--line,#333);border-radius:20px;background:var(--surface,#1c1f1d);color:var(--muted);padding:7px 14px;cursor:pointer}
+.dir-vista.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dir-lista{display:flex;flex-direction:column;gap:8px}
+.dir-row{display:flex;align-items:center;gap:8px;background:var(--surface,#1c1f1d);border:1px solid var(--line,#333);border-radius:10px;padding:8px 10px}
+.dir-row-btn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;cursor:pointer;text-align:left;padding:0}
+.dir-placa-mini{width:76px;height:44px;flex-shrink:0;padding:7px;border-radius:7px}
+.dir-row-txt{min-width:0}
+.dir-row .dir-card-tit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dir-row-btn:hover .dir-placa,.dir-row-btn:focus-visible .dir-placa{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.dir-fav-row{position:static;width:40px;height:40px;background:none;font-size:18px;flex-shrink:0}
+.dir-fav-row.on{color:#ffd23f}

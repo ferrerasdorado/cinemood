@@ -2,6 +2,19 @@
 
 Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en el historial de commits.
 
+## [3.1] · 1 de diciembre de 2026 · TV en directo
+
+- 📡 **TV en directo** (Android TV y web): canales **gratuitos y en abierto**, sin suscripción.
+  - Canales oficiales de **España** (TDT y autonómicas) y una selección de **Reino Unido, Irlanda, Estados Unidos
+    y Venezuela**.
+  - **Pluto TV** con su parrilla en directo desde su API oficial (en la app de Android TV).
+  - **Listas M3U propias**, añadidas desde *Tú → Listas de TV* y guardadas en tu cuenta.
+  - **Guía de programación** (ahora / después), **buscador** de canales, **favoritos** y vista en **lista** o
+    **cuadrícula**.
+  - En Android TV: cambio de canal con ▲▼ y «Atrás» que vuelve a las categorías sin salir de la app.
+  - En la web se reproduce en el visor; los canales que no autorizan verse en el navegador (CORS) avisan y ofrecen VLC.
+- Nueva tabla `supabase/listas_tv.sql` para guardar las listas M3U de cada cuenta.
+
 ## [3.0] · 28–30 de noviembre de 2026 · Android TV nativa y el Modo TV
 
 ### App de Android TV, ahora nativa

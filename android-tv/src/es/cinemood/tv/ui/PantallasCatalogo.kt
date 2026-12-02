@@ -471,7 +471,7 @@ private fun TarjetaPersona(p: Catalogo.PersonaBuscada) {
 private val TECLAS = (('A'..'N') + 'Ñ' + ('O'..'Z') + ('1'..'9') + '0').map { it.toString() }
 
 @Composable
-private fun Teclado(texto: String, onCambio: (String) -> Unit, modifier: Modifier = Modifier, frA: androidx.compose.ui.focus.FocusRequester) {
+internal fun Teclado(texto: String, onCambio: (String) -> Unit, modifier: Modifier = Modifier, frA: androidx.compose.ui.focus.FocusRequester) {
     Column(modifier) {
         // Lo escrito
         Row(Modifier.fillMaxWidth().background(C.superficie2, RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

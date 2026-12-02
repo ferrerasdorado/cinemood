@@ -46,6 +46,7 @@ import es.cinemood.tv.ui.PantallaFicha
 import es.cinemood.tv.ui.PantallaMiLista
 import es.cinemood.tv.ui.PantallaPestana
 import es.cinemood.tv.ui.PantallaTu
+import es.cinemood.tv.ui.PantallaTvDirecto
 import es.cinemood.tv.ui.Pestana
 import es.cinemood.tv.ui.TemaCineMood
 
@@ -138,6 +139,7 @@ private fun Raiz() {
                             Pestana.BUSCAR -> PantallaBuscar()
                             Pestana.MI_LISTA -> PantallaMiLista()
                             Pestana.TU -> PantallaTu { Sesion.salir(); CacheDisco.borrarTodo(); App.limpiarCuenta(); conSesion = false }
+                            Pestana.TV_DIRECTO -> PantallaTvDirecto()
                             else -> PantallaPestana(actual.p)
                         }
                         is Pantalla.Ficha -> PantallaFicha(actual.t)

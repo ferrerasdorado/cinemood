@@ -145,6 +145,12 @@ object Sesion {
         }
     }
 
+    /** Entrar con una sesión ya hecha (la que entrega el móvil al vincular por QR). */
+    suspend fun entrarConTokens(acceso: String, refresco: String) {
+        val u = JSONObject(Red.get("$SUPABASE_URL/auth/v1/user", mapOf("apikey" to SUPABASE_KEY, "Authorization" to "Bearer $acceso")))
+        guardar(JSONObject().put("access_token", acceso).put("refresh_token", refresco).put("expires_in", 3600L).put("user", u))
+    }
+
     fun salir() {
         uid = ""; email = ""; acceso = ""; renovar = ""; caduca = 0L
         prefs.edit().clear().apply()
@@ -165,6 +171,28 @@ object Sesion {
     }
 
     suspend fun cabeceras(): Map<String, String> = mapOf("apikey" to SUPABASE_KEY, "Authorization" to "Bearer ${token()}")
+}
+
+// ── Vincular la TV por QR (login desde el móvil) ─────────────────────────
+object LoginTv {
+    private const val FN = "$SUPABASE_URL/functions/v1/tv-login"
+    private val cab = mapOf("apikey" to SUPABASE_KEY, "Authorization" to "Bearer $SUPABASE_KEY")
+    /** Dirección que abre la web al escanear el QR */
+    fun url(code: String) = "https://ferrerasdorado.github.io/cinemood/#tv=$code"
+
+    /** Reserva un código nuevo para enseñar en pantalla */
+    suspend fun crear(): String {
+        val o = JSONObject(Red.enviar("POST", FN, JSONObject().put("accion", "crear").toString(), cab))
+        return o.optString("code").ifEmpty { throw ErrorCineMood("No se pudo preparar el código.") }
+    }
+
+    /** Pregunta si el móvil ya ha vinculado. Devuelve "pendiente" | "expirado" | "ok". Si es "ok", deja la sesión iniciada. */
+    suspend fun sondear(code: String): String {
+        val o = JSONObject(Red.enviar("POST", FN, JSONObject().put("accion", "sondear").put("code", code).toString(), cab))
+        val estado = o.optString("estado")
+        if (estado == "ok") Sesion.entrarConTokens(o.optString("access_token"), o.optString("refresh_token"))
+        return estado
+    }
 }
 
 // ── Base de datos de Supabase (API REST) ────────────────────────────────

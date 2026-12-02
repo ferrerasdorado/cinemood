@@ -114,9 +114,11 @@
       v.onloadedmetadata = ()=>{ clearTimeout(window._visorVigia); retomar(); };
       v.ontimeupdate = ()=>{ if(Date.now()-ultimo>10000){ ultimo = Date.now(); guardar(); } };
       v.onpause = ()=>guardar(true);
-      v.onended = ()=>{ try{ localStorage.removeItem(key); }catch(e){} progresoTerminado(ctx); };
+      v.onended = ()=>{ try{ localStorage.removeItem(key); }catch(e){} progresoTerminado(ctx);
+        if(window._visorTemp && window._visorTemp.alTerminar){ window._visorTemp.alTerminar = false; _temporizadorRender(); setTimeout(cerrarVisor, 400); } };
       window._visorGuardar = ()=>guardar(true);
       ov.classList.add('activo');
+      _temporizadorRender();
       document.body.style.overflow = 'hidden';
 
       const ext = _extDeFuente(s, src);
@@ -211,9 +213,60 @@
           puedeEsperar ? _fEl('button',{type:'button',class:'visor-btn',onclick:()=>{ err.hidden = true; }},'Seguir esperando') : null));
       err.hidden = false;
     }
+    // ── Temporizador de apagado: cierra el reproductor pasados X min, o al terminar el capítulo/película ──
+    window._visorTemp = window._visorTemp || { finMs: 0, alTerminar: false };
+    function _temporizadorReset(){
+      clearTimeout(window._visorTempTimeout); clearInterval(window._visorTempTick);
+      window._visorTemp = { finMs: 0, alTerminar: false };
+      const p = document.getElementById('visor-temp'), b = document.getElementById('visor-temp-btn');
+      if(p){ p.hidden = true; } if(b){ b.setAttribute('aria-expanded','false'); }
+      _temporizadorRender();
+    }
+    function _temporizadorRender(){
+      const b = document.getElementById('visor-temp-btn'); if(!b) return;
+      const t = window._visorTemp || {};
+      if(t.alTerminar){ b.textContent = '🌙 Apagar: al terminar'; b.classList.add('activo'); }
+      else if(t.finMs > Date.now()){
+        const min = Math.max(1, Math.round((t.finMs - Date.now())/60000));
+        b.textContent = '🌙 Apagar en ' + min + ' min'; b.classList.add('activo');
+      } else { b.textContent = '🌙 Temporizador'; b.classList.remove('activo'); }
+    }
+    function _temporizadorPoner(min, alTerminar){
+      clearTimeout(window._visorTempTimeout); clearInterval(window._visorTempTick);
+      window._visorTemp = { finMs: min > 0 ? Date.now() + min*60000 : 0, alTerminar: !!alTerminar };
+      if(min > 0){
+        window._visorTempTimeout = setTimeout(()=>{ _temporizadorReset(); cerrarVisor(); }, min*60000);
+        window._visorTempTick = setInterval(_temporizadorRender, 30000);
+      }
+      document.getElementById('visor-temp').hidden = true;
+      document.getElementById('visor-temp-btn').setAttribute('aria-expanded','false');
+      _temporizadorRender();
+    }
+    function _temporizadorAlternar(){
+      const panel = document.getElementById('visor-temp'), btn = document.getElementById('visor-temp-btn');
+      const subs = document.getElementById('visor-subs'); if(subs) subs.hidden = true;
+      const sb = document.getElementById('visor-subs-btn'); if(sb) sb.setAttribute('aria-expanded','false');
+      if(!panel.hidden){ panel.hidden = true; btn.setAttribute('aria-expanded','false'); return; }
+      const t = window._visorTemp || {};
+      const op = (txt, activo, fn)=>_fEl('button',{type:'button',class:'visor-subs-op'+(activo?' activo':''),role:'menuitemradio','aria-checked':activo?'true':'false',onclick:fn}, txt);
+      const enMin = m => !t.alTerminar && t.finMs > Date.now() && Math.round((t.finMs-Date.now())/60000) === m;
+      panel.replaceChildren(
+        _fEl('p',{class:'visor-subs-estado'},'CineMood se cerrará solo. Útil para ver algo antes de dormir.'),
+        _fEl('div',{class:'visor-subs-lista',role:'menu'},
+          op('Desactivado', !t.alTerminar && !(t.finMs>Date.now()), ()=>_temporizadorPoner(0,false)),
+          op('Al terminar el capítulo', !!t.alTerminar, ()=>_temporizadorPoner(0,true)),
+          op('En 15 minutos', enMin(15), ()=>_temporizadorPoner(15,false)),
+          op('En 30 minutos', enMin(30), ()=>_temporizadorPoner(30,false)),
+          op('En 45 minutos', enMin(45), ()=>_temporizadorPoner(45,false)),
+          op('En 60 minutos', enMin(60), ()=>_temporizadorPoner(60,false))));
+      panel.hidden = false; btn.setAttribute('aria-expanded','true');
+    }
+
     function cerrarVisor(){
       const ov = document.getElementById('visor'), v = document.getElementById('visor-video');
       if(!ov.classList.contains('activo')) return;
+      clearTimeout(window._visorTempTimeout); clearInterval(window._visorTempTick); window._visorTemp = { finMs: 0, alTerminar: false };
+      { const p = document.getElementById('visor-temp'); if(p) p.hidden = true; } _temporizadorRender();
       window._visorTurno = (window._visorTurno||0) + 1;
       window._visorSrcActual = '';
       if(window._visorGuardar) window._visorGuardar();
