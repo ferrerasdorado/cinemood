@@ -89,21 +89,20 @@
         _admUsuarios = d.usuarios || [];
         _admSolicitudes = d.solicitudes || [];
         const activos = _admUsuarios.filter(u=>u.ultimo_uso && Date.now()-new Date(u.ultimo_uso) < 7*864e5).length;
-        const bloqueSolicitudes = !_admSolicitudes.length ? '' : `<div class="adm-resumen">📝 ${_admSolicitudes.length} ${_admSolicitudes.length===1?'solicitud de registro pendiente':'solicitudes de registro pendientes'}</div>` +
-          _admSolicitudes.map((s,i)=>`<div class="adm-usu">
-            <b>${_escHtml(s.email)}</b>
-            <div class="adm-sub">Pedido ${_admHace(s.creada)} · ${_admFecha(s.creada)}</div>
+        const bloqueSolicitudes = !_admSolicitudes.length ? '' : `<div class="adm-pend"><div class="adm-pend-tit">📝 ${_admSolicitudes.length} ${_admSolicitudes.length===1?'solicitud de registro pendiente':'solicitudes de registro pendientes'}</div>` +
+          _admSolicitudes.map((s,i)=>`<div class="adm-pend-usu">
+            <div class="adm-pend-info"><b>${_escHtml(s.email)}</b><div class="adm-sub">Pedido ${_admHace(s.creada)} · ${_admFecha(s.creada)}</div></div>
             <div class="adm-acc">
-              <button type="button" class="adm-btn peq" onclick="adminAprobarSolicitud(${i}, this)">✅ Aprobar</button>
+              <button type="button" class="adm-btn peq prim" onclick="adminAprobarSolicitud(${i}, this)">✅ Aprobar</button>
               <button type="button" class="adm-btn peq peligro" onclick="adminRechazarSolicitud(${i}, this)">❌ Rechazar</button>
             </div>
-          </div>`).join('') + `<hr class="section-divider">`;
-        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'la ha usado':'la han usado'} esta semana <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div>` +
+          </div>`).join('') + `</div>`;
+        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">👥 ${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'activa':'activas'} esta semana <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div><input class="auth-input adm-buscar" id="adm-buscar" type="search" placeholder="Buscar por nombre o email…" autocomplete="off" oninput="adminFiltrar()"><div id="adm-users">` +
           _admUsuarios.map((u,i)=>{
             const uso = u.ultimo_uso ? `🕒 Último uso: <b>${_admHace(u.ultimo_uso)}</b>${u.dispositivo ? ' · en ' + _escHtml(u.dispositivo) : ''}${u.veces ? ` · ${u.veces} ${u.veces===1?'vez':'veces'}` : ''}`
               : u.ultimo_login ? `🕒 Último inicio de sesión: <b>${_admHace(u.ultimo_login)}</b>` : '🕒 Todavía no ha entrado';
             const tags = (u.yo ? '<span class="adm-tag verde">Tú</span>' : '') + (u.bloqueado ? '<span class="adm-tag rojo">Bloqueado</span>' : '') + (!u.ultimo_login && !u.ultimo_uso ? '<span class="adm-tag">Nuevo</span>' : '');
-            return `<div class="adm-usu"><b>${_escHtml(u.nombre || u.email.split('@')[0])}</b>${tags}
+            return `<div class="adm-usu" data-b="${_escHtml(((u.nombre||'')+' '+u.email).toLowerCase())}"><b>${_escHtml(u.nombre || u.email.split('@')[0])}</b>${tags}
               <div class="adm-sub">${_escHtml(u.email)}</div>
               <div class="adm-uso">${uso}</div>
               <div class="adm-sub">Inició sesión por última vez: <span style="white-space:nowrap">${_admFecha(u.ultimo_login)}</span> · Cuenta creada: <span style="white-space:nowrap">${_admFecha(u.creado)}</span></div>
@@ -114,8 +113,12 @@
                 <button type="button" class="adm-btn peq" onclick="adminBloquear(${i}, this)">${u.bloqueado ? '✅ Desbloquear' : '⛔ Bloquear'}</button>
                 <button type="button" class="adm-btn peq peligro" onclick="adminBorrar(${i}, this)">🗑️ Borrar</button></div>`}
             </div>`;
-          }).join('');
+          }).join('') + '</div>';
       }catch(e){ lista.innerHTML = `<div class="adm-msg mal">${_escHtml(e.message)}</div>`; }
+    }
+    function adminFiltrar(){
+      const q = (document.getElementById('adm-buscar')?.value||'').toLowerCase().trim();
+      document.querySelectorAll('#adm-users .adm-usu').forEach(el=>{ el.hidden = !!q && !(el.dataset.b||'').includes(q); });
     }
     function _admMsg(html, tipo){ const m = document.getElementById('adm-msg'); if(m){ m.className = 'adm-msg' + (tipo ? ' ' + tipo : ''); m.innerHTML = html; } }
     async function adminCrear(btn){
