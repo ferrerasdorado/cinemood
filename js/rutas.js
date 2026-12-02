@@ -657,6 +657,15 @@
     }
     async function togglePendiente(){
       const nuevo = !document.getElementById('btn-pendiente').classList.contains('active');
+      if(nuevo && !premiumActivo && peliculaActual){
+        const tipo = peliculaActual._tipo;
+        let count = 0;
+        try{ ({count} = await sb.from('mi_biblioteca').select('id', {count:'exact', head:true}).eq('user_id', sesionActual.user.id).eq('tipo', tipo).eq('pendiente', true)); }catch(e){}
+        if((count||0) >= PREMIUM_LIMITE_MI_LISTA){
+          const ok = await mostrarPremiumRequerido(`En el plan gratis puedes tener hasta ${PREMIUM_LIMITE_MI_LISTA} ${tipo==='movie'?'películas':'series'} en Mi lista. Hazte Premium para no tener límite.`);
+          if(!ok) return;
+        }
+      }
       await upsertBiblioteca({ pendiente: nuevo }, {texto: nuevo ? '＋ Añadida a «Para ver»' : 'Quitada de «Para ver»'});
     }
     async function toggleVisto(){

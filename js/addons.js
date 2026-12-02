@@ -124,6 +124,10 @@
     async function addonInstalar(){
       const inp = document.getElementById('addon-url'), err = document.getElementById('addon-error'), btn = document.getElementById('addon-btn');
       err.style.color = '#b3261e'; err.textContent = '';
+      if(addonsLeer().length>=1 && !premiumActivo){
+        const ok = await mostrarPremiumRequerido('En el plan gratis puedes tener 1 addon. Hazte Premium para añadir todos los que quieras.');
+        if(!ok) return;
+      }
       btn.classList.add('loading');
       try{
         const url = _addonBase(inp.value) + '/manifest.json';
@@ -171,9 +175,14 @@
       const lineas = document.getElementById('addon-pegar-txt').value.split(/\r?\n/).map(l=>l.trim()).filter(l=>l && !l.startsWith('#'));
       const crudas = lineas.flatMap(l=>l.match(/(?:https?|stremio):\/\/\S+/gi) || []);
       if(!crudas.length){ _addonIoMsg('No he encontrado ninguna dirección en el texto pegado.', false); return; }
+      if(addonsLeer().length>=1 && !premiumActivo){
+        const ok = await mostrarPremiumRequerido('En el plan gratis puedes tener 1 addon. Hazte Premium para añadir todos los que quieras.');
+        if(!ok) return;
+      }
       btn.classList.add('loading');
       const anadidos = [], yaEstaban = [], fallidos = [];
       for(const cruda of crudas){
+        if(addonsLeer().length>=1 && !premiumActivo) break;   // se llegó al límite gratis a mitad de la lista
         let url;
         try{ url = _addonBase(cruda) + '/manifest.json'; }catch(e){ fallidos.push(cruda.slice(0,40)+'…'); continue; }
         if(addonsLeer().some(a=>a.url===url) || anadidos.some(a=>a.url===url)){ yaEstaban.push(url); continue; }

@@ -51,6 +51,7 @@
     async function listaTvAnadir(){
       const err = document.getElementById('ltv-error'), btn = document.getElementById('ltv-btn');
       err.className = 'auth-error'; err.textContent = '';
+      if(!premiumActivo && !(await mostrarPremiumRequerido('Añadir tus propias listas M3U es de CineMood Premium.'))) return;
       const nombre = document.getElementById('ltv-nombre').value.trim().slice(0,60);
       const url = document.getElementById('ltv-url').value.trim();
       try{

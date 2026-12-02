@@ -93,6 +93,7 @@
     }
 
     async function abrirDirecto(){
+      if(!premiumActivo && !(await mostrarPremiumRequerido('TV en Directo es de CineMood Premium.'))) return;
       irA('p-directo');
       if(sesionActual && typeof listasTvSync==='function'){ try{ await listasTvSync(); }catch(e){} }
       renderDirecto();

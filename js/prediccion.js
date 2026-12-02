@@ -199,6 +199,14 @@
         const pr = _notaPredecir(m.fit, p._tipo, info); if(!pr) return;
         window._previstaFicha = {k:`${p._tipo}:${p.id}`, nota:pr.nota};
         window._prevCache.set(`${p.id}-${p._tipo}`, {t:m.t, v:pr.nota});
+        // Gratis: se ve que existe la predicción, pero bloqueada (sin la nota ni el «por qué»)
+        if(!premiumActivo){
+          chip.innerHTML = `🔮 Le pondrías un <b>🔒</b>`;
+          chip.style.display = '';
+          chip.onclick = async ()=>{ if(await mostrarPremiumRequerido('Ver tu predicción «Para ti» es de CineMood Premium.')) _pintarNotaPrevista(p); };
+          return;
+        }
+        chip.onclick = alternarPorQuePrevista;
         chip.innerHTML = `🔮 Le pondrías un <b>${_notaFmt(pr.nota)}</b>`;
         chip.style.display = '';
         const fuertes = pr.partes.filter(x=>Math.abs(x.a)>=0.12).sort((a,b)=>Math.abs(b.a)-Math.abs(a.a)).slice(0,5);

@@ -26,6 +26,7 @@
       const turno = ++_cmTurnoSesion;
       if(!session?.access_token){
         sesionActual = null;
+        premiumActivo = false; premiumListo = false;
         _gateAplicar();
         return;
       }
@@ -36,6 +37,7 @@
         if(turno !== _cmTurnoSesion) return;
         if(!permitido){
           sesionActual = null;
+          premiumActivo = false; premiumListo = false;
           _gateAplicar();
           document.getElementById('gate-error').textContent='Esta sesión no permite acceder a CineMood. Inicia sesión con una cuenta autorizada.';
           return;
@@ -43,9 +45,11 @@
         sesionActual = {...session,user:data.user};
         _gateAplicar();
         actualizarUICuenta();
+        premiumComprobar().catch(()=>{});
       }catch(e){
         if(turno !== _cmTurnoSesion) return;
         sesionActual = null;
+        premiumActivo = false; premiumListo = false;
         _gateAplicar();
         document.getElementById('gate-error').textContent='No se pudo verificar la sesión. Revisa tu conexión y vuelve a entrar.';
       }

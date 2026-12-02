@@ -395,9 +395,22 @@
       if(c.tipo==='play' && noAqui) menu.append(itemMenu('Intentar reproducir aquí','▶',{onclick:reproducir}));
       if(s.url && _urlStreamValida(s.url)){
         menu.append(itemMenu('Copiar enlace','⧉',{onclick:()=>_copiarFuenteVLC(s.url,estado)}));
-        if(_esArchivoDescargable(s.url)) menu.append(_esVLCiOS()
-          ? itemMenu('Descargar en VLC','⤓',{href:_vlcHref(s.url,'download'),onclick:()=>{ _pausarParaVLC(); estado.textContent='Descarga enviada a VLC. Mira allí el progreso y que haya espacio.'; }})
-          : itemMenu('Descargar el archivo','⤓',{href:_urlSegura(s.url),download:'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer',onclick:()=>{ estado.textContent='Se abrirá el archivo original. Si el navegador lo reproduce, usa su opción de descargar.'; }}));
+        if(_esArchivoDescargable(s.url)){
+          const vlcIOS = _esVLCiOS(), txt = 'Descargar'+(vlcIOS?' en VLC':' el archivo');
+          const disparar = ()=>{
+            if(vlcIOS){ _pausarParaVLC(); estado.textContent='Descarga enviada a VLC. Mira allí el progreso y que haya espacio.'; location.href=_vlcHref(s.url,'download'); }
+            else{
+              estado.textContent='Se abrirá el archivo original. Si el navegador lo reproduce, usa su opción de descargar.';
+              const a=_fEl('a',{href:_urlSegura(s.url),download:'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'});
+              document.body.append(a); a.click(); a.remove();
+            }
+          };
+          // Descargar para ver sin conexión es Premium: en gratis, el enlace real no se enseña hasta canjear o hacerse premium
+          menu.append(premiumActivo
+            ? itemMenu(txt,'⤓', vlcIOS ? {href:_vlcHref(s.url,'download'),onclick:()=>{ _pausarParaVLC(); estado.textContent='Descarga enviada a VLC. Mira allí el progreso y que haya espacio.'; }}
+                                        : {href:_urlSegura(s.url),download:'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer',onclick:()=>{ estado.textContent='Se abrirá el archivo original. Si el navegador lo reproduce, usa su opción de descargar.'; }})
+            : itemMenu(txt,'⤓', {onclick: async ()=>{ if(await mostrarPremiumRequerido('Descargar para ver sin conexión es de CineMood Premium.')) disparar(); }}));
+        }
       }
       if(c.tipo==='play' && c.aviso) menu.append(_fEl('p',{class:'fte-menu-nota',text:c.aviso}));
       if(principal) fila.append(principal);
@@ -546,7 +559,15 @@
       // El reproductor usa esta lista para pasar solo a la siguiente si una no arranca (como en la tele)
       window._fteReproducibles = lista.map(r=>({s:r.s, a:r.a}));
       window._visorAuto = null;
-      const r = lista[0];
+      let r = lista[0];
+      // Gratis: si hay una fuente en 720p con semillas, se prioriza esa; si no, la mejor disponible (igual que premium)
+      if(!premiumActivo){
+        const pref = lista.find(x=>x.meta.calidad>0 && x.meta.calidad<=720 && x.meta.semillas>0);
+        if(pref && pref!==r){
+          r = pref;
+          window._fteReproducibles = [{s:pref.s, a:pref.a}, ...window._fteReproducibles.filter(x=>x.s!==pref.s)];
+        }
+      }
       decir('Empezando…');
       reproducirFuente(r.s, {...ctx, fuente: r.s.name || r.a.nombre});
       return 'play';

@@ -112,7 +112,10 @@
     const EXP_IDIOMAS = [['','Cualquier idioma'],['es','Español'],['en','Inglés'],['ko','Coreano'],['ja','Japonés'],['fr','Francés'],['it','Italiano'],['de','Alemán'],['da','Danés'],['sv','Sueco'],['hi','Hindi'],['pt','Portugués']];
     function _expEstado(){ let o = null; try{ o = JSON.parse(localStorage.getItem('cm:explorar')||'null'); }catch(e){} return Object.assign({tipo:'movie', plats:[], gens:[], dec:'', dur:'', idioma:'', nota:'', orden:'parati'}, o||{}); }
     function _expGuardar(o){ try{ localStorage.setItem('cm:explorar', JSON.stringify(o)); }catch(e){} }
-    function abrirExplorador(){ irA('p-explorar'); _expPintarFiltros(); explorar(); }
+    async function abrirExplorador(){
+      if(!premiumActivo && !(await mostrarPremiumRequerido('El Explorador es de CineMood Premium.'))) return;
+      irA('p-explorar'); _expPintarFiltros(); explorar();
+    }
     function _expPintarFiltros(){
       const o = _expEstado(), chip = (on, txt, fn) => `<button type="button" class="noche-chip${on?' activo':''}" onclick="${fn}" aria-pressed="${on}">${txt}</button>`;
       const decadas = [['','Cualquier época'],['2020','Años 2020'],['2010','Años 2010'],['2000','Años 2000'],['1990','Años 90'],['1980','Años 80'],['1970','Años 70'],['1960','Años 60'],['1950','Antes de 1960']];
