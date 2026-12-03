@@ -45,10 +45,13 @@
           return;
         }
         sesionActual = {...session,user:data.user};
+        // Antes de pintar nada: si no, cualquier consulta que ya filtre por perfil_id saldría con
+        // perfilActivo todavía a null (perfil_id=eq.null → cero filas, y encima se podría cachear vacío)
+        await perfilesCargar();
+        if(turno !== _cmTurnoSesion) return;
         _gateAplicar();
         actualizarUICuenta();
         premiumComprobar().catch(()=>{});
-        perfilesCargar().catch(()=>{});
       }catch(e){
         if(turno !== _cmTurnoSesion) return;
         sesionActual = null;
