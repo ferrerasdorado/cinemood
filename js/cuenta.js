@@ -89,6 +89,7 @@
         _admUsuarios = d.usuarios || [];
         _admSolicitudes = d.solicitudes || [];
         const activos = _admUsuarios.filter(u=>u.ultimo_uso && Date.now()-new Date(u.ultimo_uso) < 7*864e5).length;
+        const premiums = _admUsuarios.filter(u=>u.premium).length;
         const bloqueSolicitudes = !_admSolicitudes.length ? '' : `<div class="adm-pend"><div class="adm-pend-tit">📝 ${_admSolicitudes.length} ${_admSolicitudes.length===1?'solicitud de registro pendiente':'solicitudes de registro pendientes'}</div>` +
           _admSolicitudes.map((s,i)=>`<div class="adm-pend-usu">
             <div class="adm-pend-info"><b>${_escHtml(s.email)}</b><div class="adm-sub">Pedido ${_admHace(s.creada)} · ${_admFecha(s.creada)}</div></div>
@@ -97,19 +98,25 @@
               <button type="button" class="adm-btn peq peligro" onclick="adminRechazarSolicitud(${i}, this)">❌ Rechazar</button>
             </div>
           </div>`).join('') + `</div>`;
-        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">👥 ${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'activa':'activas'} esta semana <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div><input class="auth-input adm-buscar" id="adm-buscar" type="search" placeholder="Buscar por nombre o email…" autocomplete="off" oninput="adminFiltrar()"><div id="adm-users">` +
+        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">👥 ${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'activa':'activas'} esta semana · ⭐ ${premiums} premium <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div><input class="auth-input adm-buscar" id="adm-buscar" type="search" placeholder="Buscar por nombre o email…" autocomplete="off" oninput="adminFiltrar()"><div id="adm-users">` +
           _admUsuarios.map((u,i)=>{
             const uso = u.ultimo_uso ? `🕒 Último uso: <b>${_admHace(u.ultimo_uso)}</b>${u.dispositivo ? ' · en ' + _escHtml(u.dispositivo) : ''}${u.veces ? ` · ${u.veces} ${u.veces===1?'vez':'veces'}` : ''}`
               : u.ultimo_login ? `🕒 Último inicio de sesión: <b>${_admHace(u.ultimo_login)}</b>` : '🕒 Todavía no ha entrado';
-            const tags = (u.yo ? '<span class="adm-tag verde">Tú</span>' : '') + (u.bloqueado ? '<span class="adm-tag rojo">Bloqueado</span>' : '') + (!u.ultimo_login && !u.ultimo_uso ? '<span class="adm-tag">Nuevo</span>' : '');
+            const tags = (u.yo ? '<span class="adm-tag verde">Tú</span>' : '') + (u.bloqueado ? '<span class="adm-tag rojo">Bloqueado</span>' : '') + (!u.ultimo_login && !u.ultimo_uso ? '<span class="adm-tag">Nuevo</span>' : '')
+              + (u.premium ? '<span class="adm-tag verde">⭐ Premium</span>' : '<span class="adm-tag">Gratis</span>');
+            const origenTexto = u.premium_origen==='fijo' ? 'cuenta fija' : u.premium_origen==='stripe' ? 'suscripción Stripe' : u.premium_origen==='codigo' ? `código ${_escHtml(u.premium_codigo||'')}` : '';
+            const premiumInfo = u.premium ? `<div class="adm-sub">⭐ Premium: ${origenTexto}${u.premium_vence ? ` · vence ${_admFecha(u.premium_vence)}` : u.premium_origen==='fijo' ? ' · sin caducidad' : ''}</div>` : '';
             return `<div class="adm-usu" data-b="${_escHtml(((u.nombre||'')+' '+u.email).toLowerCase())}"><b>${_escHtml(u.nombre || u.email.split('@')[0])}</b>${tags}
               <div class="adm-sub">${_escHtml(u.email)}</div>
               <div class="adm-uso">${uso}</div>
               <div class="adm-sub">Inició sesión por última vez: <span style="white-space:nowrap">${_admFecha(u.ultimo_login)}</span> · Cuenta creada: <span style="white-space:nowrap">${_admFecha(u.creado)}</span></div>
+              ${premiumInfo}
               ${u.yo ? `<div class="adm-acc"><button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">✏️ Nombre</button></div>` : `<div class="adm-acc">
                 <button type="button" class="adm-btn peq" onclick="adminCopiarDatos(${i}, this)">📋 Copiar datos</button>
                 <button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">✏️ Nombre</button>
                 <button type="button" class="adm-btn peq" onclick="adminClave(${i}, this)">🔑 Cambiar contraseña</button>
+                <button type="button" class="adm-btn peq" onclick="adminDarPremium(${i}, this)">⭐ ${u.premium ? 'Cambiar Premium' : 'Dar Premium'}</button>
+                ${u.premium ? `<button type="button" class="adm-btn peq" onclick="adminQuitarPremium(${i}, this)">Quitar Premium</button>` : ''}
                 <button type="button" class="adm-btn peq" onclick="adminBloquear(${i}, this)">${u.bloqueado ? '✅ Desbloquear' : '⛔ Bloquear'}</button>
                 <button type="button" class="adm-btn peq peligro" onclick="adminBorrar(${i}, this)">🗑️ Borrar</button></div>`}
             </div>`;
@@ -188,6 +195,43 @@
       if(!(await _confirmar(`¿Borrar la cuenta de ${u.email}? Se pierden sus listas y notas, y no se puede deshacer.`, {aceptar:'Borrar la cuenta', peligro:true}))) return;
       btn.disabled = true;
       try{ await _adminApi({accion:'borrar', id:u.id}); _admMsg(`🗑️ Cuenta de ${_escHtml(u.email)} borrada.`, 'ok'); adminCargar(); }
+      catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
+    }
+    // Días rápidos para «Dar Premium»; 'inf' = sin caducidad (como las cuentas fijas)
+    const _ADM_PREMIUM_OPCIONES = [[1,'1 día'],[2,'2 días'],[7,'7 días'],[30,'1 mes'],[365,'1 año'],['inf','Para siempre']];
+    async function adminDarPremium(i, btn){
+      const u = _admUsuarios[i]; if(!u) return;
+      let elegido = 7;
+      const cont = _fEl('div', {style:'text-align:left;width:100%'});
+      const pintar = () => {
+        cont.innerHTML = '';
+        const fila = _fEl('div', {style:'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px'});
+        _ADM_PREMIUM_OPCIONES.forEach(([v,t])=>{
+          fila.append(_fEl('button', {type:'button', class:'ml-secundario', style: elegido===v ? 'border-color:var(--accent);color:var(--accent-ink)' : '', onclick:()=>{ elegido = v; pintar(); }}, t));
+        });
+        cont.append(fila);
+        cont.append(_fEl('label', {class:'gate-label'}, 'O un número de días a medida'));
+        cont.append(_fEl('input', {type:'number', min:'1', max:'3650', class:'auth-input', placeholder:'p. ej. 45', oninput:(e)=>{ const n = parseInt(e.target.value,10); if(n>0) elegido = n; }}));
+      };
+      pintar();
+      const r = await _dialogo({
+        titulo: `Dar Premium a ${u.nombre || u.email}`,
+        campo: cont,
+        botones: [{texto:'Cancelar', valor:null, cancelar:true}, {texto:'Dar Premium', valor:()=>elegido, principal:true}],
+      });
+      if(r==null) return;
+      btn.disabled = true;
+      try{
+        await _adminApi({accion:'dar_premium', id:u.id, dias: r==='inf' ? null : r});
+        _admMsg(`⭐ ${_escHtml(u.email)} ya tiene Premium${r==='inf' ? ' (sin caducidad)' : ` durante ${r} día${r===1?'':'s'}`}.`, 'ok');
+        adminCargar();
+      }catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
+    }
+    async function adminQuitarPremium(i, btn){
+      const u = _admUsuarios[i]; if(!u) return;
+      if(!(await _confirmar(`¿Quitar Premium a ${u.email}?`, {aceptar:'Quitar Premium', peligro:true}))) return;
+      btn.disabled = true;
+      try{ await _adminApi({accion:'quitar_premium', id:u.id}); _admMsg(`Premium retirado a ${_escHtml(u.email)}.`, 'ok'); adminCargar(); }
       catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
     async function adminAprobarSolicitud(i, btn){

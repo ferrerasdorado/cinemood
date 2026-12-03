@@ -1,6 +1,7 @@
 // CineMood · panel de usuarios. Solo responde a cuentas que estén en la tabla cm_admins.
 // Acciones (POST con JSON): listar · crear {email, password, nombre?} · nombre {id, nombre} · clave {id, password} · bloquear {id, si} · borrar {id}
 //   · aprobar_solicitud {id} · rechazar_solicitud {id}  (altas abiertas pendientes de revisar, cm_solicitudes_acceso)
+//   · dar_premium {id, dias}  (dias=null → sin caducidad) · quitar_premium {id}
 // La clave maestra (service role) solo existe aquí, en el servidor: nunca va dentro de la app.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -25,7 +26,7 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const id = typeof b.id === "string" ? b.id : "";
     const clave = typeof b.password === "string" ? b.password : "";
-    if (["clave", "bloquear", "borrar"].includes(b.accion) && !id) return resp({ error: "Falta el usuario." }, 400);
+    if (["clave", "bloquear", "borrar", "dar_premium", "quitar_premium"].includes(b.accion) && !id) return resp({ error: "Falta el usuario." }, 400);
     if (["bloquear", "borrar"].includes(b.accion) && id === yo.id) return resp({ error: "No puedes hacerte eso a ti mismo." }, 400);
     if (["crear", "clave"].includes(b.accion) && clave.length < 8) return resp({ error: "La contraseña tiene que tener al menos 8 caracteres." }, 400);
 
@@ -38,10 +39,11 @@ Deno.serve(async (req) => {
           todos.push(...data.users);
           if (data.users.length < 200) break;
         }
-        const [{ data: accesos }, { data: admins }, { data: pendientes }] = await Promise.all([
+        const [{ data: accesos }, { data: admins }, { data: pendientes }, { data: premiums }] = await Promise.all([
           sb.from("cm_accesos").select("user_id, ultimo, veces, dispositivo"),
           sb.from("cm_admins").select("user_id"),
           sb.from("cm_solicitudes_acceso").select("id, user_id, email, creada_en").eq("resuelta", false),
+          sb.from("premium").select("user_id, origen, vence_en, stripe_subscription_id, codigo_usado"),
         ]);
         const idsPendientes = new Set((pendientes || []).map((p: any) => p.user_id));
         // Las cuentas ya creadas antes quedan autorizadas al abrir el panel (p. ej. las que se crean a mano
@@ -52,12 +54,18 @@ Deno.serve(async (req) => {
         );
         const acc = new Map((accesos || []).map((a: any) => [a.user_id, a]));
         const adm = new Set((admins || []).map((a: any) => a.user_id));
+        const prem = new Map((premiums || []).map((p: any) => [p.user_id, p]));
         const usuarios = todos.filter((u: any) => !idsPendientes.has(u.id)).map((u: any) => {
           const a: any = acc.get(u.id) || {};
+          const p: any = prem.get(u.id);
+          const premiumActivo = !!p && (!p.vence_en || new Date(p.vence_en) > new Date());
           return {
             id: u.id, email: u.email, nombre: u.user_metadata?.nombre || "", creado: u.created_at,
             ultimo_login: u.last_sign_in_at || null, ultimo_uso: a.ultimo || null, veces: a.veces || 0, dispositivo: a.dispositivo || "",
             bloqueado: !!(u.banned_until && new Date(u.banned_until) > new Date()), admin: adm.has(u.id), yo: u.id === yo.id,
+            premium: premiumActivo,
+            premium_origen: p?.origen || null, premium_vence: p?.vence_en || null,
+            premium_codigo: p?.codigo_usado || null, premium_stripe: !!p?.stripe_subscription_id,
           };
         }).sort((x, y) => String(y.ultimo_uso || y.ultimo_login || y.creado).localeCompare(String(x.ultimo_uso || x.ultimo_login || x.creado)));
         const solicitudes = (pendientes || []).map((p: any) => ({ id: p.id, email: p.email, creada: p.creada_en }))
@@ -116,6 +124,26 @@ Deno.serve(async (req) => {
       case "borrar": {
         const { error } = await sb.auth.admin.deleteUser(id);
         if (error) return resp({ error: "No se ha podido borrar (puede que tenga datos enlazados). Puedes bloquearlo en su lugar." }, 400);
+        return resp({ ok: true });
+      }
+      case "dar_premium": {
+        // b.dias: número de días desde ahora, o null para que no caduque nunca (como las cuentas fijas)
+        const dias = b.dias === null ? null : Number(b.dias);
+        if (dias !== null && (!Number.isFinite(dias) || dias <= 0 || dias > 3650)) return resp({ error: "Número de días no válido." }, 400);
+        const vence = dias === null ? null : new Date(Date.now() + dias * 86400000).toISOString();
+        const { data: actual } = await sb.from("premium").select("*").eq("user_id", id).maybeSingle();
+        const fila = {
+          user_id: id, origen: actual?.origen || "fijo", vence_en: vence,
+          stripe_customer_id: actual?.stripe_customer_id ?? null, stripe_subscription_id: actual?.stripe_subscription_id ?? null,
+          codigo_usado: actual?.codigo_usado ?? null,
+        };
+        const { error } = await sb.from("premium").upsert(fila, { onConflict: "user_id" });
+        if (error) return resp({ error: error.message }, 500);
+        return resp({ ok: true });
+      }
+      case "quitar_premium": {
+        const { error } = await sb.from("premium").delete().eq("user_id", id);
+        if (error) return resp({ error: error.message }, 500);
         return resp({ ok: true });
       }
       default:
