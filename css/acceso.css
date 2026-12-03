@@ -15,14 +15,20 @@ body.sin-sesion > *:not(#gate):not(#splash):not(script):not(style):not(noscript)
 #selector-perfil{display:none;position:fixed;inset:0;z-index:4900;background:var(--bg);align-items:center;justify-content:center;padding:24px;overflow:auto}
 body.sin-perfil #selector-perfil{display:flex}
 body.sin-perfil > *:not(#selector-perfil):not(#splash):not(script):not(style):not(noscript){display:none!important}
-.selector-perfil-grid{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
-.selector-perfil-item{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:0;background:none;font-family:inherit;padding:6px;border-radius:10px}
+.selector-perfil-grid{display:flex;flex-wrap:wrap;gap:36px;justify-content:center}
+.selector-perfil-item{display:flex;flex-direction:column;align-items:center;gap:14px;cursor:pointer;border:0;background:none;font-family:inherit;padding:6px;border-radius:14px}
 .selector-perfil-item:hover .selector-perfil-avatar,.selector-perfil-item:focus-visible{outline:none}
-.selector-perfil-item:hover .selector-perfil-avatar,.selector-perfil-item:focus-visible .selector-perfil-avatar{outline:3px solid var(--accent);outline-offset:3px}
-.selector-perfil-avatar{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.selector-perfil-avatar img{width:56%;height:56%;object-fit:contain}
+.selector-perfil-item:hover .selector-perfil-avatar,.selector-perfil-item:focus-visible .selector-perfil-avatar{outline:4px solid var(--accent);outline-offset:4px;transform:scale(1.04)}
+.selector-perfil-avatar{width:160px;height:160px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s ease}
+.selector-perfil-avatar img{width:62%;height:62%;object-fit:contain}
 .selector-perfil-avatar-sm{width:52px;height:52px}
-.selector-perfil-nombre{font:600 14px 'Satoshi',-apple-system,sans-serif;color:var(--ink)}
+.selector-perfil-avatar-sm img{width:56%;height:56%}
+.selector-perfil-nombre{font:700 19px 'Satoshi',-apple-system,sans-serif;color:var(--ink)}
+@media(max-width:600px){
+  .selector-perfil-avatar{width:112px;height:112px}
+  .selector-perfil-grid{gap:22px}
+  .selector-perfil-nombre{font-size:16px}
+}
 
 /* Selector de avatar (al crear o cambiar un perfil): imágenes reales (Twemoji), no emoji de teclado */
 .perfil-avatar-picker{width:100%;max-height:50vh;overflow:auto;text-align:left}

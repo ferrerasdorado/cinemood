@@ -77,7 +77,7 @@ private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             onClick = onClick,
-            modifier = modifier.size(140.dp),
+            modifier = modifier.size(190.dp),
             shape = ClickableSurfaceDefaults.shape(CircleShape),
             colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = color),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
@@ -85,12 +85,12 @@ private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val img = Perfiles.AVATAR_IMG[p.avatar]
-                if (img != null) Image(painterResource(img), p.nombre, Modifier.size(70.dp), contentScale = ContentScale.Fit)
+                if (img != null) Image(painterResource(img), p.nombre, Modifier.size(96.dp), contentScale = ContentScale.Fit)
                 else Texto(p.avatar, tam = 56)
             }
         }
         Spacer(Modifier.height(10.dp))
-        Texto(p.nombre, tam = 17, peso = FontWeight.Bold, color = C.tinta)
+        Texto(p.nombre, tam = 20, peso = FontWeight.Bold, color = C.tinta)
     }
 }
 
@@ -98,16 +98,16 @@ private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -
 private fun AvatarAnadir(onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
-            onClick = onClick, modifier = Modifier.size(140.dp),
+            onClick = onClick, modifier = Modifier.size(190.dp),
             shape = ClickableSurfaceDefaults.shape(CircleShape),
             colors = ClickableSurfaceDefaults.colors(containerColor = C.superficie2, focusedContainerColor = C.tinta),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = CircleShape)),
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Texto("+", tam = 44, color = C.suave) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Texto("+", tam = 52, color = C.suave) }
         }
         Spacer(Modifier.height(10.dp))
-        Texto("Añadir", tam = 17, color = C.suave)
+        Texto("Añadir", tam = 20, color = C.suave)
     }
 }
 
