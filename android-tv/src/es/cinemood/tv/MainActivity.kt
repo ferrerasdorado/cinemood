@@ -152,7 +152,7 @@ private fun Raiz() {
                 es.cinemood.tv.datos.Perfiles.activo == null -> PantallaSelectorPerfil(
                     perfiles = es.cinemood.tv.datos.Perfiles.lista,
                     puedeAnadir = es.cinemood.tv.datos.Perfiles.lista.size < es.cinemood.tv.datos.Perfiles.MAX,
-                    alElegir = { p -> es.cinemood.tv.datos.Perfiles.elegir(ctx, p.id); (ctx as? ComponentActivity)?.recreate() },
+                    alElegir = { p -> es.cinemood.tv.datos.Perfiles.elegir(ctx, p.id); App.limpiarPerfil(); (ctx as? ComponentActivity)?.recreate() },
                     alCrear = { nombre, color, cara -> es.cinemood.tv.datos.Perfiles.crear(nombre, color, cara).also { err -> if (err == null) es.cinemood.tv.datos.Perfiles.cargar(ctx) } },
                 )
                 else -> {

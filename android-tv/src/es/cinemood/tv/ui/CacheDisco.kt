@@ -18,7 +18,12 @@ object CacheDisco {
 
     fun iniciar(ctx: Context) { dir = File(ctx.filesDir, "cache-pestanas").apply { mkdirs() } }
 
-    fun leer(clave: String): DatosPestana? {
+    // Cada perfil tiene su propia copia (Inicio, «Te va a encantar»… son distintos por perfil),
+    // así al cambiar de perfil no se ve lo del otro. Sin perfil todavía: "x".
+    private fun clavePerfil(clave: String) = (es.cinemood.tv.datos.Perfiles.activo ?: "x") + "_" + clave
+
+    fun leer(claveBase: String): DatosPestana? {
+        val clave = clavePerfil(claveBase)
         memoria[clave]?.let { return it }
         return try {
             val o = JSONObject(File(dir, "$clave.json").readText())
@@ -30,7 +35,8 @@ object CacheDisco {
         } catch (e: Exception) { null }
     }
 
-    fun guardar(clave: String, d: DatosPestana) {
+    fun guardar(claveBase: String, d: DatosPestana) {
+        val clave = clavePerfil(claveBase)
         memoria[clave] = d
         try {
             val o = JSONObject()

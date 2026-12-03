@@ -77,7 +77,7 @@ fun PantallaSelectorPerfil(perfiles: List<Perfil>, puedeAnadir: Boolean, alElegi
 
 /** La misma carita que en la web (js/perfiles.js): varias expresiones, en negro translúcido */
 @Composable
-private fun CaraNetflix(cara: String, modifier: Modifier = Modifier) {
+internal fun CaraNetflix(cara: String, modifier: Modifier = Modifier) {
     val tinta = Color.Black.copy(alpha = 0.55f)
     Canvas(modifier) {
         val s = size.minDimension / 100f

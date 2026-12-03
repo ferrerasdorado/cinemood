@@ -74,6 +74,19 @@ object App {
         irA(Pestana.INICIO)
     }
 
+    /**
+     * Al cambiar de perfil (misma cuenta): se borra todo lo que es «por perfil» —el modelo de gustos,
+     * las listas y la caché de Inicio (incluido «Te va a encantar»)— para que el perfil nuevo no herede
+     * las notas ni las recomendaciones del anterior. Los addons son de la cuenta, así que esos no se tocan.
+     */
+    fun limpiarPerfil() {
+        cacheLista = null; cacheParaTi = emptyList(); menu = null; fuentes = null
+        focoGuardado.clear()
+        versionLista++
+        es.cinemood.tv.datos.Gusto.olvidar()   // el modelo de gustos es por perfil; la caché de Inicio ya se separa sola
+        irA(Pestana.INICIO)
+    }
+
     fun irA(p: Pestana) {
         pestana = p
         pila.clear(); pila.add(Pantalla.Raiz(p))

@@ -292,16 +292,23 @@ fun BarraSuperior(actual: Pestana, conMargen: Boolean = true) {
             Spacer(Modifier.width(6.dp))
         }
         Spacer(Modifier.weight(1f))
+        // Perfil activo: su avatar (color + carita) a la derecha; al pulsarlo lleva a «Tú» (cambiar de perfil)
+        val perfilActivo = es.cinemood.tv.datos.Perfiles.lista.firstOrNull { it.id == es.cinemood.tv.datos.Perfiles.activo }
+        val colorPerfil = perfilActivo?.let { runCatching { Color(android.graphics.Color.parseColor(it.color)) }.getOrNull() }
+        if (perfilActivo != null) {
+            Texto(perfilActivo.nombre, Modifier.padding(end = 10.dp), tam = 15, peso = FontWeight.Bold, color = C.suave, lineas = 1)
+        }
         val forma = CircleShape
         Surface(
             onClick = { App.irA(Pestana.TU) }, modifier = Modifier.size(40.dp).focoRecordado("tab-TU"),
             shape = ClickableSurfaceDefaults.shape(forma),
-            colors = ClickableSurfaceDefaults.colors(containerColor = if (actual == Pestana.TU) C.acentoClaro else C.acento, focusedContainerColor = C.acentoClaro, contentColor = Color.White, focusedContentColor = Color.White),
+            colors = ClickableSurfaceDefaults.colors(containerColor = colorPerfil ?: (if (actual == Pestana.TU) C.acentoClaro else C.acento), focusedContainerColor = colorPerfil ?: C.acentoClaro, contentColor = Color.White, focusedContentColor = Color.White),
             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = forma)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Texto(es.cinemood.tv.datos.Sesion.email.take(1).uppercase().ifEmpty { "T" }, tam = 17, peso = FontWeight.Black)
+                if (perfilActivo != null) CaraNetflix(perfilActivo.avatar, Modifier.size(26.dp))
+                else Texto(es.cinemood.tv.datos.Sesion.email.take(1).uppercase().ifEmpty { "T" }, tam = 17, peso = FontWeight.Black)
             }
         }
     }
