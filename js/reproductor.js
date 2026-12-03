@@ -122,6 +122,7 @@
       document.body.style.overflow = 'hidden';
 
       const ext = _extDeFuente(s, src);
+      try{ _enviarPreparar(s, ext, ctx); }catch(e){}   // AirPlay / Chromecast: preparar botones para esta fuente
       const iniciarPlay = ()=>{ const p = v.play(); if(p && p.catch) p.catch(()=>{}); };
 
       if(ext === 'm3u8'){
@@ -274,6 +275,7 @@
       v.onpause = v.ontimeupdate = v.onerror = v.onended = v.onloadedmetadata = v.onplaying = null;
       clearTimeout(window._visorVigia);
       _limpiarMotoresVisor();
+      try{ _enviarLimpiar(); }catch(e){}
       v.pause(); v.removeAttribute('src'); v.load();
       document.getElementById('visor-vlc-link').removeAttribute('href');
       _subtitulosCerrar();

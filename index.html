@@ -20,12 +20,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=6093475b">
-  <link rel="stylesheet" href="css/editorial.css?v=bce1e323">
-  <link rel="stylesheet" href="css/fuentes-nas.css?v=083da7a7">
-  <link rel="stylesheet" href="css/acceso.css?v=f46c78e5">
-  <link rel="stylesheet" href="css/componentes.css?v=aa47e43c">
-  <link rel="stylesheet" href="css/modo-tele.css?v=bab74c3a">
+  <link rel="stylesheet" href="css/app.css?v=9c19f3d4">
+  <link rel="stylesheet" href="css/editorial.css?v=fffa323c">
+  <link rel="stylesheet" href="css/fuentes-nas.css?v=27eddcf6">
+  <link rel="stylesheet" href="css/acceso.css?v=fff7290e">
+  <link rel="stylesheet" href="css/componentes.css?v=651ef2e1">
+  <link rel="stylesheet" href="css/modo-tele.css?v=55d46b95">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -843,7 +843,20 @@
         <span></span>
       </div>
       <button type="button" class="guia-cta" onclick="irA('p-guia-addons')"><span class="guia-cta-ic">📖</span><span class="guia-cta-t"><b>¿Cómo consigo addons?</b><span>Guía rápida: AllDebrid, Torrentio, Comet…</span></span><span class="guia-cta-f">›</span></button>
-      <div class="section-label">Añadir un addon</div>
+      <div class="debrid-card">
+        <div class="section-label" style="margin-top:0">⚡ Activar debrid (ver al instante)</div>
+        <p class="fte-nota" style="margin-top:0">¿Tienes cuenta en Real-Debrid, AllDebrid o Premiumize? Actívalo aquí y muchas fuentes saldrán «⚡ Al instante», sin esperas. Te montamos el addon solo: elige el servicio y pega tu clave.</p>
+        <select class="auth-input" id="debrid-prov" aria-label="Servicio de debrid">
+          <option value="realdebrid">Real-Debrid</option>
+          <option value="alldebrid">AllDebrid</option>
+          <option value="premiumize">Premiumize</option>
+        </select>
+        <input class="auth-input" id="debrid-key" type="password" placeholder="Tu clave (API key) del servicio" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')debridInstalar()">
+        <div class="cta-btn" id="debrid-btn" onclick="debridInstalar()">⚡ Activar debrid</div>
+        <div class="auth-error" id="debrid-msg" role="status" aria-live="polite"></div>
+        <p class="fte-nota" style="margin-bottom:0"><a href="#" onclick="event.preventDefault();irA('p-guia-addons')" style="color:inherit;text-decoration:underline">¿Dónde saco mi clave?</a></p>
+      </div>
+      <div class="section-label">Añadir un addon a mano</div>
       <input aria-label="https:///manifest.json" class="auth-input" id="addon-url" type="url" placeholder="https://…/manifest.json" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')addonInstalar()">
       <div class="cta-btn" id="addon-btn" onclick="addonInstalar()">Añadir</div>
       <div class="auth-error" id="addon-error"></div>
@@ -1330,6 +1343,8 @@
     <div class="visor-barra">
       <button class="visor-btn" id="visor-subs-btn" type="button" aria-expanded="false" aria-controls="visor-subs" onclick="_subtitulosAlternar()">Subtítulos</button>
       <button class="visor-btn" id="visor-temp-btn" type="button" aria-expanded="false" aria-controls="visor-temp" onclick="_temporizadorAlternar()">🌙 Temporizador</button>
+      <button class="visor-btn" id="visor-airplay-btn" type="button" hidden onclick="_airplayVisor()">📲 AirPlay</button>
+      <button class="visor-btn" id="visor-cast-btn" type="button" hidden onclick="_castVisor()">📺 Chromecast</button>
       <a class="visor-btn" id="visor-vlc-link" onclick="_abrirVLCVisor(event)">Abrir en VLC</a>
     </div>
     <div class="visor-subs" id="visor-subs" hidden></div>
@@ -1346,45 +1361,46 @@
   </div>
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
-  <script src="js/nucleo.js?v=dbd786c5"></script>
-  <script src="js/premium.js?v=3b39e2b0"></script>
+  <script src="js/nucleo.js?v=15eb3287"></script>
+  <script src="js/premium.js?v=122e8b31"></script>
   <script src="js/perfiles.js?v=703e5e68"></script>
-  <script src="js/dialogos.js?v=9292380d"></script>
-  <script src="js/accesibilidad.js?v=3a294708"></script>
-  <script src="js/navegacion.js?v=e7364415"></script>
-  <script src="js/animo.js?v=aa98438f"></script>
-  <script src="js/descubre.js?v=2423c135"></script>
-  <script src="js/ficha.js?v=cfba99fa"></script>
-  <script src="js/similares.js?v=f7156f45"></script>
-  <script src="js/especiales.js?v=4609dbef"></script>
-  <script src="js/colecciones.js?v=db76716c"></script>
-  <script src="js/rutas.js?v=fa2fdf1a"></script>
-  <script src="js/mi-actividad.js?v=e0188e8a"></script>
-  <script src="js/juegos.js?v=3435eb54"></script>
-  <script src="js/estadisticas.js?v=630e2ddd"></script>
-  <script src="js/extras-ficha.js?v=fce81505"></script>
-  <script src="js/herramientas.js?v=7616109c"></script>
-  <script src="js/cuenta.js?v=90e7861f"></script>
-  <script src="js/premios.js?v=2ad4e9ef"></script>
-  <script src="js/esta-noche.js?v=82c15128"></script>
-  <script src="js/prediccion.js?v=955e1d94"></script>
-  <script src="js/addons.js?v=b9680a67"></script>
-  <script src="js/fuentes.js?v=c95b0b1b"></script>
-  <script src="js/reproductor.js?v=1995a79b"></script>
-  <script src="js/progreso.js?v=724d41ed"></script>
-  <script src="js/tele.js?v=599bfb7c"></script>
-  <script src="js/modo-tele.js?v=4a08dddf"></script>
-  <script src="js/subtitulos.js?v=eb1bbe85"></script>
-  <script src="js/videos.js?v=b8418627"></script>
-  <script src="js/listas-tv.js?v=3e3fd46e"></script>
-  <script src="js/directo.js?v=6087e994"></script>
-  <script src="js/vincular-tv.js?v=d9b8e906"></script>
-  <script src="js/hosters.js?v=bd2a0142"></script>
-  <script src="js/nas.js?v=da615d8b"></script>
-  <script src="js/mi-lista.js?v=5214bfdc"></script>
-  <script src="js/app.js?v=027438e9"></script>
-  <script src="js/mi-lista-arranque.js?v=296312b7"></script>
-  <script src="js/modo-tv.js?v=f6c873d5"></script>
-  <script src="js/service-worker.js?v=613c56f3"></script>
+  <script src="js/dialogos.js?v=0257b9b8"></script>
+  <script src="js/accesibilidad.js?v=e1e5ac07"></script>
+  <script src="js/navegacion.js?v=de1de994"></script>
+  <script src="js/animo.js?v=1d3cc21a"></script>
+  <script src="js/descubre.js?v=3f59b86c"></script>
+  <script src="js/ficha.js?v=dc93511b"></script>
+  <script src="js/similares.js?v=f14feb83"></script>
+  <script src="js/especiales.js?v=1cb9aac7"></script>
+  <script src="js/colecciones.js?v=f61821eb"></script>
+  <script src="js/rutas.js?v=87d4f58f"></script>
+  <script src="js/mi-actividad.js?v=0f1f4c1d"></script>
+  <script src="js/juegos.js?v=d87389d0"></script>
+  <script src="js/estadisticas.js?v=58f805db"></script>
+  <script src="js/extras-ficha.js?v=1dd5303a"></script>
+  <script src="js/herramientas.js?v=cb72099e"></script>
+  <script src="js/cuenta.js?v=31e85320"></script>
+  <script src="js/premios.js?v=2cc04885"></script>
+  <script src="js/esta-noche.js?v=d59cf849"></script>
+  <script src="js/prediccion.js?v=1564d49d"></script>
+  <script src="js/addons.js?v=38e7bfed"></script>
+  <script src="js/fuentes.js?v=37f321ed"></script>
+  <script src="js/reproductor.js?v=a861ba04"></script>
+  <script src="js/enviar.js?v=81aa3804"></script>
+  <script src="js/progreso.js?v=036c9741"></script>
+  <script src="js/tele.js?v=067037fd"></script>
+  <script src="js/modo-tele.js?v=72c308f1"></script>
+  <script src="js/subtitulos.js?v=451dc0ac"></script>
+  <script src="js/videos.js?v=2fe823c5"></script>
+  <script src="js/listas-tv.js?v=bd77489b"></script>
+  <script src="js/directo.js?v=9e41b4e5"></script>
+  <script src="js/vincular-tv.js?v=06853bd4"></script>
+  <script src="js/hosters.js?v=3743bfc6"></script>
+  <script src="js/nas.js?v=d81c6384"></script>
+  <script src="js/mi-lista.js?v=1a519890"></script>
+  <script src="js/app.js?v=dad4b376"></script>
+  <script src="js/mi-lista-arranque.js?v=375fe791"></script>
+  <script src="js/modo-tv.js?v=dee43860"></script>
+  <script src="js/service-worker.js?v=9c0366c7"></script>
 </body>
 </html>

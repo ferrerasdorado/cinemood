@@ -145,6 +145,49 @@
       }catch(e){ err.textContent = e.message || 'No se pudo añadir este addon.'; }
       finally{ btn.classList.remove('loading'); }
     }
+    // ── Asistente de debrid: configura Torrentio con tu clave y lo instala solo ──
+    // No es una función nueva (reproducir por debrid ya funciona); quita los pasos de ir a la web de
+    // Torrentio, pegar la clave allí y copiar la URL larga. Aquí: proveedor + clave → listo.
+    const DEBRID_NOMBRES = {realdebrid:'Real-Debrid', alldebrid:'AllDebrid', premiumize:'Premiumize'};
+    async function debridInstalar(){
+      const sel = document.getElementById('debrid-prov'), inp = document.getElementById('debrid-key');
+      const msg = document.getElementById('debrid-msg'), btn = document.getElementById('debrid-btn');
+      msg.style.color = '#b3261e'; msg.textContent = '';
+      const prov = sel.value, key = (inp.value || '').trim();
+      if(!DEBRID_NOMBRES[prov]){ msg.textContent = 'Elige un servicio.'; return; }
+      if(!key){ msg.textContent = 'Pega tu clave (API key) del servicio.'; return; }
+      // Mismo límite que un addon normal: en gratis, 1 addon (sustituir un Torrentio previo no cuenta)
+      const otros = addonsLeer().filter(a=>!/torrentio\.strem\.fun/i.test(a.url)).length;
+      if(otros >= 1 && !premiumActivo){
+        const ok = await mostrarPremiumRequerido('En el plan gratis puedes tener 1 addon. Hazte Premium para añadir todos los que quieras.');
+        if(!ok) return;
+      }
+      btn.classList.add('loading');
+      try{
+        const url = `https://torrentio.strem.fun/sort=qualitysize|${prov}=${encodeURIComponent(key)}/manifest.json`;
+        const m = _manifestLimpio(await _fetchAddon(url));
+        if(!m) throw new Error('No se pudo configurar. Revisa que la clave sea correcta.');
+        delete m.configurationRequired;
+        const entrada = {url, nombre: m.nombre || 'Torrentio', version: m.version || '',
+          descripcion: 'Fuentes con ' + DEBRID_NOMBRES[prov] + ' (⚡ al instante)', resources: m.resources};
+        // Reemplaza cualquier Torrentio anterior (p. ej. configurado con otra clave)
+        const previos = addonsLeer().filter(a=>/torrentio\.strem\.fun/i.test(a.url) && a.url !== url);
+        const resto = addonsLeer().filter(a=>!/torrentio\.strem\.fun/i.test(a.url));
+        addonsGuardar([...resto, entrada]);
+        renderAddons();
+        if(sesionActual){
+          try{
+            for(const p of previos) await sb.from('mis_addons').delete().eq('user_id', sesionActual.user.id).eq('transport_url', p.url);
+            await sb.from('mis_addons').upsert({user_id:sesionActual.user.id, transport_url:url, manifest:entrada}, {onConflict:'user_id,transport_url'});
+          }catch(e){}
+        }
+        inp.value = '';
+        msg.style.color = '#1e7a3a';
+        msg.textContent = '¡Listo! Debrid activado. Al abrir «Ver» en una ficha, muchas fuentes saldrán «⚡ Al instante».';
+      }catch(e){ msg.textContent = e.message || 'No se pudo activar el debrid.'; }
+      finally{ btn.classList.remove('loading'); }
+    }
+
     // ── Copiar / pegar la lista de addons (copia de seguridad o pasarlos a otra cuenta) ──
     function _addonIoMsg(txt, ok){ const m = document.getElementById('addon-io-msg'); m.style.color = ok ? '#1e7a3a' : '#b3261e'; m.textContent = txt; }
     async function addonsCopiar(){

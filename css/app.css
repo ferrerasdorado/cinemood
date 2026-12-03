@@ -621,6 +621,9 @@
     .prem-plan-btn:disabled { opacity: 0.6; cursor: default; }
     /* ── Guía de addons ── */
     .guia-cta { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--k-dedfd8); background: var(--k-fffefb); color: inherit; text-align: left; cursor: pointer; }
+    .debrid-card { margin: 0 0 16px; padding: 14px; border-radius: 14px; border: 1px solid var(--acento); box-shadow: inset 0 0 0 1px var(--acento); background: var(--k-fffefb); }
+    .debrid-card .auth-input { margin-bottom: 8px; }
+    .debrid-card .cta-btn { margin-top: 2px; }
     .guia-cta:hover { border-color: var(--acento); }
     .guia-cta-ic { flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--k-f6e6df); display: inline-flex; align-items: center; justify-content: center; font-size: 19px; }
     .guia-cta-t { flex: 1; display: flex; flex-direction: column; gap: 2px; font: 500 12px 'Satoshi', -apple-system, sans-serif; color: var(--k-767973); }
