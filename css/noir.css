@@ -1,0 +1,283 @@
+/* ============================================================
+   NOIR · Rediseño visual (dark-first, cine). Se carga el último
+   para ganar al resto. Montado sobre los IDs/clases existentes.
+   ============================================================ */
+
+:root[data-theme="dark"]{
+  --noir-glow: rgba(255,59,48,.55);
+  --noir-amber: #FF7A3D;
+  --noir-match: #5BE8A4;
+}
+
+/* ===================== FICHA ===================== */
+
+/* Hero a sangre: la imagen manda, funde a negro abajo */
+#p-detalle .detalle-hero-backdrop{
+  height: 60vh;
+  min-height: 420px;
+  max-height: 560px;
+}
+/* El fundido a negro ya viene horneado en la imagen (ficha.js) */
+
+/* Cabecera flotante sobre la imagen (solo atrás, sin título centrado) */
+#p-detalle .pantalla-header{
+  position:absolute; top:0; left:0; right:0; z-index:12;
+  background:transparent; border:none; box-shadow:none;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 10px;
+}
+#p-detalle .pantalla-header h2{ display:none; }
+#p-detalle .pantalla-header .btn-atras{
+  width:40px; height:40px; border-radius:13px;
+  background:rgba(0,0,0,.42); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.14);
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:22px; line-height:1; padding:0 4px 3px 0;
+}
+
+/* El bloque de título sale de la tarjeta de cristal y se posa al pie del hero */
+#p-detalle .detalle-poster-row{
+  background:transparent !important;
+  border:none !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  border-radius:0 !important;
+  padding:0 !important;
+  margin:0 0 4px !important;
+  display:block;
+  position:relative; z-index:5;
+  margin-top: calc(60vh - 232px) !important;
+}
+#p-detalle .detalle-hero-backdrop ~ .wrap{ position:relative; z-index:5; }
+
+/* Sin póster-miniatura: la portada es el fondo */
+#p-detalle .d-poster-wrap{ display:none !important; }
+#p-detalle .detalle-info{ display:block; }
+
+/* Título gigante tipo cine */
+#p-detalle .detalle-poster-row .detalle-titulo,
+#p-detalle .detalle-titulo{
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:900;
+  font-size:clamp(34px,10vw,46px);
+  line-height:.95;
+  letter-spacing:-.035em;
+  color:#fff;
+  text-shadow:0 6px 26px rgba(0,0,0,.7);
+  margin:0 0 14px;
+}
+#p-detalle .detalle-logo{ filter:drop-shadow(0 6px 26px rgba(0,0,0,.7)); margin-bottom:12px; }
+
+/* Una sola línea de datos: estado serie, meta, score, votos */
+#p-detalle .detalle-meta{
+  font-family:var(--ui); font-size:13px; font-weight:600;
+  color:var(--muted); margin:0 0 6px;
+}
+#p-detalle .detalle-estado-serie{
+  font-size:13px; color:#cfd0cb; margin:0 0 6px;
+}
+#p-detalle .detalle-estado-serie b{ color:#fff; }
+#p-detalle .detalle-titulo-original{ color:var(--faint); font-size:12px; }
+#p-detalle .detalle-tagline{ color:#cfd0cb; font-style:italic; }
+#p-detalle .detalle-score-wrap{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px; }
+#p-detalle .detalle-poster-row .detalle-score,
+#p-detalle .detalle-score{
+  background:rgba(255,194,75,.12) !important;
+  border:1px solid rgba(255,194,75,.32) !important;
+  color:#FFC24B !important;
+  border-radius:8px; font-weight:800;
+}
+#p-detalle .detalle-votos{ color:var(--faint); font-size:12px; }
+
+/* % para ti (nota prevista) en verde menta, estilo "match" */
+#p-detalle .nota-prevista{
+  background:rgba(91,232,164,.08) !important;
+  border:1px solid rgba(91,232,164,.3) !important;
+  color:var(--noir-match) !important;
+  border-radius:999px; font-weight:800; padding:5px 12px;
+}
+
+/* ---- Fila de acciones: "Ver ahora" ancho arriba + fila de acciones debajo ---- */
+#p-detalle .d-acciones-row#d-acciones{
+  display:flex; flex-wrap:wrap; gap:9px; margin:20px 0 18px; align-items:stretch;
+}
+/* secundarias: reparten el ancho en la segunda fila, cuadradas */
+#p-detalle #d-acciones .d-accion-btn{
+  flex:1 1 0; min-width:0; border-radius:14px; padding:12px 4px;
+  background:var(--surface-2); border:1px solid var(--line); color:var(--ink);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+  font-family:var(--ui); font-size:11px; font-weight:700; text-align:center;
+}
+#p-detalle #d-acciones .d-accion-btn span:first-child{
+  display:inline-flex; align-items:center; justify-content:center; margin:0; font-size:0;
+}
+#p-detalle #d-acciones .d-accion-btn span:last-child{
+  display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+}
+#p-detalle #d-acciones .d-accion-btn .d-acc-ico{ width:21px; height:21px; margin:0; }
+#p-detalle #d-acciones #btn-descargar-nas svg{ width:22px; height:22px; }
+/* primaria: ocupa toda la fila, degradado */
+#p-detalle #d-acciones #btn-ver{
+  order:-1; flex:1 0 100%; width:auto;
+  flex-direction:row; gap:10px; padding:16px;
+  background:linear-gradient(135deg,var(--acento),var(--noir-amber)) !important;
+  border-color:transparent !important; color:#fff !important;
+  font-size:16px; font-weight:800;
+  box-shadow:0 14px 34px -10px var(--noir-glow);
+}
+#p-detalle #d-acciones #btn-ver span{ color:#fff; }
+#p-detalle #d-acciones #btn-ver span:last-child{ display:inline; overflow:visible; }
+#p-detalle #d-acciones #btn-ver .d-acc-ico{ width:18px; height:18px; }
+#p-detalle #d-acciones .d-accion-btn.active{
+  background:rgba(255,59,48,.14) !important;
+  border-color:var(--acento) !important; color:var(--acento) !important;
+}
+#p-detalle #d-acciones .d-accion-btn.active span{ color:var(--acento); }
+
+/* Píldoras de ánimo tipo "tono" */
+#d-mood-row .mood-chip,
+#d-mood-row > span{
+  background:var(--surface-2) !important;
+  border:1px solid var(--line) !important;
+  color:var(--ink) !important;
+  border-radius:999px !important; padding:8px 14px !important;
+  font-family:var(--ui); font-weight:700; font-size:12px;
+}
+
+/* Sinopsis más legible */
+#d-sinopsis{ font-size:14.5px; line-height:1.6; color:#cfd0cb; }
+
+/* ===================== INICIO ===================== */
+
+/* Cabecera: botones de icono de línea, limpios */
+.inicio-header-row .cuenta-btn-mobile{
+  background:var(--surface-2) !important;
+  border:1px solid var(--line) !important;
+  border-radius:13px !important;
+  width:40px; height:40px; font-size:0; margin-top:0;
+  color:var(--ink);
+}
+.inicio-header-row .cuenta-btn-mobile .hdr-ico{
+  width:20px; height:20px; stroke:var(--ink); fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; display:block;
+}
+.inicio-header-row .cuenta-btn-mobile.logged{ border-color:var(--acento) !important; }
+.inicio-header-row .cuenta-btn-mobile.logged .hdr-ico{ stroke:var(--acento); }
+.inicio-mis-acciones{ align-items:center; }
+/* Fuera el wordmark de la cabecera: manda la claqueta (como el mockup) */
+.inicio-header-row h1.marca .marca-n{ display:none; }
+.inicio-header-row h1.marca .saludo{ font-size:15px; font-weight:700; color:var(--ink); margin-top:0; }
+.inicio-header-row h1.marca{ margin-bottom:18px; }
+.inicio-header-row .cm-logo{ width:40px; height:40px; }
+
+/* Hero "Esta noche" estilo cine */
+.noche-hero{
+  min-height:440px !important;
+  border-radius:20px !important;
+  justify-content:flex-end !important;
+  box-shadow:0 18px 44px -20px rgba(0,0,0,.8) !important;
+}
+.noche-hero::before{
+  background:linear-gradient(to top,
+    rgba(9,9,11,.97) 2%, rgba(9,9,11,.55) 40%,
+    rgba(9,9,11,.1) 70%, rgba(9,9,11,.45) 100%) !important;
+}
+.noche-in{ padding:22px 20px !important; }
+.noche-k{
+  font-family:var(--ui); font-weight:800; font-size:11px;
+  letter-spacing:.16em; text-transform:uppercase; color:var(--acento);
+  margin-bottom:10px;
+}
+.noche-t{
+  font-family:'Cabinet Grotesk',sans-serif; font-weight:900;
+  font-size:clamp(28px,8vw,38px); line-height:.98; letter-spacing:-.03em;
+  margin-bottom:12px; text-shadow:0 6px 26px rgba(0,0,0,.7);
+}
+.noche-nota{
+  background:rgba(91,232,164,.1) !important;
+  border:1px solid rgba(91,232,164,.32);
+  color:var(--noir-match) !important;
+  font-family:var(--ui); font-weight:800; font-size:12.5px;
+  padding:6px 12px !important;
+}
+.noche-nota b{ color:var(--noir-match) !important; font-family:'Cabinet Grotesk',sans-serif; font-size:16px; }
+.noche-nota .nn-dot{ width:7px; height:7px; border-radius:50%; background:var(--noir-match); box-shadow:0 0 8px rgba(91,232,164,.6); }
+.noche-m{ font-family:var(--ui); color:#cdd0cb; font-size:12.5px; line-height:1.5; margin-top:10px; }
+.noche-porque{ color:var(--muted); font-size:12px; margin-top:6px; }
+.noche-b{ margin-top:16px; }
+.noche-btn{ font-family:var(--ui) !important; font-weight:800 !important; padding:12px 18px !important; }
+.noche-btn.principal{ box-shadow:0 10px 26px -10px rgba(255,255,255,.35); }
+
+/* Etiquetas de sección tipo cine */
+.section-label{ font-family:var(--ui); letter-spacing:.12em; }
+
+/* ===================== DESCUBRE / EXPLORAR ===================== */
+#p-descubre .desc-cab h2{ font-family:'Cabinet Grotesk',sans-serif; font-weight:900; font-size:34px; letter-spacing:-.03em; }
+
+/* Buscador (entrada hacia Buscar) */
+.ex-search{
+  width:100%; display:flex; align-items:center; gap:10px;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:14px;
+  padding:13px 15px; color:var(--muted); font:600 13.5px var(--ui);
+  margin:6px 0 18px; text-align:left; cursor:pointer;
+}
+.ex-search svg{ width:18px; height:18px; stroke:var(--muted); stroke-width:2; fill:none; flex:none; }
+
+/* Herramientas como chips */
+.ex-tools{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding:0 0 8px; margin:0 0 24px; }
+.ex-tools::-webkit-scrollbar{ display:none; }
+.ex-tools .tchip{
+  flex:none; display:inline-flex; align-items:center; gap:8px;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:999px;
+  padding:10px 16px; font:700 13px var(--ui); color:var(--ink); white-space:nowrap; cursor:pointer;
+}
+.ex-tools .tchip svg{ width:16px; height:16px; stroke:var(--ink); stroke-width:1.9; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.ex-tools .tchip.star{ background:#fff; color:#0b0b0d; border-color:#fff; box-shadow:0 8px 22px -10px rgba(255,255,255,.4); }
+.ex-tools .tchip.star svg{ stroke:#0b0b0d; }
+
+/* Cabeceras de fila */
+#p-descubre .desc-fila-cab h3, #p-descubre h3{ font-family:'Cabinet Grotesk',sans-serif; font-weight:800; font-size:19px; letter-spacing:-.02em; }
+
+/* Tarjetas de género con imagen (ya traen --img) */
+#p-descubre .desc-gen{
+  position:relative; border-radius:14px; overflow:hidden;
+  width:150px; height:92px; flex:none;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.8);
+  background:var(--surface-2); border:none;
+}
+#p-descubre .desc-gen.con-img{ background:var(--img) center/cover no-repeat; }
+#p-descubre .desc-gen::after{
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(130deg, color-mix(in srgb, var(--c,var(--acento)) 42%, transparent), rgba(9,9,11,.85));
+}
+#p-descubre .desc-gen-n{
+  position:absolute; left:13px; bottom:11px; z-index:2;
+  font:800 16px 'Cabinet Grotesk',sans-serif; letter-spacing:-.01em; color:#fff;
+  text-shadow:0 2px 8px rgba(0,0,0,.6);
+}
+
+/* ===================== BUSCAR ===================== */
+#p-buscar .pantalla-header{ justify-content:flex-start; margin-bottom:6px; }
+#p-buscar .pantalla-header h2{
+  font-family:'Cabinet Grotesk',sans-serif; font-weight:900; font-size:34px;
+  letter-spacing:-.03em; text-align:left; margin:0;
+}
+#p-buscar .buscar-form{
+  display:flex; align-items:center; gap:9px;
+  background:var(--surface-2); border:1px solid var(--line); border-radius:14px;
+  padding:7px 8px 7px 15px; margin:8px 0 16px;
+}
+#p-buscar .buscar-form input{
+  flex:1; background:transparent !important; border:none !important; outline:none;
+  color:var(--ink); font:600 14px var(--ui); padding:8px 0; min-width:0;
+}
+#p-buscar .buscar-form input::placeholder{ color:var(--muted); }
+#p-buscar .buscar-camara{
+  background:transparent; border:none; width:38px; height:38px; flex:none;
+  display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer;
+}
+#p-buscar .buscar-camara .bus-ico{ width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#p-buscar #buscar-btn{
+  flex:none; background:linear-gradient(135deg,var(--acento),var(--noir-amber)); color:#fff;
+  border:none; border-radius:11px; padding:11px 18px; font:800 14px var(--ui); cursor:pointer;
+  box-shadow:0 10px 24px -12px var(--noir-glow);
+}

@@ -98,7 +98,7 @@
       b.style.display = tv ? 'block' : 'none';
       if(!tv) return;
       const ab = esAbandonada(p.id);
-      b.textContent = ab ? '↩️ La dejé · volver a seguirla' : '🚫 La dejé';
+      b.textContent = ab ? 'La dejé · volver a seguirla' : 'La dejé';
       b.classList.toggle('activo', ab);
     }
     function alternarAbandonada(){

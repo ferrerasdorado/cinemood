@@ -1015,6 +1015,12 @@
     .noche-hero { position: relative; border-radius: 18px; overflow: hidden; min-height: 300px; margin: 4px 0 18px; background: #1b1d1c center/cover no-repeat; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
     .noche-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(10,10,10,0.15) 0%, rgba(10,10,10,0.35) 40%, rgba(10,10,10,0.92) 100%); }
     .noche-hero > * { position: relative; }
+    /* Tráiler en mudo en el hero (arranca a los ~2,5 s, como en las apps top) */
+    .noche-video { position: absolute; top: 0; left: 0; right: 0; width: 100%; aspect-ratio: 16 / 9; z-index: 0; opacity: 0; transition: opacity 1.1s ease; pointer-events: none; background: #000; overflow: hidden; }
+    .noche-hero.reproduciendo .noche-video { opacity: 1; }
+    .noche-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .noche-video::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(10,10,10,0.08) 28%, rgba(10,10,10,0.55) 72%, rgba(10,10,10,0.95)); }
+    @media (prefers-reduced-motion: reduce) { .noche-video { display: none; } }
     .noche-in { padding: 18px 18px 16px; }
     .noche-k { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.8); }
     .noche-t { font: 800 27px/1.05 'Cabinet Grotesk', -apple-system, sans-serif; margin: 6px 0 8px; }

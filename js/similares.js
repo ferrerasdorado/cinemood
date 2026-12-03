@@ -506,12 +506,12 @@
       Object.assign(window._basada, datos);
       const el = document.getElementById('d-basada'), b = window._basada; if(!el || peliculaActual!==p) return;
       const lineas = (b.obras||[]).map(o=>{
-        const tipo = _OBRAS.find(([r])=>o.tipos.some(t=>r.test(t))) || [null,'la obra','📖'];
-        if(tipo[1]==='la película') return `🎬 Nueva versión de <b>«${_escHtml(o.n)}»</b>${o.y ? ` (${o.y})` : ''}`;
+        const tipo = _OBRAS.find(([r])=>o.tipos.some(t=>r.test(t))) || [null,'la obra'];
+        if(tipo[1]==='la película') return `Nueva versión de <b>«${_escHtml(o.n)}»</b>${o.y ? ` (${o.y})` : ''}`;
         const autor = o.autores.slice(0,2).join(' y ');
-        return `${tipo[2]} ${o.prop==='P941' ? 'Inspirada en' : 'Basada en'} ${tipo[1]} <b>«${_escHtml(o.n)}»</b>${autor ? ` de ${_escHtml(autor)}` : ''}${o.y ? ` (${o.y})` : ''}`;
+        return `${o.prop==='P941' ? 'Inspirada en' : 'Basada en'} ${tipo[1]} <b>«${_escHtml(o.n)}»</b>${autor ? ` de ${_escHtml(autor)}` : ''}${o.y ? ` (${o.y})` : ''}`;
       });
-      if(!lineas.length && b.hechos) lineas.push('📰 Basada en hechos reales');
+      if(!lineas.length && b.hechos) lineas.push('Basada en hechos reales');
       el.innerHTML = lineas.map(x=>`<div>${x}</div>`).join('');
       el.style.display = lineas.length ? 'block' : 'none';
       _fichaExtraVisible();
@@ -529,7 +529,7 @@
       const box = document.getElementById('d-rodaje-box'), lista = document.getElementById('d-rodaje-lista'), mapa = document.getElementById('d-rodaje-mapa');
       if(!box || !lugares || !lugares.length){ if(box) box.style.display = 'none'; return; }
       window._rodaje = lugares;
-      lista.innerHTML = lugares.map((l,i)=>`<a class="rodaje-l" href="${l.lat!=null ? `https://maps.apple.com/?ll=${l.lat},${l.lon}&q=${encodeURIComponent(l.n)}` : `https://maps.apple.com/?q=${encodeURIComponent(l.n+(l.pais?', '+l.pais:''))}`}" target="_blank" rel="noopener">📍 ${_escHtml(l.n)}${l.pais && l.pais!==l.n ? ` <span>· ${_escHtml(l.pais)}</span>` : ''}</a>`).join('');
+      lista.innerHTML = lugares.map((l,i)=>`<a class="rodaje-l" href="${l.lat!=null ? `https://maps.apple.com/?ll=${l.lat},${l.lon}&q=${encodeURIComponent(l.n)}` : `https://maps.apple.com/?q=${encodeURIComponent(l.n+(l.pais?', '+l.pais:''))}`}" target="_blank" rel="noopener">${_escHtml(l.n)}${l.pais && l.pais!==l.n ? ` <span>· ${_escHtml(l.pais)}</span>` : ''}</a>`).join('');
       box.style.display = 'block';
       const con = lugares.filter(l=>l.lat!=null);
       if(!con.length){ mapa.style.display = 'none'; return; }

@@ -114,9 +114,9 @@
             <div class="saga-hero-info"><div class="desc-hero-k">Saga · ${lista.length} películas${anios.length ? ` · ${anios[0]}–${anios[anios.length-1]}` : ''}</div><div class="desc-hero-t">${_escHtml(nombre)}</div></div>
           </div>
           <div class="saga-progreso">
-            <div class="saga-prog-t"><b>Has visto ${vistas.length} de ${salidas.length}</b>${faltan.length ? ` · te faltan ${faltan.length}${min(faltan) ? ` (${formatDuracion(min(faltan))})` : ''}` : ' · ¡saga completa! 🎉'}</div>
+            <div class="saga-prog-t"><b>Has visto ${vistas.length} de ${salidas.length}</b>${faltan.length ? ` · te faltan ${faltan.length}${min(faltan) ? ` (${formatDuracion(min(faltan))})` : ''}` : ' · ¡saga completa!'}</div>
             <div class="lg-barra"><div style="width:${salidas.length ? Math.round(vistas.length/salidas.length*100) : 0}%"></div></div>
-            ${min(salidas) ? `<div class="saga-prog-m">🍿 Maratón completa: <b>${formatDuracion(min(salidas))}</b>${lista.some(x=>x._fut) ? ' · y alguna más por estrenar' : ''}</div>` : ''}
+            ${min(salidas) ? `<div class="saga-prog-m">Maratón completa: <b>${formatDuracion(min(salidas))}</b>${lista.some(x=>x._fut) ? ' · y alguna más por estrenar' : ''}</div>` : ''}
             ${sesionActual && porAnadir.length ? `<button type="button" class="cta-btn saga-anadir" onclick="sagaAnadirFaltan(this)">＋ Añadir ${porAnadir.length===1 ? 'la que me falta' : `las ${porAnadir.length} que me faltan`} a «Para ver»</button>` : ''}
           </div>
           ${col.overview ? `<p class="saga-sinopsis">${_escHtml(col.overview)}</p>` : ''}
@@ -461,7 +461,7 @@
       const row = document.getElementById('d-mood-row');
       const moods = _moodsParaGeneros((d.genres||[]).map(g=>g.id), tipo, d.vote_average);
       if(moods.length){
-        row.innerHTML = moods.map(m=>`<span style="background:var(--k-fffefb);border:1px solid var(--k-dedfd8);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--k-303330);white-space:nowrap">${MOOD_EMOJI[m]} ${MOOD_LABEL[m]}</span>`).join('');
+        row.innerHTML = moods.map(m=>`<span style="background:var(--k-fffefb);border:1px solid var(--k-dedfd8);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--k-303330);white-space:nowrap">${MOOD_LABEL[m]}</span>`).join('');
         row.style.display = 'flex';
         document.getElementById('d-mood-label').style.display = 'block';
       }
@@ -642,10 +642,10 @@
         const fondo = col.backdrop_path || (partes.find(x=>x.backdrop_path)||{}).backdrop_path;
         document.getElementById('d-coleccion-label').innerHTML = `<div class="saga-ban" style="${fondo ? `background-image:url(https://image.tmdb.org/t/p/w780${fondo})` : ''}" onclick="abrirSaga(${Number(d.belongs_to_collection.id)})">
             <div class="saga-ban-in">
-              <div class="saga-ban-k">🎞️ Saga · ${pos}ª de ${partes.length}</div>
+              <div class="saga-ban-k">Saga · ${pos}ª de ${partes.length}</div>
               <div class="saga-ban-t">${_escHtml(nombre)}</div>
               <div class="saga-ban-barra"><i style="width:${pct}%"></i></div>
-              <div class="saga-ban-m">${vistas===partes.length ? '¡Las has visto todas! 🏆' : `${vistas} de ${partes.length} vistas`}${falta ? ` · te falta <b>${_escHtml(falta.title||falta.name)}</b>` : ''}</div>
+              <div class="saga-ban-m">${vistas===partes.length ? '¡Las has visto todas!' : `${vistas} de ${partes.length} vistas`}${falta ? ` · te falta <b>${_escHtml(falta.title||falta.name)}</b>` : ''}</div>
               <span class="saga-ban-btn">Ver la saga ›</span>
             </div></div>`;
         window.coleccionActual = partes.map(p=>({...p, _tipo:'movie', title:p.title||p.name}));
@@ -698,10 +698,10 @@
           <span class="d-antes-e">${esta ? 'Esta' : vista ? '✓ Vista' : futura ? 'Próximamente' : '○ Sin ver'}</span></button>`;
       };
       let cab;
-      if(faltan.length) cab = `⚠️ Es la ${idx+1}.ª película${deSaga}. ${anteriores.length>1 ? `Te ${faltan.length===1?'falta':'faltan'} <b>${faltan.length} de ${anteriores.length}</b> anteriores${faltan.length===1 ? `: ${_escHtml(faltan[0].title||faltan[0].name)}` : ''}.` : `Antes te falta <b>${_escHtml(faltan[0].title||faltan[0].name)}</b>.`}`;
+      if(faltan.length) cab = `Es la ${idx+1}.ª película${deSaga}. ${anteriores.length>1 ? `Te ${faltan.length===1?'falta':'faltan'} <b>${faltan.length} de ${anteriores.length}</b> anteriores${faltan.length===1 ? `: ${_escHtml(faltan[0].title||faltan[0].name)}` : ''}.` : `Antes te falta <b>${_escHtml(faltan[0].title||faltan[0].name)}</b>.`}`;
       else{
         el.classList.add('ok');
-        cab = `🎬 Es la ${idx+1}.ª de ${partes.length} películas${deSaga}.${anteriores.length ? ` ✓ Has visto ${anteriores.length===1 ? 'la anterior' : `las ${anteriores.length} anteriores`}.` : ''}`;
+        cab = `Es la ${idx+1}.ª de ${partes.length} películas${deSaga}.${anteriores.length ? ` ✓ Has visto ${anteriores.length===1 ? 'la anterior' : `las ${anteriores.length} anteriores`}.` : ''}`;
       }
       el.innerHTML = `<div class="d-antes-t">${cab}</div>
         <button type="button" class="d-antes-toggle" onclick="const l=this.nextElementSibling;l.hidden=!l.hidden;this.textContent=l.hidden?'Ver el orden de la saga ▾':'Ocultar el orden ▴'">Ver el orden de la saga ▾</button>
@@ -717,7 +717,7 @@
         if(peliculaActual!==p)return;
         if(d.backdrop_path){
           document.getElementById('d-hero-backdrop-img').style.backgroundImage=
-            `linear-gradient(to bottom, rgba(27,29,28,0.62) 0%, rgba(27,29,28,0.28) 34%, color-mix(in srgb, var(--k-f5f3ef) 55%, transparent) 72%, color-mix(in srgb, var(--k-f5f3ef) 100%, transparent) 100%), url(https://image.tmdb.org/t/p/w780${d.backdrop_path})`;
+            `linear-gradient(to bottom, rgba(9,9,11,0.22) 0%, rgba(9,9,11,0.05) 30%, color-mix(in srgb, var(--k-f5f3ef) 42%, transparent) 62%, color-mix(in srgb, var(--k-f5f3ef) 82%, transparent) 84%, var(--k-f5f3ef) 100%), url(https://image.tmdb.org/t/p/w1280${d.backdrop_path})`;
         }
         _cargarColeccion(d,tipo);
         _pintarEstadoSerie(d, tipo, p);
@@ -1268,7 +1268,7 @@
       if(!min){ el.hidden = true; return; }
       const fin = new Date(Date.now() + min*60000), hora = fin.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
       const otroDia = fin.getDate() !== new Date().getDate();
-      el.innerHTML = `🕒 ${el.dataset.serie ? `Capítulos de ~${min} min · si empiezas uno ya, acaba a las <b>${hora}</b>` : `${formatDuracion(min)} · si empiezas ya, acaba a las <b>${hora}</b>`}${otroDia ? ' <span>(de madrugada)</span>' : ''}`;
+      el.innerHTML = `<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.14em;margin-right:0.3em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${el.dataset.serie ? `Capítulos de ~${min} min · si empiezas uno ya, acaba a las <b>${hora}</b>` : `${formatDuracion(min)} · si empiezas ya, acaba a las <b>${hora}</b>`}${otroDia ? ' <span>(de madrugada)</span>' : ''}`;
       el.hidden = false;
     }
     // La hora se actualiza sola mientras miras la ficha

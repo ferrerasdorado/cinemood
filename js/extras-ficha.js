@@ -85,11 +85,11 @@
       const n = d.number_of_seasons || 0, temps = `${n} ${n===1?'temporada':'temporadas'}`, prox = d.next_episode_to_air;
       const fecha = f => new Date(f+'T12:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'long', year:'numeric'});
       let t = '';
-      if(d.status==='Canceled') t = `❌ <b>Cancelada</b> tras ${temps}: puede quedarse sin final.`;
-      else if(d.status==='Ended') t = `🏁 <b>Terminada</b> · ${temps}, con su final.`;
-      else if(d.status==='Returning Series') t = prox ? `✅ <b>Renovada</b> · ${prox.episode_number===1 ? `la temporada ${prox.season_number} empieza` : 'próximo episodio'} el ${fecha(prox.air_date)}.` : `✅ <b>Renovada</b> · esperando fecha de la próxima temporada.`;
-      else if(d.status==='In Production') t = `🎬 <b>En producción</b>${prox ? ` · estreno el ${fecha(prox.air_date)}` : ''}.`;
-      else if(d.status==='Planned' || d.status==='Pilot') t = `📅 <b>Anunciada</b>, todavía sin estrenar.`;
+      if(d.status==='Canceled') t = `<b>Cancelada</b> tras ${temps}: puede quedarse sin final.`;
+      else if(d.status==='Ended') t = `<b>Terminada</b> · ${temps}, con su final.`;
+      else if(d.status==='Returning Series') t = prox ? `<b>Renovada</b> · ${prox.episode_number===1 ? `la temporada ${prox.season_number} empieza` : 'próximo episodio'} el ${fecha(prox.air_date)}.` : `<b>Renovada</b> · esperando fecha de la próxima temporada.`;
+      else if(d.status==='In Production') t = `<b>En producción</b>${prox ? ` · estreno el ${fecha(prox.air_date)}` : ''}.`;
+      else if(d.status==='Planned' || d.status==='Pilot') t = `<b>Anunciada</b>, todavía sin estrenar.`;
       if(!t){ el.style.display = 'none'; return; }
       el.innerHTML = t; el.style.display = 'block';
     }
@@ -102,7 +102,7 @@
       if(!p || p._tipo!=='tv' || !sesionActual || !temps.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
       const t = temps[temps.length-1], e = Math.max(...g[t].map(Number));
       window._recap = {p, t, e};
-      box.innerHTML = `<button type="button" class="recap-btn" onclick="abrirRecap(this)">📖 Lo que pasó hasta ahora <small style="font-weight:600;color:var(--k-767973)">· hasta T${t}·E${e}</small><span>Ver ▾</span></button><div id="recap-txt"></div>`;
+      box.innerHTML = `<button type="button" class="recap-btn" onclick="abrirRecap(this)">Lo que pasó hasta ahora <small style="font-weight:600;color:var(--k-767973)">· hasta T${t}·E${e}</small><span>Ver ▾</span></button><div id="recap-txt"></div>`;
       box.style.display = 'block';
     }
     async function abrirRecap(btn){
@@ -171,9 +171,9 @@
       const g = MONTAJES[Number(p.id)];
       if(g){
         const rec = g.v[g.r];
-        const filas = g.v.map((v,i)=>`<div class="mont-v"><b>${_escHtml(v[0])}${i===g.r?'<span class="mont-tag">👉 La buena</span>':''}</b><small>${[v[1]||'', _minFmt(v[2])].filter(Boolean).join(' · ')}</small><div>${_escHtml(v[3])}</div></div>`).join('');
+        const filas = g.v.map((v,i)=>`<div class="mont-v"><b>${_escHtml(v[0])}${i===g.r?'<span class="mont-tag">La buena</span>':''}</b><small>${[v[1]||'', _minFmt(v[2])].filter(Boolean).join(' · ')}</small><div>${_escHtml(v[3])}</div></div>`).join('');
         box.innerHTML = `<div class="detalle-box-label">¿Qué versión ver?</div>
-          <div class="mont-chip">👉 ${_escHtml(rec[0])}${rec[2] ? ' · '+_minFmt(rec[2]) : ''}</div>
+          <div class="mont-chip">${_escHtml(rec[0])}${rec[2] ? ' · '+_minFmt(rec[2]) : ''}</div>
           <div class="mont-rec">${_escHtml(g.por)}</div>
           ${g.ir ? `<button type="button" class="mont-ir" onclick="_montIr(${g.ir})">${_escHtml(g.irTxt||'Ver ficha')} ›</button>` : ''}
           <div class="mont-lista"><button type="button" class="recap-btn" onclick="const l=this.nextElementSibling; const ab=l.style.display!=='none'; l.style.display=ab?'none':'block'; this.querySelector('span').textContent=ab?'Ver':'Ocultar';">Las ${g.v.length} versiones <span>Ver</span></button><div style="display:none">${filas}</div></div>`;
@@ -215,9 +215,9 @@
         }, 4)).filter(Boolean).sort((a,b)=>({original:0, remake:2, version:1})[a.rel]-({original:0, remake:2, version:1})[b.rel] || (a.release_date||'').localeCompare(b.release_date||''));
         if(peliculaActual!==p || !datos.length) return;
         window._versiones = datos;
-        const etq = {original:'🎞️ Original', remake:'🔁 Remake', version:'🔀 Otra versión'}, vistos = window.idsVistosSet || new Set();
+        const etq = {original:'Original', remake:'Remake', version:'Otra versión'}, vistos = window.idsVistosSet || new Set();
         box.innerHTML = `<div class="detalle-box-label">Versiones de esta historia</div>${datos.map((x,i)=>{ const v = vistos.has(`${x.id}-movie`), nota = v ? null : _notaExacta(x);
-          return `<div class="vers-fila" onclick="abrirDetalle(_versiones[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path||''}" alt=""><div class="i"><div class="k">${etq[x.rel]}</div><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x.vote_average ? '★ '+x.vote_average.toFixed(1) : '', v ? '✓ Vista' : nota!=null ? '🔮 '+_notaFmt(nota) : ''].filter(Boolean).join(' · ')}</small></div></div>`; }).join('')}`;
+          return `<div class="vers-fila" onclick="abrirDetalle(_versiones[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path||''}" alt=""><div class="i"><div class="k">${etq[x.rel]}</div><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x.vote_average ? '★ '+x.vote_average.toFixed(1) : '', v ? '✓ Vista' : nota!=null ? 'Nota prevista '+_notaFmt(nota) : ''].filter(Boolean).join(' · ')}</small></div></div>`; }).join('')}`;
         box.style.display = 'block';
       }catch(e){}
     }

@@ -3,7 +3,7 @@
 
     // ══ SALUDO: «Hola, Alfred 👋» bajo la marca (el nombre se pone desde el panel de usuarios) ══
     function _saludoPoner(nombre){
-      const t = nombre ? `Hola, ${nombre} 👋` : '';
+      const t = nombre ? `Hola, ${nombre}` : '';
       ['saludo-movil','saludo-pc'].forEach(id=>{ const e = document.getElementById(id); if(e) e.textContent = t; });
     }
     async function _pintarSaludo(){
@@ -365,8 +365,8 @@
       if(!abierto){ // plegado: resumen de lo marcado, o un botón para añadirlo
         const nom = c => ([...MOTIVOS_MAS, ...MOTIVOS_MENOS].find(x=>x[0]===c)||[])[1]?.split(' ').slice(1).join(' ') || '';
         const mas = [...sel].filter(c=>c===c.toLowerCase()).map(nom), menos = [...sel].filter(c=>c!==c.toLowerCase()).map(nom);
-        box.innerHTML = sel ? `<button type="button" class="mot-resumen" onclick="_pintarMotivos(true, window._motivosNota, true)">💬 ${mas.length ? `Te gustó: <b>${_escHtml(mas.join(', '))}</b>` : ''}${mas.length && menos.length ? ' · ' : ''}${menos.length ? `No: <b>${_escHtml(menos.join(', '))}</b>` : ''} <span>✎</span></button>`
-          : `<button type="button" class="mot-resumen vacio" onclick="_pintarMotivos(true, window._motivosNota, true)">💬 ¿Por qué esta nota? Añade qué te gustó y qué no <span>›</span></button>`;
+        box.innerHTML = sel ? `<button type="button" class="mot-resumen" onclick="_pintarMotivos(true, window._motivosNota, true)">${mas.length ? `Te gustó: <b>${_escHtml(mas.join(', '))}</b>` : ''}${mas.length && menos.length ? ' · ' : ''}${menos.length ? `No: <b>${_escHtml(menos.join(', '))}</b>` : ''} <span>✎</span></button>`
+          : `<button type="button" class="mot-resumen vacio" onclick="_pintarMotivos(true, window._motivosNota, true)">¿Por qué esta nota? Añade qué te gustó y qué no <span>›</span></button>`;
         box.classList.add('plegado'); box.style.display = 'block'; return;
       }
       box.classList.remove('plegado');

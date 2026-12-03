@@ -901,7 +901,9 @@
     // ── Modo claro / oscuro: se cambia con el botón y se recuerda en este dispositivo ──
     function _temaOscuro(){ return document.documentElement.dataset.theme==='dark'; }
     function _pintarBotonTema(){
-      document.querySelectorAll('.btn-tema').forEach(b=>{ b.textContent = _temaOscuro() ? '☀️' : '🌙'; b.title = _temaOscuro() ? 'Pasar a modo claro' : 'Pasar a modo oscuro'; });
+      const _icoSol = '<svg class="hdr-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8"/></svg>';
+      const _icoLuna = '<svg class="hdr-ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg>';
+      document.querySelectorAll('.btn-tema').forEach(b=>{ b.innerHTML = _temaOscuro() ? _icoSol : _icoLuna; b.title = _temaOscuro() ? 'Pasar a modo claro' : 'Pasar a modo oscuro'; });
       const meta = document.querySelector('meta[name="theme-color"]');
       if(meta && !window.acentoDetalleActual) meta.setAttribute('content', _temaOscuro() ? '#121413' : '#f5f3ef');
     }

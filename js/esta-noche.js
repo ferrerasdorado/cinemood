@@ -71,9 +71,9 @@
       const porque = x.porque.length ? `Porque te suele gustar ${x.porque.map(_escHtml).join(' y ')}` : '';
       return `<div class="noche-hero" style="background-image:url('${img}')" onclick="nocheFicha()">
         <div class="noche-in">
-          <div class="noche-k">🌙 ${_nocheMomento()}${enInicio ? ', te propongo' : ''}${x.pend ? ' · 🔖 de tu lista' : ''}</div>
+          <div class="noche-k">${_nocheMomento()}${enInicio ? ', te propongo' : ''}${x.pend ? ' · de tu lista' : ''}</div>
           <div class="noche-t">${_escHtml(x.title)}</div>
-          <span class="noche-nota">🔮 Le pondrías un <b>${_notaFmt(x.nota)}</b></span>
+          <span class="noche-nota"><i class="nn-dot"></i>Le pondrías un <b>${_notaFmt(x.nota)}</b></span>
           <div class="noche-m">${donde ? `En ${donde}` : ''}${fin ? `<br>${_escHtml(fin)}` : ''}${x.generos.length ? `<br>${_escHtml([(x.release_date||'').slice(0,4), ...x.generos].filter(Boolean).join(' · '))}` : ''}</div>
           ${porque ? `<div class="noche-porque">${porque}</div>` : ''}
           <div class="noche-b">
@@ -87,6 +87,32 @@
       if(r && r.sinModelo) return `<div class="noche-vacia" onclick="abrirPuntuar()" role="button"><b>🌙 ${_nocheMomento()}, ¿qué ves?</b><span>Puntúa al menos 8 títulos que hayas visto (llevas ${r.notas||0}) y aquí te diré qué te va a gustar más de tus plataformas. Toca para puntuar rápido ›</span></div>`;
       return `<div class="noche-vacia"><b>No he encontrado nada que encaje</b><span>Prueba con más tiempo, otro tipo o más plataformas.</span></div>`;
     }
+    // Tráiler en mudo sobre el hero del Inicio: lo busca en TMDB, lo inserta detrás del texto y lo
+    // revela a los ~2,5 s (fundido). Respeta "reducir movimiento" y no hace nada si no hay tráiler.
+    let _nocheTrailerT = null;
+    async function _nocheTrailerInicio(x){
+      try{
+        if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if(_nocheTrailerT){ clearTimeout(_nocheTrailerT); _nocheTrailerT = null; }
+        const box = document.getElementById('inicio-noche'); if(!box) return;
+        const hero = box.querySelector('.noche-hero'); if(!hero || hero.classList.contains('noche-esqueleto')) return;
+        const d = await _tmdbJson(`/${x._tipo}/${x.id}/videos&language=en-US`).catch(()=>null);
+        const yt = ((d && d.results) || []).filter(v=>v.site==='YouTube');
+        const tr = yt.find(v=>v.type==='Trailer'&&v.official) || yt.find(v=>v.type==='Trailer') || yt.find(v=>v.type==='Teaser') || null;
+        if(!tr || !tr.key) return;
+        if(box.querySelector('.noche-hero') !== hero) return; // el hero ya se ha reemplazado
+        const layer = document.createElement('div');
+        layer.className = 'noche-video';
+        const src = `https://www.youtube-nocookie.com/embed/${tr.key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${tr.key}&playsinline=1&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0`;
+        layer.innerHTML = `<iframe allow="autoplay; encrypted-media" title="Tráiler" data-src="${src}"></iframe>`;
+        hero.insertBefore(layer, hero.firstChild);
+        _nocheTrailerT = setTimeout(()=>{
+          if(!document.body.contains(hero)) return;
+          const ifr = layer.querySelector('iframe'); if(ifr && ifr.dataset.src) ifr.src = ifr.dataset.src;
+          hero.classList.add('reproduciendo');
+        }, 2500);
+      }catch(e){}
+    }
     async function cargarNocheInicio(){
       const box = document.getElementById('inicio-noche'); if(!box) return;
       if(!sesionActual){ box.innerHTML = ''; return; }
@@ -96,6 +122,7 @@
         if(!r) { box.innerHTML = ''; return; }
         window._nocheActual = r.mazo[0] || null;
         box.innerHTML = r.mazo.length ? _nocheTarjeta(r.mazo[0], true) : _nocheVacia(r);
+        if(r.mazo.length) _nocheTrailerInicio(r.mazo[0]);
       }catch(e){ box.innerHTML = ''; }
     }
     function _nochePintarOpts(){

@@ -8,8 +8,8 @@
     function _descFilas(prov){
       const hoy = new Date().toISOString().slice(0,10);
       if(!prov) return [
-        {k:'tend-m', t:'🔥 Tendencia esta semana · Películas', tipo:'movie', r:pg=>`/trending/movie/week&language=es-ES&page=${pg}`},
-        {k:'tend-s', t:'🔥 Tendencia esta semana · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
+        {k:'tend-m', t:'Tendencia esta semana · Películas', tipo:'movie', r:pg=>`/trending/movie/week&language=es-ES&page=${pg}`},
+        {k:'tend-s', t:'Tendencia esta semana · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
         {k:'pop-m', t:'Populares · Películas', tipo:'movie', r:pg=>`/movie/popular&language=es-ES&region=ES&page=${pg}`},
         {k:'pop-s', t:'Populares · Series', tipo:'tv', r:pg=>`/tv/popular&language=es-ES&page=${pg}`},
         {k:'cines', t:'🍿 En cines', tipo:'movie', r:pg=>`/movie/now_playing&language=es-ES&region=ES&page=${pg}`},
@@ -24,7 +24,7 @@
       const n = (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] || 'la plataforma';
       const base = t => `/discover/${t}&language=es-ES&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate`;
       const fecha = t => t==='movie' ? 'primary_release_date' : 'first_air_date';
-      const paraTi = sesionActual && _cargarPerfilGustoCache()?.generosPeso ? [{k:`p${prov}-parati`, t:`✨ Para ti en ${n}`, tipo:'mix', custom:pg=>_descParaTi(prov, pg)}] : [];
+      const paraTi = sesionActual && _cargarPerfilGustoCache()?.generosPeso ? [{k:`p${prov}-parati`, t:`Para ti en ${n}`, tipo:'mix', custom:pg=>_descParaTi(prov, pg)}] : [];
       return [...paraTi,
         {k:`p${prov}-pop-m`, t:`Lo más visto en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=popularity.desc&page=${pg}`},
         {k:`p${prov}-pop-s`, t:`Lo más visto en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=popularity.desc&page=${pg}`},
@@ -431,11 +431,11 @@
     }
     function _descPintarOrden(){
       const bb = document.getElementById('desc-bueno');
-      if(bb){ const on = _descSoloBueno(); bb.style.display = sesionActual ? '' : 'none'; bb.classList.toggle('activo', on); bb.setAttribute('aria-pressed', String(on)); bb.textContent = on ? '✨ Lo bueno ✓' : '✨ Lo bueno'; }
+      if(bb){ const on = _descSoloBueno(); bb.style.display = sesionActual ? '' : 'none'; bb.classList.toggle('activo', on); bb.setAttribute('aria-pressed', String(on)); bb.textContent = on ? 'Lo bueno ✓' : 'Lo bueno'; }
       const b = document.getElementById('desc-orden'); if(!b) return;
       b.style.display = sesionActual ? '' : 'none';
       const on = _descOrdenParaMi(); b.classList.toggle('activo', on); b.setAttribute('aria-pressed', String(on));
-      b.textContent = on ? '🔮 Para mí ✓' : '🔮 Para mí';
+      b.textContent = on ? 'Para mí ✓' : 'Para mí';
     }
     async function descAlternarOrden(){
       try{ localStorage.setItem('cm:descOrden', _descOrdenParaMi() ? '' : 'parami'); }catch(e){}
@@ -502,11 +502,11 @@
       hero.innerHTML = `<div class="desc-hero" style="background-image:url('https://image.tmdb.org/t/p/w1280${p.backdrop_path}')" onclick="abrirDetalle(_descHero)">
         <div class="desc-hero-velo"></div>
         <div class="desc-hero-info">
-          <div class="desc-hero-k">${fila && fila.custom ? `✨ Para ti en ${_escHtml(n)}` : n ? `Lo más visto en ${_escHtml(n)}` : '🔥 Lo más visto esta semana'}</div>
+          <div class="desc-hero-k">${fila && fila.custom ? `Para ti en ${_escHtml(n)}` : n ? `Lo más visto en ${_escHtml(n)}` : 'Lo más visto esta semana'}</div>
           <div class="desc-hero-t">${_escHtml(p.title)}</div>
           <div class="desc-hero-m">${p.release_date ? p.release_date.slice(0,4) : ''} · ${p._tipo==='tv' ? 'Serie' : 'Película'}${p.vote_average ? ` · ★ ${p.vote_average.toFixed(1)}` : ''}</div>
           ${p.overview ? `<div class="desc-hero-s">${_escHtml(p.overview)}</div>` : ''}
-          <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();descHeroPendiente(this)">＋ Para ver</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido">🔇</button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button></div>
+          <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();descHeroPendiente(this)">＋ Para ver</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido"><svg viewBox="0 0 24 24" style="width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button></div>
         </div></div>`;
       _descHeroVideo();
     }

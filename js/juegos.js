@@ -315,7 +315,7 @@
       const fila = (l, tipo, k) => l.map((x,i)=>`<button type="button" class="sem-item" onclick="abrirDetalle({id:_semana.${k}[${i}].id,_tipo:'${tipo}',title:_semana.${k}[${i}].t,poster_path:_semana.${k}[${i}].poster,release_date:_semana.${k}[${i}].f})">
           <span class="sem-img">${x.poster ? `<img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster}" alt="">` : ''}<em>${dia(x.f)}</em></span>
           <span class="sem-t">${_escHtml(x.t)}</span>${x.s ? `<span class="sem-m">T${x.s} · E${x.e}</span>` : ''}</button>`).join('');
-      const bloques = [['🍿 En cines', datos.cines, 'movie', 'cines'], ['🏠 Para ver en casa', datos.casa, 'movie', 'casa'], ['📺 Tus series', datos.eps.slice(0,4), 'tv', 'eps']].filter(([,l])=>l.length);
+      const bloques = [['En cines', datos.cines, 'movie', 'cines'], ['Para ver en casa', datos.casa, 'movie', 'casa'], ['Tus series', datos.eps.slice(0,4), 'tv', 'eps']].filter(([,l])=>l.length);
       box.innerHTML = `<div class="sem-cab"><div><div class="sem-k">Tu semana</div><div class="sem-titulo">Lo que llega de hoy al ${dia(d2)}</div></div><button type="button" class="d-saga-link" onclick="abrirCalendario()">Calendario ›</button></div>
         ${bloques.map(([t,l,tipo,k])=>`<div class="sem-bloque"><div class="sem-bk">${t}</div><div class="sem-fila">${fila(l, tipo, k)}</div></div>`).join('')}`;
       box.style.display = 'block';
