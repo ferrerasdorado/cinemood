@@ -15,7 +15,7 @@
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <meta name="theme-color" content="#f5f3ef">
   <script>(function(){try{var tv=/CineMoodTV/.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);if(tv){document.documentElement.classList.add('modo-tv');try{localStorage.setItem('cm:tv','1')}catch(e){}var sw=screen.width||960,vp=document.querySelector('meta[name=viewport]');if(vp&&sw<1280){var e=(sw/1280).toFixed(3);vp.content='width=1280, initial-scale='+e+', minimum-scale='+e+', maximum-scale='+e+', user-scalable=no'}}else if(localStorage.getItem('cm:tv')==='1'&&/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)){document.documentElement.classList.add('modo-tv')}}catch(e){}})();</script>
-  <script>(function(){var t;try{t=localStorage.getItem('cm:tema')}catch(e){}if(t!=='claro'&&t!=='oscuro')t='oscuro';document.documentElement.dataset.theme=t==='oscuro'?'dark':'light';var m=document.querySelector('meta[name="theme-color"]');if(m&&t==='oscuro')m.setAttribute('content','#09090B');try{var a=JSON.parse(localStorage.getItem('cm:acento')||'null'),r=document.documentElement;if(a&&a.c){r.style.setProperty('--acento',a.c);r.style.setProperty('--acento-rgb',a.rgb);r.style.setProperty('--acento-osc',a.o);r.style.setProperty('--acento-claro',a.l);r.dataset.acento=a.k;}if(localStorage.getItem('cm:oled')==='1'){r.dataset.oled='1';if(m&&t==='oscuro')m.setAttribute('content','#000000');}}catch(e){}})();</script>
+  <script>(function(){var t='oscuro';try{localStorage.setItem('cm:tema','oscuro')}catch(e){}document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#09090B');try{var a=JSON.parse(localStorage.getItem('cm:acento')||'null'),r=document.documentElement;if(a&&a.c){r.style.setProperty('--acento',a.c);r.style.setProperty('--acento-rgb',a.rgb);r.style.setProperty('--acento-osc',a.o);r.style.setProperty('--acento-claro',a.l);r.dataset.acento=a.k;}if(localStorage.getItem('cm:oled')==='1'){r.dataset.oled='1';if(m&&t==='oscuro')m.setAttribute('content','#000000');}}catch(e){}})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="css/acceso.css?v=fff7290e">
   <link rel="stylesheet" href="css/componentes.css?v=651ef2e1">
   <link rel="stylesheet" href="css/modo-tele.css?v=55d46b95">
-  <link rel="stylesheet" href="css/noir.css?v=3a7b39d0">
+  <link rel="stylesheet" href="css/noir.css?v=9e4c9898">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -114,7 +114,6 @@
         <div class="inicio-mis-acciones" style="display:flex;gap:8px">
           <button class="cuenta-btn-mobile" type="button" onclick="abrirDirecto()" aria-label="En directo" title="Canales de TV en directo"><svg class="hdr-ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 3l4 4 4-4"/></svg></button>
           <button class="cuenta-btn-mobile btn-modo-tele" type="button" onclick="mtActivar(true)" aria-label="Modo TV" title="Modo TV: la interfaz de la app de Android TV"><svg class="hdr-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></button>
-          <button class="cuenta-btn-mobile btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro"><svg class="hdr-ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg></button>
           <div class="cuenta-btn-mobile" id="cuenta-btn-mobile" onclick="mostrarCuenta()" role="button" aria-label="Tu cuenta"><svg class="hdr-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></div>
         </div>
       </div>
@@ -612,7 +611,7 @@
     <div class="detalle-hero-backdrop" id="d-hero-backdrop"><div class="detalle-hero-backdrop-img" id="d-hero-backdrop-img"></div></div>
     <div class="wrap">
       <div class="pantalla-header">
-        <span class="btn-atras" onclick="volverDesdeDetalle()">‹ Atrás</span>
+        <span class="btn-atras btn-atras-ficha" onclick="volverDesdeDetalle()" role="button" aria-label="Atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
         <h2 id="d-titulo-header"></h2>
         <span></span>
       </div>
@@ -1373,7 +1372,7 @@
   <script src="js/herramientas.js?v=cb72099e"></script>
   <script src="js/cuenta.js?v=90941391"></script>
   <script src="js/premios.js?v=2cc04885"></script>
-  <script src="js/esta-noche.js?v=a3962e63"></script>
+  <script src="js/esta-noche.js?v=84626061"></script>
   <script src="js/prediccion.js?v=1795b9ed"></script>
   <script src="js/addons.js?v=38e7bfed"></script>
   <script src="js/fuentes.js?v=37f321ed"></script>

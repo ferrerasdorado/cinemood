@@ -27,12 +27,18 @@
 }
 #p-detalle .pantalla-header h2{ display:none; }
 #p-detalle .pantalla-header .btn-atras{
-  width:40px; height:40px; border-radius:13px;
+  width:40px; height:40px; min-height:40px; border-radius:13px;
   background:rgba(0,0,0,.42); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
   border:1px solid rgba(255,255,255,.14);
   display:flex; align-items:center; justify-content:center;
-  color:#fff; font-size:22px; line-height:1; padding:0 4px 3px 0;
+  color:#fff; font-size:0; line-height:1; padding:0; text-shadow:none;
 }
+#p-detalle .pantalla-header .btn-atras svg{
+  width:19px; height:19px; stroke:#fff; fill:none; stroke-width:2.4;
+  stroke-linecap:round; stroke-linejoin:round; display:block;
+}
+/* Solo negro: sin alternar tema */
+.btn-tema{ display:none !important; }
 
 /* El bloque de título sale de la tarjeta de cristal y se posa al pie del hero */
 #p-detalle .detalle-poster-row{
@@ -169,28 +175,41 @@
 .inicio-header-row h1.marca{ margin-bottom:18px; }
 .inicio-header-row .cm-logo{ width:40px; height:40px; }
 
-/* Hero "Esta noche" estilo cine */
+/* Hero del Inicio A SANGRE (como el mockup): la imagen manda, cabecera flotante */
+#p-inicio .wrap{ padding-top:0 !important; position:relative; }
+#p-inicio .inicio-header-row{
+  position:absolute; top:0; left:0; right:0; z-index:30; margin:0;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 12px;
+  pointer-events:none;
+}
+#p-inicio .inicio-header-row > *{ pointer-events:auto; }
+#inicio-noche{ margin:0 -20px 20px !important; }
 .noche-hero{
-  min-height:440px !important;
-  border-radius:20px !important;
+  min-height:74vh !important;
+  border-radius:0 !important;
+  margin:0 !important;
   justify-content:flex-end !important;
-  box-shadow:0 18px 44px -20px rgba(0,0,0,.8) !important;
+  text-align:center;
+  box-shadow:none !important;
 }
 .noche-hero::before{
   background:linear-gradient(to top,
-    rgba(9,9,11,.97) 2%, rgba(9,9,11,.55) 40%,
-    rgba(9,9,11,.1) 70%, rgba(9,9,11,.45) 100%) !important;
+    var(--bg) 3%, rgba(9,9,11,.5) 34%,
+    rgba(9,9,11,.04) 60%, rgba(9,9,11,.55) 100%) !important;
 }
-.noche-in{ padding:22px 20px !important; }
+.noche-in{
+  padding:0 26px calc(env(safe-area-inset-bottom,0px) + 32px) !important;
+  display:flex; flex-direction:column; align-items:center;
+}
 .noche-k{
   font-family:var(--ui); font-weight:800; font-size:11px;
-  letter-spacing:.16em; text-transform:uppercase; color:var(--acento);
-  margin-bottom:10px;
+  letter-spacing:.18em; text-transform:uppercase; color:var(--acento);
+  margin-bottom:12px;
 }
 .noche-t{
   font-family:'Cabinet Grotesk',sans-serif; font-weight:900;
-  font-size:clamp(28px,8vw,38px); line-height:.98; letter-spacing:-.03em;
-  margin-bottom:12px; text-shadow:0 6px 26px rgba(0,0,0,.7);
+  font-size:clamp(34px,11vw,50px); line-height:.94; letter-spacing:-.035em;
+  margin-bottom:14px; text-shadow:0 6px 30px rgba(0,0,0,.8); text-align:center;
 }
 .noche-nota{
   background:rgba(91,232,164,.1) !important;
@@ -201,11 +220,22 @@
 }
 .noche-nota b{ color:var(--noir-match) !important; font-family:'Cabinet Grotesk',sans-serif; font-size:16px; }
 .noche-nota .nn-dot{ width:7px; height:7px; border-radius:50%; background:var(--noir-match); box-shadow:0 0 8px rgba(91,232,164,.6); }
-.noche-m{ font-family:var(--ui); color:#cdd0cb; font-size:12.5px; line-height:1.5; margin-top:10px; }
-.noche-porque{ color:var(--muted); font-size:12px; margin-top:6px; }
-.noche-b{ margin-top:16px; }
-.noche-btn{ font-family:var(--ui) !important; font-weight:800 !important; padding:12px 18px !important; }
-.noche-btn.principal{ box-shadow:0 10px 26px -10px rgba(255,255,255,.35); }
+.noche-m{ font-family:var(--ui); color:#e6e7e2; font-size:12.5px; line-height:1.5; margin-top:12px; text-align:center; }
+.noche-m img{ vertical-align:-3px; }
+.noche-porque{ color:var(--muted); font-size:12px; margin-top:6px; text-align:center; }
+.noche-b{ margin-top:18px; display:flex; justify-content:center; gap:10px; width:100%; max-width:420px; }
+.noche-btn{ font-family:var(--ui) !important; font-weight:800 !important; padding:14px 20px !important; font-size:14.5px !important; }
+.noche-btn.principal{ flex:1; background:#fff !important; color:#0b0b0d !important; box-shadow:0 12px 30px -10px rgba(255,255,255,.4); }
+.noche-btn:not(.principal){ background:rgba(255,255,255,.14) !important; color:#fff !important; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.18); }
+/* El tráiler cubre TODO el hero (no una franja 16:9 arriba) */
+#inicio-noche .noche-video{
+  top:0 !important; left:0 !important; right:0 !important; bottom:0 !important;
+  width:100% !important; height:100% !important; aspect-ratio:auto !important;
+}
+#inicio-noche .noche-video iframe{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:177.78vh; height:100vh; min-width:100%; min-height:56.25vw; inset:auto;
+}
 
 /* Etiquetas de sección tipo cine */
 .section-label{ font-family:var(--ui); letter-spacing:.12em; }

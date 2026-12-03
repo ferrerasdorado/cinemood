@@ -79,12 +79,12 @@
           <div class="noche-b">
             <button type="button" class="noche-btn principal" onclick="event.stopPropagation();nocheFicha()">▶ ¡Esta!</button>
             <button type="button" class="noche-btn" onclick="event.stopPropagation();${enInicio ? 'abrirEstaNoche()' : 'nocheOtra()'}">${enInicio ? 'Más ideas ›' : 'Otra ›'}</button>
-            ${enInicio ? '' : `<button type="button" class="noche-btn" onclick="event.stopPropagation();nocheNoMeInteresa()">🙅 No me interesa</button>`}
+            ${enInicio ? '' : `<button type="button" class="noche-btn" onclick="event.stopPropagation();nocheNoMeInteresa()">No me interesa</button>`}
           </div>
         </div></div>`;
     }
     function _nocheVacia(r){
-      if(r && r.sinModelo) return `<div class="noche-vacia" onclick="abrirPuntuar()" role="button"><b>🌙 ${_nocheMomento()}, ¿qué ves?</b><span>Puntúa al menos 8 títulos que hayas visto (llevas ${r.notas||0}) y aquí te diré qué te va a gustar más de tus plataformas. Toca para puntuar rápido ›</span></div>`;
+      if(r && r.sinModelo) return `<div class="noche-vacia" onclick="abrirPuntuar()" role="button"><b>${_nocheMomento()}, ¿qué ves?</b><span>Puntúa al menos 8 títulos que hayas visto (llevas ${r.notas||0}) y aquí te diré qué te va a gustar más de tus plataformas. Toca para puntuar rápido ›</span></div>`;
       return `<div class="noche-vacia"><b>No he encontrado nada que encaje</b><span>Prueba con más tiempo, otro tipo o más plataformas.</span></div>`;
     }
     // Tráiler en mudo sobre el hero del Inicio: lo busca en TMDB, lo inserta detrás del texto y lo
