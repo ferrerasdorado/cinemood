@@ -910,7 +910,11 @@
     .adm-msg { font-size: 13px; line-height: 1.5; margin: 4px 0 10px; color: var(--k-61635e); }
     .adm-msg.ok { background: color-mix(in srgb, var(--green) 12%, transparent); border-radius: 10px; padding: 10px 12px; color: var(--ink); }
     .adm-msg.mal { color: #c0392b; }
-    .adm-usu { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-size: 13px; line-height: 1.5; }
+    #adm-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+    .adm-usu { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+    .adm-perfiles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .adm-perfil-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--k-e9e7e0); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 3px; font-size: 12px; font-weight: 600; color: var(--ink); }
+    .adm-perfil-chip .selector-perfil-avatar-sm { width: 24px; height: 24px; flex-shrink: 0; }
     .adm-pend { background: color-mix(in srgb, var(--acento) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--acento) 38%, var(--line)); border-radius: 12px; padding: 10px 13px; margin: 2px 0 14px; }
     .adm-pend-tit { font: 800 13px 'Satoshi', -apple-system, sans-serif; color: var(--acento); margin-bottom: 6px; }
     .adm-pend-usu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--acento) 20%, transparent); }
@@ -1478,6 +1482,7 @@
       .busqueda-rapida { display: none; }
       h1, .subtitle { display: none; }
       .wrap { max-width: 800px; padding: 40px 40px 80px; }
+      #p-admin .wrap { max-width: 1040px; }
       .mood-grid { grid-template-columns: repeat(6, 1fr); }
       .genre-grid { grid-template-columns: repeat(4, 1fr); }
       .platform-grid { grid-template-columns: repeat(4, 1fr); }

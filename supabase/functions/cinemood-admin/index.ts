@@ -39,11 +39,12 @@ Deno.serve(async (req) => {
           todos.push(...data.users);
           if (data.users.length < 200) break;
         }
-        const [{ data: accesos }, { data: admins }, { data: pendientes }, { data: premiums }] = await Promise.all([
+        const [{ data: accesos }, { data: admins }, { data: pendientes }, { data: premiums }, { data: perfilesTodos }] = await Promise.all([
           sb.from("cm_accesos").select("user_id, ultimo, veces, dispositivo"),
           sb.from("cm_admins").select("user_id"),
           sb.from("cm_solicitudes_acceso").select("id, user_id, email, creada_en").eq("resuelta", false),
           sb.from("premium").select("user_id, origen, vence_en, stripe_subscription_id, codigo_usado"),
+          sb.from("cm_perfiles").select("user_id, nombre, avatar, color, orden").order("orden", { ascending: true }),
         ]);
         const idsPendientes = new Set((pendientes || []).map((p: any) => p.user_id));
         // Las cuentas ya creadas antes quedan autorizadas al abrir el panel (p. ej. las que se crean a mano
@@ -55,6 +56,8 @@ Deno.serve(async (req) => {
         const acc = new Map((accesos || []).map((a: any) => [a.user_id, a]));
         const adm = new Set((admins || []).map((a: any) => a.user_id));
         const prem = new Map((premiums || []).map((p: any) => [p.user_id, p]));
+        const perf = new Map<string, any[]>();
+        (perfilesTodos || []).forEach((p: any) => { if (!perf.has(p.user_id)) perf.set(p.user_id, []); perf.get(p.user_id)!.push(p); });
         const usuarios = todos.filter((u: any) => !idsPendientes.has(u.id)).map((u: any) => {
           const a: any = acc.get(u.id) || {};
           const p: any = prem.get(u.id);
@@ -66,6 +69,7 @@ Deno.serve(async (req) => {
             premium: premiumActivo,
             premium_origen: p?.origen || null, premium_vence: p?.vence_en || null,
             premium_codigo: p?.codigo_usado || null, premium_stripe: !!p?.stripe_subscription_id,
+            perfiles: perf.get(u.id) || [],
           };
         }).sort((x, y) => String(y.ultimo_uso || y.ultimo_login || y.creado).localeCompare(String(x.ultimo_uso || x.ultimo_login || x.creado)));
         const solicitudes = (pendientes || []).map((p: any) => ({ id: p.id, email: p.email, creada: p.creada_en }))

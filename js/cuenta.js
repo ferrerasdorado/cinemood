@@ -62,24 +62,22 @@
     }
     let _admUsuarios = [];
     let _admSolicitudes = [];
+    // En «Tú» solo hay un botón de entrada; la lista entera vive en su propia pantalla (más sitio, mejor vista)
     async function _adminPintar(){
       const box = document.getElementById('admin-caja'); if(!box) return;
       if(!(await _esAdmin())){ box.style.display = 'none'; box.innerHTML = ''; return; }
       box.style.display = 'block';
-      if(!box.dataset.listo){
-        box.dataset.listo = '1';
-        box.innerHTML = `<div class="section-label">👥 Usuarios de CineMood</div>
-          <div class="adm-resumen">Solo lo ves tú. Crea cuentas para que otros puedan entrar y mira quién la usa.</div>
-          <div class="adm-form">
-            <input class="auth-input" id="adm-email" type="email" placeholder="Email" autocomplete="off" autocapitalize="off">
-            <input class="auth-input" id="adm-nombre" type="text" placeholder="Nombre (opcional)" autocomplete="off">
-            <div class="adm-clave"><input class="auth-input" id="adm-clave" type="text" placeholder="Contraseña (mín. 8)" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button type="button" class="adm-btn" onclick="document.getElementById('adm-clave').value=_admClaveNueva()">🎲 Inventar</button></div>
-            <button type="button" class="adm-btn prim" id="adm-crear" onclick="adminCrear(this)">Crear usuario</button>
-          </div>
-          <div id="adm-msg" class="adm-msg" role="status"></div>
-          <div id="adm-lista"><div class="adm-msg">Cargando usuarios…</div></div>
-          <hr class="section-divider">`;
-      }
+      box.innerHTML = `<button type="button" id="tu-admin" class="tu-milista" onclick="abrirAdminPanel()"><span class="tu-milista-ic">🛠️</span><span class="tu-milista-t"><b>Panel de administración</b><span id="tu-admin-sub">Usuarios, solicitudes y Premium</span></span><span class="tu-milista-f">›</span></button>`;
+      try{
+        const d = await _adminApi({accion:'listar'});
+        _admUsuarios = d.usuarios || []; _admSolicitudes = d.solicitudes || [];
+        const sub = document.getElementById('tu-admin-sub'); if(!sub) return;
+        const premiums = _admUsuarios.filter(u=>u.premium).length;
+        sub.textContent = `${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ⭐ ${premiums} premium` + (_admSolicitudes.length ? ` · ${_admSolicitudes.length} pendiente${_admSolicitudes.length===1?'':'s'}` : '');
+      }catch(e){}
+    }
+    function abrirAdminPanel(){
+      irA('p-admin');
       adminCargar();
     }
     async function adminCargar(){
@@ -105,12 +103,14 @@
             const tags = (u.yo ? '<span class="adm-tag verde">Tú</span>' : '') + (u.bloqueado ? '<span class="adm-tag rojo">Bloqueado</span>' : '') + (!u.ultimo_login && !u.ultimo_uso ? '<span class="adm-tag">Nuevo</span>' : '')
               + (u.premium ? '<span class="adm-tag verde">⭐ Premium</span>' : '<span class="adm-tag">Gratis</span>');
             const origenTexto = u.premium_origen==='fijo' ? 'cuenta fija' : u.premium_origen==='stripe' ? 'suscripción Stripe' : u.premium_origen==='codigo' ? `código ${_escHtml(u.premium_codigo||'')}` : '';
-            const premiumInfo = u.premium ? `<div class="adm-sub">⭐ Premium: ${origenTexto}${u.premium_vence ? ` · vence ${_admFecha(u.premium_vence)}` : u.premium_origen==='fijo' ? ' · sin caducidad' : ''}</div>` : '';
+            const premiumInfo = u.premium ? `<div class="adm-sub">⭐ Premium: ${origenTexto}${u.premium_vence ? ` · hasta <b>${_admFecha(u.premium_vence)}</b>` : u.premium_origen==='fijo' ? ' · sin caducidad' : ''}</div>` : '';
+            const perfilesInfo = (u.perfiles && u.perfiles.length) ? `<div class="adm-perfiles">${u.perfiles.map(p=>`<span class="adm-perfil-chip"><span class="selector-perfil-avatar-sm" style="background:${p.color}">${_perfilCaraSvg(p.avatar)}</span>${_escHtml(p.nombre)}</span>`).join('')}</div>` : '';
             return `<div class="adm-usu" data-b="${_escHtml(((u.nombre||'')+' '+u.email).toLowerCase())}"><b>${_escHtml(u.nombre || u.email.split('@')[0])}</b>${tags}
               <div class="adm-sub">${_escHtml(u.email)}</div>
               <div class="adm-uso">${uso}</div>
               <div class="adm-sub">Inició sesión por última vez: <span style="white-space:nowrap">${_admFecha(u.ultimo_login)}</span> · Cuenta creada: <span style="white-space:nowrap">${_admFecha(u.creado)}</span></div>
               ${premiumInfo}
+              ${perfilesInfo}
               ${u.yo ? `<div class="adm-acc"><button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">✏️ Nombre</button></div>` : `<div class="adm-acc">
                 <button type="button" class="adm-btn peq" onclick="adminCopiarDatos(${i}, this)">📋 Copiar datos</button>
                 <button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">✏️ Nombre</button>

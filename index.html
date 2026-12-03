@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=dd2b21be">
+  <link rel="stylesheet" href="css/app.css?v=6093475b">
   <link rel="stylesheet" href="css/editorial.css?v=bce1e323">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=083da7a7">
   <link rel="stylesheet" href="css/acceso.css?v=f46c78e5">
@@ -775,6 +775,7 @@
         <div class="section-label">Sesión iniciada como</div>
         <div class="tu-email" id="cuenta-email"></div>
         <div id="admin-caja" style="display:none"></div>
+        <hr class="section-divider">
         <div class="section-label">Mis datos</div>
         <button class="ml-secundario" type="button" onclick="descargarCopiaMiLista(this)">Descargar copia de mi lista</button>
         <p class="ml-ayuda">Copia JSON de tus registros, incluidas notas y episodios guardados. No modifica tu cuenta y no incluye claves de addons.</p>
@@ -785,6 +786,25 @@
           <button type="button" class="ml-secundario" onclick="abrirPropina()">☕ Invítame a algo</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-admin">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Panel de administración</h2>
+        <span></span>
+      </div>
+      <div class="adm-resumen">Solo lo ves tú. Crea cuentas para que otros puedan entrar, mira quién la usa y gestiona su Premium.</div>
+      <div class="adm-form">
+        <input class="auth-input" id="adm-email" type="email" placeholder="Email" autocomplete="off" autocapitalize="off">
+        <input class="auth-input" id="adm-nombre" type="text" placeholder="Nombre (opcional)" autocomplete="off">
+        <div class="adm-clave"><input class="auth-input" id="adm-clave" type="text" placeholder="Contraseña (mín. 8)" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button type="button" class="adm-btn" onclick="document.getElementById('adm-clave').value=_admClaveNueva()">🎲 Inventar</button></div>
+        <button type="button" class="adm-btn prim" id="adm-crear" onclick="adminCrear(this)">Crear usuario</button>
+      </div>
+      <div id="adm-msg" class="adm-msg" role="status"></div>
+      <div id="adm-lista"><div class="adm-msg">Cargando usuarios…</div></div>
     </div>
   </div>
 
@@ -1344,7 +1364,7 @@
   <script src="js/estadisticas.js?v=630e2ddd"></script>
   <script src="js/extras-ficha.js?v=fce81505"></script>
   <script src="js/herramientas.js?v=7616109c"></script>
-  <script src="js/cuenta.js?v=7364d4f1"></script>
+  <script src="js/cuenta.js?v=90e7861f"></script>
   <script src="js/premios.js?v=2ad4e9ef"></script>
   <script src="js/esta-noche.js?v=82c15128"></script>
   <script src="js/prediccion.js?v=955e1d94"></script>
