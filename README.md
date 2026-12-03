@@ -13,7 +13,6 @@ una vez elegido el título, localiza en los addons del usuario la mejor fuente c
 inicia la reproducción.
 
 [![Web](https://img.shields.io/badge/web-cinemood.es-B8302D?logo=googlechrome&logoColor=white)](https://cinemood.es)
-[![Solicitar acceso](https://img.shields.io/badge/%F0%9F%8E%9F%EF%B8%8F-solicitar%20acceso-555)](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml)
 ![PWA](https://img.shields.io/badge/PWA-iPhone%20%C2%B7%20Android%20%C2%B7%20ordenador-5A0FC8?logo=pwa&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV-app%20nativa-3DDC84?logo=androidtv&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20para%20TV-7F52FF?logo=kotlin&logoColor=white)
@@ -465,7 +464,7 @@ dentro de «Tú», visible solo para cuentas administradoras). Cada cuenta acced
 
 | | Obligatorio | Finalidad |
 |---|---|---|
-| **Cuenta de CineMood** | Sí | Acceso y sincronización de lista, valoraciones y progreso. [Solicitar acceso](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml) |
+| **Cuenta de CineMood** | Sí | Acceso y sincronización de lista, valoraciones y progreso. Se crea al momento en [cinemood.es](https://cinemood.es) (registro abierto, con aprobación del administrador). |
 | **Navegador actual** (Safari, Chrome, Edge o Firefox) | Sí, para la web | Uso en móvil y ordenador |
 | **Dispositivo con Android TV 7 o posterior** | No | Aplicación nativa (Google TV, Chromecast con Google TV, descodificadores Android TV…) |
 | **Addons de Stremio** con fuentes | Solo para reproducir | Localizar dónde reproducir cada título. Sin ellos, el resto de funciones sigue disponible |
@@ -522,9 +521,8 @@ muestra publicidad y no utiliza herramientas de analítica externas. Más inform
 <details>
 <summary><b>¿Cómo se obtiene una cuenta?</b></summary>
 
-Los registros están cerrados temporalmente. Las plazas se solicitan mediante el
-[formulario de solicitud](https://github.com/ferrerasdorado/cinemood/issues/new?template=solicitar-acceso.yml), y
-la respuesta se publica en la propia solicitud.
+El registro está abierto: en [cinemood.es](https://cinemood.es), «¿No tienes cuenta? Regístrate». La cuenta se crea
+al momento, pero no puede entrar hasta que un administrador la aprueba.
 </details>
 
 ---
@@ -557,7 +555,7 @@ El historial de cambios está disponible en [CHANGELOG.md](CHANGELOG.md).
           └──────────────┬────────────────────┘
                          ▼
                 Servidor de CineMood
-   ├─ Cuentas: autenticación (registros cerrados temporalmente)
+   ├─ Cuentas: autenticación (registro abierto, con aprobación del administrador)
    ├─ Base de datos: lista, valoraciones, progreso y addons (cada cuenta accede solo a lo suyo)
    ├─ Tiempo real: envío del móvil a Android TV
    └─ Funciones: catálogo, valoraciones externas, notificaciones y Top 10
@@ -617,8 +615,9 @@ Líneas de trabajo previstas para próximas versiones:
 - **Claves de terceros protegidas**: las claves de TMDB y OMDb nunca llegan al navegador; el catálogo y las
   valoraciones externas se obtienen a través de funciones del servidor que, además, verifican que la sesión
   pertenece a una cuenta autorizada.
-- **Acceso restringido**: registros cerrados y lista de cuentas autorizadas. Aunque se eludiera la pantalla de
-  inicio de sesión, el servidor no facilitaría catálogo ni datos.
+- **Acceso con aprobación**: el registro está abierto, pero una cuenta nueva no puede entrar hasta que un
+  administrador la aprueba. Aunque se eludiera la pantalla de inicio de sesión, el servidor no facilitaría catálogo
+  ni datos.
 - Las claves privadas residen en los secretos del servidor y en archivos excluidos del repositorio.
 - Los addons pueden incluir credenciales de un servicio debrid: se guardan en la cuenta del usuario y la aplicación
   advierte de que no deben compartirse sus enlaces.
