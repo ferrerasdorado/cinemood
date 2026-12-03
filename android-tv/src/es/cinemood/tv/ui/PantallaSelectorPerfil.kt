@@ -3,6 +3,7 @@
 package es.cinemood.tv.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
@@ -80,7 +83,11 @@ private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = CircleShape)),
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Texto(p.avatar, tam = 56) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val img = Perfiles.AVATAR_IMG[p.avatar]
+                if (img != null) Image(painterResource(img), p.nombre, Modifier.size(70.dp), contentScale = ContentScale.Fit)
+                else Texto(p.avatar, tam = 56)
+            }
         }
         Spacer(Modifier.height(10.dp))
         Texto(p.nombre, tam = 17, peso = FontWeight.Bold, color = C.tinta)
@@ -104,6 +111,28 @@ private fun AvatarAnadir(onClick: () -> Unit) {
     }
 }
 
+/** Como Chip, pero con la imagen del avatar en vez de texto */
+@Composable
+private fun AvatarChip(emoji: String, seleccionado: Boolean, onClick: () -> Unit) {
+    val forma = CircleShape
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(44.dp),
+        shape = ClickableSurfaceDefaults.shape(forma),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (seleccionado) C.acento else C.superficie2,
+            focusedContainerColor = C.tinta,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = forma)),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val img = Perfiles.AVATAR_IMG[emoji]
+            if (img != null) Image(painterResource(img), null, Modifier.size(26.dp), contentScale = ContentScale.Fit)
+        }
+    }
+}
+
 @Composable
 private fun PantallaAnadirPerfil(alCrear: suspend (String, String) -> String?, alCrearOk: () -> Unit, alCancelar: () -> Unit) {
     var nombre by remember { mutableStateOf("") }
@@ -122,7 +151,7 @@ private fun PantallaAnadirPerfil(alCrear: suspend (String, String) -> String?, a
                 Texto(cat, tam = 13, peso = FontWeight.Bold, color = C.suave)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    emojis.forEach { em -> Chip(em, avatar == em, { avatar = em }) }
+                    emojis.forEach { em -> AvatarChip(em, avatar == em) { avatar = em } }
                 }
                 Spacer(Modifier.height(12.dp))
             }

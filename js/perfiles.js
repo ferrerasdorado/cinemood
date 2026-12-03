@@ -4,11 +4,20 @@
 // Premium: hasta 6. El candado real está en el servidor (trigger limite_perfiles_gratis).
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
+    // Avatares: imágenes reales (Twemoji, CC-BY 4.0 © Twitter, Inc. y colaboradores — ver README),
+    // no emoji de teclado, para que se vean igual en cualquier dispositivo. Nunca personajes con
+    // copyright (ni Marvel, ni DC, ni ningún otro): solo figuras genéricas.
     const PERFIL_AVATARES = {
-      'Superhéroes': ['🦸','🦸‍♀️','🦹','🦹‍♀️','🥷','🛡️','⚡','💥'],
+      'Superhéroes': ['🦸','🦹','🥷','🦾','⚡','💥','🔥','💪'],
       'Divertidos': ['🐻','🦊','🐼','🐸','🐵','🦄','🐯','🐱'],
-      'Bonitos': ['🌟','🌈','🌸','🍉','🎈','🌙','☀️','🎨'],
+      'Bonitos': ['🌟','🌈','🌸','🍉','🎈','🌙','🌻','🎨'],
     };
+    const PERFIL_AVATAR_IMG = {
+      '🦸':'1f9b8', '🦹':'1f9b9', '🥷':'1f977', '🦾':'1f9be', '⚡':'26a1', '💥':'1f4a5', '🔥':'1f525', '💪':'1f4aa',
+      '🐻':'1f43b', '🦊':'1f98a', '🐼':'1f43c', '🐸':'1f438', '🐵':'1f435', '🦄':'1f984', '🐯':'1f42f', '🐱':'1f431',
+      '🌟':'1f31f', '🌈':'1f308', '🌸':'1f338', '🍉':'1f349', '🎈':'1f388', '🌙':'1f319', '🌻':'1f33b', '🎨':'1f3a8',
+    };
+    function _perfilAvatarImg(em){ const cp = PERFIL_AVATAR_IMG[em]; return cp ? `img/avatares/${cp}.svg` : ''; }
     const PERFIL_COLORES = ['#E63946','#1D3557','#2A9D8F','#E9C46A','#9B5DE5','#F4A261','#06D6A0','#EF476F','#457B9D','#F72585'];
     const PERFIL_MAX = 6;
 
@@ -44,7 +53,7 @@
       const grid = document.getElementById('selector-perfil-grid'); if(!grid) return;
       grid.innerHTML = perfiles.map(p => `
         <button type="button" class="selector-perfil-item" onclick="perfilElegir('${p.id}')">
-          <span class="selector-perfil-avatar" style="background:${p.color}">${p.avatar}</span>
+          <span class="selector-perfil-avatar" style="background:${p.color}"><img src="${_perfilAvatarImg(p.avatar)}" alt=""></span>
           <span class="selector-perfil-nombre">${_escHtml(p.nombre)}</span>
         </button>`).join('');
       document.body.classList.add('sin-perfil');
@@ -75,7 +84,7 @@
       const cont = document.getElementById('perfiles-lista'); if(!cont) return;
       cont.innerHTML = perfiles.map(p => `
         <div class="ml-fila" style="align-items:center">
-          <span class="selector-perfil-avatar selector-perfil-avatar-sm" style="background:${p.color}">${p.avatar}</span>
+          <span class="selector-perfil-avatar selector-perfil-avatar-sm" style="background:${p.color}"><img src="${_perfilAvatarImg(p.avatar)}" alt=""></span>
           <div class="ml-info">
             <span class="ml-titulo" style="cursor:default">${_escHtml(p.nombre)}${p.id===perfilActivo ? ' <span style="color:var(--accent-ink);font-size:12px">· activo</span>' : ''}</span>
             <div class="ml-fila-acciones">
@@ -156,7 +165,8 @@
           cont.append(_fEl('div', {class:'section-label', style:'margin-top:10px'}, cat));
           const fila = _fEl('div', {class:'perfil-avatar-fila'});
           emojis.forEach(em => {
-            fila.append(_fEl('button', {type:'button', class:'perfil-avatar-opcion'+(em===elegido?' activo':''), onclick:()=>{ elegido = em; pintar(); }}, em));
+            fila.append(_fEl('button', {type:'button', class:'perfil-avatar-opcion'+(em===elegido?' activo':''), onclick:()=>{ elegido = em; pintar(); }},
+              _fEl('img', {src:_perfilAvatarImg(em), alt:''})));
           });
           cont.append(fila);
         });

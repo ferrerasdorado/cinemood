@@ -19,11 +19,27 @@ data class Perfil(val id: String, val nombre: String, val avatar: String, val co
 object Perfiles {
     private const val PREFS = "perfiles"
 
-    // Mismo catálogo que la web (js/perfiles.js), para que un perfil se vea igual en los dos sitios
+    // Mismo catálogo que la web (js/perfiles.js), para que un perfil se vea igual en los dos sitios.
+    // Imágenes reales (Twemoji, CC-BY 4.0 © Twitter, Inc. y colaboradores — ver README), nunca
+    // personajes con copyright (ni Marvel, ni DC, ni ningún otro): solo figuras genéricas.
     val AVATARES = linkedMapOf(
-        "Superhéroes" to listOf("🦸", "🦸‍♀️", "🦹", "🦹‍♀️", "🥷", "🛡️", "⚡", "💥"),
+        "Superhéroes" to listOf("🦸", "🦹", "🥷", "🦾", "⚡", "💥", "🔥", "💪"),
         "Divertidos" to listOf("🐻", "🦊", "🐼", "🐸", "🐵", "🦄", "🐯", "🐱"),
-        "Bonitos" to listOf("🌟", "🌈", "🌸", "🍉", "🎈", "🌙", "☀️", "🎨"),
+        "Bonitos" to listOf("🌟", "🌈", "🌸", "🍉", "🎈", "🌙", "🌻", "🎨"),
+    )
+    val AVATAR_IMG: Map<String, Int> = mapOf(
+        "🦸" to es.cinemood.tv.R.drawable.avatar_1f9b8, "🦹" to es.cinemood.tv.R.drawable.avatar_1f9b9,
+        "🥷" to es.cinemood.tv.R.drawable.avatar_1f977, "🦾" to es.cinemood.tv.R.drawable.avatar_1f9be,
+        "⚡" to es.cinemood.tv.R.drawable.avatar_26a1, "💥" to es.cinemood.tv.R.drawable.avatar_1f4a5,
+        "🔥" to es.cinemood.tv.R.drawable.avatar_1f525, "💪" to es.cinemood.tv.R.drawable.avatar_1f4aa,
+        "🐻" to es.cinemood.tv.R.drawable.avatar_1f43b, "🦊" to es.cinemood.tv.R.drawable.avatar_1f98a,
+        "🐼" to es.cinemood.tv.R.drawable.avatar_1f43c, "🐸" to es.cinemood.tv.R.drawable.avatar_1f438,
+        "🐵" to es.cinemood.tv.R.drawable.avatar_1f435, "🦄" to es.cinemood.tv.R.drawable.avatar_1f984,
+        "🐯" to es.cinemood.tv.R.drawable.avatar_1f42f, "🐱" to es.cinemood.tv.R.drawable.avatar_1f431,
+        "🌟" to es.cinemood.tv.R.drawable.avatar_1f31f, "🌈" to es.cinemood.tv.R.drawable.avatar_1f308,
+        "🌸" to es.cinemood.tv.R.drawable.avatar_1f338, "🍉" to es.cinemood.tv.R.drawable.avatar_1f349,
+        "🎈" to es.cinemood.tv.R.drawable.avatar_1f388, "🌙" to es.cinemood.tv.R.drawable.avatar_1f319,
+        "🌻" to es.cinemood.tv.R.drawable.avatar_1f33b, "🎨" to es.cinemood.tv.R.drawable.avatar_1f3a8,
     )
     val COLORES = listOf("#E63946", "#1D3557", "#2A9D8F", "#E9C46A", "#9B5DE5", "#F4A261", "#06D6A0", "#EF476F", "#457B9D", "#F72585")
     const val MAX = 6

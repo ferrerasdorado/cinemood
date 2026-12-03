@@ -648,6 +648,8 @@ Líneas de trabajo previstas para próximas versiones:
   **[decodificador FFmpeg de Jellyfin](https://github.com/jellyfin/jellyfin-androidx-media)**.
 - Tipografías **Satoshi** y **Cabinet Grotesk**, de [Indian Type Foundry](https://www.indiantypefoundry.com/), vía
   [Fontshare](https://www.fontshare.com/) (ITF Free Font License, incluida en `android-tv/assets/licencias/`).
+- Avatares de los perfiles: **[Twemoji](https://github.com/twitter/twemoji)**, con licencia
+  [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) — © 2019 Twitter, Inc. y colaboradores.
 
 ---
 
