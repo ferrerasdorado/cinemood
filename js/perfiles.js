@@ -2,13 +2,27 @@
 // Cada perfil tiene su propia lista, valoraciones, visto/pendiente y progreso (tabla cm_perfiles,
 // columna perfil_id en mi_biblioteca y mi_progreso). Gratis: 1 perfil, sin cambios de comportamiento.
 // Premium: hasta 6. El candado real está en el servidor (trigger limite_perfiles_gratis).
-// Avatar: un cuadrado redondeado de color con una carita simple (como los perfiles clásicos de
-// Netflix), dibujado en SVG propio — nada de imágenes externas que descargar ni licenciar.
+// Avatar: un cuadrado redondeado de color con una carita (varias expresiones, no siempre la misma),
+// dibujado en SVG propio — nada de imágenes externas que descargar ni licenciar.
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
     const PERFIL_COLORES = ['#E63946','#1D3557','#2A9D8F','#E9C46A','#9B5DE5','#F4A261','#06D6A0','#EF476F','#457B9D','#F72585'];
+    // Varias expresiones para que los perfiles no se vean todos iguales; «avatar» guarda esta clave
+    const PERFIL_CARAS = ['sonrisa','guino','risa','guay','sorpresa','tranqui'];
+    const PERFIL_COMBOS = PERFIL_COLORES.map((color,i) => ({color, cara: PERFIL_CARAS[i % PERFIL_CARAS.length]}));
     const PERFIL_MAX = 6;
-    const _PERFIL_CARA_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="34" cy="42" r="7.5"/><circle cx="66" cy="42" r="7.5"/><path d="M30 60 Q50 80 70 60" stroke-width="8" stroke-linecap="round" fill="none"/></svg>';
+
+    function _perfilCaraSvg(cara){
+      const partes = {
+        sonrisa:  '<circle cx="34" cy="42" r="7.5"/><circle cx="66" cy="42" r="7.5"/><path d="M30 60 Q50 80 70 60" stroke-width="8" stroke-linecap="round" fill="none"/>',
+        guino:    '<path d="M26 42 L42 42" stroke-width="7" stroke-linecap="round"/><circle cx="66" cy="42" r="7.5"/><path d="M30 60 Q50 80 70 60" stroke-width="8" stroke-linecap="round" fill="none"/>',
+        risa:     '<circle cx="34" cy="40" r="6.5"/><circle cx="66" cy="40" r="6.5"/><path d="M32 58 Q50 92 68 58 Z"/>',
+        guay:     '<rect x="22" y="36" width="56" height="13" rx="6.5"/><path d="M36 62 Q50 72 64 62" stroke-width="7" stroke-linecap="round" fill="none"/>',
+        sorpresa: '<circle cx="34" cy="40" r="9"/><circle cx="66" cy="40" r="9"/><circle cx="50" cy="67" r="9"/>',
+        tranqui:  '<path d="M26 42 Q34 32 42 42" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M58 42 Q66 32 74 42" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M34 60 Q50 74 66 60" stroke-width="7" stroke-linecap="round" fill="none"/>',
+      };
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">${partes[cara] || partes.sonrisa}</svg>`;
+    }
 
     let perfiles = [];
     let perfilActivo = null;
@@ -42,7 +56,7 @@
       const grid = document.getElementById('selector-perfil-grid'); if(!grid) return;
       grid.innerHTML = perfiles.map(p => `
         <button type="button" class="selector-perfil-item" onclick="perfilElegir('${p.id}')">
-          <span class="selector-perfil-avatar" style="background:${p.color}">${_PERFIL_CARA_SVG}</span>
+          <span class="selector-perfil-avatar" style="background:${p.color}">${_perfilCaraSvg(p.avatar)}</span>
           <span class="selector-perfil-nombre">${_escHtml(p.nombre)}</span>
         </button>`).join('');
       document.body.classList.add('sin-perfil');
@@ -73,13 +87,13 @@
       const cont = document.getElementById('perfiles-lista'); if(!cont) return;
       cont.innerHTML = perfiles.map(p => `
         <div class="ml-fila" style="align-items:center">
-          <span class="selector-perfil-avatar selector-perfil-avatar-sm" style="background:${p.color}">${_PERFIL_CARA_SVG}</span>
+          <span class="selector-perfil-avatar selector-perfil-avatar-sm" style="background:${p.color}">${_perfilCaraSvg(p.avatar)}</span>
           <div class="ml-info">
             <span class="ml-titulo" style="cursor:default">${_escHtml(p.nombre)}${p.id===perfilActivo ? ' <span style="color:var(--accent-ink);font-size:12px">· activo</span>' : ''}</span>
             <div class="ml-fila-acciones">
               ${p.id!==perfilActivo ? `<button type="button" class="ml-secundario" onclick="perfilElegir('${p.id}')">Entrar</button>` : ''}
               <button type="button" class="ml-secundario" onclick="perfilRenombrarDesdeUI('${p.id}')">Renombrar</button>
-              <button type="button" class="ml-secundario" onclick="perfilColorDesdeUI('${p.id}')">Color</button>
+              <button type="button" class="ml-secundario" onclick="perfilAvatarDesdeUI('${p.id}')">Avatar</button>
               ${perfiles.length>1 ? `<button type="button" class="ml-secundario" onclick="perfilBorrarDesdeUI('${p.id}')">Eliminar</button>` : ''}
             </div>
           </div>
@@ -95,9 +109,9 @@
       if(perfiles.length>=PERFIL_MAX){ _aviso(`Ya tienes el máximo de ${PERFIL_MAX} perfiles.`, true); return; }
       const nombre = await _pedirTexto('Nombre del nuevo perfil', {titulo:'Nuevo perfil', placeholder:'p. ej. Marcos'});
       if(!nombre || !nombre.trim()) return;
-      const color = await _perfilElegirColorUI(PERFIL_COLORES[perfiles.length % PERFIL_COLORES.length]);
-      if(!color) return;
-      const { data, error } = await sb.from('cm_perfiles').insert({user_id:sesionActual.user.id, nombre:nombre.trim().slice(0,30), color, orden:perfiles.length}).select().maybeSingle();
+      const combo = await _perfilElegirAvatarUI(PERFIL_COMBOS[perfiles.length % PERFIL_COMBOS.length]);
+      if(!combo) return;
+      const { data, error } = await sb.from('cm_perfiles').insert({user_id:sesionActual.user.id, nombre:nombre.trim().slice(0,30), color:combo.color, avatar:combo.cara, orden:perfiles.length}).select().maybeSingle();
       if(error){ _aviso(/premium/i.test(error.message||'') ? error.message : 'No se ha podido crear el perfil.', true); return; }
       perfiles.push(data);
       _perfilesPintarLista();
@@ -116,13 +130,13 @@
       _perfilesActualizarBotonUI();
     }
 
-    async function perfilColorDesdeUI(id){
+    async function perfilAvatarDesdeUI(id){
       const p = perfiles.find(x=>x.id===id); if(!p) return;
-      const color = await _perfilElegirColorUI(p.color);
-      if(!color || color===p.color) return;
-      const { error } = await sb.from('cm_perfiles').update({color}).eq('id', id).eq('user_id', sesionActual.user.id);
-      if(error){ _aviso('No se ha podido cambiar el color.', true); return; }
-      p.color = color;
+      const combo = await _perfilElegirAvatarUI({color:p.color, cara:p.avatar});
+      if(!combo || (combo.color===p.color && combo.cara===p.avatar)) return;
+      const { error } = await sb.from('cm_perfiles').update({color:combo.color, avatar:combo.cara}).eq('id', id).eq('user_id', sesionActual.user.id);
+      if(error){ _aviso('No se ha podido cambiar el avatar.', true); return; }
+      p.color = combo.color; p.avatar = combo.cara;
       _perfilesPintarLista();
     }
 
@@ -142,21 +156,22 @@
       _perfilesPintarLista();
     }
 
-    // Selector de color: igual que el de la pantalla «¿Quién eres?», en pequeño
-    async function _perfilElegirColorUI(actual){
-      let elegido = actual || PERFIL_COLORES[0];
-      const cont = _fEl('div', {class:'perfil-color-picker'});
+    // Selector de avatar: color + expresión, en un único cuadrado por combinación (igual que el selector grande)
+    async function _perfilElegirAvatarUI(actual){
+      let elegido = actual || PERFIL_COMBOS[0];
+      const cont = _fEl('div', {class:'perfil-avatar-picker'});
       const pintar = () => {
         cont.innerHTML = '';
-        PERFIL_COLORES.forEach(c => {
-          const btn = _fEl('button', {type:'button', class:'perfil-color-opcion'+(c===elegido?' activo':''), style:`background:${c}`, onclick:()=>{ elegido = c; pintar(); }});
-          btn.innerHTML = _PERFIL_CARA_SVG;
+        PERFIL_COMBOS.forEach(combo => {
+          const activo = combo.color===elegido.color && combo.cara===elegido.cara;
+          const btn = _fEl('button', {type:'button', class:'perfil-avatar-opcion'+(activo?' activo':''), style:`background:${combo.color}`, onclick:()=>{ elegido = combo; pintar(); }});
+          btn.innerHTML = _perfilCaraSvg(combo.cara);
           cont.append(btn);
         });
       };
       pintar();
       return await _dialogo({
-        titulo: 'Elige un color',
+        titulo: 'Elige un avatar',
         campo: cont,
         botones: [{texto:'Cancelar', valor:null, cancelar:true}, {texto:'Elegir', valor:()=>elegido, principal:true}],
       });

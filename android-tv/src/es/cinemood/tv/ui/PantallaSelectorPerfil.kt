@@ -44,13 +44,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // CineMood TV · «¿Quién eres?»: selector de perfil, entre el candado de Premium y el resto de la app.
-// Avatar: un cuadrado de color con una carita simple (como los perfiles clásicos de Netflix),
-// dibujado aquí mismo con Canvas — nada de imágenes externas.
+// Avatar: un cuadrado de color con una carita (varias expresiones, no siempre la misma), dibujado
+// aquí mismo con Canvas — nada de imágenes externas.
 // Crear un perfil nuevo se hace aquí (requiere Premium: lo impone el servidor); renombrar o cambiar
-// el color de uno existente se hace desde la web, donde escribir es más cómodo.
+// el avatar de uno existente se hace desde la web, donde escribir es más cómodo.
 
 @Composable
-fun PantallaSelectorPerfil(perfiles: List<Perfil>, puedeAnadir: Boolean, alElegir: (Perfil) -> Unit, alCrear: suspend (String, String) -> String?) {
+fun PantallaSelectorPerfil(perfiles: List<Perfil>, puedeAnadir: Boolean, alElegir: (Perfil) -> Unit, alCrear: suspend (String, String, String) -> String?) {
     var anadiendo by remember { mutableStateOf(false) }
     if (anadiendo) {
         PantallaAnadirPerfil(alCrear = alCrear, alCrearOk = { anadiendo = false }, alCancelar = { anadiendo = false })
@@ -75,19 +75,53 @@ fun PantallaSelectorPerfil(perfiles: List<Perfil>, puedeAnadir: Boolean, alElegi
     }
 }
 
-/** La misma carita que en la web (js/perfiles.js): dos ojos y una sonrisa, en negro translúcido */
+/** La misma carita que en la web (js/perfiles.js): varias expresiones, en negro translúcido */
 @Composable
-private fun CaraNetflix(modifier: Modifier = Modifier) {
+private fun CaraNetflix(cara: String, modifier: Modifier = Modifier) {
     val tinta = Color.Black.copy(alpha = 0.55f)
     Canvas(modifier) {
         val s = size.minDimension / 100f
-        drawCircle(tinta, radius = 7.5f * s, center = Offset(34f * s, 42f * s))
-        drawCircle(tinta, radius = 7.5f * s, center = Offset(66f * s, 42f * s))
-        val sonrisa = Path().apply {
-            moveTo(30f * s, 60f * s)
-            quadraticBezierTo(50f * s, 80f * s, 70f * s, 60f * s)
+        fun pt(x: Float, y: Float) = Offset(x * s, y * s)
+        when (cara) {
+            "guino" -> {
+                drawLine(tinta, pt(26f, 42f), pt(42f, 42f), strokeWidth = 7f * s, cap = StrokeCap.Round)
+                drawCircle(tinta, radius = 7.5f * s, center = pt(66f, 42f))
+                val boca = Path().apply { moveTo(30f * s, 60f * s); quadraticBezierTo(50f * s, 80f * s, 70f * s, 60f * s) }
+                drawPath(boca, tinta, style = Stroke(width = 8f * s, cap = StrokeCap.Round))
+            }
+            "risa" -> {
+                drawCircle(tinta, radius = 6.5f * s, center = pt(34f, 40f))
+                drawCircle(tinta, radius = 6.5f * s, center = pt(66f, 40f))
+                val boca = Path().apply {
+                    moveTo(32f * s, 58f * s); quadraticBezierTo(50f * s, 92f * s, 68f * s, 58f * s); close()
+                }
+                drawPath(boca, tinta)
+            }
+            "guay" -> {
+                drawRoundRect(tinta, topLeft = pt(22f, 36f), size = androidx.compose.ui.geometry.Size(56f * s, 13f * s), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.5f * s))
+                val boca = Path().apply { moveTo(36f * s, 62f * s); quadraticBezierTo(50f * s, 72f * s, 64f * s, 62f * s) }
+                drawPath(boca, tinta, style = Stroke(width = 7f * s, cap = StrokeCap.Round))
+            }
+            "sorpresa" -> {
+                drawCircle(tinta, radius = 9f * s, center = pt(34f, 40f))
+                drawCircle(tinta, radius = 9f * s, center = pt(66f, 40f))
+                drawCircle(tinta, radius = 9f * s, center = pt(50f, 67f))
+            }
+            "tranqui" -> {
+                val ojoI = Path().apply { moveTo(26f * s, 42f * s); quadraticBezierTo(34f * s, 32f * s, 42f * s, 42f * s) }
+                val ojoD = Path().apply { moveTo(58f * s, 42f * s); quadraticBezierTo(66f * s, 32f * s, 74f * s, 42f * s) }
+                drawPath(ojoI, tinta, style = Stroke(width = 6f * s, cap = StrokeCap.Round))
+                drawPath(ojoD, tinta, style = Stroke(width = 6f * s, cap = StrokeCap.Round))
+                val boca = Path().apply { moveTo(34f * s, 60f * s); quadraticBezierTo(50f * s, 74f * s, 66f * s, 60f * s) }
+                drawPath(boca, tinta, style = Stroke(width = 7f * s, cap = StrokeCap.Round))
+            }
+            else -> { // sonrisa (por defecto)
+                drawCircle(tinta, radius = 7.5f * s, center = pt(34f, 42f))
+                drawCircle(tinta, radius = 7.5f * s, center = pt(66f, 42f))
+                val boca = Path().apply { moveTo(30f * s, 60f * s); quadraticBezierTo(50f * s, 80f * s, 70f * s, 60f * s) }
+                drawPath(boca, tinta, style = Stroke(width = 8f * s, cap = StrokeCap.Round))
+            }
         }
-        drawPath(sonrisa, tinta, style = Stroke(width = 8f * s, cap = StrokeCap.Round))
     }
 }
 
@@ -103,7 +137,7 @@ private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
             border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(22))),
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CaraNetflix(Modifier.size(110.dp)) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CaraNetflix(p.avatar, Modifier.size(110.dp)) }
         }
         Spacer(Modifier.height(10.dp))
         Texto(p.nombre, tam = 20, peso = FontWeight.Bold, color = C.tinta)
@@ -127,9 +161,9 @@ private fun AvatarAnadir(onClick: () -> Unit) {
     }
 }
 
-/** Como Chip, pero con la carita del avatar sobre un cuadrado de color, para elegir color */
+/** Como Chip, pero con la carita del avatar sobre un cuadrado de color: una combinación por botón */
 @Composable
-private fun ColorChip(colorHex: String, seleccionado: Boolean, onClick: () -> Unit) {
+private fun AvatarChip(colorHex: String, cara: String, seleccionado: Boolean, onClick: () -> Unit) {
     val color = runCatching { Color(android.graphics.Color.parseColor(colorHex)) }.getOrDefault(C.acento)
     val forma = RoundedCornerShape(22)
     Surface(
@@ -143,14 +177,14 @@ private fun ColorChip(colorHex: String, seleccionado: Boolean, onClick: () -> Un
             focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = forma),
         ),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CaraNetflix(Modifier.size(28.dp)) }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CaraNetflix(cara, Modifier.size(28.dp)) }
     }
 }
 
 @Composable
-private fun PantallaAnadirPerfil(alCrear: suspend (String, String) -> String?, alCrearOk: () -> Unit, alCancelar: () -> Unit) {
+private fun PantallaAnadirPerfil(alCrear: suspend (String, String, String) -> String?, alCrearOk: () -> Unit, alCancelar: () -> Unit) {
     var nombre by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf<String?>(null) }
+    var combo by remember { mutableStateOf<Pair<String, String>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var creando by remember { mutableStateOf(false) }
     val ambito = rememberCoroutineScope()
@@ -161,18 +195,18 @@ private fun PantallaAnadirPerfil(alCrear: suspend (String, String) -> String?, a
             Spacer(Modifier.height(18.dp))
             CampoTexto(nombre, { nombre = it }, "Nombre", Modifier.fillMaxWidth())
             Spacer(Modifier.height(18.dp))
-            Texto("Elige un color", tam = 13, peso = FontWeight.Bold, color = C.suave)
+            Texto("Elige un avatar", tam = 13, peso = FontWeight.Bold, color = C.suave)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Perfiles.COLORES.forEach { c -> ColorChip(c, color == c) { color = c } }
+                Perfiles.COMBOS.forEach { (c, cara) -> AvatarChip(c, cara, combo?.first == c && combo?.second == cara) { combo = c to cara } }
             }
             Spacer(Modifier.height(16.dp))
             if (error != null) { Texto(error!!, tam = 14, color = C.acentoTexto); Spacer(Modifier.height(10.dp)) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Boton(if (creando) "Creando…" else "Crear", {
-                    if (!creando && nombre.isNotBlank() && color != null) ambito.launch {
+                    if (!creando && nombre.isNotBlank() && combo != null) ambito.launch {
                         creando = true
-                        val err = alCrear(nombre.trim(), color!!)
+                        val err = alCrear(nombre.trim(), combo!!.first, combo!!.second)
                         creando = false
                         if (err == null) alCrearOk() else error = err
                     }
