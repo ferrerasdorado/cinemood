@@ -7,12 +7,12 @@ Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en
 - 🙂 **Perfiles** dentro de una misma cuenta, como Netflix (web y Android TV): cada perfil tiene su propia lista,
   sus valoraciones, su progreso y su predicción «Para ti», para que no se mezclen los gustos de quien comparta
   la cuenta.
-  - Gratis: 1 perfil (el de siempre, sin cambios). **Premium: hasta 6**, con avatar a elegir entre varias
-    categorías (superhéroes, divertidos, bonitos).
+  - Gratis: 1 perfil (el de siempre, sin cambios). **Premium: hasta 6**, cada uno con su color a elegir
+    (avatar como los de Netflix: un cuadrado de color con una carita, sin fotos ni iconos externos).
   - **«Qué os gusta a los dos»**: compara la predicción de dos perfiles y sugiere, de lo pendiente, lo que
     probablemente os guste a ambos.
   - En Android TV, al abrir la app se elige el perfil igual que en Netflix; crear uno nuevo se hace también
-    desde la tele (renombrarlo o cambiarle el avatar, desde la web).
+    desde la tele (renombrarlo o cambiarle el color, desde la web).
   - Nueva tabla `cm_perfiles` y columna `perfil_id` en `mi_biblioteca` y `mi_progreso`.
 
 ## [3.1] · 1 de diciembre de 2026 · TV en directo

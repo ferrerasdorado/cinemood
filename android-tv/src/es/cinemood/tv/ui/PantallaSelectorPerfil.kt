@@ -3,7 +3,7 @@
 package es.cinemood.tv.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,9 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
@@ -42,8 +44,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // CineMood TV · «¿Quién eres?»: selector de perfil, entre el candado de Premium y el resto de la app.
-// Crear un perfil nuevo se hace aquí (requiere Premium: lo impone el servidor); renombrar, cambiar el
-// avatar o borrar un perfil se hace desde la web, donde escribir es más cómodo.
+// Avatar: un cuadrado de color con una carita simple (como los perfiles clásicos de Netflix),
+// dibujado aquí mismo con Canvas — nada de imágenes externas.
+// Crear un perfil nuevo se hace aquí (requiere Premium: lo impone el servidor); renombrar o cambiar
+// el color de uno existente se hace desde la web, donde escribir es más cómodo.
 
 @Composable
 fun PantallaSelectorPerfil(perfiles: List<Perfil>, puedeAnadir: Boolean, alElegir: (Perfil) -> Unit, alCrear: suspend (String, String) -> String?) {
@@ -71,6 +75,22 @@ fun PantallaSelectorPerfil(perfiles: List<Perfil>, puedeAnadir: Boolean, alElegi
     }
 }
 
+/** La misma carita que en la web (js/perfiles.js): dos ojos y una sonrisa, en negro translúcido */
+@Composable
+private fun CaraNetflix(modifier: Modifier = Modifier) {
+    val tinta = Color.Black.copy(alpha = 0.55f)
+    Canvas(modifier) {
+        val s = size.minDimension / 100f
+        drawCircle(tinta, radius = 7.5f * s, center = Offset(34f * s, 42f * s))
+        drawCircle(tinta, radius = 7.5f * s, center = Offset(66f * s, 42f * s))
+        val sonrisa = Path().apply {
+            moveTo(30f * s, 60f * s)
+            quadraticBezierTo(50f * s, 80f * s, 70f * s, 60f * s)
+        }
+        drawPath(sonrisa, tinta, style = Stroke(width = 8f * s, cap = StrokeCap.Round))
+    }
+}
+
 @Composable
 private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val color = runCatching { Color(android.graphics.Color.parseColor(p.color)) }.getOrDefault(C.acento)
@@ -78,16 +98,12 @@ private fun AvatarPerfil(p: Perfil, modifier: Modifier = Modifier, onClick: () -
         Surface(
             onClick = onClick,
             modifier = modifier.size(190.dp),
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(22)),
             colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = color),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = CircleShape)),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(22))),
         ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val img = Perfiles.AVATAR_IMG[p.avatar]
-                if (img != null) Image(painterResource(img), p.nombre, Modifier.size(96.dp), contentScale = ContentScale.Fit)
-                else Texto(p.avatar, tam = 56)
-            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CaraNetflix(Modifier.size(110.dp)) }
         }
         Spacer(Modifier.height(10.dp))
         Texto(p.nombre, tam = 20, peso = FontWeight.Bold, color = C.tinta)
@@ -99,10 +115,10 @@ private fun AvatarAnadir(onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             onClick = onClick, modifier = Modifier.size(190.dp),
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(22)),
             colors = ClickableSurfaceDefaults.colors(containerColor = C.superficie2, focusedContainerColor = C.tinta),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = CircleShape)),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(4.dp, Color.White), shape = RoundedCornerShape(22))),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Texto("+", tam = 52, color = C.suave) }
         }
@@ -111,32 +127,30 @@ private fun AvatarAnadir(onClick: () -> Unit) {
     }
 }
 
-/** Como Chip, pero con la imagen del avatar en vez de texto */
+/** Como Chip, pero con la carita del avatar sobre un cuadrado de color, para elegir color */
 @Composable
-private fun AvatarChip(emoji: String, seleccionado: Boolean, onClick: () -> Unit) {
-    val forma = CircleShape
+private fun ColorChip(colorHex: String, seleccionado: Boolean, onClick: () -> Unit) {
+    val color = runCatching { Color(android.graphics.Color.parseColor(colorHex)) }.getOrDefault(C.acento)
+    val forma = RoundedCornerShape(22)
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(48.dp),
         shape = ClickableSurfaceDefaults.shape(forma),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (seleccionado) C.acento else C.superficie2,
-            focusedContainerColor = C.tinta,
-        ),
+        colors = ClickableSurfaceDefaults.colors(containerColor = color, focusedContainerColor = color),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = forma)),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(if (seleccionado) 3.dp else 0.dp, Color.White), shape = forma),
+            focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = forma),
+        ),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val img = Perfiles.AVATAR_IMG[emoji]
-            if (img != null) Image(painterResource(img), null, Modifier.size(26.dp), contentScale = ContentScale.Fit)
-        }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CaraNetflix(Modifier.size(28.dp)) }
     }
 }
 
 @Composable
 private fun PantallaAnadirPerfil(alCrear: suspend (String, String) -> String?, alCrearOk: () -> Unit, alCancelar: () -> Unit) {
     var nombre by remember { mutableStateOf("") }
-    var avatar by remember { mutableStateOf<String?>(null) }
+    var color by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var creando by remember { mutableStateOf(false) }
     val ambito = rememberCoroutineScope()
@@ -147,20 +161,18 @@ private fun PantallaAnadirPerfil(alCrear: suspend (String, String) -> String?, a
             Spacer(Modifier.height(18.dp))
             CampoTexto(nombre, { nombre = it }, "Nombre", Modifier.fillMaxWidth())
             Spacer(Modifier.height(18.dp))
-            Perfiles.AVATARES.forEach { (cat, emojis) ->
-                Texto(cat, tam = 13, peso = FontWeight.Bold, color = C.suave)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    emojis.forEach { em -> AvatarChip(em, avatar == em) { avatar = em } }
-                }
-                Spacer(Modifier.height(12.dp))
+            Texto("Elige un color", tam = 13, peso = FontWeight.Bold, color = C.suave)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Perfiles.COLORES.forEach { c -> ColorChip(c, color == c) { color = c } }
             }
+            Spacer(Modifier.height(16.dp))
             if (error != null) { Texto(error!!, tam = 14, color = C.acentoTexto); Spacer(Modifier.height(10.dp)) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Boton(if (creando) "Creando…" else "Crear", {
-                    if (!creando && nombre.isNotBlank() && avatar != null) ambito.launch {
+                    if (!creando && nombre.isNotBlank() && color != null) ambito.launch {
                         creando = true
-                        val err = alCrear(nombre.trim(), avatar!!)
+                        val err = alCrear(nombre.trim(), color!!)
                         creando = false
                         if (err == null) alCrearOk() else error = err
                     }

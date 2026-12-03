@@ -153,7 +153,7 @@ private fun Raiz() {
                     perfiles = es.cinemood.tv.datos.Perfiles.lista,
                     puedeAnadir = es.cinemood.tv.datos.Perfiles.lista.size < es.cinemood.tv.datos.Perfiles.MAX,
                     alElegir = { p -> es.cinemood.tv.datos.Perfiles.elegir(ctx, p.id); (ctx as? ComponentActivity)?.recreate() },
-                    alCrear = { nombre, avatar -> es.cinemood.tv.datos.Perfiles.crear(nombre, avatar).also { err -> if (err == null) es.cinemood.tv.datos.Perfiles.cargar(ctx) } },
+                    alCrear = { nombre, color -> es.cinemood.tv.datos.Perfiles.crear(nombre, color).also { err -> if (err == null) es.cinemood.tv.datos.Perfiles.cargar(ctx) } },
                 )
                 else -> {
                     guardado.SaveableStateProvider(actual.clave) {
