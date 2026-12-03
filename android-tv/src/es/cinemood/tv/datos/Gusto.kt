@@ -68,6 +68,7 @@ object Gusto {
 
     @Volatile private var modelo: Modelo? = null
     @Volatile private var hecho = 0L
+    @Volatile private var perfilDelModelo: String? = null
     private val candado = Mutex()
     /** Títulos ya vistos (para no recomendarlos) */
     @Volatile var vistos: Set<String> = emptySet(); private set
@@ -147,8 +148,9 @@ object Gusto {
 
     /** Prepara el modelo con tus notas (las mismas de la web). Las fichas que falten se piden una vez y se guardan */
     suspend fun preparar(forzar: Boolean = false) = candado.withLock {
-        if (!forzar && modelo != null && System.currentTimeMillis() - hecho < 30 * 60_000) return@withLock
-        val a = Bd.select("mi_biblioteca", "select=tmdb_id,tipo,puntuacion,visto&user_id=eq.${Sesion.uid}&visto=eq.true&limit=3000")
+        if (Perfiles.activo == null) return@withLock
+        if (!forzar && modelo != null && perfilDelModelo == Perfiles.activo && System.currentTimeMillis() - hecho < 30 * 60_000) return@withLock
+        val a = Bd.select("mi_biblioteca", "select=tmdb_id,tipo,puntuacion,visto&user_id=eq.${Sesion.uid}&perfil_id=eq.${Perfiles.activo}&visto=eq.true&limit=3000")
         val filas = (0 until a.length()).map { a.getJSONObject(it) }
         vistos = filas.map { "${it.optString("tipo")}-${it.optInt("tmdb_id")}" }.toSet()
         val puntuadas = filas.filter { !it.isNull("puntuacion") }
@@ -169,10 +171,11 @@ object Gusto {
         }
         modelo = withContext(Dispatchers.Default) { entrenar(muestras) }
         hecho = System.currentTimeMillis()
+        perfilDelModelo = Perfiles.activo
     }
 
     val listo get() = modelo != null
-    fun olvidar() { modelo = null; vistos = emptySet(); hecho = 0 }
+    fun olvidar() { modelo = null; vistos = emptySet(); hecho = 0; perfilDelModelo = null }
     val nPuntuadas get() = modelo?.n ?: 0
 
     private fun guardar() {

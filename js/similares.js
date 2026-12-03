@@ -145,7 +145,7 @@
           _espCargarGenerado('estrenos-mes', ()=>_espEstrenosMes()).catch(()=>[]),
           sesionActual ? _candidatosParaTi('movie', {nSemillas:8, maxPorSemilla:4, conHistorial:false}).catch(()=>[]) : [],
           sesionActual ? _candidatosParaTi('tv', {nSemillas:5, maxPorSemilla:4, conHistorial:false}).catch(()=>[]) : [],
-          sesionActual ? sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).then(r=>r.data||[]).catch(()=>[]) : []
+          sesionActual ? sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).then(r=>r.data||[]).catch(()=>[]) : []
         ]);
         if(turno!==window._feedTurno) return;
         const perfil = _cargarPerfilGustoCache();
@@ -268,8 +268,8 @@
       if(!sesionActual){ cerrarFeedTrailers(); mostrarCuenta(); return; }
       btn.disabled = true;
       let antes = null; try{ antes = await _filaBiblio(it.tipo, it.tmdb_id); }catch(e){}
-      const base = {user_id: sesionActual.user.id, tmdb_id: it.tmdb_id, tipo: it.tipo, titulo: it.t, poster_path: it.poster||null, anio: it.y ? String(it.y) : ''};
-      const { error } = await sb.from('mi_biblioteca').upsert({...base, pendiente:true}, { onConflict: 'user_id,tmdb_id,tipo' });
+      const base = {user_id: sesionActual.user.id, perfil_id: perfilActivo, tmdb_id: it.tmdb_id, tipo: it.tipo, titulo: it.t, poster_path: it.poster||null, anio: it.y ? String(it.y) : ''};
+      const { error } = await sb.from('mi_biblioteca').upsert({...base, pendiente:true}, { onConflict: 'perfil_id,tmdb_id,tipo' });
       btn.disabled = false;
       if(error){ console.error(error); _aviso('No se ha podido guardar. Inténtalo de nuevo.', true); return; }
       btn.textContent = '✓ En tu lista'; btn.classList.add('activo'); btn.onclick = null;

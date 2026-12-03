@@ -29,7 +29,7 @@
       });
       const listas = await Promise.all(rutas.map(([t,r])=>_tmdbJson(r).then(d=>(d.results||[]).map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date}))).catch(()=>[])));
       let pend = [];
-      try{ const r = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio,visto,pendiente').eq('user_id', uid).eq('pendiente', true); pend = (r.data||[]).filter(x=>!x.visto && tipos.includes(x.tipo)); }catch(e){}
+      try{ const r = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio,visto,pendiente').eq('user_id', uid).eq('perfil_id', perfilActivo).eq('pendiente', true); pend = (r.data||[]).filter(x=>!x.visto && tipos.includes(x.tipo)); }catch(e){}
       const vistos = window.idsVistosSet || new Set(), ya = new Set(), cands = [];
       const meter = x => { const k = `${x.id}-${x._tipo}`; if(ya.has(k) || vistos.has(k) || esOculta(x.id, x._tipo) || (x._tipo==='tv' && esAbandonada(x.id))) return; ya.add(k); cands.push(x); };
       pend.forEach(x=>meter({id:x.tmdb_id, _tipo:x.tipo, title:x.titulo, poster_path:x.poster_path, release_date:x.anio ? x.anio+'-01-01' : '', _pend:true}));

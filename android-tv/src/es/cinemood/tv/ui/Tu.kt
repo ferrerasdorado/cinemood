@@ -72,6 +72,10 @@ fun PantallaTu(alSalir: () -> Unit) {
                 Texto("Sesión iniciada como ${Sesion.email}", tam = 15, color = C.suave)
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (es.cinemood.tv.datos.Perfiles.lista.size > 1) {
+                        val ctxPerfil = androidx.compose.ui.platform.LocalContext.current
+                        Boton("🙂 Cambiar de perfil", { es.cinemood.tv.datos.Perfiles.cambiarDePerfil(ctxPerfil) })
+                    }
                     Boton("Cerrar sesión", {
                         App.menu = Menu("¿Cerrar sesión?", "Tendrás que volver a escribir tu email y contraseña en la tele.", listOf(OpcionMenu("Cerrar sesión", "↩", peligro = true) { alSalir() }))
                     }, Modifier.focoRecordado("salir", pedirSiNada = true), icono = "↩")
@@ -101,7 +105,7 @@ fun PantallaTu(alSalir: () -> Unit) {
         }
         item {
             Seccion("Acerca de CineMood TV") {
-                Texto("Versión 3.0 · app nativa para Android TV (Kotlin, Jetpack Compose y Media3).", tam = 14, color = C.suave)
+                Texto("Versión 3.3 · app nativa para Android TV (Kotlin, Jetpack Compose y Media3).", tam = 14, color = C.suave)
                 Texto(if (App.conNas) "Usa tu misma cuenta, lista, addons y NAS que la web y el móvil." else "Usa tu misma cuenta, lista y addons que la web y el móvil.", tam = 14, color = C.suave)
                 Texto("Datos de películas y series: TMDB. Este producto usa la API de TMDB, pero no está respaldado ni certificado por TMDB.", tam = 13, color = C.tenue)
             }

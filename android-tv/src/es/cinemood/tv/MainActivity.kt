@@ -47,6 +47,7 @@ import es.cinemood.tv.ui.PantallaFicha
 import es.cinemood.tv.ui.PantallaMiLista
 import es.cinemood.tv.ui.PantallaPestana
 import es.cinemood.tv.ui.PantallaPremiumRequerido
+import es.cinemood.tv.ui.PantallaSelectorPerfil
 import es.cinemood.tv.ui.PantallaTu
 import es.cinemood.tv.ui.PantallaTvDirecto
 import es.cinemood.tv.ui.Pestana
@@ -134,14 +135,25 @@ private fun Raiz() {
             androidx.compose.runtime.LaunchedEffect(Unit) { App.conNas = try { es.cinemood.tv.datos.Bd.select("cm_admins", "select=user_id&user_id=eq.${Sesion.uid}").length() > 0 } catch (e: Exception) { false } }
             // ¿Esta cuenta es premium? Toda la app de Android TV es Premium: sin eso no se pasa de aquí.
             androidx.compose.runtime.LaunchedEffect(Unit) { es.cinemood.tv.datos.Premium.comprobar(ctx) }
-            // Tu modelo de gustos se prepara por detrás (la primera vez pide las fichas de lo que has puntuado)
-            androidx.compose.runtime.LaunchedEffect(Unit) { try { es.cinemood.tv.datos.Gusto.preparar() } catch (e: Exception) { } }
+            // Perfiles dentro de la cuenta (como Netflix): se cargan en cuanto hay sesión, no hace falta esperar a Premium
+            androidx.compose.runtime.LaunchedEffect(Unit) { es.cinemood.tv.datos.Perfiles.cargar(ctx) }
+            // Tu modelo de gustos se prepara por detrás, ya con el perfil elegido (la primera vez pide las fichas de lo que has puntuado)
+            androidx.compose.runtime.LaunchedEffect(es.cinemood.tv.datos.Perfiles.activo) {
+                if (es.cinemood.tv.datos.Perfiles.activo != null) try { es.cinemood.tv.datos.Gusto.preparar() } catch (e: Exception) { }
+            }
             // Cada pantalla conserva su posición (scroll) aunque se salga y se vuelva a ella
             when {
                 !es.cinemood.tv.datos.Premium.listo -> CajaCentrada(Modifier.fillMaxSize()) { Texto("Cargando…", tam = 16, color = C.suave) }
                 !es.cinemood.tv.datos.Premium.activo -> PantallaPremiumRequerido(
                     alComprobar = { es.cinemood.tv.datos.Premium.comprobar(ctx, forzar = true) },
                     alCerrarSesion = { Sesion.salir(); CacheDisco.borrarTodo(); App.limpiarCuenta(); conSesion = false },
+                )
+                !es.cinemood.tv.datos.Perfiles.listo -> CajaCentrada(Modifier.fillMaxSize()) { Texto("Cargando…", tam = 16, color = C.suave) }
+                es.cinemood.tv.datos.Perfiles.activo == null -> PantallaSelectorPerfil(
+                    perfiles = es.cinemood.tv.datos.Perfiles.lista,
+                    puedeAnadir = es.cinemood.tv.datos.Perfiles.lista.size < es.cinemood.tv.datos.Perfiles.MAX,
+                    alElegir = { p -> es.cinemood.tv.datos.Perfiles.elegir(ctx, p.id); (ctx as? ComponentActivity)?.recreate() },
+                    alCrear = { nombre, avatar -> es.cinemood.tv.datos.Perfiles.crear(nombre, avatar).also { err -> if (err == null) es.cinemood.tv.datos.Perfiles.cargar(ctx) } },
                 )
                 else -> {
                     guardado.SaveableStateProvider(actual.clave) {

@@ -69,17 +69,17 @@
       return m.punteria;
     }
     async function _modeloNotaObtener(){
-      if(!sesionActual) return null;
-      const uid = sesionActual.user.id, m = window._modeloNota;
-      if(m && m.uid===uid && Date.now()-m.t < 15*60e3) return m;
+      if(!sesionActual || !perfilActivo) return null;
+      const uid = sesionActual.user.id, perfil = perfilActivo, m = window._modeloNota;
+      if(m && m.uid===uid && m.perfil===perfil && Date.now()-m.t < 15*60e3) return m;
       if(window._modeloNotaCargando) return window._modeloNotaCargando;
       window._modeloNotaCargando = (async()=>{
         let vistos = await _vistosConInfo(false);
         let muestras = vistos.filter(v=>v.puntuacion!=null && v.info);
         const puntuados = vistos.filter(v=>v.puntuacion!=null).length;
         if(puntuados >= 8 && muestras.length < Math.max(8, puntuados*0.6)){ vistos = await _vistosConInfo(true); muestras = vistos.filter(v=>v.puntuacion!=null && v.info); }
-        const nuevo = {uid, t:Date.now(), muestras, fit:_notaEntrenar(muestras)};
-        if(sesionActual?.user.id===uid){ window._modeloNota = nuevo; setTimeout(_avisosQuizaSubirModelo, 0); }
+        const nuevo = {uid, perfil, t:Date.now(), muestras, fit:_notaEntrenar(muestras)};
+        if(sesionActual?.user.id===uid && perfilActivo===perfil){ window._modeloNota = nuevo; setTimeout(_avisosQuizaSubirModelo, 0); }
         // los títulos puntuados sin datos guardados en este dispositivo se completan una vez, en segundo plano
         if(vistos.some(v=>v.puntuacion!=null && !v.info) && !window._modeloNotaCompletando){
           window._modeloNotaCompletando = true;
@@ -88,6 +88,42 @@
         return nuevo;
       })().finally(()=>{ window._modeloNotaCargando = null; });
       return window._modeloNotaCargando;
+    }
+    // ── «A LOS DOS OS ENCANTARÁ»: compara tu predicción con la de otro perfil de la misma cuenta ──
+    async function _perfilMuestras(perfilId){
+      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,puntuacion,anio')
+        .eq('user_id', sesionActual.user.id).eq('perfil_id', perfilId).eq('visto', true);
+      if(error || !data) return [];
+      const conNota = data.filter(v=>v.puntuacion!=null);
+      const faltan = conNota.filter(v=>!_infoCompleta(v.tipo, v.tmdb_id));
+      if(faltan.length){
+        const paquetes = await _fetchEnLotes(faltan, v=>_fetchDetalleYCreditos(v.tipo, v.tmdb_id));
+        faltan.forEach((v,i)=>{ const info = _infoDesdePak(v.tipo, paquetes[i]); if(info) _piGuardar(v.tipo, v.tmdb_id, info); });
+      }
+      return conNota.map(v=>({ tipo:v.tipo, puntuacion:v.puntuacion, info:_infoCompleta(v.tipo, v.tmdb_id) })).filter(x=>x.info);
+    }
+    async function _perfilVistosIds(perfilId){
+      const { data } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilId).eq('visto', true);
+      return new Set((data||[]).map(x=>`${x.tipo}-${x.tmdb_id}`));
+    }
+    async function construirPrediccionPareja(perfilBId){
+      if(!sesionActual || !perfilActivo || !perfilBId) return null;
+      const [muestrasA, muestrasB, vistosB] = await Promise.all([_perfilMuestras(perfilActivo), _perfilMuestras(perfilBId), _perfilVistosIds(perfilBId)]);
+      const fitA = _notaEntrenar(muestrasA), fitB = _notaEntrenar(muestrasB);
+      if(!fitA || !fitB) return { insuficiente:true };
+      const { data: pendientes, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio')
+        .eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('pendiente', true);
+      if(error || !pendientes) return { insuficiente:true };
+      const candidatos = pendientes.filter(p=>!vistosB.has(`${p.tipo}-${p.tmdb_id}`));
+      if(!candidatos.length) return { vacio:true };
+      const paquetes = await _fetchEnLotes(candidatos, v=>_fetchDetalleYCreditos(v.tipo, v.tmdb_id));
+      const resultado = candidatos.map((c,i)=>{
+        const info = _infoDesdePak(c.tipo, paquetes[i]); if(!info) return null;
+        const prA = _notaPredecir(fitA, c.tipo, info), prB = _notaPredecir(fitB, c.tipo, info);
+        if(!prA || !prB) return null;
+        return { ...c, notaA: prA.nota, notaB: prB.nota, notaMin: Math.min(prA.nota, prB.nota) };
+      }).filter(Boolean).sort((a,b)=>b.notaMin-a.notaMin).slice(0,15);
+      return { items: resultado };
     }
     const _notaFmt = v => v.toFixed(1).replace('.', ',');
     // Datos completos de títulos que no has visto (para que el póster diga lo mismo que la ficha). Caché limitada en el dispositivo
@@ -107,7 +143,7 @@
     }
     // La nota que se enseña: solo con los datos completos del título (los mismos que usa la ficha)
     function _notaExacta(p){
-      const m = window._modeloNota; if(!p || !p.id || !p._tipo || !m || !m.fit || m.uid!==sesionActual?.user.id) return null;
+      const m = window._modeloNota; if(!p || !p.id || !p._tipo || !m || !m.fit || m.uid!==sesionActual?.user.id || m.perfil!==perfilActivo) return null;
       const k = `${p.id}-${p._tipo}`, c = window._prevCache.get(k);
       if(c && c.t===m.t) return c.v;
       const info = _infoCompleta(p._tipo, p.id); if(!info) return null;
@@ -116,7 +152,7 @@
     }
     // Aproximada (con los datos de la lista) solo para ordenar y filtrar; si ya hay datos completos, la exacta
     function _notaRapida(p){
-      const m = window._modeloNota; if(!p || !p.id || !p._tipo || !m || !m.fit || m.uid!==sesionActual?.user.id) return null;
+      const m = window._modeloNota; if(!p || !p.id || !p._tipo || !m || !m.fit || m.uid!==sesionActual?.user.id || m.perfil!==perfilActivo) return null;
       const v = _notaExacta(p); if(v!=null) return v;
       const pr = _notaPredecir(m.fit, p._tipo, _prevInfo(p)); return pr ? pr.nota : null;
     }
@@ -153,7 +189,7 @@
       });
     }
     function _prevPrecargar(){
-      if(!sesionActual || window._modeloNotaCargando || (window._modeloNota && window._modeloNota.uid===sesionActual.user.id)) return;
+      if(!sesionActual || window._modeloNotaCargando || (window._modeloNota && window._modeloNota.uid===sesionActual.user.id && window._modeloNota.perfil===perfilActivo)) return;
       _modeloNotaObtener().then(()=>_prevRefrescar()).catch(()=>{});
     }
     function _prevBadge(p){
@@ -231,7 +267,7 @@
     }
 
     // ── PERFIL DE GUSTO ─────────────────────────────────────────────────
-    function _perfilGustoStorageKey(){ return sesionActual ? `perfilGusto_v2_${sesionActual.user.id}` : null; }
+    function _perfilGustoStorageKey(){ return sesionActual ? `perfilGusto_v2_${sesionActual.user.id}_${perfilActivo||''}` : null; }
 
     function _procesarPerfilDesdeDatos(vistos, paquetes, mapaGeneros){
       const generos = {}, personas = {}, decadas = {};
@@ -452,7 +488,7 @@
     }
     async function construirEvolucionGusto(forzar){
       if(!sesionActual) return null;
-      const key = `evolucionGusto_v1_${sesionActual.user.id}`;
+      const key = `evolucionGusto_v1_${sesionActual.user.id}_${perfilActivo||''}`;
       const { data: vistos, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,creado_en')
         .eq('user_id', sesionActual.user.id).eq('visto', true).not('creado_en','is', null);
       if(error) throw new Error('red');
@@ -554,7 +590,7 @@
         .eq('user_id', sesionActual.user.id).eq('visto', true);
       if(error) throw new Error('red');
       if(!vistos || vistos.length<3) return { insuficiente:true, total: vistos?vistos.length:0 };
-      const key = `mapaCine_v1_${sesionActual.user.id}`;
+      const key = `mapaCine_v1_${sesionActual.user.id}_${perfilActivo||''}`;
       if(!forzar){
         try{
           const cache = JSON.parse(localStorage.getItem(key)||'null');

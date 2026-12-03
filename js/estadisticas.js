@@ -25,7 +25,7 @@
     function _contar(lista, fn){ const c = {}; lista.forEach(x=>(fn(x)||[]).forEach(k=>{ if(k!=null) c[k] = (c[k]||0)+1; })); return Object.entries(c).sort((a,b)=>b[1]-a[1]); }
     // Filas de tu biblioteca con los datos de cada título (los mismos que usan los Logros)
     async function _filasConInfo(progreso){
-      const { data, error } = await sb.from('mi_biblioteca').select('*').eq('user_id', sesionActual.user.id);
+      const { data, error } = await sb.from('mi_biblioteca').select('*').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo);
       if(error) throw error;
       await _vistosConInfo(true, progreso); // completa los datos que falten (se guardan en el dispositivo)
       return (data||[]).map(x=>({...x, info: x.visto ? _leerInfoLogro(x.tipo, x.tmdb_id) : null}));

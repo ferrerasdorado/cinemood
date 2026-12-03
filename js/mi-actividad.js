@@ -180,7 +180,7 @@
       irA('p-ranking');
       document.getElementById('rk-niveles').innerHTML = '<p class="rk-ayuda">Cargando lo que has visto…</p>';
       document.getElementById('rk-pool').innerHTML = '';
-      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio,puntuacion').eq('user_id', sesionActual.user.id).eq('visto', true);
+      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
       if(error){ document.getElementById('rk-niveles').innerHTML = '<p class="rk-ayuda">No se pudo cargar tu lista. Inténtalo de nuevo.</p>'; return; }
       _rk.vistos = (data||[]).filter(x=>x.poster_path).map(x=>({...x, k:`${x.tipo}:${x.tmdb_id}`}));
       _rk.sel = null;
@@ -320,7 +320,7 @@
     }
     function _leerInfoLogro(tipo, id){ try{ return JSON.parse(localStorage.getItem(`${LI_PREFIJO}${tipo}:${id}`)||'null'); }catch(e){ return null; } } // versión anterior
     async function _vistosConInfo(completar, progreso){
-      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,puntuacion').eq('user_id', sesionActual.user.id).eq('visto', true);
+      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
       if(error) throw error;
       const vistos = (data||[]).map(v=>({...v, info:_leerInfoLogro(v.tipo, v.tmdb_id)}));
       const faltan = vistos.filter(v=>!v.info);

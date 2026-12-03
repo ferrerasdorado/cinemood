@@ -1356,7 +1356,7 @@
     function normalizarTitulo(t){ return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
     async function refrescarVistosNormalizados(){
       if(!sesionActual){ window.vistosNormSet = new Set(); return; }
-      const { data, error } = await sb.from('mi_biblioteca').select('titulo,tipo').eq('user_id', sesionActual.user.id).eq('visto', true);
+      const { data, error } = await sb.from('mi_biblioteca').select('titulo,tipo').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
       window.vistosNormSet = (!error && data) ? new Set(data.map(x=>`${normalizarTitulo(x.titulo)}|${x.tipo}`)) : new Set();
     }
 

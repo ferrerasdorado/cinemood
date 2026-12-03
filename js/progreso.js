@@ -18,11 +18,11 @@
       _progUltimaSubida[k] = ahora;
       const p = (typeof peliculaActual!=='undefined' && peliculaActual && peliculaActual.id===ctx.tmdbId) ? peliculaActual : {};
       const {error} = await sb.from('mi_progreso').upsert({
-        user_id: sesionActual.user.id, clave: k, tmdb_id: ctx.tmdbId, tipo: ctx.tipo,
+        user_id: sesionActual.user.id, perfil_id: perfilActivo, clave: k, tmdb_id: ctx.tmdbId, tipo: ctx.tipo,
         temporada: ctx.tipo==='tv' ? ctx.season : null, episodio: ctx.tipo==='tv' ? ctx.episode : null,
         titulo: String(p.title||p.name||ctx.titulo||'').slice(0,300), poster: String(p.poster_path||'').slice(0,200), fondo: String(p.backdrop_path||'').slice(0,200),
         pos_seg: Math.floor(pos), dur_seg: isFinite(dur) ? Math.floor(dur) : 0, actualizado: new Date().toISOString()
-      }, {onConflict:'user_id,clave'});
+      }, {onConflict:'perfil_id,clave'});
       if(_progEsFaltaTabla(error)) _progSinTabla = true;
     }
 
@@ -30,7 +30,7 @@
     async function progresoTerminado(ctx){
       if(ctx && ctx.tipo==='directo') return;
       if(_progSinTabla || !sesionActual || !ctx) return;
-      let q = sb.from('mi_progreso').delete().eq('user_id', sesionActual.user.id).eq('tmdb_id', ctx.tmdbId).eq('tipo', ctx.tipo);
+      let q = sb.from('mi_progreso').delete().eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', ctx.tmdbId).eq('tipo', ctx.tipo);
       if(ctx.tipo==='tv') q = q.or(`temporada.lt.${ctx.season},and(temporada.eq.${ctx.season},episodio.lte.${ctx.episode})`);
       const {error} = await q; if(_progEsFaltaTabla(error)) _progSinTabla = true;
       cargarSeguirViendo();
@@ -42,7 +42,7 @@
       if(_progSinTabla || !sesionActual) return;
       try{
         const r = await Promise.race([
-          sb.from('mi_progreso').select('pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('clave', _progClave(ctx)).maybeSingle(),
+          sb.from('mi_progreso').select('pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('clave', _progClave(ctx)).maybeSingle(),
           new Promise(res=>setTimeout(()=>res(null), 1200))]);
         if(!r) return;
         if(_progEsFaltaTabla(r.error)){ _progSinTabla = true; return; }
@@ -54,7 +54,7 @@
     async function quitarSeguirViendo(clave, ev){
       if(ev) ev.stopPropagation();
       if(!sesionActual) return;
-      await sb.from('mi_progreso').delete().eq('user_id', sesionActual.user.id).eq('clave', clave);
+      await sb.from('mi_progreso').delete().eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('clave', clave);
       cargarSeguirViendo();
     }
 
@@ -62,7 +62,7 @@
     async function cargarSeguirViendo(){
       const wrap = document.getElementById('seguir-viendo-wrap'); if(!wrap) return;
       if(!sesionActual || _progSinTabla){ wrap.style.display='none'; return; }
-      const {data, error} = await sb.from('mi_progreso').select('*').eq('user_id', sesionActual.user.id).order('actualizado', {ascending:false}).limit(40);
+      const {data, error} = await sb.from('mi_progreso').select('*').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).order('actualizado', {ascending:false}).limit(40);
       if(_progEsFaltaTabla(error)){ _progSinTabla = true; wrap.style.display='none'; return; }
       if(error || !data){ wrap.style.display='none'; return; }
       const vistos = new Set(), filas = data.filter(r=>{ const k = r.tipo+'-'+r.tmdb_id; if(vistos.has(k) || !(r.pos_seg>5)) return false; vistos.add(k); return true; }).slice(0,15);

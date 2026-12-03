@@ -27,6 +27,7 @@
       if(!session?.access_token){
         sesionActual = null;
         premiumActivo = false; premiumListo = false;
+        perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
         _gateAplicar();
         return;
       }
@@ -38,6 +39,7 @@
         if(!permitido){
           sesionActual = null;
           premiumActivo = false; premiumListo = false;
+          perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
           _gateAplicar();
           document.getElementById('gate-error').textContent='Esta cuenta todavía no puede entrar: si acabas de registrarte, espera a que se apruebe tu alta.';
           return;
@@ -46,10 +48,12 @@
         _gateAplicar();
         actualizarUICuenta();
         premiumComprobar().catch(()=>{});
+        perfilesCargar().catch(()=>{});
       }catch(e){
         if(turno !== _cmTurnoSesion) return;
         sesionActual = null;
         premiumActivo = false; premiumListo = false;
+        perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
         _gateAplicar();
         document.getElementById('gate-error').textContent='No se pudo verificar la sesión. Revisa tu conexión y vuelve a entrar.';
       }

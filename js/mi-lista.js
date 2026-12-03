@@ -35,7 +35,7 @@
       const filas=[], lote=500;
       for(let desde=0;;desde+=lote){
         if(sesionActual?.user.id!==uid) throw new Error('sesion');
-        const {data,error}=await sb.from('mi_biblioteca').select('*').eq('user_id',uid).order('id',{ascending:true}).range(desde,desde+lote-1);
+        const {data,error}=await sb.from('mi_biblioteca').select('*').eq('user_id',uid).eq('perfil_id',perfilActivo).order('id',{ascending:true}).range(desde,desde+lote-1);
         if(error) throw error;
         if(sesionActual?.user.id!==uid) throw new Error('sesion');
         filas.push(...(data||[]));
@@ -181,9 +181,9 @@
     async function _mlCambiarEstado(id,patch,btn){
       const uid=sesionActual?.user.id;if(!uid)return;
       if(btn)btn.disabled=true;
-      let antes=null; try{ antes=(await sb.from('mi_biblioteca').select('*').eq('id',id).eq('user_id',uid).maybeSingle()).data; }catch(e){}
+      let antes=null; try{ antes=(await sb.from('mi_biblioteca').select('*').eq('id',id).eq('user_id',uid).eq('perfil_id',perfilActivo).maybeSingle()).data; }catch(e){}
       try{
-        const {data,error}=await sb.from('mi_biblioteca').update(patch).eq('id',id).eq('user_id',uid).select('id').maybeSingle();
+        const {data,error}=await sb.from('mi_biblioteca').update(patch).eq('id',id).eq('user_id',uid).eq('perfil_id',perfilActivo).select('id').maybeSingle();
         if(error||!data)throw error||new Error('sin-confirmacion');
         if(sesionActual?.user.id!==uid)return;
         await cargarBiblioteca();

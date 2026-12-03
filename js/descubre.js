@@ -390,7 +390,7 @@
     }
     async function _descCargarPendientes(){
       if(!sesionActual){ window._descPend = new Set(); return; }
-      try{ const { data } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('pendiente', true).eq('visto', false); window._descPend = new Set((data||[]).map(x=>`${x.tmdb_id}-${x.tipo}`)); }catch(e){ window._descPend = window._descPend || new Set(); }
+      try{ const { data } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('pendiente', true).eq('visto', false); window._descPend = new Set((data||[]).map(x=>`${x.tmdb_id}-${x.tipo}`)); }catch(e){ window._descPend = window._descPend || new Set(); }
     }
     function _descMarca(p){
       const k = `${p.id}-${p._tipo}`;

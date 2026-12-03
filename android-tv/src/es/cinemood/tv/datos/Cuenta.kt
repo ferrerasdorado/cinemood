@@ -11,7 +11,7 @@ data class EnLista(val t: Titulo, val visto: Boolean, val pendiente: Boolean, va
 
 object MiLista {
     suspend fun cargar(): List<EnLista> {
-        val a = Bd.select("mi_biblioteca", "select=tmdb_id,tipo,titulo,poster_path,anio,visto,pendiente,puntuacion&user_id=eq.${Sesion.uid}&order=id.desc&limit=2000")
+        val a = Bd.select("mi_biblioteca", "select=tmdb_id,tipo,titulo,poster_path,anio,visto,pendiente,puntuacion&user_id=eq.${Sesion.uid}&perfil_id=eq.${Perfiles.activo}&order=id.desc&limit=2000")
         return (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("visto") || it.optBoolean("pendiente") }.map {
             EnLista(Titulo(it.optInt("tmdb_id"), it.optString("tipo"), it.optString("titulo"), it.optString("poster_path").takeIf { p -> p.startsWith("/") },
                 null, it.optString("anio"), 0.0, ""), it.optBoolean("visto"), it.optBoolean("pendiente"),
@@ -20,13 +20,13 @@ object MiLista {
     }
 
     suspend fun estado(t: Titulo): EnLista? {
-        val a = Bd.select("mi_biblioteca", "select=visto,pendiente,puntuacion&user_id=eq.${Sesion.uid}&tmdb_id=eq.${t.id}&tipo=eq.${t.tipo}")
+        val a = Bd.select("mi_biblioteca", "select=visto,pendiente,puntuacion&user_id=eq.${Sesion.uid}&perfil_id=eq.${Perfiles.activo}&tmdb_id=eq.${t.id}&tipo=eq.${t.tipo}")
         val o = a.optJSONObject(0) ?: return null
         return EnLista(t, o.optBoolean("visto"), o.optBoolean("pendiente"), if (o.isNull("puntuacion")) null else o.optInt("puntuacion"))
     }
 
     // Si la ficha aún no ha cargado (nombre vacío), no se pisan el título ni el cartel que ya tenga en la web
-    private fun base(t: Titulo) = JSONObject().put("user_id", Sesion.uid).put("tmdb_id", t.id).put("tipo", t.tipo).also { o ->
+    private fun base(t: Titulo) = JSONObject().put("user_id", Sesion.uid).put("perfil_id", Perfiles.activo).put("tmdb_id", t.id).put("tipo", t.tipo).also { o ->
         if (t.nombre.isNotBlank()) o.put("titulo", t.nombre)
         if (t.poster != null) o.put("poster_path", t.poster)
         if (t.anio.isNotBlank()) o.put("anio", t.anio)
@@ -34,7 +34,7 @@ object MiLista {
 
     /** Capítulos vistos de una serie, por temporada (el mismo formato que la web: {"1":[1,2,3]}) */
     suspend fun episodiosVistos(t: Titulo): Map<Int, Set<Int>> {
-        val a = Bd.select("mi_biblioteca", "select=episodios_vistos&user_id=eq.${Sesion.uid}&tmdb_id=eq.${t.id}&tipo=eq.tv")
+        val a = Bd.select("mi_biblioteca", "select=episodios_vistos&user_id=eq.${Sesion.uid}&perfil_id=eq.${Perfiles.activo}&tmdb_id=eq.${t.id}&tipo=eq.tv")
         val o = a.optJSONObject(0)?.optJSONObject("episodios_vistos") ?: return emptyMap()
         val r = HashMap<Int, Set<Int>>()
         for (k in o.keys()) {
@@ -56,16 +56,16 @@ object MiLista {
         val fila = base(t).put("episodios_vistos", o)
         val total = totalPorTemporada.values.sum()
         if (visto && total > 0 && actual.values.sumOf { it.size } >= total) fila.put("visto", true)
-        Bd.upsert("mi_biblioteca", fila, "user_id,tmdb_id,tipo")
+        Bd.upsert("mi_biblioteca", fila, "perfil_id,tmdb_id,tipo")
         return actual
     }
 
-    suspend fun ponerPendiente(t: Titulo, si: Boolean) = Bd.upsert("mi_biblioteca", base(t).put("pendiente", si), "user_id,tmdb_id,tipo")
+    suspend fun ponerPendiente(t: Titulo, si: Boolean) = Bd.upsert("mi_biblioteca", base(t).put("pendiente", si), "perfil_id,tmdb_id,tipo")
     /** Tu nota del 1 al 10 (la misma que en la web). Puntuar la marca como vista */
     suspend fun puntuar(t: Titulo, nota: Int?) = Bd.upsert("mi_biblioteca",
-        base(t).put("puntuacion", nota ?: JSONObject.NULL).also { if (nota != null) it.put("visto", true) }, "user_id,tmdb_id,tipo")
+        base(t).put("puntuacion", nota ?: JSONObject.NULL).also { if (nota != null) it.put("visto", true) }, "perfil_id,tmdb_id,tipo")
 
-    suspend fun ponerVisto(t: Titulo, si: Boolean) = Bd.upsert("mi_biblioteca", base(t).put("visto", si), "user_id,tmdb_id,tipo")
+    suspend fun ponerVisto(t: Titulo, si: Boolean) = Bd.upsert("mi_biblioteca", base(t).put("visto", si), "perfil_id,tmdb_id,tipo")
 }
 
 // ── NAS ──
@@ -151,9 +151,10 @@ data class Progresion(val t: Titulo, val temporada: Int?, val episodio: Int?, va
 }
 
 object Progreso {
-    private const val PREFS = "progreso"
     // «Seguir viendo» compartido con el móvil y la web (tabla mi_progreso de supabase/progreso.sql).
     // Si la tabla aún no existe, todo sigue funcionando solo en esta tele.
+    // Una caché local por perfil (no por cuenta): si no, el perfil B vería lo que iba viendo el A.
+    private fun PREFS() = "progreso_" + (Perfiles.activo ?: "x")
     private val ambito = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
     @Volatile private var sinTabla = false
 
@@ -163,11 +164,11 @@ object Progreso {
         ambito.launch {
             try {
                 val t = o.optInt("temporada", -1); val e = o.optInt("episodio", -1)
-                Bd.upsert("mi_progreso", JSONObject().put("user_id", Sesion.uid).put("clave", clave).put("tmdb_id", o.optInt("id")).put("tipo", o.optString("tipo"))
+                Bd.upsert("mi_progreso", JSONObject().put("user_id", Sesion.uid).put("perfil_id", Perfiles.activo).put("clave", clave).put("tmdb_id", o.optInt("id")).put("tipo", o.optString("tipo"))
                     .put("temporada", if (t >= 0) t else JSONObject.NULL).put("episodio", if (e >= 1) e else JSONObject.NULL)
                     .put("titulo", o.optString("nombre").take(300)).put("poster", o.optString("poster").take(200)).put("fondo", o.optString("fondo").take(200))
-                    .put("pos_seg", o.optLong("pos")).put("dur_seg", o.optLong("dur")).put("actualizado", java.time.Instant.ofEpochMilli(o.optLong("cuando")).toString()), "user_id,clave")
-                val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .put("pos_seg", o.optLong("pos")).put("dur_seg", o.optLong("dur")).put("actualizado", java.time.Instant.ofEpochMilli(o.optLong("cuando")).toString()), "perfil_id,clave")
+                val p = app.getSharedPreferences(PREFS(), Context.MODE_PRIVATE)
                 p.getString(clave, null)?.let { runCatching { JSONObject(it) }.getOrNull() }?.let { p.edit().putString(clave, it.put("sinc", true).toString()).apply() }
             } catch (x: ErrorHttp) { if (x.codigo == 404 || "mi_progreso" in x.cuerpo) sinTabla = true } catch (x: Exception) { }
         }
@@ -175,15 +176,15 @@ object Progreso {
 
     private fun borrarRemoto(filtro: String) {
         if (sinTabla || !Sesion.iniciada) return
-        ambito.launch { try { Bd.borrar("mi_progreso", "user_id=eq.${Sesion.uid}&$filtro") } catch (x: Exception) { } }
+        ambito.launch { try { Bd.borrar("mi_progreso", "user_id=eq.${Sesion.uid}&perfil_id=eq.${Perfiles.activo}&$filtro") } catch (x: Exception) { } }
     }
 
     /** Trae lo que hayas visto en otros aparatos (lo más reciente gana) y quita lo que allí ya terminaste */
     suspend fun sincronizar(ctx: Context) {
         if (sinTabla || !Sesion.iniciada) return
-        val filas = try { Bd.select("mi_progreso", "select=*&user_id=eq.${Sesion.uid}&order=actualizado.desc&limit=60") }
+        val filas = try { Bd.select("mi_progreso", "select=*&user_id=eq.${Sesion.uid}&perfil_id=eq.${Perfiles.activo}&order=actualizado.desc&limit=60") }
             catch (x: ErrorHttp) { if (x.codigo == 404 || "mi_progreso" in x.cuerpo) sinTabla = true; return } catch (x: Exception) { return }
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = ctx.getSharedPreferences(PREFS(), Context.MODE_PRIVATE)
         val ed = p.edit()
         val remotas = HashSet<String>()
         for (i in 0 until filas.length()) {
@@ -209,7 +210,7 @@ object Progreso {
     @JvmStatic
     fun guardar(ctx: Context, clave: String?, posSeg: Long, durSeg: Long) {
         if (clave.isNullOrEmpty()) return
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = ctx.getSharedPreferences(PREFS(), Context.MODE_PRIVATE)
         val o = p.getString(clave, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
         if (durSeg > 30 && posSeg >= durSeg * 0.92) {
             p.edit().remove(clave).apply()
@@ -231,7 +232,7 @@ object Progreso {
     private fun olvidarAnteriores(ctx: Context, o: JSONObject) {
         if (o.optString("tipo") != "tv") return
         val id = o.optInt("id"); val t = o.optInt("temporada"); val e = o.optInt("episodio")
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = ctx.getSharedPreferences(PREFS(), Context.MODE_PRIVATE)
         val borrar = p.all.keys.filter { k ->
             val partes = k.split('-')
             partes.size == 4 && partes[0] == "tv" && partes[1] == id.toString() &&
@@ -242,7 +243,7 @@ object Progreso {
 
     /** Antes de abrir el reproductor se apunta qué se va a ver, para poder listarlo en «Seguir viendo» */
     fun preparar(ctx: Context, t: Titulo, temporada: Int?, episodio: Int?): Long {
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = ctx.getSharedPreferences(PREFS(), Context.MODE_PRIVATE)
         val k = clave(t, temporada, episodio)
         val previo = p.getString(k, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         val o = JSONObject().put("id", t.id).put("tipo", t.tipo).put("nombre", t.nombre).put("poster", t.poster ?: "").put("fondo", t.fondo ?: "")
@@ -259,7 +260,7 @@ object Progreso {
     fun lista(ctx: Context): List<Progresion> = todos(ctx).distinctBy { it.t.clave }.take(20)   // de una serie, solo el último capítulo
 
     private fun todos(ctx: Context): List<Progresion> {
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = ctx.getSharedPreferences(PREFS(), Context.MODE_PRIVATE)
         return p.all.values.mapNotNull { v -> runCatching { JSONObject(v as String) }.getOrNull() }
             .filter { it.optLong("pos") >= 5 }
             .map { o ->
@@ -272,7 +273,7 @@ object Progreso {
     }
 
     fun quitar(ctx: Context, pr: Progresion) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(clave(pr.t, pr.temporada, pr.episodio)).apply()
+        ctx.getSharedPreferences(PREFS(), Context.MODE_PRIVATE).edit().remove(clave(pr.t, pr.temporada, pr.episodio)).apply()
         CanalTv.quitar(ctx, pr.t.tipo, pr.t.id)
         borrarRemoto("tmdb_id=eq.${pr.t.id}&tipo=eq.${pr.t.tipo}")
     }

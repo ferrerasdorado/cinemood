@@ -431,7 +431,7 @@
     // «Seguir viendo» (el mismo de la tele y el móvil): toca para seguir justo donde lo dejaste
     async function _mtRellenarSeguir(sec){
       if(!sesionActual) return;
-      const {data} = await sb.from('mi_progreso').select('*').eq('user_id', sesionActual.user.id).order('actualizado',{ascending:false}).limit(40).then(r=>r, ()=>({}));
+      const {data} = await sb.from('mi_progreso').select('*').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).order('actualizado',{ascending:false}).limit(40).then(r=>r, ()=>({}));
       const vistos = new Set();
       const filas = (data||[]).filter(r=>{ const k = r.tipo+'-'+r.tmdb_id; if(vistos.has(k) || !(r.pos_seg>5)) return false; vistos.add(k); return true; }).slice(0,15);
       if(!filas.length){ sec.hidden = true; return; }
@@ -547,7 +547,7 @@
     async function _mtNotasFicha(f){
       const it = f.it;
       let fila = null;
-      try{ const {data} = await sb.from('mi_biblioteca').select('visto,pendiente,puntuacion').eq('user_id', sesionActual.user.id).eq('tmdb_id', it.id).eq('tipo', it.tipo).maybeSingle(); fila = data; }catch(e){}
+      try{ const {data} = await sb.from('mi_biblioteca').select('visto,pendiente,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.id).eq('tipo', it.tipo).maybeSingle(); fila = data; }catch(e){}
       if(MT.ficha!==f) return;
       f.enLista = !!(fila && fila.pendiente);
       f.miNota = fila && fila.puntuacion;
@@ -565,10 +565,10 @@
       try{
         if(it.tipo==='movie'){
           pos = parseFloat(localStorage.getItem('cm:prog:movie:'+it.id)||'0') || 0;
-          const {data} = await sb.from('mi_progreso').select('pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('clave','movie-'+it.id).maybeSingle();
+          const {data} = await sb.from('mi_progreso').select('pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('clave','movie-'+it.id).maybeSingle();
           if(data){ if(data.pos_seg > pos) pos = data.pos_seg; dur = data.dur_seg||0; }
         }else{
-          const {data} = await sb.from('mi_progreso').select('temporada,episodio,pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('tmdb_id', it.id).eq('tipo','tv').order('actualizado',{ascending:false}).limit(1);
+          const {data} = await sb.from('mi_progreso').select('temporada,episodio,pos_seg,dur_seg').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.id).eq('tipo','tv').order('actualizado',{ascending:false}).limit(1);
           const r = data && data[0];
           if(r){ season = r.temporada; episode = r.episodio; pos = r.pos_seg||0; dur = r.dur_seg||0; f.empezada = true; }
         }

@@ -351,11 +351,11 @@
       const btn = document.getElementById(`esp-visto-${idx}`);
       const nuevo = !(btn && btn.classList.contains('activo'));
       const base = {
-        user_id: sesionActual.user.id, tmdb_id: obj.id, tipo: obj._tipo,
+        user_id: sesionActual.user.id, perfil_id: perfilActivo, tmdb_id: obj.id, tipo: obj._tipo,
         titulo: obj.title, poster_path: obj.poster_path,
         anio: obj.release_date ? obj.release_date.substring(0,4) : ''
       };
-      const { error } = await sb.from('mi_biblioteca').upsert({...base, visto:nuevo}, { onConflict: 'user_id,tmdb_id,tipo' });
+      const { error } = await sb.from('mi_biblioteca').upsert({...base, visto:nuevo}, { onConflict: 'perfil_id,tmdb_id,tipo' });
       if(error){ console.error(error); return; }
       if(btn){
         btn.classList.toggle('activo', nuevo);
@@ -526,6 +526,7 @@
       _pintarTuNivel();
       _avisosPintar();
       _adminPintar();
+      if(typeof _perfilesActualizarBotonUI==='function') _perfilesActualizarBotonUI();
     }
     // Tarjeta de nivel en «Tú» (con los datos ya guardados; si faltan, invita a abrir Logros)
     async function _pintarTuNivel(){
@@ -598,7 +599,7 @@
     }
     const _rkCopia = () => JSON.parse(JSON.stringify(rankingLeer()));
     async function _filaBiblio(tipo, id){
-      const { data } = await sb.from('mi_biblioteca').select('*').eq('user_id', sesionActual.user.id).eq('tmdb_id', id).eq('tipo', tipo).maybeSingle();
+      const { data } = await sb.from('mi_biblioteca').select('*').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo).maybeSingle();
       return data || null;
     }
     // Devuelve la fila a como estaba (o la quita si antes no existía) y refresca lo que depende de ella
@@ -606,10 +607,10 @@
       return async ()=>{
         const uid = sesionActual.user.id;
         let error;
-        if(antes) ({ error } = await sb.from('mi_biblioteca').update({visto:antes.visto, pendiente:antes.pendiente, puntuacion:antes.puntuacion, episodios_vistos:antes.episodios_vistos}).eq('id', antes.id).eq('user_id', uid));
+        if(antes) ({ error } = await sb.from('mi_biblioteca').update({visto:antes.visto, pendiente:antes.pendiente, puntuacion:antes.puntuacion, episodios_vistos:antes.episodios_vistos}).eq('id', antes.id).eq('user_id', uid).eq('perfil_id', perfilActivo));
         else{
-          ({ error } = await sb.from('mi_biblioteca').delete().eq('user_id', uid).eq('tmdb_id', id).eq('tipo', tipo));
-          if(error) ({ error } = await sb.from('mi_biblioteca').update({visto:false, pendiente:false, puntuacion:null}).eq('user_id', uid).eq('tmdb_id', id).eq('tipo', tipo));
+          ({ error } = await sb.from('mi_biblioteca').delete().eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo));
+          if(error) ({ error } = await sb.from('mi_biblioteca').update({visto:false, pendiente:false, puntuacion:null}).eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo));
         }
         if(error) throw error;
         if(rkAntes) rankingGuardar(rkAntes);
@@ -623,7 +624,7 @@
     async function obtenerFilaBiblioteca(tmdbId,tipo){
       if(!sesionActual) return null;
       const { data, error } = await sb.from('mi_biblioteca').select('*')
-        .eq('user_id', sesionActual.user.id).eq('tmdb_id', tmdbId).eq('tipo', tipo).maybeSingle();
+        .eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', tmdbId).eq('tipo', tipo).maybeSingle();
       if(error){ console.error(error); return null; }
       return data;
     }
@@ -637,11 +638,11 @@
       let _antes = null; const _rk = deshacer ? (deshacer.rk || _rkCopia()) : null;
       if(deshacer){ try{ _antes = await _filaBiblio(p._tipo, p.id); }catch(e){} }
       const base = {
-        user_id: sesionActual.user.id, tmdb_id: p.id, tipo: p._tipo,
+        user_id: sesionActual.user.id, perfil_id: perfilActivo, tmdb_id: p.id, tipo: p._tipo,
         titulo: p.title, poster_path: p.poster_path,
         anio: p.release_date ? p.release_date.substring(0,4) : ''
       };
-      const { error } = await sb.from('mi_biblioteca').upsert({...base,...patch}, { onConflict: 'user_id,tmdb_id,tipo' });
+      const { error } = await sb.from('mi_biblioteca').upsert({...base,...patch}, { onConflict: 'perfil_id,tmdb_id,tipo' });
       if(error){ console.error(error); _aviso('No se ha podido guardar el cambio. Tus datos anteriores se mantienen.', true); return; }
       if(deshacer) _avisoDeshacer(deshacer.texto, _deshacerFila(p._tipo, p.id, _antes, _rk));
       // celebraciones: sello al marcar una película, confeti al terminar una serie o una saga
@@ -697,7 +698,7 @@
       if(nuevo && !premiumActivo && peliculaActual){
         const tipo = peliculaActual._tipo;
         let count = 0;
-        try{ ({count} = await sb.from('mi_biblioteca').select('id', {count:'exact', head:true}).eq('user_id', sesionActual.user.id).eq('tipo', tipo).eq('pendiente', true)); }catch(e){}
+        try{ ({count} = await sb.from('mi_biblioteca').select('id', {count:'exact', head:true}).eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tipo', tipo).eq('pendiente', true)); }catch(e){}
         if((count||0) >= PREMIUM_LIMITE_MI_LISTA){
           const ok = await mostrarPremiumRequerido(`En el plan gratis puedes tener hasta ${PREMIUM_LIMITE_MI_LISTA} ${tipo==='movie'?'películas':'series'} en Mi lista. Hazte Premium para no tener límite.`);
           if(!ok) return;
@@ -809,7 +810,7 @@
     // ── EVITAR REPETIDOS (excluir títulos ya marcados como vistos) ──────
     async function refrescarIdsVistos(){
       if(!sesionActual){ window.idsVistosSet = new Set(); return; }
-      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('visto', true);
+      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
       if(error){ window.idsVistosSet = new Set(); return; }
       window.idsVistosSet = new Set((data||[]).map(x=>`${x.tmdb_id}-${x.tipo}`));
     }

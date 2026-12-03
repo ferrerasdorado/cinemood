@@ -44,7 +44,7 @@
       const cont = document.getElementById('misseries-cont'), turno = (window._msTurno = (window._msTurno||0)+1);
       cont.innerHTML = '<p class="rk-ayuda">Cargando tus series…</p>';
       try{
-        const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,titulo,poster_path,visto,pendiente,episodios_vistos').eq('user_id', sesionActual.user.id).eq('tipo','tv');
+        const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,titulo,poster_path,visto,pendiente,episodios_vistos').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tipo','tv');
         if(error) throw error;
         const filas = (data||[]).filter(x=>x.visto || x.pendiente || _episodiosVistos(x));
         let hechos = 0;
@@ -135,10 +135,10 @@
       const faltan = (window._sagaLista||[]).filter(x=>!x._visto && !x._fut && !x._pend); if(!faltan.length) return;
       btn.disabled = true; btn.textContent = 'Añadiendo…';
       const uid = sesionActual.user.id;
-      const { error } = await sb.from('mi_biblioteca').upsert(faltan.map(x=>({user_id:uid, tmdb_id:x.id, tipo:'movie', titulo:x.title, poster_path:x.poster_path||null, anio:(x.release_date||'').slice(0,4), pendiente:true})), { onConflict:'user_id,tmdb_id,tipo' });
+      const { error } = await sb.from('mi_biblioteca').upsert(faltan.map(x=>({user_id:uid, perfil_id:perfilActivo, tmdb_id:x.id, tipo:'movie', titulo:x.title, poster_path:x.poster_path||null, anio:(x.release_date||'').slice(0,4), pendiente:true})), { onConflict:'perfil_id,tmdb_id,tipo' });
       if(error){ btn.disabled = false; btn.textContent = 'No se pudo guardar. Reintentar'; return; }
       _avisoDeshacer(`＋ ${faltan.length} ${faltan.length===1?'película añadida':'películas añadidas'} a «Para ver»`, async ()=>{
-        const { error:e2 } = await sb.from('mi_biblioteca').update({pendiente:false}).eq('user_id', uid).eq('tipo','movie').in('tmdb_id', faltan.map(x=>x.id));
+        const { error:e2 } = await sb.from('mi_biblioteca').update({pendiente:false}).eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tipo','movie').in('tmdb_id', faltan.map(x=>x.id));
         if(e2) throw e2; abrirSaga(window._sagaId);
       });
       abrirSaga(window._sagaId);

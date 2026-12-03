@@ -47,9 +47,11 @@
         };
         fondo._cerrar = ()=>cerrar(botones.find(b=>b.cancelar)?.valor ?? null);
         caja.append(
+          ...[
           titulo ? _fEl('h3',{id:'cm-dlg-tit',class:'cm-dlg-tit',text:titulo}) : null,
           texto ? _fEl('p',{id:titulo?null:'cm-dlg-tit',class:'cm-dlg-txt',text:texto}) : null,
           campo || null,
+          ].filter(Boolean),
           _fEl('div',{class:'cm-dlg-botones'}, ...botones.map(b=>_fEl('button',{type:'button',class:'cm-dlg-btn'+(b.principal?' prim':'')+(b.peligro?' peligro':''),
             onclick:()=>cerrar(typeof b.valor==='function' ? b.valor() : b.valor)}, b.texto))));
         fondo.append(caja);

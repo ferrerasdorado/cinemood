@@ -2,6 +2,19 @@
 
 Lo más importante de cada etapa de CineMood. El detalle de cada cambio está en el historial de commits.
 
+## [3.3] · 3 de diciembre de 2026 · Perfiles dentro de la cuenta
+
+- 🙂 **Perfiles** dentro de una misma cuenta, como Netflix (web y Android TV): cada perfil tiene su propia lista,
+  sus valoraciones, su progreso y su predicción «Para ti», para que no se mezclen los gustos de quien comparta
+  la cuenta.
+  - Gratis: 1 perfil (el de siempre, sin cambios). **Premium: hasta 6**, con avatar a elegir entre varias
+    categorías (superhéroes, divertidos, bonitos).
+  - **«Qué os gusta a los dos»**: compara la predicción de dos perfiles y sugiere, de lo pendiente, lo que
+    probablemente os guste a ambos.
+  - En Android TV, al abrir la app se elige el perfil igual que en Netflix; crear uno nuevo se hace también
+    desde la tele (renombrarlo o cambiarle el avatar, desde la web).
+  - Nueva tabla `cm_perfiles` y columna `perfil_id` en `mi_biblioteca` y `mi_progreso`.
+
 ## [3.1] · 1 de diciembre de 2026 · TV en directo
 
 - 📡 **TV en directo** (Android TV y web): canales **gratuitos y en abierto**, sin suscripción.

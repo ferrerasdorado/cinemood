@@ -10,7 +10,25 @@ body.sin-sesion > *:not(#gate):not(#splash):not(script):not(style):not(noscript)
 .gate-box button.cta-btn{border:0;width:100%;font-family:inherit;cursor:pointer}
 .gate-olvide{display:inline-block;font-size:12px;color:var(--accent-texto);cursor:pointer;background:none;border:0;padding:0;font-family:inherit}
 .gate-pie{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-top:14px}
-  
+
+/* ══════════ SELECTOR DE PERFIL: entre la sesión y el resto de la app ══════════ */
+#selector-perfil{display:none;position:fixed;inset:0;z-index:4900;background:var(--bg);align-items:center;justify-content:center;padding:24px;overflow:auto}
+body.sin-perfil #selector-perfil{display:flex}
+body.sin-perfil > *:not(#selector-perfil):not(#splash):not(script):not(style):not(noscript){display:none!important}
+.selector-perfil-grid{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+.selector-perfil-item{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:0;background:none;font-family:inherit;padding:6px;border-radius:10px}
+.selector-perfil-item:hover .selector-perfil-avatar,.selector-perfil-item:focus-visible{outline:none}
+.selector-perfil-item:hover .selector-perfil-avatar,.selector-perfil-item:focus-visible .selector-perfil-avatar{outline:3px solid var(--accent);outline-offset:3px}
+.selector-perfil-avatar{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;flex-shrink:0}
+.selector-perfil-avatar-sm{width:52px;height:52px;font-size:26px}
+.selector-perfil-nombre{font:600 14px 'Satoshi',-apple-system,sans-serif;color:var(--ink)}
+
+/* Selector de avatar (al crear o cambiar un perfil) */
+.perfil-avatar-picker{width:100%;max-height:50vh;overflow:auto;text-align:left}
+.perfil-avatar-fila{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.perfil-avatar-opcion{width:44px;height:44px;font-size:22px;border-radius:50%;border:2px solid var(--line);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.perfil-avatar-opcion.activo{border-color:var(--accent);background:var(--surface-2)}
+
 
   .ml-ayuda{font-size:13px;line-height:1.6;color:var(--muted);margin:8px 0 16px}
   .ml-preferencia{display:flex;align-items:flex-start;gap:12px;font-size:14px;line-height:1.6;color:var(--ink)}

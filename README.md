@@ -361,10 +361,17 @@ acceso a la aplicación nativa de Android TV.
 | TV en Directo (canales y listas M3U propias) | — | ✅ |
 | Explorador (búsqueda avanzada por filtros) | — | ✅ |
 | Predicción «Para ti» | Se ve que existe, bloqueada | ✅ |
+| **Perfiles** dentro de la cuenta (como Netflix) | 1 | Hasta 6 |
 | **Aplicación de Android TV** | — | ✅ — la experiencia definitiva, en la tele y con el mando |
 
 \* Se busca una fuente en 720p con buenas semillas; si no hay ninguna, se usa la mejor disponible — nunca te
 quedas sin poder ver algo.
+
+**Perfiles:** cada perfil tiene su propia lista, sus valoraciones, su progreso y su predicción «Para ti», para que
+no se mezclen los gustos de quien comparta la cuenta (en «Tú → Perfiles», con avatar a elegir). Con dos o más
+perfiles, **«Qué os gusta a los dos»** compara la predicción de dos perfiles y sugiere, de lo pendiente, lo que
+probablemente os guste a ambos. En Android TV, al abrir la app se elige el perfil igual que en Netflix (crear un
+perfil nuevo se hace también desde la tele; renombrarlo o cambiarle el avatar, desde la web).
 
 **Precio:** 1,99 €/mes o 9,99 €/año (equivale a 0,83 €/mes), con **7 días de prueba gratis** en cualquiera de
 los dos planes.
@@ -601,7 +608,6 @@ Líneas de trabajo previstas para próximas versiones:
 
 - **Inicio de sesión en Android TV mediante código QR** desde el móvil, sin introducir la contraseña con el mando.
 - **Temporizador de apagado** al finalizar el episodio.
-- **Perfiles** dentro de una misma cuenta, cada uno con sus valoraciones y recomendaciones.
 - **Internacionalización** a otros idiomas.
 
 ---

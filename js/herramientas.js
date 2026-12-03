@@ -68,7 +68,7 @@
       // propuestas para la segunda: lo que mejor has puntuado
       let favs = [];
       try{ const m = await _modeloNotaObtener(); favs = (m?.muestras||[]).filter(x=>Number(x.puntuacion)>=8 && !(x.tmdb_id===A.id && x.tipo===A._tipo)).sort((a,b)=>Number(b.puntuacion)-Number(a.puntuacion)).slice(0,12); }catch(e){}
-      const { data } = favs.length ? await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio').eq('user_id', sesionActual.user.id).eq('visto', true).then(r=>r, ()=>({data:[]})) : {data:[]};
+      const { data } = favs.length ? await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true).then(r=>r, ()=>({data:[]})) : {data:[]};
       const fila = {}; (data||[]).forEach(x=>{ fila[`${x.tipo}:${x.tmdb_id}`] = x; });
       window._mezOpciones = favs.map(x=>fila[`${x.tipo}:${x.tmdb_id}`]).filter(x=>x && x.poster_path).slice(0,8).map(x=>({id:x.tmdb_id, _tipo:x.tipo, title:x.titulo, poster_path:x.poster_path, release_date:x.anio ? x.anio+'-01-01' : ''}));
       cont.innerHTML = `<div class="mez-par"><img src="https://image.tmdb.org/t/p/w154${A.poster_path}" alt=""><span class="mas">+</span><div style="flex:1"><b>${_escHtml(A.title)}</b><span class="rk-ayuda">¿Con cuál la mezclas?</span></div></div>
@@ -382,7 +382,7 @@
       if(window._mun && window._mun.uid===sesionActual.user.id && !window._mun.fin){ _munPintar(); return; }
       cont.innerHTML = '<p class="rk-ayuda">Mirando tu lista…</p>';
       try{
-        const {data} = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio,visto,pendiente').eq('user_id', sesionActual.user.id).eq('pendiente', true);
+        const {data} = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,poster_path,anio,visto,pendiente').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('pendiente', true);
         const pend = (data||[]).filter(x=>!x.visto && x.poster_path);
         window._munPend = pend;
         let ultima = null; try{ ultima = JSON.parse(localStorage.getItem('cm:mundial')||'null'); }catch(e){}

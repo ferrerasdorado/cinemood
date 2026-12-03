@@ -8,7 +8,7 @@
       irA('p-puntuar');
       const cont = document.getElementById('pq-cont');
       cont.innerHTML = '<p class="rk-ayuda">Cargando lo que te falta por puntuar…</p>';
-      const { data, error } = await sb.from('mi_biblioteca').select('id,tmdb_id,tipo,titulo,poster_path,anio').eq('user_id', sesionActual.user.id).eq('visto', true).is('puntuacion', null);
+      const { data, error } = await sb.from('mi_biblioteca').select('id,tmdb_id,tipo,titulo,poster_path,anio').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true).is('puntuacion', null);
       if(error){ cont.innerHTML = '<p class="rk-ayuda">No se pudo cargar tu lista. Inténtalo de nuevo.</p>'; return; }
       _pq = {lista: barajar(data||[]), i:0, hechos:0, ultimo:null};
       _pintarPuntuar();
@@ -51,7 +51,7 @@
       irA('p-lahasvisto');
       const cont = document.getElementById('lhv-cont');
       cont.innerHTML = '<p class="rk-ayuda">Buscando títulos que probablemente hayas visto…</p>';
-      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id);
+      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo);
       if(error){ cont.innerHTML = '<p class="rk-ayuda">No se pudo cargar tu lista. Inténtalo de nuevo.</p>'; return; }
       _lhv = {lista:[], i:0, pagina:0, vistas:0, pendientes:0, cargando:null, ultimo:null,
               conocidos:new Set((data||[]).map(x=>`${x.tipo}:${x.tmdb_id}`)), no:_lhvNoLeer()};
@@ -114,8 +114,8 @@
       const patch = a==='visto' ? {visto:true, pendiente:false, ...(nota ? {puntuacion:nota} : {})} : {pendiente:true};
       const rk = _rkCopia();
       if(nota && !_nivelDeTitulo(key)) _colocarEnNivel(key, _nivelPorNota(nota));
-      const base = {user_id:sesionActual.user.id, tmdb_id:it.id, tipo:it.tipo, titulo:it.t, poster_path:it.poster||null, anio:it.f ? it.f.slice(0,4) : ''};
-      const { error } = await sb.from('mi_biblioteca').upsert({...base, ...patch}, { onConflict:'user_id,tmdb_id,tipo' });
+      const base = {user_id:sesionActual.user.id, perfil_id:perfilActivo, tmdb_id:it.id, tipo:it.tipo, titulo:it.t, poster_path:it.poster||null, anio:it.f ? it.f.slice(0,4) : ''};
+      const { error } = await sb.from('mi_biblioteca').upsert({...base, ...patch}, { onConflict:'perfil_id,tmdb_id,tipo' });
       if(error){ _aviso(`No se pudo guardar «${it.t}». Inténtalo de nuevo.`, true); _lhv.i = Math.min(_lhv.i, pos); _pintarLHV(); return; }
       _lhv.conocidos.add(key);
       if(a==='visto'){ _lhv.vistas++; _lhv.ultimo = {_tipo:it.tipo, id:it.id}; } else _lhv.pendientes++;
@@ -153,7 +153,7 @@
       const k = `${it.tipo}:${it.tmdb_id}`;
       if(nivel) _colocarEnNivel(k, nivel);
       else if(!_nivelDeTitulo(k)) _colocarEnNivel(k, _nivelPorNota(n));
-      const { error } = await sb.from('mi_biblioteca').update({puntuacion:n}).eq('id', it.id).eq('user_id', sesionActual.user.id);
+      const { error } = await sb.from('mi_biblioteca').update({puntuacion:n}).eq('id', it.id).eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo);
       if(error){ _pq.hechos--; _aviso(`No se pudo guardar la nota de «${it.titulo}». Inténtalo luego.`, true); }
       else _pq.ultimo = {_tipo:it.tipo, id:it.tmdb_id};
     }
@@ -194,8 +194,8 @@
       if(patch.visto===true) patch = {...patch, pendiente:false};
       let antes = null; const rk = textoDeshacer ? _rkCopia() : null;
       if(textoDeshacer){ try{ antes = await _filaBiblio(o.tipo, o.id); }catch(e){} }
-      const base = {user_id:sesionActual.user.id, tmdb_id:o.id, tipo:o.tipo, titulo:o.t, poster_path:o.poster||null, anio:o.f ? String(o.f).slice(0,4) : ''};
-      const { error } = await sb.from('mi_biblioteca').upsert({...base, ...patch}, { onConflict:'user_id,tmdb_id,tipo' });
+      const base = {user_id:sesionActual.user.id, perfil_id:perfilActivo, tmdb_id:o.id, tipo:o.tipo, titulo:o.t, poster_path:o.poster||null, anio:o.f ? String(o.f).slice(0,4) : ''};
+      const { error } = await sb.from('mi_biblioteca').upsert({...base, ...patch}, { onConflict:'perfil_id,tmdb_id,tipo' });
       if(error){ _aviso('No se ha podido guardar. Inténtalo de nuevo.', true); return false; }
       if(textoDeshacer) _avisoDeshacer(textoDeshacer, _deshacerFila(o.tipo, o.id, antes, rk));
       if('visto' in patch){ await refrescarIdsVistos(); refrescarVistosNormalizados(); if(o.tipo==='tv') cargarContinuarViendo(); }
@@ -274,11 +274,11 @@
       btn.disabled = true; btn.textContent = 'Guardando…';
       const ev = JSON.parse(JSON.stringify(it.episodios_vistos||{}));
       ev[n.s] = [...new Set([...(ev[n.s]||[]), n.e])].sort((a,b)=>a-b);
-      const { error } = await sb.from('mi_biblioteca').update({episodios_vistos:ev}).eq('user_id', sesionActual.user.id).eq('tmdb_id', it.tmdb_id).eq('tipo','tv');
+      const { error } = await sb.from('mi_biblioteca').update({episodios_vistos:ev}).eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.tmdb_id).eq('tipo','tv');
       if(error){ btn.disabled = false; btn.textContent = '✓ Visto'; _aviso('No se pudo guardar. Inténtalo de nuevo.', true); return; }
       const previo = it.episodios_vistos || {};
       _avisoDeshacer(`✓ ${it.titulo} · T${n.s} E${n.e} visto`, async ()=>{
-        const { error:e2 } = await sb.from('mi_biblioteca').update({episodios_vistos:previo}).eq('user_id', sesionActual.user.id).eq('tmdb_id', it.tmdb_id).eq('tipo','tv');
+        const { error:e2 } = await sb.from('mi_biblioteca').update({episodios_vistos:previo}).eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.tmdb_id).eq('tipo','tv');
         if(e2) throw e2; cargarContinuarViendo();
       });
       cargarContinuarViendo();
@@ -300,7 +300,7 @@
           const [cines, casa, filas] = await Promise.all([
             _tmdbJson(q('2|3')).then(d=>orden(d.results||[])).catch(()=>[]),
             _tmdbJson(q('4')).then(d=>orden(d.results||[])).catch(()=>[]),
-            sb.from('mi_biblioteca').select('tmdb_id,titulo,poster_path,visto,pendiente,episodios_vistos').eq('user_id', sesionActual.user.id).eq('tipo','tv').then(r=>r.data||[]).catch(()=>[])
+            sb.from('mi_biblioteca').select('tmdb_id,titulo,poster_path,visto,pendiente,episodios_vistos').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tipo','tv').then(r=>r.data||[]).catch(()=>[])
           ]);
           const mias = filas.filter(x=>!esAbandonada(x.tmdb_id) && (x.visto || x.pendiente || _episodiosVistos(x))).slice(0,40);
           const eps = (await _fetchEnLotes(mias, async x=>{ try{ const d = await _tmdbCacheado(`/tv/${x.tmdb_id}&language=es-ES`); const p = d.next_episode_to_air; return p && p.air_date>=d1 && p.air_date<=d2 ? {id:x.tmdb_id, t:d.name||x.titulo, poster:d.poster_path||x.poster_path, f:p.air_date, s:p.season_number, e:p.episode_number} : null; }catch(e){ return null; } }, 5)).filter(Boolean).sort((a,b)=>a.f.localeCompare(b.f));
@@ -327,7 +327,7 @@
       let avisos;
       if(cache && cache.fecha===hoyISO && cache.uid===sesionActual.user.id) avisos = cache.avisos;
       else{
-        const { data } = await sb.from('mi_biblioteca').select('tmdb_id,titulo,poster_path,visto,episodios_vistos').eq('user_id', sesionActual.user.id).eq('tipo','tv');
+        const { data } = await sb.from('mi_biblioteca').select('tmdb_id,titulo,poster_path,visto,episodios_vistos').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tipo','tv');
         const mias = (data||[]).filter(x=>(x.visto || calcularProgresoSerie(x.episodios_vistos)) && !esAbandonada(x.tmdb_id)).slice(0,40);
         const res = await _fetchEnLotes(mias, async x=>{
           try{
@@ -363,7 +363,7 @@
       const wrap = document.getElementById('continuar-viendo-wrap');
       if(!sesionActual){ wrap.style.display='none'; return; }
       const { data, error } = await sb.from('mi_biblioteca').select('*')
-        .eq('user_id', sesionActual.user.id).eq('tipo','tv').eq('visto', false)
+        .eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tipo','tv').eq('visto', false)
         .order('actualizado_en', { ascending:false });
       if(error || !data || !data.length){ wrap.style.display='none'; return; }
       const enProgreso = data
@@ -501,7 +501,7 @@
     const PT_PESO_NOTA = n => n>=10 ? 4 : n>=9 ? 3.5 : n>=8 ? 2.5 : n>=7 ? 1.5 : 0;
     // Candidatos «Para ti» de un tipo: recomendaciones de TMDB a partir de semillas elegidas según tus notas y tu ranking
     async function _candidatosParaTi(tipo, {nSemillas=5, maxPorSemilla=3, conHistorial=true}={}){
-      const { data: toda, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,visto,puntuacion').eq('user_id', sesionActual.user.id);
+      const { data: toda, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,visto,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo);
       if(error || !toda) return null;
       const yaConocidos = new Set(toda.map(x=>`${x.tmdb_id}-${x.tipo}`));
       // nivel de cada título en tu ranking
