@@ -330,16 +330,16 @@
     function _fteEtiquetas(r, ctx){
       const m = r.meta, t = [];
       const add = (txt, cls) => t.push(_fEl('span',{class:'fte-tag'+(cls?' '+cls:''),text:txt}));
-      if(!ctx.nas && r.compat && r.compat.nivel==='si') add('▶ Se ve aquí','ok');
+      if(!ctx.nas && r.compat && r.compat.nivel==='si') add('Se ve aquí','ok');
       if(!ctx.nas && r.compat && r.compat.nivel==='no' && r.s.url) t.push(_fEl('span',{class:'fte-tag vlc',text:'Mejor en VLC',title:'No se puede ver en este navegador: '+r.compat.motivo}));
-      if(m.alInstante) add('⚡ Al instante','ok');
+      if(m.alInstante) add('Al instante','ok');
       if(m.calidad) add(m.calidad>=2160?'4K':m.calidad+'p','q');
       if(m.dv) add('Dolby Vision'); else if(m.hdr) add('HDR');
       if(r.tipoT && r.tipoT.clase==='temporada') add('Temporada'+(r.tipoT.temporada?' '+r.tipoT.temporada:'')+' completa','pack');
       if(r.tipoT && r.tipoT.clase==='serie') add('Serie completa','pack');
       // En los packs, el tamaño que indica el addon suele ser el de un solo capítulo: mejor no mostrarlo
       if(m.tamano && !(r.tipoT && (r.tipoT.clase==='temporada'||r.tipoT.clase==='serie'))) add(_nasBytes(m.tamano));
-      if(m.semillas>=0) add('👤 '+m.semillas.toLocaleString('es-ES'));
+      if(m.semillas>=0) add(m.semillas.toLocaleString('es-ES')+' semillas');
       const idioma = m.cast ? 'Castellano' : m.lat ? 'Latino' : m.es ? 'Español' : m.multi ? 'Multi' : m.en ? 'Inglés' : '';
       if(idioma) add(idioma, m.es ? 'es' : '');
       if(m.subEs) add('Subs ES');
