@@ -1,7 +1,7 @@
 // CineMood · Cuenta: saludo, uso, panel de usuarios, avisos push y tu ADN de cine
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
-    // ══ SALUDO: «Hola, Alfred 👋» bajo la marca (el nombre se pone desde el panel de usuarios) ══
+    // ══ SALUDO: «Hola, Alfred» bajo la marca (el nombre se pone desde el panel de usuarios) ══
     function _saludoPoner(nombre){
       const t = nombre ? `Hola, ${nombre}` : '';
       ['saludo-movil','saludo-pc'].forEach(id=>{ const e = document.getElementById(id); if(e) e.textContent = t; });
@@ -67,13 +67,13 @@
       const box = document.getElementById('admin-caja'); if(!box) return;
       if(!(await _esAdmin())){ box.style.display = 'none'; box.innerHTML = ''; return; }
       box.style.display = 'block';
-      box.innerHTML = `<button type="button" id="tu-admin" class="tu-milista" onclick="abrirAdminPanel()"><span class="tu-milista-ic">🛠️</span><span class="tu-milista-t"><b>Panel de administración</b><span id="tu-admin-sub">Usuarios, solicitudes y Premium</span></span><span class="tu-milista-f">›</span></button>`;
+      box.innerHTML = `<button type="button" id="tu-admin" class="tu-milista" onclick="abrirAdminPanel()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.1 7.1 0 0 0 .06-1 7.1 7.1 0 0 0-.06-1l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.4.96a7.4 7.4 0 0 0-1.73-1l-.36-2.54a.5.5 0 0 0-.5-.43h-3.84a.5.5 0 0 0-.5.43l-.36 2.54a7.4 7.4 0 0 0-1.73 1l-2.4-.96a.5.5 0 0 0-.6.22L2.73 8.78a.5.5 0 0 0 .12.64L4.88 11a7.1 7.1 0 0 0 0 2l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.4-.96a7.4 7.4 0 0 0 1.73 1l.36 2.54a.5.5 0 0 0 .5.43h3.84a.5.5 0 0 0 .5-.43l.36-2.54a7.4 7.4 0 0 0 1.73-1l2.4.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64Z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="tu-milista-t"><b>Panel de administración</b><span id="tu-admin-sub">Usuarios, solicitudes y Premium</span></span><span class="tu-milista-f">›</span></button>`;
       try{
         const d = await _adminApi({accion:'listar'});
         _admUsuarios = d.usuarios || []; _admSolicitudes = d.solicitudes || [];
         const sub = document.getElementById('tu-admin-sub'); if(!sub) return;
         const premiums = _admUsuarios.filter(u=>u.premium).length;
-        sub.textContent = `${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ⭐ ${premiums} premium` + (_admSolicitudes.length ? ` · ${_admSolicitudes.length} pendiente${_admSolicitudes.length===1?'':'s'}` : '');
+        sub.textContent = `${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${premiums} premium` + (_admSolicitudes.length ? ` · ${_admSolicitudes.length} pendiente${_admSolicitudes.length===1?'':'s'}` : '');
       }catch(e){}
     }
     function abrirAdminPanel(){
@@ -88,22 +88,22 @@
         _admSolicitudes = d.solicitudes || [];
         const activos = _admUsuarios.filter(u=>u.ultimo_uso && Date.now()-new Date(u.ultimo_uso) < 7*864e5).length;
         const premiums = _admUsuarios.filter(u=>u.premium).length;
-        const bloqueSolicitudes = !_admSolicitudes.length ? '' : `<div class="adm-pend"><div class="adm-pend-tit">📝 ${_admSolicitudes.length} ${_admSolicitudes.length===1?'solicitud de registro pendiente':'solicitudes de registro pendientes'}</div>` +
+        const bloqueSolicitudes = !_admSolicitudes.length ? '' : `<div class="adm-pend"><div class="adm-pend-tit">${_admSolicitudes.length} ${_admSolicitudes.length===1?'solicitud de registro pendiente':'solicitudes de registro pendientes'}</div>` +
           _admSolicitudes.map((s,i)=>`<div class="adm-pend-usu">
             <div class="adm-pend-info"><b>${_escHtml(s.email)}</b><div class="adm-sub">Pedido ${_admHace(s.creada)} · ${_admFecha(s.creada)}</div></div>
             <div class="adm-acc">
-              <button type="button" class="adm-btn peq prim" onclick="adminAprobarSolicitud(${i}, this)">✅ Aprobar</button>
-              <button type="button" class="adm-btn peq peligro" onclick="adminRechazarSolicitud(${i}, this)">❌ Rechazar</button>
+              <button type="button" class="adm-btn peq prim" onclick="adminAprobarSolicitud(${i}, this)">Aprobar</button>
+              <button type="button" class="adm-btn peq peligro" onclick="adminRechazarSolicitud(${i}, this)">Rechazar</button>
             </div>
           </div>`).join('') + `</div>`;
-        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">👥 ${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'activa':'activas'} esta semana · ⭐ ${premiums} premium <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div><input class="auth-input adm-buscar" id="adm-buscar" type="search" placeholder="Buscar por nombre o email…" autocomplete="off" oninput="adminFiltrar()"><div id="adm-users">` +
+        lista.innerHTML = bloqueSolicitudes + `<div class="adm-resumen">${_admUsuarios.length} ${_admUsuarios.length===1?'cuenta':'cuentas'} · ${activos} ${activos===1?'activa':'activas'} esta semana · ${premiums} premium <button type="button" class="adm-btn peq" style="margin-left:6px" onclick="adminCargar()">↻</button></div><input class="auth-input adm-buscar" id="adm-buscar" type="search" placeholder="Buscar por nombre o email…" autocomplete="off" oninput="adminFiltrar()"><div id="adm-users">` +
           _admUsuarios.map((u,i)=>{
-            const uso = u.ultimo_uso ? `🕒 Último uso: <b>${_admHace(u.ultimo_uso)}</b>${u.dispositivo ? ' · en ' + _escHtml(u.dispositivo) : ''}${u.veces ? ` · ${u.veces} ${u.veces===1?'vez':'veces'}` : ''}`
-              : u.ultimo_login ? `🕒 Último inicio de sesión: <b>${_admHace(u.ultimo_login)}</b>` : '🕒 Todavía no ha entrado';
+            const uso = u.ultimo_uso ? `Último uso: <b>${_admHace(u.ultimo_uso)}</b>${u.dispositivo ? ' · en ' + _escHtml(u.dispositivo) : ''}${u.veces ? ` · ${u.veces} ${u.veces===1?'vez':'veces'}` : ''}`
+              : u.ultimo_login ? `Último inicio de sesión: <b>${_admHace(u.ultimo_login)}</b>` : 'Todavía no ha entrado';
             const tags = (u.yo ? '<span class="adm-tag verde">Tú</span>' : '') + (u.bloqueado ? '<span class="adm-tag rojo">Bloqueado</span>' : '') + (!u.ultimo_login && !u.ultimo_uso ? '<span class="adm-tag">Nuevo</span>' : '')
-              + (u.premium ? '<span class="adm-tag verde">⭐ Premium</span>' : '<span class="adm-tag">Gratis</span>');
+              + (u.premium ? '<span class="adm-tag verde">Premium</span>' : '<span class="adm-tag">Gratis</span>');
             const origenTexto = u.premium_origen==='fijo' ? 'cuenta fija' : u.premium_origen==='stripe' ? 'suscripción Stripe' : u.premium_origen==='codigo' ? `código ${_escHtml(u.premium_codigo||'')}` : '';
-            const premiumInfo = u.premium ? `<div class="adm-sub">⭐ Premium: ${origenTexto}${u.premium_vence ? ` · hasta <b>${_admFecha(u.premium_vence)}</b>` : u.premium_origen==='fijo' ? ' · sin caducidad' : ''}</div>` : '';
+            const premiumInfo = u.premium ? `<div class="adm-sub">Premium: ${origenTexto}${u.premium_vence ? ` · hasta <b>${_admFecha(u.premium_vence)}</b>` : u.premium_origen==='fijo' ? ' · sin caducidad' : ''}</div>` : '';
             const perfilesInfo = (u.perfiles && u.perfiles.length) ? `<div class="adm-perfiles">${u.perfiles.map(p=>`<span class="adm-perfil-chip"><span class="selector-perfil-avatar-sm" style="background:${p.color}">${_perfilCaraSvg(p.avatar)}</span>${_escHtml(p.nombre)}</span>`).join('')}</div>` : '';
             return `<div class="adm-usu" data-b="${_escHtml(((u.nombre||'')+' '+u.email).toLowerCase())}"><b>${_escHtml(u.nombre || u.email.split('@')[0])}</b>${tags}
               <div class="adm-sub">${_escHtml(u.email)}</div>
@@ -111,14 +111,14 @@
               <div class="adm-sub">Inició sesión por última vez: <span style="white-space:nowrap">${_admFecha(u.ultimo_login)}</span> · Cuenta creada: <span style="white-space:nowrap">${_admFecha(u.creado)}</span></div>
               ${premiumInfo}
               ${perfilesInfo}
-              ${u.yo ? `<div class="adm-acc"><button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">✏️ Nombre</button></div>` : `<div class="adm-acc">
-                <button type="button" class="adm-btn peq" onclick="adminCopiarDatos(${i}, this)">📋 Copiar datos</button>
-                <button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">✏️ Nombre</button>
-                <button type="button" class="adm-btn peq" onclick="adminClave(${i}, this)">🔑 Cambiar contraseña</button>
-                <button type="button" class="adm-btn peq" onclick="adminDarPremium(${i}, this)">⭐ ${u.premium ? 'Cambiar Premium' : 'Dar Premium'}</button>
+              ${u.yo ? `<div class="adm-acc"><button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">Nombre</button></div>` : `<div class="adm-acc">
+                <button type="button" class="adm-btn peq" onclick="adminCopiarDatos(${i}, this)">Copiar datos</button>
+                <button type="button" class="adm-btn peq" onclick="adminNombre(${i}, this)">Nombre</button>
+                <button type="button" class="adm-btn peq" onclick="adminClave(${i}, this)">Cambiar contraseña</button>
+                <button type="button" class="adm-btn peq" onclick="adminDarPremium(${i}, this)">${u.premium ? 'Cambiar Premium' : 'Dar Premium'}</button>
                 ${u.premium ? `<button type="button" class="adm-btn peq" onclick="adminQuitarPremium(${i}, this)">Quitar Premium</button>` : ''}
-                <button type="button" class="adm-btn peq" onclick="adminBloquear(${i}, this)">${u.bloqueado ? '✅ Desbloquear' : '⛔ Bloquear'}</button>
-                <button type="button" class="adm-btn peq peligro" onclick="adminBorrar(${i}, this)">🗑️ Borrar</button></div>`}
+                <button type="button" class="adm-btn peq" onclick="adminBloquear(${i}, this)">${u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
+                <button type="button" class="adm-btn peq peligro" onclick="adminBorrar(${i}, this)">Borrar</button></div>`}
             </div>`;
           }).join('') + '</div>';
       }catch(e){ lista.innerHTML = `<div class="adm-msg mal">${_escHtml(e.message)}</div>`; }
@@ -137,7 +137,7 @@
         await _adminApi({accion:'crear', email, password:clave, nombre});
         const texto = _admTextoDatos(email.toLowerCase(), clave);
         window._admTexto = texto;
-        _admMsg(`✅ <b>${_escHtml(nombre || email)}</b> ya puede entrar con ese email y esa contraseña. <button type="button" class="adm-btn peq" onclick="adminCopiar(this)">📋 Copiar datos para enviárselos</button>`, 'ok');
+        _admMsg(`<b>${_escHtml(nombre || email)}</b> ya puede entrar con ese email y esa contraseña. <button type="button" class="adm-btn peq" onclick="adminCopiar(this)">Copiar datos para enviárselos</button>`, 'ok');
         ['adm-email','adm-nombre','adm-clave'].forEach(id=>document.getElementById(id).value='');
         adminCargar();
       }catch(e){ _admMsg(_escHtml(e.message), 'mal'); }
@@ -152,10 +152,10 @@
       const u = _admUsuarios[i]; if(!u) return;
       window._admTexto = _admTextoDatos(u.email);
       await adminCopiar(btn);
-      setTimeout(()=>{ btn.textContent = '📋 Copiar datos'; }, 2000);
+      setTimeout(()=>{ btn.textContent = 'Copiar datos'; }, 2000);
     }
     async function adminCopiar(btn){
-      try{ await navigator.clipboard.writeText(window._admTexto || ''); btn.textContent = '✓ Copiado'; }
+      try{ await navigator.clipboard.writeText(window._admTexto || ''); btn.textContent = 'Copiado'; }
       catch(e){ _mostrarParaCopiar('Copia estos datos:', window._admTexto || ''); }
     }
     async function adminClave(i, btn){
@@ -167,7 +167,7 @@
       try{
         await _adminApi({accion:'clave', id:u.id, password:nueva});
         window._admTexto = _admTextoDatos(u.email, nueva, 'Tu nueva contraseña de CineMood:');
-        _admMsg(`✅ Contraseña cambiada para <b>${_escHtml(u.email)}</b>. <button type="button" class="adm-btn peq" onclick="adminCopiar(this)">📋 Copiar para enviársela</button>`, 'ok');
+        _admMsg(`Contraseña cambiada para <b>${_escHtml(u.email)}</b>. <button type="button" class="adm-btn peq" onclick="adminCopiar(this)">Copiar para enviársela</button>`, 'ok');
       }catch(e){ _admMsg(_escHtml(e.message), 'mal'); }
       btn.disabled = false;
     }
@@ -178,7 +178,7 @@
       btn.disabled = true;
       try{
         await _adminApi({accion:'nombre', id:u.id, nombre:nuevo.trim()});
-        _admMsg(nuevo.trim() ? `✅ Ahora a ${_escHtml(u.email)} le saldrá «Hola, ${_escHtml(nuevo.trim())} 👋».` : `✅ Nombre quitado.`, 'ok');
+        _admMsg(nuevo.trim() ? `Ahora a ${_escHtml(u.email)} le saldrá «Hola, ${_escHtml(nuevo.trim())}».` : `Nombre quitado.`, 'ok');
         if(u.yo) _pintarSaludo();
         adminCargar();
       }catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
@@ -187,14 +187,14 @@
       const u = _admUsuarios[i]; if(!u) return;
       if(!u.bloqueado && !(await _confirmar(`¿Bloquear a ${u.email}? No podrá volver a iniciar sesión hasta que lo desbloquees.`, {aceptar:'Bloquear', peligro:true}))) return;
       btn.disabled = true;
-      try{ await _adminApi({accion:'bloquear', id:u.id, si:!u.bloqueado}); _admMsg(u.bloqueado ? `✅ ${_escHtml(u.email)} ya puede volver a entrar.` : `⛔ ${_escHtml(u.email)} está bloqueado.`, 'ok'); adminCargar(); }
+      try{ await _adminApi({accion:'bloquear', id:u.id, si:!u.bloqueado}); _admMsg(u.bloqueado ? `${_escHtml(u.email)} ya puede volver a entrar.` : `${_escHtml(u.email)} está bloqueado.`, 'ok'); adminCargar(); }
       catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
     async function adminBorrar(i, btn){
       const u = _admUsuarios[i]; if(!u) return;
       if(!(await _confirmar(`¿Borrar la cuenta de ${u.email}? Se pierden sus listas y notas, y no se puede deshacer.`, {aceptar:'Borrar la cuenta', peligro:true}))) return;
       btn.disabled = true;
-      try{ await _adminApi({accion:'borrar', id:u.id}); _admMsg(`🗑️ Cuenta de ${_escHtml(u.email)} borrada.`, 'ok'); adminCargar(); }
+      try{ await _adminApi({accion:'borrar', id:u.id}); _admMsg(`Cuenta de ${_escHtml(u.email)} borrada.`, 'ok'); adminCargar(); }
       catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
     // Días rápidos para «Dar Premium»; 'inf' = sin caducidad (como las cuentas fijas)
@@ -223,7 +223,7 @@
       btn.disabled = true;
       try{
         await _adminApi({accion:'dar_premium', id:u.id, dias: r==='inf' ? null : r});
-        _admMsg(`⭐ ${_escHtml(u.email)} ya tiene Premium${r==='inf' ? ' (sin caducidad)' : ` durante ${r} día${r===1?'':'s'}`}.`, 'ok');
+        _admMsg(`${_escHtml(u.email)} ya tiene Premium${r==='inf' ? ' (sin caducidad)' : ` durante ${r} día${r===1?'':'s'}`}.`, 'ok');
         adminCargar();
       }catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
@@ -237,22 +237,22 @@
     async function adminAprobarSolicitud(i, btn){
       const s = _admSolicitudes[i]; if(!s) return;
       btn.disabled = true;
-      try{ await _adminApi({accion:'aprobar_solicitud', id:s.id}); _admMsg(`✅ ${_escHtml(s.email)} ya puede entrar en CineMood.`, 'ok'); adminCargar(); }
+      try{ await _adminApi({accion:'aprobar_solicitud', id:s.id}); _admMsg(`${_escHtml(s.email)} ya puede entrar en CineMood.`, 'ok'); adminCargar(); }
       catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
     async function adminRechazarSolicitud(i, btn){
       const s = _admSolicitudes[i]; if(!s) return;
       if(!(await _confirmar(`¿Rechazar la solicitud de ${s.email}? Se borra la cuenta que se creó al registrarse.`, {aceptar:'Rechazar', peligro:true}))) return;
       btn.disabled = true;
-      try{ await _adminApi({accion:'rechazar_solicitud', id:s.id}); _admMsg(`❌ Solicitud de ${_escHtml(s.email)} rechazada.`, 'ok'); adminCargar(); }
+      try{ await _adminApi({accion:'rechazar_solicitud', id:s.id}); _admMsg(`Solicitud de ${_escHtml(s.email)} rechazada.`, 'ok'); adminCargar(); }
       catch(e){ _admMsg(_escHtml(e.message), 'mal'); btn.disabled = false; }
     }
     // ══ AVISOS EN EL MÓVIL (Web Push): episodios de hoy, novedades que te van a encantar y el estreno del finde ══
     const VAPID_PUBLICO = 'BInIGCCADygEMmBV-jFsbqkZV4vjoBmt2Yg6aacYn5Ts6d_MsKhWZLQk7j2uAA2c7XYWgphnU5wx1ZT3GGx7Css';
-    const _avisosTipos = [['episodios','📺 Cuando salga un episodio nuevo de tus series'],['llegadas','🔮 Cuando llegue a una plataforma algo que te va a encantar'],['estrenos','🍿 Los viernes, el estreno de cine que más encaja contigo']];
+    const _avisosTipos = [['episodios','Cuando salga un episodio nuevo de tus series'],['llegadas','Cuando llegue a una plataforma algo que te va a encantar'],['estrenos','Los viernes, el estreno de cine que más encaja contigo']];
     // Aviso de descarga terminada en el NAS: activado salvo que se desactive (se guarda como «sin-descargas»,
     // así las cuentas que ya tenían sus tipos guardados lo reciben sin tener que volver a marcarlo)
-    const _AVISO_DESCARGAS = ['descargas','📥 Cuando termine una descarga en el NAS'];
+    const _AVISO_DESCARGAS = ['descargas','Cuando termine una descarga en el NAS'];
     const _avisosOn = () => { try{ return localStorage.getItem('cm:avisosOn')==='1'; }catch(e){ return false; } };
     const _esIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
     const _instalada = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true;
@@ -280,11 +280,11 @@
       if(!sub || Notification.permission!=='granted'){
         try{ localStorage.removeItem('cm:avisosOn'); }catch(e){}
         box.innerHTML = `<p>Te aviso solo de lo que te interesa: cuando sale un episodio de tus series, cuando llega a cualquier plataforma (o solo a las que elijas) algo que le pondrías un 8 o más, y el estreno del finde que más encaja contigo. Como mucho, 3 avisos al día.</p>
-          ${Notification.permission==='denied' ? '<p><b>Los avisos están bloqueados.</b> Actívalos en Ajustes del iPhone → Notificaciones → CineMood.</p>' : '<button type="button" class="cta-btn" onclick="activarAvisos(this)">🔔 Activar avisos</button>'}`;
+          ${Notification.permission==='denied' ? '<p><b>Los avisos están bloqueados.</b> Actívalos en Ajustes del iPhone → Notificaciones → CineMood.</p>' : '<button type="button" class="cta-btn" onclick="activarAvisos(this)">Activar avisos</button>'}`;
         return;
       }
       const perfil = await _avisosPerfilLeer() || {}, tipos = perfil.tipos || _avisosTipos.map(x=>x[0]), plats = perfil.plats || [];
-      box.innerHTML = `<div class="avisos-ok">✓ Avisos activados en este móvil</div>
+      box.innerHTML = `<div class="avisos-ok">Avisos activados en este móvil</div>
         ${_avisosTipos.map(([k,t])=>`<label class="ml-preferencia"><input type="checkbox" ${tipos.includes(k)?'checked':''} onchange="avisosTipo('${k}', this.checked)"> ${t}</label>`).join('')}
         ${_conNas() ? `<label class="ml-preferencia"><input type="checkbox" ${tipos.includes('sin-descargas')?'':'checked'} onchange="avisosTipo('descargas', this.checked)"> ${_AVISO_DESCARGAS[1]}</label>` : ''}
         <div class="section-label" style="margin-top:12px">¿De qué plataformas? <span style="text-transform:none;letter-spacing:0;font-weight:500">(sin marcar ninguna: de cualquiera)</span></div>
@@ -327,7 +327,7 @@
         const {data} = await sb.auth.getSession();
         const r = await fetch(_AVISOS_FN, {method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${data.session.access_token}`}, body:JSON.stringify({prueba:true})});
         const j = await r.json();
-        btn.textContent = j.enviados ? '✓ Enviado: mira tus avisos' : 'No ha llegado a ningún móvil';
+        btn.textContent = j.enviados ? 'Enviado: mira tus avisos' : 'No ha llegado a ningún móvil';
       }catch(e){ btn.textContent = 'No se pudo enviar'; }
       setTimeout(()=>{ btn.textContent = o; btn.disabled = false; }, 4000);
     }
@@ -341,8 +341,8 @@
       _avisosPintar();
     }
     // ══ POR QUÉ TE GUSTÓ (O NO): motivos al puntuar, en tu cuenta. Alimentan «Tu ADN de cine» ══
-    const MOTIVOS_MAS = [['g','✍️ Guion'],['a','🎭 Actores'],['p','🧩 Personajes'],['t','😰 Tensión'],['e','🥹 Emoción'],['h','😂 Humor'],['v','🎨 Visual'],['m','🎵 Música'],['f','🎯 El final'],['r','⚡ Ritmo']];
-    const MOTIVOS_MENOS = [['L','🐢 Lenta'],['D','⏳ Larga'],['P','🙄 Predecible'],['F','🫠 Final flojo'],['G','📝 Guion flojo'],['A','🎭 Actores flojos'],['X','😑 Sin emoción']];
+    const MOTIVOS_MAS = [['g','Guion'],['a','Actores'],['p','Personajes'],['t','Tensión'],['e','Emoción'],['h','Humor'],['v','Visual'],['m','Música'],['f','El final'],['r','Ritmo']];
+    const MOTIVOS_MENOS = [['L','Lenta'],['D','Larga'],['P','Predecible'],['F','Final flojo'],['G','Guion flojo'],['A','Actores flojos'],['X','Sin emoción']];
     const MOTIVOS_LS = 'cm:motivos';
     let _motivosT = null;
     function _motivosLeer(){ try{ return JSON.parse(localStorage.getItem(MOTIVOS_LS)||'{}') || {}; }catch(e){ return {}; } }
@@ -363,7 +363,7 @@
       const k = `${p._tipo}:${p.id}`, sel = _motivosLeer()[k] || '';
       window._motivosNota = nota;
       if(!abierto){ // plegado: resumen de lo marcado, o un botón para añadirlo
-        const nom = c => ([...MOTIVOS_MAS, ...MOTIVOS_MENOS].find(x=>x[0]===c)||[])[1]?.split(' ').slice(1).join(' ') || '';
+        const nom = c => ([...MOTIVOS_MAS, ...MOTIVOS_MENOS].find(x=>x[0]===c)||[])[1] || '';
         const mas = [...sel].filter(c=>c===c.toLowerCase()).map(nom), menos = [...sel].filter(c=>c!==c.toLowerCase()).map(nom);
         box.innerHTML = sel ? `<button type="button" class="mot-resumen" onclick="_pintarMotivos(true, window._motivosNota, true)">${mas.length ? `Te gustó: <b>${_escHtml(mas.join(', '))}</b>` : ''}${mas.length && menos.length ? ' · ' : ''}${menos.length ? `No: <b>${_escHtml(menos.join(', '))}</b>` : ''} <span>✎</span></button>`
           : `<button type="button" class="mot-resumen vacio" onclick="_pintarMotivos(true, window._motivosNota, true)">¿Por qué esta nota? Añade qué te gustó y qué no <span>›</span></button>`;
@@ -403,28 +403,28 @@
       cont.innerHTML = '<p class="rk-ayuda">Analizando tus notas…</p>';
       try{
         const m = await _modeloNotaObtener();
-        if(!m || !m.fit){ cont.innerHTML = `<div class="noche-vacia" onclick="abrirPuntuar()" role="button"><b>🧬 Aún no tengo bastante</b><span>Puntúa al menos 8 títulos que hayas visto (llevas ${m ? m.muestras.length : 0}) y aquí verás tu ADN de cine. Toca para puntuar rápido ›</span></div>`; return; }
+        if(!m || !m.fit){ cont.innerHTML = `<div class="noche-vacia" onclick="abrirPuntuar()" role="button"><b>Aún no tengo bastante</b><span>Puntúa al menos 8 títulos que hayas visto (llevas ${m ? m.muestras.length : 0}) y aquí verás tu ADN de cine. Toca para puntuar rápido ›</span></div>`; return; }
         await new Promise(r=>setTimeout(r, 30)); // deja pintar el «Analizando…» antes del cálculo de puntería
         const d = window._adn = await _adnCalcular(m);
         const fila = (x, max) => `<div class="adn-fila"><div>${_escHtml(x.nombre)}<small>${x.n} ${x.n===1?'título':'títulos'} con tu nota</small></div><div class="adn-barra${x.a<0?' menos':''}"><i style="width:${Math.round(Math.abs(x.a)/max*100)}%"></i></div><div class="adn-v ${x.a<0?'menos':'mas'}">${x.a>0?'+':'−'}${_notaFmt(Math.abs(x.a))}</div></div>`;
         const max = Math.max(0.5, ...[...d.mas, ...d.menos, ...d.deberias].map(x=>Math.abs(x.a)));
         cont.innerHTML = `
-          <div class="adn-hero"><div class="k">🧬 Tu ADN de cine · ${m.fit.n} notas</div>
+          <div class="adn-hero"><div class="k">Tu ADN de cine · ${m.fit.n} notas</div>
             ${d.pct!=null ? `<div class="n">${d.pct} %</div><div class="t">${_escHtml(d.tituloPred)}</div><div class="m">Es lo que acierto tu nota con ±1 punto antes de que veas algo. ${_escHtml(d.textoPred)}</div>` : `<div class="t" style="margin-top:8px">Tu nota media: ${_notaFmt(m.fit.media)}</div><div class="m">Con 12 notas o más te diré lo predecible que eres.</div>`}
           </div>
           <div class="adn-caja"><h3>Tú y el público</h3>
-            <div class="adn-dato"><span>${d.sesgo>0.4?'🎁':d.sesgo<-0.4?'🧐':'⚖️'}</span><div>${_escHtml(d.textoSesgo)}</div></div>
-            <div class="adn-dato"><span>${m.fit.s<0.45?'🧭':m.fit.s<0.85?'🤝':'👥'}</span><div>${_escHtml(d.textoPublico)}</div></div>
-            <div class="adn-dato"><span>⭐</span><div>Tu nota media es un <b>${_notaFmt(m.fit.media)}</b>.</div></div>
+            <div class="adn-dato"><div>${_escHtml(d.textoSesgo)}</div></div>
+            <div class="adn-dato"><div>${_escHtml(d.textoPublico)}</div></div>
+            <div class="adn-dato"><div>★ Tu nota media es un <b>${_notaFmt(m.fit.media)}</b>.</div></div>
           </div>
           ${(()=>{ const mo = _adnMotivos(m); if(mo.titulos<3) return `<div class="adn-caja"><h3>Lo que valoras de verdad</h3><p>Cuando puntúes algo, marca qué te gustó y qué no (guion, actores, final…). Con unos pocos títulos aquí verás lo que de verdad valoras. Llevas ${mo.titulos}.</p></div>`;
-            const lin = x => `<div class="adn-dato"><span>${x.t.split(' ')[0]}</span><div><b>${_escHtml(x.t.split(' ').slice(1).join(' '))}</b> · lo marcas en ${x.n} ${x.n===1?'título':'títulos'}${x.media!=null ? ` (nota media ${_notaFmt(x.media)})` : ''}</div></div>`;
+            const lin = x => `<div class="adn-dato"><div><b>${_escHtml(x.t)}</b> · lo marcas en ${x.n} ${x.n===1?'título':'títulos'}${x.media!=null ? ` (nota media ${_notaFmt(x.media)})` : ''}</div></div>`;
             return `<div class="adn-caja"><h3>Lo que valoras de verdad</h3><p>Según lo que marcas al puntuar (${mo.titulos} títulos).</p>${mo.mas.map(lin).join('')}${mo.menos.length ? `<div class="mot-k" style="margin-top:10px">Lo que no perdonas</div>${mo.menos.map(lin).join('')}` : ''}</div>`; })()}
           ${d.mas.length ? `<div class="adn-caja"><h3>Lo que más te tira</h3><p>Cuánto sube tu nota, de media, cuando una película o serie tiene esto.</p>${d.mas.map(x=>fila(x,max)).join('')}</div>` : ''}
           ${d.menos.length ? `<div class="adn-caja"><h3>Lo que no va contigo</h3><p>Aquí sueles poner menos nota de lo que esperarías.</p>${d.menos.map(x=>fila(x,max)).join('')}</div>` : ''}
           ${d.deberias.length ? `<div class="adn-caja"><h3>Deberías ver más…</h3><p>Has visto poco de esto, pero lo que has visto te ha gustado mucho.</p>${d.deberias.map(x=>fila(x,max)).join('')}</div>` : ''}
-          ${d.decada ? `<div class="adn-caja"><h3>Tu época</h3><div class="adn-dato"><span>📼</span><div>Donde mejor te va es con <b>${_escHtml(d.decada.nombre)}</b> (${d.decada.a>0?'+':'−'}${_notaFmt(Math.abs(d.decada.a))} de media).</div></div></div>` : ''}
-          <button type="button" class="cta-btn" id="adn-compartir" onclick="compartirADN(this)">📤 Compartir mi ADN</button>
+          ${d.decada ? `<div class="adn-caja"><h3>Tu época</h3><div class="adn-dato"><div>Donde mejor te va es con <b>${_escHtml(d.decada.nombre)}</b> (${d.decada.a>0?'+':'−'}${_notaFmt(Math.abs(d.decada.a))} de media).</div></div></div>` : ''}
+          <button type="button" class="cta-btn" id="adn-compartir" onclick="compartirADN(this)">Compartir mi ADN</button>
           <p class="rk-ayuda" style="margin-top:12px">Se calcula en este dispositivo con tus notas y los datos públicos de TMDB, y cambia cada vez que puntúas. Es lo mismo que usa «Le pondrías un…».</p>`;
       }catch(e){ cont.innerHTML = '<p class="rk-ayuda">No se pudo calcular. Comprueba tu conexión e inténtalo de nuevo.</p>'; }
     }
