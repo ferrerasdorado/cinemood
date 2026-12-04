@@ -1387,7 +1387,7 @@
         const pct = total ? Math.round(vistos/total*100) : 0;
         return `
         <div class="especial-tile" data-esp-id="${e.id}" onclick="abrirEspecial('${e.id}')" style="--esp-c:${e.color||'var(--acento)'};--esp-bg:${e.colorBg||'#1b1d1c'}">
-          <span class="especial-tile-emoji">${e.emoji}</span>
+          <span class="especial-tile-emoji">${e.emoji||''}</span>
           <div class="especial-tile-titulo">${e.titulo}</div>
           <div class="especial-tile-sub">${e.sub}</div>
           ${vistosSet.size && total?`

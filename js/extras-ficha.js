@@ -29,11 +29,11 @@
       const it = sig && sig.it, r = it ? (it.tmdb_id ? {id:it.tmdb_id, tipo:it.tipo} : (window.especialIdsResueltos||{})[_claveIdResuelto(it)]) : null;
       window._espMaraton = {e, it, r};
       caja.innerHTML = `<div class="esp-maraton" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')"><div class="in">
-          <div class="k">${e.emoji} Tu maratón</div>
+          <div class="k">Tu maratón</div>
           <div class="t">${_escHtml(e.titulo)}</div>
           <div class="barra"><i style="width:${pct}%"></i></div>
           <div class="cuenta">${vistas} de ${total} vistas${ruta==='esencial' ? ' · ruta sin opcionales' : ruta==='clave' ? ' · solo claves' : ''} · te ${total-vistas===1?'queda 1':`quedan ${total-vistas}`}</div>
-          ${it ? `<div class="sig">Te toca: <b>${_escHtml(it.t)}</b>${it.y ? ` (${it.y})` : ''}<small>${[`Nº ${sig.pos} del especial`, it.tag || it.era || '', it.tipo==='tv'?'Serie':'Película'].filter(Boolean).map(_escHtml).join(' · ')}</small></div>` : '<div class="sig">¡Lo has visto todo! 🏆</div>'}
+          ${it ? `<div class="sig">Te toca: <b>${_escHtml(it.t)}</b>${it.y ? ` (${it.y})` : ''}<small>${[`Nº ${sig.pos} del especial`, it.tag || it.era || '', it.tipo==='tv'?'Serie':'Película'].filter(Boolean).map(_escHtml).join(' · ')}</small></div>` : '<div class="sig">¡Lo has visto todo!</div>'}
           <div class="noche-b">${it ? `<button type="button" class="noche-btn principal" onclick="event.stopPropagation();espVerSiguiente()">▶ Ver la siguiente</button>` : ''}<button type="button" class="noche-btn" onclick="event.stopPropagation();abrirEspecial('${e.id}')">Abrir el especial ›</button></div>
         </div></div>`;
       // de fondo, la imagen de la que te toca (o la del especial)
@@ -56,7 +56,7 @@
       const cont = window._espContarVistos || (()=>0);
       const cols = (window.misColecciones||[]).map(col=>_espDesdeColeccion('col-'+col.id)).filter(Boolean);
       const lista = [...ESPECIALES.filter(_espVisible), ...cols];
-      const tile = e => { const v = cont(e), n = e.items.length; return `<div class="especial-tile" data-esp-id="${e.id}" onclick="abrirEspecial('${e.id}')" style="--esp-c:${e.color||'var(--acento)'};--esp-bg:${e.colorBg||'#1b1d1c'}"><span class="especial-tile-emoji">${e.emoji||'📋'}</span><div class="especial-tile-titulo">${_escHtml(e.titulo)}</div><div class="especial-tile-sub">${v ? `${v} de ${n} vistas` : `${n} títulos`}</div>${v ? `<div class="especial-progreso-bar"><div class="especial-progreso-fill" style="width:${Math.round(v/n*100)}%;background:${e.color||'#b52c29'}"></div></div>` : ''}</div>`; };
+      const tile = e => { const v = cont(e), n = e.items.length; return `<div class="especial-tile" data-esp-id="${e.id}" onclick="abrirEspecial('${e.id}')" style="--esp-c:${e.color||'var(--acento)'};--esp-bg:${e.colorBg||'#1b1d1c'}"><span class="especial-tile-emoji">${e.emoji||''}</span><div class="especial-tile-titulo">${_escHtml(e.titulo)}</div><div class="especial-tile-sub">${v ? `${v} de ${n} vistas` : `${n} títulos`}</div>${v ? `<div class="especial-progreso-bar"><div class="especial-progreso-fill" style="width:${Math.round(v/n*100)}%;background:${e.color||'#b52c29'}"></div></div>` : ''}</div>`; };
       box.innerHTML = `<div class="esp-sec-cab" style="margin:6px 0 8px"><div class="section-label" style="margin:0">Maratones y colecciones</div><button type="button" class="d-saga-link" onclick="irA('p-especiales-hub'); renderEspecialesTiles();">Ver todo ›</button></div>
         <div class="especiales-scroll">${lista.map(tile).join('')}<div class="especial-tile col-nueva-tile" onclick="abrirColOverlay('crear')"><span class="especial-tile-emoji">＋</span><div class="especial-tile-titulo">Nueva colección</div><div class="especial-tile-sub">Tu propia lista</div></div></div>`;
       _resolverImagenesHeroEspeciales();
