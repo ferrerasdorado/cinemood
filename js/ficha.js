@@ -491,7 +491,7 @@
       let v = document.getElementById('galeria-visor');
       if(!v){
         v = document.createElement('div'); v.id = 'galeria-visor'; v.className = 'galeria-visor'; v.setAttribute('role','dialog'); v.setAttribute('aria-label','Imágenes');
-        v.innerHTML = '<div class="galeria-pista" id="galeria-pista"></div><div class="galeria-cont" id="galeria-cont"></div><button type="button" class="galeria-cerrar" onclick="cerrarGaleria()" aria-label="Cerrar">✕</button>';
+        v.innerHTML = '<div class="galeria-pista" id="galeria-pista"></div><div class="galeria-cont" id="galeria-cont"></div><button type="button" class="galeria-cerrar" onclick="cerrarGaleria()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
         document.body.appendChild(v);
         v.querySelector('#galeria-pista').addEventListener('scroll', e=>{ const t = e.target, n = Math.round(t.scrollLeft/t.clientWidth); document.getElementById('galeria-cont').textContent = `${n+1} / ${window._galeria.length}`; }, {passive:true});
       }

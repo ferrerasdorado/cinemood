@@ -2,7 +2,7 @@
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
     // ══ SIMILARES CON FILTROS: «como esta, pero…» (más cortas, en tus plataformas, recientes, mejor valoradas, para ti) ══
-    const SIM_FILTROS = [['corta','⏱️ Menos de 1 h 45'],['plat','📺 En mis plataformas'],['reciente','🆕 Recientes'],['valorada','⭐ Mejor valoradas'],['parati','🔮 Para ti']];
+    const SIM_FILTROS = [['corta','Menos de 1 h 45'],['plat','En mis plataformas'],['reciente','Recientes'],['valorada','Mejor valoradas'],['parati','Para ti']];
     async function _simIniciar(item, base, div, ampliar){
       window._simItem = item; window._simPool = base.slice();
       _simPintarChips(); _simAplicar();
@@ -54,7 +54,7 @@
     }
     function mostrarSimilares(items,div){
       div.innerHTML=items.length
-        ?items.map((s,i)=>`<div class="similar-card" onclick="abrirDetalle(similaresActuales[${i}])" ${_lp({id:s.id,tipo:s._tipo,t:s.title,poster:s.poster_path,f:s.release_date})}><img loading="lazy" src="https://image.tmdb.org/t/p/w200${s.poster_path}" alt="${_escHtml(s.title)}"><div class="similar-titulo">${_escHtml(s.title)}</div><div class="similar-meta">${s.release_date?s.release_date.substring(0,4):''} · ★${s.vote_average?s.vote_average.toFixed(1):'-'}${(()=>{ const v = sesionActual && !(window.idsVistosSet||new Set()).has(`${s.id}-${s._tipo}`) ? _notaExacta(s) : null; return v==null ? '' : ` · <b class="prev-txt">🔮 ${_notaFmt(v)}</b>`; })()}</div></div>`).join('')
+        ?items.map((s,i)=>`<div class="similar-card" onclick="abrirDetalle(similaresActuales[${i}])" ${_lp({id:s.id,tipo:s._tipo,t:s.title,poster:s.poster_path,f:s.release_date})}><img loading="lazy" src="https://image.tmdb.org/t/p/w200${s.poster_path}" alt="${_escHtml(s.title)}"><div class="similar-titulo">${_escHtml(s.title)}</div><div class="similar-meta">${s.release_date?s.release_date.substring(0,4):''} · ★${s.vote_average?s.vote_average.toFixed(1):'-'}${(()=>{ const v = sesionActual && !(window.idsVistosSet||new Set()).has(`${s.id}-${s._tipo}`) ? _notaExacta(s) : null; return v==null ? '' : ` · <b class="prev-txt">Predicción ${_notaFmt(v)}</b>`; })()}</div></div>`).join('')
         :'<span style="color:var(--k-767973);font-size:13px">No encontramos títulos similares.</span>';
     }
     async function _elegirTrailer(tipo, id){
@@ -117,7 +117,7 @@
       const v = (window._videosFicha||[])[i]; if(!v) return;
       let o = document.getElementById('video-visor');
       if(!o){ o = document.createElement('div'); o.id = 'video-visor'; o.className = 'video-visor'; o.setAttribute('role','dialog'); o.onclick = e=>{ if(e.target===o) cerrarVideo(); }; document.body.appendChild(o); }
-      o.innerHTML = `<div class="video-caja"><div class="video-cab"><span><b>${_escHtml(v.tipo)}</b>${v.nombre ? ' · '+_escHtml(v.nombre) : ''}</span><button type="button" onclick="cerrarVideo()" aria-label="Cerrar">✕</button></div>
+      o.innerHTML = `<div class="video-caja"><div class="video-cab"><span><b>${_escHtml(v.tipo)}</b>${v.nombre ? ' · '+_escHtml(v.nombre) : ''}</span><button type="button" onclick="cerrarVideo()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="video-marco">${_iframeTrailer(v, {autoplay:true})}</div>
         <div class="video-pie">${v.idioma==='es' ? 'En español' : 'En inglés · subtítulos si los hay'} · <a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}" target="_blank" rel="noopener">Abrir en YouTube ↗</a></div>
         ${window._videosFicha.length>1 ? `<div class="video-nav"><button type="button" ${i?'':'disabled'} onclick="abrirVideo(${i-1})">‹ Anterior</button><span>${i+1} / ${window._videosFicha.length}</span><button type="button" ${i<window._videosFicha.length-1?'':'disabled'} onclick="abrirVideo(${i+1})">Siguiente ›</button></div>` : ''}</div>`;
@@ -154,7 +154,7 @@
         const conocidos = new Set([...(toda||[]).map(x=>`${x.tmdb_id}-${x.tipo}`), ...(window.idsVistosSet||[]), ...ocultasLeer().map(k=>{ const [t,i] = k.split(':'); return `${i}-${t}`; })]);
         const personal = [...(pPelis||[]), ...(pSeries||[])].map(r=>({..._itemDesdeTmdb(r, r._tipo, ''), _motivo:`Porque te gustó ${r._porque}`}))
           .sort((a,b)=>gusto(b)-gusto(a));
-        const actualidad = [...etiquetar(cines,'🍿 En cines ahora'), ...etiquetar(estrenos,'🎟️ Estreno del mes'), ...etiquetar(popular,'📈 Popular en plataformas')]
+        const actualidad = [...etiquetar(cines,'En cines ahora'), ...etiquetar(estrenos,'Estreno del mes'), ...etiquetar(popular,'Popular en plataformas')]
           .sort((a,b)=>gusto(b)-gusto(a));
         // se intercalan: dos tuyos, uno de actualidad
         const mezcla = [];
@@ -261,7 +261,7 @@
       if(fr) fr.contentWindow.postMessage(JSON.stringify({event:'command', func: window._feedSonido ? 'unMute' : 'mute', args:[]}), '*');
     }
     function _feedPintarSonido(){
-      document.getElementById('feed-sonido').textContent = window._feedSonido ? '🔊 Con sonido' : '🔇 Activar sonido';
+      document.getElementById('feed-sonido').innerHTML = window._feedSonido ? `${_SVG_SONIDO_ON} Con sonido` : `${_SVG_SONIDO_MUDO} Activar sonido`;
     }
     async function feedAPendiente(i, btn){
       const it = window._feed && window._feed.slides[i]; if(!it) return;
@@ -272,13 +272,13 @@
       const { error } = await sb.from('mi_biblioteca').upsert({...base, pendiente:true}, { onConflict: 'perfil_id,tmdb_id,tipo' });
       btn.disabled = false;
       if(error){ console.error(error); _aviso('No se ha podido guardar. Inténtalo de nuevo.', true); return; }
-      btn.textContent = '✓ En tu lista'; btn.classList.add('activo'); btn.onclick = null;
+      btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En tu lista'; btn.classList.add('activo'); btn.onclick = null;
       _avisoDeshacer(`＋ «${it.t}» añadida a «Para ver»`, async ()=>{ await _deshacerFila(it.tipo, it.tmdb_id, antes, null)(); btn.textContent = '＋ Para ver'; btn.classList.remove('activo'); btn.onclick = ()=>feedAPendiente(i, btn); });
     }
     function feedOcultar(i, btn){
       const it = window._feed && window._feed.slides[i]; if(!it) return;
       if(!ocultarTitulo({id:it.tmdb_id, tipo:it.tipo, t:it.t, poster:it.poster, f:it.f, g:it.g})){ cerrarFeedTrailers(); return; }
-      btn.disabled = true; btn.textContent = '✓';
+      btn.disabled = true; btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>';
       const sig = document.querySelector(`#feed-lista .feed-slide[data-i="${i+1}"]`);
       if(sig) setTimeout(()=>sig.scrollIntoView({behavior:'smooth'}), 400);
     }
@@ -323,7 +323,7 @@
         const critica = mc ? Number(mc.replace('/100','')) : rt ? Number(rt.replace('%','')) : null, publico = d.imdbRating && d.imdbRating!=='N/A' ? Number(d.imdbRating)*10 : null;
         if(critica!=null && publico!=null){
           const dif = critica - publico, cn = mc ? `Metacritic ${critica}` : `Rotten ${critica}%`, pn = `IMDb ${String(d.imdbRating).replace('.',',')}`;
-          const gap = dif >= 15 ? `🧐 La crítica la valoró bastante mejor que el público (${cn} · ${pn}).` : dif <= -15 ? `🍿 Al público le gustó mucho más que a la crítica (${pn} · ${cn}).` : '';
+          const gap = dif >= 15 ? `La crítica la valoró bastante mejor que el público (${cn} · ${pn}).` : dif <= -15 ? `Al público le gustó mucho más que a la crítica (${pn} · ${cn}).` : '';
           if(gap) _fichaExtra('d-notas-gap', gap);
         }
         el.innerHTML = notas.join(''); el.style.display = 'flex'; el.style.flexWrap = 'wrap';
@@ -450,11 +450,11 @@
         const cab = anios.length ? (anios.length>1 ? `${anios[0]}–${anios[anios.length-1]}` : anios[0]) : '';
         const nCat = l => new Set(l.map(x=>normalizarTitulo(x.cat))).size; // un premio compartido por dos personas cuenta una vez
         const nG = nCat(ganados), nN = nCat(noms);
-        const resumenCer = [nG ? `🏆 ${nG}` : '', nN ? `${nN} ${nN===1?'nominación':'nominaciones'}` : ''].filter(Boolean).join(' · ');
+        const resumenCer = [nG ? `${nG} ${nG===1?'premio':'premios'}` : '', nN ? `${nN} ${nN===1?'nominación':'nominaciones'}` : ''].filter(Boolean).join(' · ');
         return `<div class="premio-cer${abiertoPorDefecto(gi, c) ? ' abierto' : ''}">
           <button type="button" class="premio-cer-t" onclick="this.parentElement.classList.toggle('abierto')" aria-label="Desplegar o plegar ${c}"><span class="premio-flecha">▸</span>${c} <span>${cab}</span><span class="premio-cer-n">${resumenCer}</span></button>
           <div class="premio-cuerpo">
-          ${ganados.map(x=>`<div class="premio-l gana">🏆 ${linea(x)}</div>`).join('')}
+          ${ganados.map(x=>`<div class="premio-l gana">Ganadora · ${linea(x)}</div>`).join('')}
           ${noms.length ? `<div class="premio-noms${ganados.length && noms.length>3 ? ' plegado' : ''}" id="premio-noms-${gi}">${noms.map(x=>`<div class="premio-l nom">Nominada · ${linea(x)}</div>`).join('')}</div>
             ${ganados.length && noms.length>3 ? `<button type="button" class="premio-mas" onclick="document.getElementById('premio-noms-${gi}').classList.remove('plegado');this.remove()">Ver las ${noms.length} nominaciones ▾</button>` : ''}` : ''}
           </div>
@@ -470,10 +470,10 @@
     }
     // ── «BASADA EN…» Y «DÓNDE SE RODÓ» (Wikidata) ──
     // Tipo de obra original → cómo se dice y con qué icono
-    const _OBRAS = [[/manga/i,'el manga','📚'],[/comic|graphic novel/i,'el cómic','🦸'],[/superhero|fictional|character|team|organization/i,'los personajes de','🦸'],
-      [/video ?game/i,'el videojuego','🎮'],[/novella/i,'la novela corta','📖'],[/novel/i,'la novela','📖'],[/short story/i,'el relato','📖'],[/fairy tale|folk tale|legend|myth/i,'el cuento','📖'],
-      [/memoir|autobiograph|biograph/i,'las memorias','📖'],[/musical/i,'el musical','🎭'],[/play|opera|theatr/i,'la obra de teatro','🎭'],[/poem/i,'el poema','📖'],
-      [/television|tv series|series/i,'la serie','📺'],[/film|movie/i,'la película','🎬'],[/article|essay|reportage|journal/i,'el artículo','📰'],[/book|literary|written work|work/i,'el libro','📖']];
+    const _OBRAS = [[/manga/i,'el manga'],[/comic|graphic novel/i,'el cómic'],[/superhero|fictional|character|team|organization/i,'los personajes de'],
+      [/video ?game/i,'el videojuego'],[/novella/i,'la novela corta'],[/novel/i,'la novela'],[/short story/i,'el relato'],[/fairy tale|folk tale|legend|myth/i,'el cuento'],
+      [/memoir|autobiograph|biograph/i,'las memorias'],[/musical/i,'el musical'],[/play|opera|theatr/i,'la obra de teatro'],[/poem/i,'el poema'],
+      [/television|tv series|series/i,'la serie'],[/film|movie/i,'la película'],[/article|essay|reportage|journal/i,'el artículo'],[/book|literary|written work|work/i,'el libro']];
     async function _cargarWikidataFicha(tipo, id, p){
       const clave = `cm:wdF:${tipo}:${id}`;
       let d = null;
@@ -589,6 +589,10 @@
       box.style.display = 'block';
     }
     // ── BANDA SONORA ──
+    const _SVG_NOTA_MUSICAL = '<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+    const _SVG_AURICULARES = '<svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="1.5"/><rect x="17" y="14" width="5" height="7" rx="1.5"/></svg>';
+    const _SVG_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    const _SVG_PAUSA = '<svg viewBox="0 0 24 24"><rect x="7" y="5" width="4" height="14"/><rect x="13" y="5" width="4" height="14"/></svg>';
     // Los enlaces de búsqueda de Apple Music abren la app en Inicio, así que se busca el álbum concreto con el buscador
     // público de Apple (itunes.apple.com/search) y se enlaza directamente. Spotify no tiene buscador público:
     // se abre su búsqueda dentro de la app (spotify:search:…) y, si la app no está instalada, la web.
@@ -599,7 +603,7 @@
       if(!titulo){ el.innerHTML = '<span class="no-trailer">No disponible</span>'; return; }
       const q = `${titulo} soundtrack`;
       window._bsoBusqueda = q;
-      el.innerHTML = `<div class="bso-row"><span class="bso-btn bso-cargando">🎵 Buscando en Apple Music…</span><a class="bso-btn" href="https://open.spotify.com/search/${encodeURIComponent(q)}" onclick="return abrirSpotifyBSO(event)">🎧 Spotify</a></div>`;
+      el.innerHTML = `<div class="bso-row"><span class="bso-btn bso-cargando">${_SVG_NOTA_MUSICAL} Buscando en Apple Music…</span><a class="bso-btn" href="https://open.spotify.com/search/${encodeURIComponent(q)}" onclick="return abrirSpotifyBSO(event)">${_SVG_AURICULARES} Spotify</a></div>`;
       let album = null;
       try{
         const r = await (await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=album&country=es&limit=15`, {credentials:'omit'})).json();
@@ -612,9 +616,9 @@
       }catch(e){ album = null; }
       if(peliculaActual!==p) return;
       const apple = album
-        ? `<a class="bso-btn" href="${_escHtml(album.collectionViewUrl.replace('?uo=4',''))}" target="_blank" rel="noopener">🎵 Apple Music</a>`
-        : `<span class="bso-btn bso-no">🎵 No está en Apple Music</span>`;
-      el.innerHTML = `<div id="bso-temas"></div><div class="bso-row">${apple}<a class="bso-btn" href="https://open.spotify.com/search/${encodeURIComponent(q)}" onclick="return abrirSpotifyBSO(event)">🎧 Spotify</a></div>
+        ? `<a class="bso-btn" href="${_escHtml(album.collectionViewUrl.replace('?uo=4',''))}" target="_blank" rel="noopener">${_SVG_NOTA_MUSICAL} Apple Music</a>`
+        : `<span class="bso-btn bso-no">${_SVG_NOTA_MUSICAL} No está en Apple Music</span>`;
+      el.innerHTML = `<div id="bso-temas"></div><div class="bso-row">${apple}<a class="bso-btn" href="https://open.spotify.com/search/${encodeURIComponent(q)}" onclick="return abrirSpotifyBSO(event)">${_SVG_AURICULARES} Spotify</a></div>
         ${album ? `<div class="bso-album">${_escHtml(album.collectionName)} · ${_escHtml(album.artistName)}</div>` : ''}`;
       if(album) _pintarTemasBSO(album, p);
     }
@@ -631,7 +635,7 @@
         const puntos = x => { const n = normalizarTitulo(x.trackName||''); return (nt && nt.length>2 && n.includes(nt) ? 5 : 0) + (/\b(main title|main theme|theme|tema principal|tema)\b/.test(n) ? 4 : 0) + (/opening|suite|end title|end credits/.test(n) ? 2 : 0); };
         const principal = temas.slice().sort((a,b)=>puntos(b)-puntos(a) || (a.trackNumber-b.trackNumber))[0];
         window._bsoTemas = [principal, ...temas.filter(x=>x!==principal)];
-        const fila = (x,i) => `<div class="bso-tema${i===0?' principal':''}" data-i="${i}" role="button" tabindex="0" onclick="bsoReproducir(${i})"><span class="bso-play">▶</span><span class="bso-tt"><b>${_escHtml(x.trackName||'')}</b><span>${i===0 ? 'Tema principal · ' : ''}${_escHtml(x.artistName||'')} · avance de 30 s</span></span>${x.trackViewUrl ? `<a class="bso-am" href="${_escHtml(String(x.trackViewUrl).replace(/[?&]uo=\d+/,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation();bsoParar();_bsoMarcar(-1)" aria-label="Escuchar entera en Apple Music">Apple Music ↗</a>` : ''}<span class="bso-barra"><i></i></span></div>`;
+        const fila = (x,i) => `<div class="bso-tema${i===0?' principal':''}" data-i="${i}" role="button" tabindex="0" onclick="bsoReproducir(${i})"><span class="bso-play">${_SVG_PLAY}</span><span class="bso-tt"><b>${_escHtml(x.trackName||'')}</b><span>${i===0 ? 'Tema principal · ' : ''}${_escHtml(x.artistName||'')} · avance de 30 s</span></span>${x.trackViewUrl ? `<a class="bso-am" href="${_escHtml(String(x.trackViewUrl).replace(/[?&]uo=\d+/,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation();bsoParar();_bsoMarcar(-1)" aria-label="Escuchar entera en Apple Music">Apple Music ↗</a>` : ''}<span class="bso-barra"><i></i></span></div>`;
         el.innerHTML = fila(window._bsoTemas[0],0) + (window._bsoTemas.length>1 ? `<button type="button" class="bso-mas" onclick="const l=this.nextElementSibling;l.hidden=!l.hidden;this.textContent=l.hidden?'Ver las ${window._bsoTemas.length-1} canciones más ▾':'Ocultar canciones ▴'">Ver las ${window._bsoTemas.length-1} canciones más ▾</button><div class="bso-lista" hidden>${window._bsoTemas.slice(1).map((x,i)=>fila(x,i+1)).join('')}</div>` : '');
       }catch(e){}
     }
@@ -643,7 +647,7 @@
       if(a._i!==i){ a.src = x.previewUrl; a._i = i; document.querySelectorAll('.bso-barra i').forEach(b=>b.style.width='0'); }
       a.play().then(()=>_bsoMarcar(i)).catch(()=>{});
     }
-    function _bsoMarcar(i){ document.querySelectorAll('.bso-tema').forEach(b=>{ const on = Number(b.dataset.i)===i; b.classList.toggle('sonando', on); b.querySelector('.bso-play').textContent = on ? '❚❚' : '▶'; }); }
+    function _bsoMarcar(i){ document.querySelectorAll('.bso-tema').forEach(b=>{ const on = Number(b.dataset.i)===i; b.classList.toggle('sonando', on); b.querySelector('.bso-play').innerHTML = on ? _SVG_PAUSA : _SVG_PLAY; }); }
     function bsoParar(){ if(window._bsoAudio){ window._bsoAudio.pause(); window._bsoAudio._i = -1; } }
     function abrirSpotifyBSO(ev){
       const q = window._bsoBusqueda; if(!q) return true;
@@ -718,7 +722,7 @@
         const durante = claves.has('duringcreditsstinger'), despues = claves.has('aftercreditsstinger');
         _basadaEn(p, {hechos: claves.has('based on true story') || claves.has('based on real events') || claves.has('biography')});
         if(durante || despues){
-          pos.innerHTML = `🍿 <b>No te levantes:</b> ${durante && despues ? 'tiene escenas durante y después de los créditos' : durante ? 'tiene una escena durante los créditos' : 'tiene una escena al final de los créditos'}`;
+          pos.innerHTML = `<b>No te levantes:</b> ${durante && despues ? 'tiene escenas durante y después de los créditos' : durante ? 'tiene una escena durante los créditos' : 'tiene una escena al final de los créditos'}`;
           pos.style.display = 'block';
         }
         const kws = (d.keywords || d.results || []).filter(k=>k && k.name && !_TEMAS_FUERA.has(k.name.toLowerCase()))
@@ -737,7 +741,7 @@
       const k = (window._temasFicha||[])[i], p = peliculaActual; if(!k || !p) return;
       const tipo = p._tipo, nombre = k.nombre || k.en, plural = tipo==='tv' ? 'series' : 'películas';
       const esp = {id:'tema-'+k.id, categoria:'tema', dinamico:true, tipoFijo:true, soloPeliculas:tipo==='movie',
-        emoji:'🏷️', icono:'🏷️', titulo:`Tema: ${nombre}`, color:'#b52c29', colorBg:'#2a1614', colorSoft:'#f2a69f',
+        emoji:'', icono:'', titulo:`Tema: ${nombre}`, color:'#b52c29', colorBg:'#2a1614', colorSoft:'#f2a69f',
         bannerTitulo:`Tema: <span>${_escHtml(nombre)}</span>`,
         bannerSub:`Las ${plural} más valoradas sobre este tema. No incluye lo que ya has visto.`, sub:'', items:[]};
       window._origenEspecial = 'p-detalle';
@@ -809,10 +813,10 @@
       if(!reciente(cineRef) && !reciente(casa)) return;
       const larga = f => new Date(f+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',...(f.slice(0,4)!==hoy.slice(0,4)?{year:'numeric'}:{})});
       const lineas = [];
-      if(cineES) lineas.push(dias(cineES)>0 ? `🎟️ <b>En cines el ${larga(cineES)}</b>` : dias(cineES)===0 ? '🎟️ <b>Se estrena hoy en cines</b>' : `🎟️ En cines desde el ${larga(cineES)}`);
-      else if(cineRef && dias(cineRef)>-60) lineas.push('🎟️ Sin fecha de estreno en cines de España');
-      if(casa) lineas.push(dias(casa)>0 ? `🏠 <b>En casa (alquiler o compra digital) el ${larga(casa)}${casaPais}</b>` : `🏠 Ya se puede ver en casa desde el ${larga(casa)}${casaPais}`);
-      else if(cineRef && dias(cineRef)>-240) lineas.push('🏠 Aún sin fecha para verla en casa');
+      if(cineES) lineas.push(dias(cineES)>0 ? `<b>En cines el ${larga(cineES)}</b>` : dias(cineES)===0 ? '<b>Se estrena hoy en cines</b>' : `En cines desde el ${larga(cineES)}`);
+      else if(cineRef && dias(cineRef)>-60) lineas.push('Sin fecha de estreno en cines de España');
+      if(casa) lineas.push(dias(casa)>0 ? `<b>En casa (alquiler o compra digital) el ${larga(casa)}${casaPais}</b>` : `Ya se puede ver en casa desde el ${larga(casa)}${casaPais}`);
+      else if(cineRef && dias(cineRef)>-240) lineas.push('Aún sin fecha para verla en casa');
       if(!lineas.length) return;
       // Cuenta atrás viva para lo que está por llegar (primero el cine; si ya está en cines, la llegada a casa)
       const cuenta = cineES && dias(cineES)>0 ? _cuentaAtrasHTML(cineES, 'Se estrena en cines en') : casa && dias(casa)>0 && !casaPais ? _cuentaAtrasHTML(casa, 'Llega a casa en') : '';
@@ -909,7 +913,7 @@
         _pintarMosaicoPersona(window._fmTop);
         document.getElementById('p-conocida').innerHTML = window._fmTop.length>=3 ? `<div class="fm-k">Lo más conocido</div><div class="fm-top">${window._fmTop.map((p,i)=>`
           <div class="fm-top-c" onclick="abrirDetalle(_fmTop[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
-            <div class="fm-top-img"><img loading="lazy" src="https://image.tmdb.org/t/p/w185${p.poster_path}" alt="">${p._visto?'<span class="fm-check">✓</span>':''}</div>
+            <div class="fm-top-img"><img loading="lazy" src="https://image.tmdb.org/t/p/w185${p.poster_path}" alt="">${p._visto?'<span class="fm-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span>':''}</div>
             <div class="fm-top-t">${_escHtml(p.title)}</div>${p._papel[0] ? `<div class="fm-top-p">${_escHtml(p._papel[0])}${p._voz?' (voz)':''}</div>` : ''}</div>`).join('')}</div>` : '';
         const nP = principales.filter(p=>p._tipo==='movie').length, nS = principales.length-nP;
         document.getElementById('fm-tipos').innerHTML = (nP && nS) ? [['todo',`Todo ${principales.length}`],['movie',`Pelis ${nP}`],['tv',`Series ${nS}`]].map(([k,t])=>`<button type="button" class="fm-tipo${k==='todo'?' activo':''}" data-t="${k}" onclick="filtrarFilmografia('${k}')">${t}</button>`).join('') : '';
@@ -987,7 +991,7 @@
         h.innerHTML = `<div class="juntos-hoja"><div class="juntos-asa"></div>
           <div class="juntos-cab"><span class="rep-img">${x.f ? `<img src="https://image.tmdb.org/t/p/w92${x.f}" alt="">` : `<span>${_escHtml(x.n.charAt(0))}</span>`}</span>
             <div><div class="juntos-t">${_escHtml(yo)} y ${_escHtml(x.n)}</div><div class="juntos-m">${lista.length} ${lista.length===1?'película juntos':'películas juntos'}${nota||''}</div></div>
-            <button type="button" class="galeria-cerrar juntos-x" onclick="cerrarJuntos()" aria-label="Cerrar">✕</button></div>
+            <button type="button" class="galeria-cerrar juntos-x" onclick="cerrarJuntos()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
           <div class="desc-rejilla juntos-rejilla">${lista.map((p,j)=>_descTarjeta(p, '_juntos', j)).join('')}</div>
           <button type="button" class="cta-btn juntos-ir" onclick="cerrarJuntos();mostrarFilmografia(${Number(x.id)}, ${JSON.stringify(x.n).replace(/"/g,'&quot;')}, '${x.f||''}', '${_escHtml(x.r)}')">Ver la filmografía de ${_escHtml(x.n)} ›</button></div>`;
       };
@@ -1053,8 +1057,8 @@
       const grupos = _CEREMONIAS.map(([c])=>[c, lista.filter(x=>x.cer===c).sort((a,b)=>(b.gana-a.gana)||(a.y||'').localeCompare(b.y||''))]).filter(([,l])=>l.length);
       const n = c => { const g = (grupos.find(([x])=>x===c)||[])[1]||[]; return {g:g.filter(x=>x.gana).length, n:g.filter(x=>!x.gana).length}; };
       const res = grupos.slice(0,3).map(([c])=>{ const r = n(c); return r.g ? `${r.g} ${c}${r.n ? ` (+${r.n} nom.)` : ''}` : `${r.n} ${r.n===1?'nominación':'nominaciones'} ${c==='Óscar'?'al Óscar':'en '+c}`; }).join(' · ');
-      el.innerHTML = `<button type="button" class="pp-cab" onclick="this.parentElement.classList.toggle('abierto')"><span>🏆 ${_escHtml(res)}</span><i>▾</i></button>
-        <div class="pp-cuerpo">${grupos.map(([c,l])=>`<div class="premio-cer abierto"><div class="premio-cer-t">${c}</div>${l.map(x=>`<div class="premio-l ${x.gana?'gana':'nom'}">${x.gana?'🏆 ':'Nominación · '}${_escHtml(x.cat)}${x.obra ? ` <span class="premio-quien">· ${_escHtml(x.obra)}</span>` : ''}${x.y ? ` <span class="premio-quien">(${x.y})</span>` : ''}</div>`).join('')}</div>`).join('')}
+      el.innerHTML = `<button type="button" class="pp-cab" onclick="this.parentElement.classList.toggle('abierto')"><span>${_escHtml(res)}</span><i>▾</i></button>
+        <div class="pp-cuerpo">${grupos.map(([c,l])=>`<div class="premio-cer abierto"><div class="premio-cer-t">${c}</div>${l.map(x=>`<div class="premio-l ${x.gana?'gana':'nom'}">${x.gana?'Ganadora · ':'Nominación · '}${_escHtml(x.cat)}${x.obra ? ` <span class="premio-quien">· ${_escHtml(x.obra)}</span>` : ''}${x.y ? ` <span class="premio-quien">(${x.y})</span>` : ''}</div>`).join('')}</div>`).join('')}
         <div class="premios-fuente">Premios principales según Wikidata. Puede faltar alguno.</div></div>`;
       el.hidden = false;
     }
@@ -1067,7 +1071,7 @@
         <div class="fm-info"><div class="fm-t">${_escHtml(p.title)}</div>
           <div class="fm-m">${p.release_date?p.release_date.substring(0,4):'—'} · ${p._tipo==='tv'?'Serie':'Película'}${ep}${p.vote_average?` · ★ ${p.vote_average.toFixed(1)}`:''}${_edadEn(p.release_date)}</div>
           ${papel ? `<div class="fm-p">${p._crew ? '' : 'como '}${_escHtml(papel)}</div>` : ''}</div>
-        ${p._visto ? '<span class="fm-visto">✓</span>' : ''}</div>`;
+        ${p._visto ? '<span class="fm-visto"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span>' : ''}</div>`;
     }
     function renderFilmografiaGrid(){
       let lista = [...(window.filmografiaActual||[])];
@@ -1426,24 +1430,24 @@
 
     // Películas con giros de guión imposibles — nada es lo que parece
     const GIROS_GUION = [
-      {n:1,t:'El sexto sentido',y:1999,tipo:'movie',tag:'⚠️ Final que lo cambia todo',p:'El giro que se convirtió en sinónimo de "final sorpresa" en la cultura popular.'},
-      {n:2,t:'Los otros',y:2001,tipo:'movie',tag:'⚠️ Final que lo cambia todo',p:'Alejandro Amenábar construye un giro que reordena toda la película que acabas de ver.'},
-      {n:3,t:'Los sospechosos de siempre',y:1995,tipo:'movie',tag:'⚠️ Narrador poco fiable',p:'"La mayor artimaña del diablo fue convencer al mundo de que no existía". Y ya sabes cómo termina.'},
-      {n:4,t:'El club de la lucha',y:1999,tipo:'movie',tag:'⚠️ Identidad',p:'Un giro que obliga a replantearse todo lo visto en las dos horas anteriores.'},
-      {n:5,t:'Origen',y:2010,tipo:'movie',tag:'⚠️ Realidad ambigua',p:'La peonza que sigue girando (¿o no?) en el plano final más debatido de la última década.'},
-      {n:6,t:'Shutter Island',y:2010,tipo:'movie',tag:'⚠️ Realidad inestable',p:'Una revelación final que te obliga a rebobinar mentalmente toda la trama.'},
-      {n:7,t:'Oldboy',y:2003,tipo:'movie',tag:'⚠️ Venganza y revelación',p:'Uno de los giros más brutales y perturbadores del cine coreano moderno.'},
-      {n:8,t:'Perdida',y:2014,tipo:'movie',tag:'⚠️ Punto medio revelador',p:'El giro llega a mitad de película y cambia por completo quién es realmente la víctima.'},
-      {n:9,t:'Ahora me ves',y:2013,tipo:'movie',tag:'⚠️ Trama orquestada',p:'Magos, atracos y una revelación final que reordena todo el plan desde el principio.'},
-      {n:10,t:'La llegada',y:2016,tipo:'movie',tag:'⚠️ Percepción del tiempo',p:'Un giro conceptual sobre el lenguaje y el tiempo que se entiende del todo solo al final.'},
-      {n:11,t:'Parásitos',y:2019,tipo:'movie',tag:'⚠️ Punto de inflexión',p:'El timbre que suena a mitad de metraje cambia el género de la película que estabas viendo.'},
-      {n:12,t:'Seven',y:1995,tipo:'movie',tag:'⚠️ Final devastador',p:'"¿Qué hay en la caja?" Uno de los finales más duros y comentados del thriller moderno.'},
-      {n:13,t:'El truco final',y:2006,tipo:'movie',tag:'⚠️ Rivalidad y secreto',p:'Dos magos rivales esconden un secreto que cambia por completo el sentido de todo lo anterior.'},
-      {n:14,t:'Identidad',y:2003,tipo:'movie',tag:'⚠️ Realidad fragmentada',p:'Un grupo de desconocidos atrapados en un motel durante una tormenta esconde mucho más de lo que parece.'},
-      {n:15,t:'La cabaña en el bosque',y:2012,tipo:'movie',tag:'⚠️ Subversión de género',p:'Empieza como un slasher cualquiera y termina siendo otra cosa completamente distinta.'},
-      {n:16,t:'Fractura',y:2019,tipo:'movie',tag:'⚠️ Realidad distorsionada',p:'Una familia en un hospital tras un accidente descubre que nada encaja como debería.'},
-      {n:17,t:'Coherence',y:2013,tipo:'movie',tag:'⚠️ Realidades paralelas',p:'Una cena entre amigos se complica con física cuántica; cuanto menos sepas antes de verla, mejor.'},
-      {n:18,t:'Cisne negro',y:2010,tipo:'movie',tag:'⚠️ Percepción quebrada',p:'La línea entre lo que es real y lo que es delirio se difumina hasta el final, y no siempre queda clara.'}
+      {n:1,t:'El sexto sentido',y:1999,tipo:'movie',tag:'Final que lo cambia todo',p:'El giro que se convirtió en sinónimo de "final sorpresa" en la cultura popular.'},
+      {n:2,t:'Los otros',y:2001,tipo:'movie',tag:'Final que lo cambia todo',p:'Alejandro Amenábar construye un giro que reordena toda la película que acabas de ver.'},
+      {n:3,t:'Los sospechosos de siempre',y:1995,tipo:'movie',tag:'Narrador poco fiable',p:'"La mayor artimaña del diablo fue convencer al mundo de que no existía". Y ya sabes cómo termina.'},
+      {n:4,t:'El club de la lucha',y:1999,tipo:'movie',tag:'Identidad',p:'Un giro que obliga a replantearse todo lo visto en las dos horas anteriores.'},
+      {n:5,t:'Origen',y:2010,tipo:'movie',tag:'Realidad ambigua',p:'La peonza que sigue girando (¿o no?) en el plano final más debatido de la última década.'},
+      {n:6,t:'Shutter Island',y:2010,tipo:'movie',tag:'Realidad inestable',p:'Una revelación final que te obliga a rebobinar mentalmente toda la trama.'},
+      {n:7,t:'Oldboy',y:2003,tipo:'movie',tag:'Venganza y revelación',p:'Uno de los giros más brutales y perturbadores del cine coreano moderno.'},
+      {n:8,t:'Perdida',y:2014,tipo:'movie',tag:'Punto medio revelador',p:'El giro llega a mitad de película y cambia por completo quién es realmente la víctima.'},
+      {n:9,t:'Ahora me ves',y:2013,tipo:'movie',tag:'Trama orquestada',p:'Magos, atracos y una revelación final que reordena todo el plan desde el principio.'},
+      {n:10,t:'La llegada',y:2016,tipo:'movie',tag:'Percepción del tiempo',p:'Un giro conceptual sobre el lenguaje y el tiempo que se entiende del todo solo al final.'},
+      {n:11,t:'Parásitos',y:2019,tipo:'movie',tag:'Punto de inflexión',p:'El timbre que suena a mitad de metraje cambia el género de la película que estabas viendo.'},
+      {n:12,t:'Seven',y:1995,tipo:'movie',tag:'Final devastador',p:'"¿Qué hay en la caja?" Uno de los finales más duros y comentados del thriller moderno.'},
+      {n:13,t:'El truco final',y:2006,tipo:'movie',tag:'Rivalidad y secreto',p:'Dos magos rivales esconden un secreto que cambia por completo el sentido de todo lo anterior.'},
+      {n:14,t:'Identidad',y:2003,tipo:'movie',tag:'Realidad fragmentada',p:'Un grupo de desconocidos atrapados en un motel durante una tormenta esconde mucho más de lo que parece.'},
+      {n:15,t:'La cabaña en el bosque',y:2012,tipo:'movie',tag:'Subversión de género',p:'Empieza como un slasher cualquiera y termina siendo otra cosa completamente distinta.'},
+      {n:16,t:'Fractura',y:2019,tipo:'movie',tag:'Realidad distorsionada',p:'Una familia en un hospital tras un accidente descubre que nada encaja como debería.'},
+      {n:17,t:'Coherence',y:2013,tipo:'movie',tag:'Realidades paralelas',p:'Una cena entre amigos se complica con física cuántica; cuanto menos sepas antes de verla, mejor.'},
+      {n:18,t:'Cisne negro',y:2010,tipo:'movie',tag:'Percepción quebrada',p:'La línea entre lo que es real y lo que es delirio se difumina hasta el final, y no siempre queda clara.'}
     ];
 
     // Para ver en pareja — comedia, romance y algo de todo para gustos cruzados
@@ -1782,24 +1786,24 @@
 
     // Comedia europea — Francia, Italia y Reino Unido, cada una con su propio sentido del humor
     const COMEDIA_EUROPEA = [
-      {n:1,t:'La cena de los idiotas',y:1998,tipo:'movie',tag:'🇫🇷 Francia',p:'Un grupo de amigos organiza una cena para reírse a costa del invitado más idiota que encuentren; gira mal desde el principio.'},
-      {n:2,t:'Los visitantes',y:1993,tipo:'movie',tag:'🇫🇷 Francia',p:'Un caballero medieval y su escudero viajan por error al presente; comedia de choque temporal muy querida en Francia.'},
-      {n:3,t:'Bienvenidos al Norte',y:2008,tipo:'movie',tag:'🇫🇷 Francia',p:'La película francesa más taquillera de su década, sobre los prejuicios entre el sur y el norte de Francia.'},
-      {n:4,t:'Amélie',y:2001,tipo:'movie',tag:'🇫🇷 Francia',p:'Una joven parisina cambia en secreto la vida de quienes la rodean; una de las comedias más entrañables del cine francés.'},
-      {n:5,t:'OSS 117: El Cairo, nido de espías',y:2006,tipo:'movie',tag:'🇫🇷 Francia',p:'Parodia de las películas de espías de los 60, con un protagonista tan encantador como profundamente ridículo.'},
-      {n:6,t:'Intocable',y:2011,tipo:'movie',tag:'🇫🇷 Francia',p:'Comedia con mucho corazón sobre la amistad entre un aristócrata tetrapléjico y su cuidador de origen humilde.'},
-      {n:7,t:'La familia Bélier',y:2014,tipo:'movie',tag:'🇫🇷 Francia',p:'La única hija oyente de una familia sorda descubre que tiene un don para el canto; comedia con mucho corazón.'},
-      {n:8,t:'Perfectos desconocidos',y:2016,tipo:'movie',tag:'🇮🇹 Italia (versión original)',p:'La película italiana original antes de todos sus remakes por medio mundo (incluido el español); una cena y un juego con los móviles que se descontrola.'},
-      {n:9,t:'La vida es bella',y:1997,tipo:'movie',tag:'🇮🇹 Italia',p:'Un padre convierte el horror de un campo de concentración en un juego para proteger a su hijo; comedia y drama en su máxima expresión.'},
-      {n:10,t:'Pan y tulipanes',y:2000,tipo:'movie',tag:'🇮🇹 Italia',p:'Una ama de casa olvidada por su familia en una parada de autobús descubre una nueva vida en Venecia.'},
-      {n:11,t:'Bienvenidos al Sur',y:2010,tipo:'movie',tag:'🇮🇹 Italia',p:'Remake italiano de "Bienvenidos al Norte" sobre los prejuicios entre el norte y el sur de Italia.'},
-      {n:12,t:'Divorcio a la italiana',y:1961,tipo:'movie',tag:'🇮🇹 Italia',p:'Comedia negra clásica sobre un aristócrata siciliano que trama deshacerse "legalmente" de su esposa.'},
-      {n:13,t:'El cartero (Il Postino)',y:1994,tipo:'movie',tag:'🇮🇹 Italia',p:'Un cartero italiano aprende sobre poesía y amor de su cliente más ilustre, el poeta chileno Pablo Neruda.'},
-      {n:14,t:'Cuatro bodas y un funeral',y:1994,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Hugh Grant en la comedia romántica británica que definió todo un subgénero durante los años 90.'},
-      {n:15,t:'La vida de Brian',y:1979,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Monty Python en su sátira religiosa más famosa y controvertida; humor absurdo británico en estado puro.'},
-      {n:16,t:'Full Monty',y:1997,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Un grupo de exmineros en paro decide montar un espectáculo de striptease; comedia social con mucho corazón.'},
-      {n:17,t:'Zombies Party',y:2004,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Una comedia de zombis que también es una comedia romántica sobre la rutina y la amistad; humor británico muy afilado.'},
-      {n:18,t:'Hot Fuzz',y:2007,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Un policía de Londres es trasladado a un pueblo tranquilo que esconde algo mucho más siniestro de lo esperado.'},
-      {n:19,t:'Escondidos en Brujas',y:2008,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Dos sicarios escondidos en Brujas tras un trabajo que salió mal; comedia negra con un humor muy británico e irlandés.'},
-      {n:20,t:'Paddington',y:2014,tipo:'movie',tag:'🇬🇧 Reino Unido',p:'Un oso peruano llega a Londres y termina cambiando la vida de la familia que lo acoge; comedia familiar entrañable.'}
+      {n:1,t:'La cena de los idiotas',y:1998,tipo:'movie',tag:'Francia',p:'Un grupo de amigos organiza una cena para reírse a costa del invitado más idiota que encuentren; gira mal desde el principio.'},
+      {n:2,t:'Los visitantes',y:1993,tipo:'movie',tag:'Francia',p:'Un caballero medieval y su escudero viajan por error al presente; comedia de choque temporal muy querida en Francia.'},
+      {n:3,t:'Bienvenidos al Norte',y:2008,tipo:'movie',tag:'Francia',p:'La película francesa más taquillera de su década, sobre los prejuicios entre el sur y el norte de Francia.'},
+      {n:4,t:'Amélie',y:2001,tipo:'movie',tag:'Francia',p:'Una joven parisina cambia en secreto la vida de quienes la rodean; una de las comedias más entrañables del cine francés.'},
+      {n:5,t:'OSS 117: El Cairo, nido de espías',y:2006,tipo:'movie',tag:'Francia',p:'Parodia de las películas de espías de los 60, con un protagonista tan encantador como profundamente ridículo.'},
+      {n:6,t:'Intocable',y:2011,tipo:'movie',tag:'Francia',p:'Comedia con mucho corazón sobre la amistad entre un aristócrata tetrapléjico y su cuidador de origen humilde.'},
+      {n:7,t:'La familia Bélier',y:2014,tipo:'movie',tag:'Francia',p:'La única hija oyente de una familia sorda descubre que tiene un don para el canto; comedia con mucho corazón.'},
+      {n:8,t:'Perfectos desconocidos',y:2016,tipo:'movie',tag:'Italia (versión original)',p:'La película italiana original antes de todos sus remakes por medio mundo (incluido el español); una cena y un juego con los móviles que se descontrola.'},
+      {n:9,t:'La vida es bella',y:1997,tipo:'movie',tag:'Italia',p:'Un padre convierte el horror de un campo de concentración en un juego para proteger a su hijo; comedia y drama en su máxima expresión.'},
+      {n:10,t:'Pan y tulipanes',y:2000,tipo:'movie',tag:'Italia',p:'Una ama de casa olvidada por su familia en una parada de autobús descubre una nueva vida en Venecia.'},
+      {n:11,t:'Bienvenidos al Sur',y:2010,tipo:'movie',tag:'Italia',p:'Remake italiano de "Bienvenidos al Norte" sobre los prejuicios entre el norte y el sur de Italia.'},
+      {n:12,t:'Divorcio a la italiana',y:1961,tipo:'movie',tag:'Italia',p:'Comedia negra clásica sobre un aristócrata siciliano que trama deshacerse "legalmente" de su esposa.'},
+      {n:13,t:'El cartero (Il Postino)',y:1994,tipo:'movie',tag:'Italia',p:'Un cartero italiano aprende sobre poesía y amor de su cliente más ilustre, el poeta chileno Pablo Neruda.'},
+      {n:14,t:'Cuatro bodas y un funeral',y:1994,tipo:'movie',tag:'Reino Unido',p:'Hugh Grant en la comedia romántica británica que definió todo un subgénero durante los años 90.'},
+      {n:15,t:'La vida de Brian',y:1979,tipo:'movie',tag:'Reino Unido',p:'Monty Python en su sátira religiosa más famosa y controvertida; humor absurdo británico en estado puro.'},
+      {n:16,t:'Full Monty',y:1997,tipo:'movie',tag:'Reino Unido',p:'Un grupo de exmineros en paro decide montar un espectáculo de striptease; comedia social con mucho corazón.'},
+      {n:17,t:'Zombies Party',y:2004,tipo:'movie',tag:'Reino Unido',p:'Una comedia de zombis que también es una comedia romántica sobre la rutina y la amistad; humor británico muy afilado.'},
+      {n:18,t:'Hot Fuzz',y:2007,tipo:'movie',tag:'Reino Unido',p:'Un policía de Londres es trasladado a un pueblo tranquilo que esconde algo mucho más siniestro de lo esperado.'},
+      {n:19,t:'Escondidos en Brujas',y:2008,tipo:'movie',tag:'Reino Unido',p:'Dos sicarios escondidos en Brujas tras un trabajo que salió mal; comedia negra con un humor muy británico e irlandés.'},
+      {n:20,t:'Paddington',y:2014,tipo:'movie',tag:'Reino Unido',p:'Un oso peruano llega a Londres y termina cambiando la vida de la familia que lo acoge; comedia familiar entrañable.'}
     ];
