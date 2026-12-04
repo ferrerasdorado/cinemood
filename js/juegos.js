@@ -348,12 +348,12 @@
       }
       if(!avisos.length){ box.style.display = 'none'; return; }
       window._avisosSeries = avisos;
-      box.innerHTML = `<div class="section-label">📺 Tus series</div>` + avisos.slice(0,4).map((a,i)=>{
+      box.innerHTML = `<div class="section-label">Tus series</div>` + avisos.slice(0,4).map((a,i)=>{
         const d = Math.round((new Date(a.f+'T12:00:00') - new Date(hoyISO+'T12:00:00'))/86400000);
         const cuando = a.tipo==='vuelve' ? (d===0 ? 'se estrena hoy' : d===1 ? 'se estrena mañana' : `vuelve el ${new Date(a.f+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric', month:'long'})}`) : `ya disponible${d<0 ? ` desde hace ${-d} ${-d===1?'día':'días'}` : ''}`;
         return `<div class="aviso-serie" onclick="abrirDetalle({id:_avisosSeries[${i}].id,_tipo:'tv',title:_avisosSeries[${i}].t,poster_path:_avisosSeries[${i}].poster})">
           ${a.poster ? `<img src="https://image.tmdb.org/t/p/w92${a.poster}" alt="">` : ''}
-          <div><div class="aviso-serie-t">${_escHtml(a.t)} · temporada ${a.s}</div><div class="aviso-serie-c ${a.tipo}">${a.tipo==='vuelve' ? '📅' : '🆕'} ${cuando}</div></div></div>`;
+          <div><div class="aviso-serie-t">${_escHtml(a.t)} · temporada ${a.s}</div><div class="aviso-serie-c ${a.tipo}">${a.tipo==='vuelve' ? '<svg class="av-ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 9.5h16M8 3v4M16 3v4"/></svg>' : '<svg class="av-ico" viewBox="0 0 24 24"><path d="M12 3l2.1 5.2 5.4.4-4.1 3.5 1.3 5.3L12 20.3 7.3 17.9l1.3-5.3-4.1-3.5 5.4-.4z"/></svg>'} ${cuando}</div></div></div>`;
       }).join('');
       box.style.display = 'block';
     }
@@ -556,7 +556,7 @@
           <img loading="lazy" src="${p.poster_path?'https://image.tmdb.org/t/p/w200'+p.poster_path:''}" alt="${_escHtml(p.title)}">
           <div class="similar-titulo">${_escHtml(p.title)}</div>
           <div class="similar-meta">${p.release_date?p.release_date.substring(0,4):''} · ★${p.vote_average?p.vote_average.toFixed(1):'-'}</div>
-          <div class="para-ti-porque" title="Porque te gustó ${_escHtml(p._porque)}"><span>♥</span> ${_escHtml(p._porque)}</div>
+          <div class="para-ti-porque" title="Porque te gustó ${_escHtml(p._porque)}"><svg class="pt-heart" viewBox="0 0 24 24"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.1 3 8.8 3 6.3 5 4.3 7.5 4.3c1.4 0 2.8.7 3.5 1.8.7-1.1 2.1-1.8 3.5-1.8C17 4.3 19 6.3 19 8.8c0 3.3-3 6.1-7.7 10.3z"/></svg> ${_escHtml(p._porque)}</div>
         </div>`).join('');
       subWrap.style.display='block';
       document.getElementById('para-ti-wrap').style.display='block';

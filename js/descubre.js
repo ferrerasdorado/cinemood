@@ -240,7 +240,7 @@
         let cands = [];
         if(prov){
           q.pag = (q.pag||0)+1;
-          try{ cands = (await _descParaTi(prov, q.pag)).lista.map(x=>({...x, _motivo:'✨ Encaja con tu gusto'})); }catch(e){}
+          try{ cands = (await _descParaTi(prov, q.pag)).lista.map(x=>({...x, _motivo:'Encaja con tu gusto'})); }catch(e){}
           if(!cands.length){ // sin perfil de gusto todavía: lo más visto en esa plataforma
             const n = (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] || '';
             const res = await Promise.all(tipos.map(t=>_tmdbJson(`/discover/${t}&language=es-ES&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate&sort_by=popularity.desc&page=${q.pag}`).then(d=>(d.results||[]).map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _motivo:`Popular en ${n}`}))).catch(()=>[])));
@@ -248,8 +248,8 @@
           }
         } else {
           const res = await Promise.all(tipos.map(t=>_candidatosParaTi(t, {nSemillas:6, maxPorSemilla:4, conHistorial:false}).catch(()=>[])));
-          cands = res.flat().map(x=>({...x, _motivo:x._porque ? `♥ Porque te gustó ${x._porque}` : ''}));
-          if(cands.length<8){ try{ const d = await _tmdbJson(`/trending/${q.tipo==='todo'?'all':q.tipo}/week&language=es-ES&page=${Math.ceil(Math.random()*3)}`); cands.push(...(d.results||[]).filter(x=>['movie','tv'].includes(x.media_type||q.tipo)).map(x=>({...x, _tipo:x.media_type||q.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _motivo:'🔥 Tendencia esta semana'}))); }catch(e){} }
+          cands = res.flat().map(x=>({...x, _motivo:x._porque ? `Porque te gustó ${x._porque}` : ''}));
+          if(cands.length<8){ try{ const d = await _tmdbJson(`/trending/${q.tipo==='todo'?'all':q.tipo}/week&language=es-ES&page=${Math.ceil(Math.random()*3)}`); cands.push(...(d.results||[]).filter(x=>['movie','tv'].includes(x.media_type||q.tipo)).map(x=>({...x, _tipo:x.media_type||q.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _motivo:'Tendencia esta semana'}))); }catch(e){} }
         }
         const vistos = window.idsVistosSet || new Set(), pend = window._descPend || new Set();
         const nuevas = barajar(cands).filter(x=>x.poster_path && tipos.includes(x._tipo) && !vistos.has(`${x.id}-${x._tipo}`) && !pend.has(`${x.id}-${x._tipo}`) && !esOculta(x.id, x._tipo) && !q.vistos.has(`${x.id}-${x._tipo}`) && !q.mazo.some(y=>y.id===x.id));

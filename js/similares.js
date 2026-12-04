@@ -152,7 +152,7 @@
         const gusto = it => _puntuarPorGustoEstable({genre_ids:it.g||[], release_date:it.f, vote_average:it.voto}, perfil) + Math.random()*0.15;
         // lo que ya tienes en tu lista (visto o pendiente) no sale
         const conocidos = new Set([...(toda||[]).map(x=>`${x.tmdb_id}-${x.tipo}`), ...(window.idsVistosSet||[]), ...ocultasLeer().map(k=>{ const [t,i] = k.split(':'); return `${i}-${t}`; })]);
-        const personal = [...(pPelis||[]), ...(pSeries||[])].map(r=>({..._itemDesdeTmdb(r, r._tipo, ''), _motivo:`♥ Porque te gustó ${r._porque}`}))
+        const personal = [...(pPelis||[]), ...(pSeries||[])].map(r=>({..._itemDesdeTmdb(r, r._tipo, ''), _motivo:`Porque te gustó ${r._porque}`}))
           .sort((a,b)=>gusto(b)-gusto(a));
         const actualidad = [...etiquetar(cines,'🍿 En cines ahora'), ...etiquetar(estrenos,'🎟️ Estreno del mes'), ...etiquetar(popular,'📈 Popular en plataformas')]
           .sort((a,b)=>gusto(b)-gusto(a));
