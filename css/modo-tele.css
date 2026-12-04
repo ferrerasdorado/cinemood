@@ -183,8 +183,6 @@ html.mt-on, html.mt-on body{overflow:hidden !important}
 
 /* Gira el móvil */
 .mt-girar{display:none; position:fixed; inset:0; z-index:60; background:var(--mt-bg); flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; gap:6px; font-size:16px}
-.mt-girar-ic{font-size:54px; animation:mtGirarIc 2.2s ease-in-out infinite}
-@keyframes mtGirarIc{0%,30%{transform:rotate(0)} 55%,100%{transform:rotate(-90deg)}}
 .mt-girar-t{margin:8px 0 0; font-family:'Cabinet Grotesk','Satoshi',sans-serif; font-weight:800; font-size:24px}
 .mt-girar-s{margin:0 0 14px; color:var(--mt-suave); max-width:300px; line-height:1.4}
 .mt-girar-acc{display:flex; flex-direction:column; gap:10px; width:min(280px, 100%)}

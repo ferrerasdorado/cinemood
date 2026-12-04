@@ -25,8 +25,8 @@
   <link rel="stylesheet" href="css/fuentes-nas.css?v=5b77a01e">
   <link rel="stylesheet" href="css/acceso.css?v=f46c78e5">
   <link rel="stylesheet" href="css/componentes.css?v=aa47e43c">
-  <link rel="stylesheet" href="css/modo-tele.css?v=bab74c3a">
-  <link rel="stylesheet" href="css/noir.css?v=81e54891">
+  <link rel="stylesheet" href="css/modo-tele.css?v=a2dcf8cd">
+  <link rel="stylesheet" href="css/noir.css?v=22e4a0de">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -93,15 +93,15 @@
       <button type="button" onclick="buscarDesdeNav()">Buscar</button>
     </div>
     <div class="pc-nav-actions">
-      <button class="pc-nav-btn" type="button" onclick="irA('p-inicio')" title="Inicio"><span class="pc-ico pc-ico-solo" aria-hidden="true">🏠</span><span class="pc-txt">Inicio</span></button>
-      <button class="pc-nav-btn" type="button" onclick="abrirDescubre()" title="Descubre"><span class="pc-ico" aria-hidden="true">🧭</span><span class="pc-txt">Descubre</span></button>
-      <button class="pc-nav-btn" type="button" onclick="abrirBiblioteca()" title="Mi lista"><span class="pc-ico pc-ico-solo" aria-hidden="true">🔖</span><span class="pc-txt">Mi lista</span></button>
-      <button class="pc-nav-btn" type="button" onclick="abrirFeedTrailers()" title="Tráilers"><span class="pc-ico" aria-hidden="true">▶️</span><span class="pc-txt">Tráilers</span></button>
-      <button class="pc-nav-btn" type="button" onclick="abrirDirecto()" title="Canales de TV en directo"><span class="pc-ico" aria-hidden="true">📡</span><span class="pc-txt">En directo</span></button>
-      <button class="pc-nav-btn" type="button" onclick="mtActivar(true)" title="Modo TV: la interfaz de la app de Android TV"><span class="pc-ico" aria-hidden="true">📺</span><span class="pc-txt">Modo TV</span></button>
-      <button class="pc-nav-btn btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro">🌙</button>
-      <button class="pc-nav-btn" type="button" onclick="location.reload()" title="Empezar de cero" data-reiniciar><span class="pc-ico" aria-hidden="true">🔄</span><span class="pc-txt">Reiniciar</span></button>
-      <button class="pc-nav-btn" type="button" id="pc-cuenta-btn" onclick="mostrarCuenta()" title="Tú"><span class="pc-ico" aria-hidden="true">👤</span><span class="pc-txt">Tú</span></button>
+      <button class="pc-nav-btn" type="button" onclick="irA('p-inicio')" title="Inicio"><span class="pc-ico pc-ico-solo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="pc-txt">Inicio</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirDescubre()" title="Descubre"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4z"/></svg></span><span class="pc-txt">Descubre</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirBiblioteca()" title="Mi lista"><span class="pc-ico pc-ico-solo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></span><span class="pc-txt">Mi lista</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirFeedTrailers()" title="Tráilers"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="pc-txt">Tráilers</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirDirecto()" title="Canales de TV en directo"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 3l4 4 4-4"/></svg></span><span class="pc-txt">En directo</span></button>
+      <button class="pc-nav-btn" type="button" onclick="mtActivar(true)" title="Modo TV: la interfaz de la app de Android TV"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><span class="pc-txt">Modo TV</span></button>
+      <button class="pc-nav-btn btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro"><svg class="hdr-ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg></button>
+      <button class="pc-nav-btn" type="button" onclick="location.reload()" title="Empezar de cero" data-reiniciar><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></span><span class="pc-txt">Reiniciar</span></button>
+      <button class="pc-nav-btn" type="button" id="pc-cuenta-btn" onclick="mostrarCuenta()" title="Tú"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="pc-txt">Tú</span></button>
     </div>
   </nav>
 
@@ -273,11 +273,11 @@
         <video id="esc-video" playsinline muted autoplay></video>
         <div class="esc-mira"></div>
         <div class="esc-vivo-estado" id="esc-vivo-estado">Apunta a los títulos…</div>
-        <button type="button" class="esc-cerrar" onclick="pararEscanerVivo()" aria-label="Parar la cámara">✕</button>
+        <button type="button" class="esc-cerrar" onclick="pararEscanerVivo()" aria-label="Parar la cámara"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div id="esc-vivo-res"></div>
-      <button type="button" class="cta-btn esc-subir" id="esc-btn-camara" onclick="escanerVivo()">📷 Escanear con la cámara</button>
-      <label class="ml-secundario esc-subir" style="margin-top:10px"><input type="file" accept="image/*" id="esc-archivo" onchange="pararEscanerVivo();escanearImagen(this.files[0])" hidden>🖼️ Usar una captura o foto</label>
+      <button type="button" class="cta-btn esc-subir" id="esc-btn-camara" onclick="escanerVivo()">Escanear con la cámara</button>
+      <label class="ml-secundario esc-subir" style="margin-top:10px"><input type="file" accept="image/*" id="esc-archivo" onchange="pararEscanerVivo();escanearImagen(this.files[0])" hidden>Usar una captura o foto</label>
       <div id="esc-estado"></div>
       <div id="esc-res"></div>
     </div>
@@ -459,7 +459,7 @@
       <div class="qv-barra"><div class="fm-tipos" id="qv-tipos"></div><span class="qv-cont" id="qv-cont"></span></div>
       <div class="qv-mesa" id="qv-mesa"></div>
       <div class="qv-botones">
-        <button type="button" class="qv-b no" onclick="qvAccion('no')" aria-label="No me interesa">✕</button>
+        <button type="button" class="qv-b no" onclick="qvAccion('no')" aria-label="No me interesa"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <button type="button" class="qv-b info" onclick="qvAccion('ficha')" aria-label="Ver ficha">i</button>
         <button type="button" class="qv-b si" onclick="qvAccion('si')" aria-label="Añadir a Para ver">＋</button>
       </div>
@@ -573,10 +573,10 @@
         <div class="punt-chip" data-tipo="movie" onclick="rkTipo('movie')">Películas</div>
         <div class="punt-chip" data-tipo="tv" onclick="rkTipo('tv')">Series</div>
       </div>
-      <button type="button" class="cta-btn cta-sec rk-auto" id="rk-auto" onclick="rkAutoColocar()">✨ Colocar automáticamente lo que falta</button>
+      <button type="button" class="cta-btn cta-sec rk-auto" id="rk-auto" onclick="rkAutoColocar()">Colocar automáticamente lo que falta</button>
       <div id="rk-niveles"></div>
       <div class="rk-fila rk-sin" onclick="rkSoltar('pool')"><div class="rk-etq rk-etq-sin">Sin colocar<br><span id="rk-n"></span></div><div class="rk-posters" id="rk-pool"></div></div>
-      <div class="cta-btn" style="margin-top:16px" id="rk-compartir" onclick="compartirRanking()">📤 Compartir como imagen</div>
+      <div class="cta-btn" style="margin-top:16px" id="rk-compartir" onclick="compartirRanking()">Compartir como imagen</div>
     </div>
   </div>
 
@@ -646,7 +646,7 @@
         <div class="d-accion-btn" id="btn-coleccion" onclick="abrirColOverlay('anadir')"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span>Colección</span></div>
         <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></span><span>Compartir</span></div>
       </div>
-      <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true">📺</span><span class="btn-tele-txt"><b>Reproducir en la TV</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
+      <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><span class="btn-tele-txt"><b>Reproducir en la TV</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
       <nav class="d-indice" id="d-indice" aria-label="Secciones de la ficha" hidden></nav>
       <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">La dejé</button>
       <div class="d-antes" id="d-antes" style="display:none"></div>
@@ -773,8 +773,8 @@
         <p class="ml-ayuda" id="ml-copia-estado" role="status"></p>
         <button type="button" class="btn-limpiar" onclick="logout()">Cerrar sesión</button>
         <div class="tu-pie">
-          <button type="button" class="ml-secundario" onclick="irA('p-acerca')">ℹ️ Acerca de CineMood</button>
-          <button type="button" class="ml-secundario" onclick="abrirPropina()">☕ Invítame a algo</button>
+          <button type="button" class="ml-secundario" onclick="irA('p-acerca')">Acerca de CineMood</button>
+          <button type="button" class="ml-secundario" onclick="abrirPropina()">Invítame a algo</button>
         </div>
       </div>
     </div>
@@ -791,7 +791,7 @@
       <div class="adm-form">
         <input class="auth-input" id="adm-email" type="email" placeholder="Email" autocomplete="off" autocapitalize="off">
         <input class="auth-input" id="adm-nombre" type="text" placeholder="Nombre (opcional)" autocomplete="off">
-        <div class="adm-clave"><input class="auth-input" id="adm-clave" type="text" placeholder="Contraseña (mín. 8)" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button type="button" class="adm-btn" onclick="document.getElementById('adm-clave').value=_admClaveNueva()">🎲 Inventar</button></div>
+        <div class="adm-clave"><input class="auth-input" id="adm-clave" type="text" placeholder="Contraseña (mín. 8)" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button type="button" class="adm-btn" onclick="document.getElementById('adm-clave').value=_admClaveNueva()">Inventar</button></div>
         <button type="button" class="adm-btn prim" id="adm-crear" onclick="adminCrear(this)">Crear usuario</button>
       </div>
       <div id="adm-msg" class="adm-msg" role="status"></div>
@@ -833,9 +833,9 @@
         <h2>Mis addons</h2>
         <span></span>
       </div>
-      <button type="button" class="guia-cta" onclick="irA('p-guia-addons')"><span class="guia-cta-ic">📖</span><span class="guia-cta-t"><b>¿Cómo consigo addons?</b><span>Guía rápida: AllDebrid, Torrentio, Comet…</span></span><span class="guia-cta-f">›</span></button>
+      <button type="button" class="guia-cta" onclick="irA('p-guia-addons')"><span class="guia-cta-ic"><svg viewBox="0 0 24 24"><path d="M4 5c2-1 5-1 7 1v12c-2-2-5-2-7-1V5Z"/><path d="M20 5c-2-1-5-1-7 1v12c2-2 5-2 7-1V5Z"/></svg></span><span class="guia-cta-t"><b>¿Cómo consigo addons?</b><span>Guía rápida: AllDebrid, Torrentio, Comet…</span></span><span class="guia-cta-f">›</span></button>
       <div class="debrid-card">
-        <div class="section-label" style="margin-top:0">⚡ Activar debrid (ver al instante)</div>
+        <div class="section-label" style="margin-top:0">Activar debrid (ver al instante)</div>
         <p class="fte-nota" style="margin-top:0">¿Tienes cuenta en Real-Debrid, AllDebrid o Premiumize? Actívalo aquí y muchas fuentes saldrán «⚡ Al instante», sin esperas. Te montamos el addon solo: elige el servicio y pega tu clave.</p>
         <select class="auth-input" id="debrid-prov" aria-label="Servicio de debrid">
           <option value="realdebrid">Real-Debrid</option>
@@ -843,7 +843,7 @@
           <option value="premiumize">Premiumize</option>
         </select>
         <input class="auth-input" id="debrid-key" type="password" placeholder="Tu clave (API key) del servicio" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')debridInstalar()">
-        <div class="cta-btn" id="debrid-btn" onclick="debridInstalar()">⚡ Activar debrid</div>
+        <div class="cta-btn" id="debrid-btn" onclick="debridInstalar()">Activar debrid</div>
         <div class="auth-error" id="debrid-msg" role="status" aria-live="polite"></div>
         <p class="fte-nota" style="margin-bottom:0"><a href="#" onclick="event.preventDefault();irA('p-guia-addons')" style="color:inherit;text-decoration:underline">¿Dónde saco mi clave?</a></p>
       </div>
@@ -856,8 +856,8 @@
       <div id="addon-lista"></div>
       <div class="addon-io">
         <div class="addon-io-botones">
-          <div class="cta-btn cta-sec" onclick="addonsCopiar()">📋 Copiar todos</div>
-          <div class="cta-btn cta-sec" onclick="addonsMostrarPegar()">📥 Pegar varios</div>
+          <div class="cta-btn cta-sec" onclick="addonsCopiar()">Copiar todos</div>
+          <div class="cta-btn cta-sec" onclick="addonsMostrarPegar()">Pegar varios</div>
         </div>
         <div class="addon-pegar" id="addon-pegar" style="display:none">
           <textarea class="auth-input addon-textarea" id="addon-pegar-txt" placeholder="Pega aquí las direcciones, una por línea. Las líneas que empiezan por # se ignoran." autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
@@ -878,7 +878,7 @@
         <h2>En directo</h2>
         <span></span>
       </div>
-      <input class="auth-input" id="dir-buscar" type="search" aria-label="Buscar cadena" placeholder="🔍 Buscar cadena (en todos los países y tus listas)…" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="dirBuscar(this.value)" style="margin-bottom:12px">
+      <input class="auth-input" id="dir-buscar" type="search" aria-label="Buscar cadena" placeholder="Buscar cadena (en todos los países y tus listas)…" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="dirBuscar(this.value)" style="margin-bottom:12px">
       <div class="noche-chips" id="dir-paises" style="margin-bottom:14px"></div>
       <div id="dir-cont"></div>
     </div>
@@ -914,14 +914,14 @@
       </div>
       <p class="fte-nota">CineMood tiene una <b>app nativa para Android TV</b> (Google TV, Chromecast con Google TV, Fire TV y similares), con reproductor propio pensado para el mando. Se instala en un par de minutos.</p>
 
-      <a class="cta-btn" id="tv-descargar" href="https://github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;border:0;width:100%;box-sizing:border-box;cursor:pointer;margin:4px 0 14px">⬇️ Descargar la app (APK)</a>
+      <a class="cta-btn" id="tv-descargar" href="https://github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;border:0;width:100%;box-sizing:border-box;cursor:pointer;margin:4px 0 14px">Descargar la app (APK)</a>
 
       <div class="section-label">Opción fácil · con «Downloader»</div>
       <div class="guia-paso"><span class="guia-num">1</span><div class="guia-paso-t">En la tele, instala la app gratuita <b>«Downloader»</b> (está en Google Play / la tienda de tu tele).</div></div>
       <div class="guia-paso"><span class="guia-num">2</span><div class="guia-paso-t">Abre Downloader y escribe esta dirección (y pulsa «Ir» / «Go»):
         <code class="guia-url">github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk</code></div></div>
       <div class="guia-paso"><span class="guia-num">3</span><div class="guia-paso-t">Cuando acabe de descargar, pulsa <b>Instalar</b>. Si la tele pide permitir «orígenes desconocidos», acéptalo (es normal al instalar apps fuera de la tienda).</div></div>
-      <div class="guia-paso"><span class="guia-num">4</span><div class="guia-paso-t">Abre CineMood y entra con tu cuenta. 💡 Truco: usa <b>«Entrar con el móvil»</b> y escanea el QR, así no escribes la contraseña con el mando.</div></div>
+      <div class="guia-paso"><span class="guia-num">4</span><div class="guia-paso-t">Abre CineMood y entra con tu cuenta. Truco: usa <b>«Entrar con el móvil»</b> y escanea el QR, así no escribes la contraseña con el mando.</div></div>
 
       <div class="section-label">Opción con USB</div>
       <div class="guia-paso"><span class="guia-num">•</span><div class="guia-paso-t">Descarga el APK con el botón de arriba, cópialo a un pendrive, conéctalo a la tele y ábrelo con un explorador de archivos para instalarlo.</div></div>
@@ -980,7 +980,7 @@
       <button type="button" class="ml-secundario" id="perfiles-anadir-btn" onclick="perfilAnadirDesdeUI()" style="width:100%;margin-top:10px">+ Añadir perfil</button>
       <div id="perfiles-pareja-zona" style="display:none">
         <hr class="section-divider">
-        <div class="section-label">🍿 Qué os gusta a los dos</div>
+        <div class="section-label">Qué os gusta a los dos</div>
         <p class="ml-ayuda">Compara tu predicción «Para ti» con la de otro perfil y descubre qué os encantará a ambos, de lo que ya tienes pendiente.</p>
         <select class="auth-input" id="perfiles-pareja-select" onchange="perfilesPintarPareja()" style="margin-bottom:10px"></select>
         <div id="perfiles-pareja-resultado"></div>
@@ -1229,7 +1229,7 @@
           <div class="persona-nombre-grande" id="p-nombre"></div>
           <div class="persona-rol" id="p-rol"></div>
           <div class="persona-datos" id="p-datos"></div>
-          <button type="button" class="d-saga-link" style="margin-top:6px" onclick="abrirSeisGrados(window._personaArgs ? {id:window._personaArgs.id, name:window._personaArgs.nombre, profile_path:window._personaArgs.foto} : null)">🔗 Conectar con otro actor ›</button>
+          <button type="button" class="d-saga-link" style="margin-top:6px" onclick="abrirSeisGrados(window._personaArgs ? {id:window._personaArgs.id, name:window._personaArgs.nombre, profile_path:window._personaArgs.foto} : null)">Conectar con otro actor ›</button>
         </div>
       </div>
       <div class="persona-bio" id="p-bio" hidden></div>
@@ -1250,7 +1250,7 @@
   </div>
 
   <div id="ruleta-overlay">
-    <div class="ruleta-titulo-cargando">🎲 Elegiendo algo para ti...</div>
+    <div class="ruleta-titulo-cargando">Elegiendo algo para ti...</div>
     <div id="ruleta-ventana">
       <div class="ruleta-marcador"></div>
       <div id="ruleta-track"></div>
@@ -1259,7 +1259,7 @@
 
   <div id="maraton-overlay" onclick="if(event.target===this)cerrarMaraton()">
     <div class="maraton-card">
-      <div class="maraton-header">🍿 Sesión doble</div>
+      <div class="maraton-header">Sesión doble</div>
       <div class="maraton-duo">
         <img class="maraton-poster" id="maraton-posterA" src="" alt="">
         <div class="maraton-plus">+</div>
@@ -1283,7 +1283,7 @@
         <div class="cta-btn" id="col-ov-boton" onclick="colConfirmarForm()">Crear y añadir</div>
       </div>
       <div class="col-ov-error" id="col-ov-error"></div>
-      <div class="col-ov-borrar" id="col-ov-borrar" style="display:none" onclick="colBorrarActual()">🗑 Borrar esta colección</div>
+      <div class="col-ov-borrar" id="col-ov-borrar" style="display:none" onclick="colBorrarActual()">Borrar esta colección</div>
       <button type="button" class="btn-limpiar" onclick="cerrarColOverlay()">Cerrar</button>
     </div>
   </div>
@@ -1298,8 +1298,8 @@
 
   <div id="propina-overlay" onclick="if(event.target===this)cerrarPropina()">
     <div class="maraton-card">
-      <div class="maraton-header">☕ Invítame a algo</div>
-      <div class="maraton-motivo" style="margin-bottom:18px">Si te gusta CineMood, cualquier cantidad se agradece muchísimo 🙌</div>
+      <div class="maraton-header">Invítame a algo</div>
+      <div class="maraton-motivo" style="margin-bottom:18px">Si te gusta CineMood, cualquier cantidad se agradece muchísimo</div>
       <div class="punt-row" id="propina-chips" style="margin-bottom:14px">
         <div class="punt-chip" data-monto="1" onclick="seleccionarPropinaMonto(1)">1€</div>
         <div class="punt-chip active" data-monto="3" onclick="seleccionarPropinaMonto(3)">3€</div>
@@ -1318,7 +1318,7 @@
   <!-- Fuentes (addons) -->
   <div class="fte-modal" id="fuentes-modal" onclick="if(event.target===this)cerrarFuentes()">
     <div class="fte-sheet" role="dialog" aria-modal="true" aria-labelledby="fte-titulo">
-      <div class="fte-cab"><h3 id="fte-titulo"></h3><button class="fte-x" type="button" aria-label="Cerrar" onclick="cerrarFuentes()">✕</button></div>
+      <div class="fte-cab"><h3 id="fte-titulo"></h3><button class="fte-x" type="button" aria-label="Cerrar" onclick="cerrarFuentes()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="fte-sel" id="fte-sel"></div>
       <div id="fte-body"></div>
       <p class="fte-nota">«Abrir en VLC», «Copiar enlace» y «Descargar» usan el enlace del addon, que puede incluir tu acceso privado: no lo compartas.</p>
@@ -1333,9 +1333,9 @@
     <div class="visor-error" id="visor-error" hidden></div>
     <div class="visor-barra">
       <button class="visor-btn" id="visor-subs-btn" type="button" aria-expanded="false" aria-controls="visor-subs" onclick="_subtitulosAlternar()">Subtítulos</button>
-      <button class="visor-btn" id="visor-temp-btn" type="button" aria-expanded="false" aria-controls="visor-temp" onclick="_temporizadorAlternar()">🌙 Temporizador</button>
-      <button class="visor-btn" id="visor-airplay-btn" type="button" hidden onclick="_airplayVisor()">📲 AirPlay</button>
-      <button class="visor-btn" id="visor-cast-btn" type="button" hidden onclick="_castVisor()">📺 Chromecast</button>
+      <button class="visor-btn" id="visor-temp-btn" type="button" aria-expanded="false" aria-controls="visor-temp" onclick="_temporizadorAlternar()">Temporizador</button>
+      <button class="visor-btn" id="visor-airplay-btn" type="button" hidden onclick="_airplayVisor()">AirPlay</button>
+      <button class="visor-btn" id="visor-cast-btn" type="button" hidden onclick="_castVisor()">Chromecast</button>
       <a class="visor-btn" id="visor-vlc-link" onclick="_abrirVLCVisor(event)">Abrir en VLC</a>
     </div>
     <div class="visor-subs" id="visor-subs" hidden></div>
@@ -1344,7 +1344,7 @@
 
   <div class="feed-overlay" id="feed-overlay" style="display:none" role="dialog" aria-label="Tráilers">
     <div class="feed-top">
-      <button type="button" class="feed-boton" onclick="cerrarFeedTrailers()" aria-label="Cerrar">✕</button>
+      <button type="button" class="feed-boton" onclick="cerrarFeedTrailers()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <span class="feed-cabecera">Tráilers</span>
       <button type="button" class="feed-boton" id="feed-sonido" onclick="feedAlternarSonido()"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg> Activar sonido</button>
     </div>
@@ -1380,7 +1380,7 @@
   <script src="js/enviar.js?v=4e4a021f"></script>
   <script src="js/progreso.js?v=724d41ed"></script>
   <script src="js/tele.js?v=599bfb7c"></script>
-  <script src="js/modo-tele.js?v=4a08dddf"></script>
+  <script src="js/modo-tele.js?v=32f4b747"></script>
   <script src="js/subtitulos.js?v=eb1bbe85"></script>
   <script src="js/videos.js?v=b8418627"></script>
   <script src="js/listas-tv.js?v=3e3fd46e"></script>

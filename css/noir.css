@@ -478,6 +478,36 @@
   stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
   vertical-align:-2px; margin-right:3px;
 }
+/* Barra superior (PC): iconos de línea junto al texto, mismo tratamiento que la tabbar */
+.pc-ico svg{
+  width:18px; height:18px; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+  display:block; flex:none;
+}
+.hdr-ico{
+  width:20px; height:20px; stroke:currentColor; fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+.btn-tele-ico svg{
+  width:24px; height:24px; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.guia-cta-ic svg{
+  width:19px; height:19px; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.qv-b svg{
+  width:26px; height:26px; stroke:currentColor; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+.esc-cerrar svg{
+  width:18px; height:18px; stroke:currentColor; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+.fte-x svg{
+  width:15px; height:15px; stroke:currentColor; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
 .episodio-check svg{ width:16px; height:16px; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .episodio-check svg.ep-on{ stroke:var(--acento); }
 .episodio-check svg.ep-off{ stroke:var(--line); }

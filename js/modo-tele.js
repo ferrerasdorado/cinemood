@@ -5,7 +5,7 @@
 // portada grande con tráiler, filas de carteles con tu nota prevista y una ficha como la de la tele.
 // «Ver» empieza solo con la mejor fuente que se puede ver en este aparato (verDirecto, en js/fuentes.js);
 // «Fuentes» abre la lista de siempre. Todo lo demás (lista, notas, «Seguir viendo», addons) es lo mismo de la app.
-// Se activa con el botón 📺 y se queda puesto (cm:modoTele) hasta que pulsas «Modo normal».
+// Se activa con el botón «Modo TV» y se queda puesto (cm:modoTele) hasta que pulsas «Modo normal».
 
     const MT_LS = 'cm:modoTele';
     const MT = {on:false, vista:'inicio', turno:0, hero:null, ficha:null, items:new Map(), cache:new Map(), logos:new Map(),
@@ -91,12 +91,12 @@
 
     function _mtConstruir(){
       if(document.getElementById('mt')) return;
-      const nav = [['buscar','🔍','Buscar'],['inicio','Inicio'],['descubre','Descubre'],['tv','Series'],['movie','Películas'],['lista','Mi lista']];
+      const nav = [['buscar','Buscar'],['inicio','Inicio'],['descubre','Descubre'],['tv','Series'],['movie','Películas'],['lista','Mi lista']];
       const raiz = _mtE('div',{id:'mt',class:'mt',hidden:true,role:'application','aria-label':'CineMood, modo TV'},
         _mtE('header',{class:'mt-barra'},
-          _mtE('div',{class:'mt-logo'}, _mtE('span',{class:'mt-logo-ic','aria-hidden':'true'},'🎬'), _mtE('span',{},'Cine', _mtE('b',{},'Mood'))),
+          _mtE('div',{class:'mt-logo'}, _mtE('span',{},'Cine', _mtE('b',{},'Mood'))),
           _mtE('nav',{class:'mt-nav'}, nav.map(([v,t,l])=>_mtE('button',{type:'button',class:'mt-nav-b'+(v==='buscar'?' mt-nav-lupa':''),'data-v':v,'aria-label':l||t,onclick:()=>mtIr(v)},t))),
-          _mtE('button',{type:'button',class:'mt-salir',onclick:mtSalir,title:'Volver al modo normal'},'📱 ', _mtE('span',{class:'mt-salir-t'},'Modo normal'))),
+          _mtE('button',{type:'button',class:'mt-salir',onclick:mtSalir,title:'Volver al modo normal'}, _mtE('span',{class:'mt-salir-t'},'Modo normal'))),
         _mtE('main',{class:'mt-vista',id:'mt-vista'}),
         _mtE('section',{class:'mt-ficha',id:'mt-ficha',hidden:true,role:'dialog','aria-modal':'true'}),
         _mtE('div',{class:'mt-cargando',id:'mt-cargando',hidden:true,role:'status','aria-live':'polite'},
@@ -106,7 +106,6 @@
             _mtE('div',{class:'mt-cargando-txt',id:'mt-cargando-txt'},'Buscando la mejor fuente…'),
             _mtE('button',{type:'button',class:'mt-btn',onclick:()=>{ cancelarVerDirecto(); _mtCargando(false); }},'Cancelar'))),
         _mtE('div',{class:'mt-girar'},
-          _mtE('div',{class:'mt-girar-ic','aria-hidden':'true'},'📱↻'),
           _mtE('p',{class:'mt-girar-t'},'Gira el móvil'),
           _mtE('p',{class:'mt-girar-s'},'El modo TV está pensado para verse en horizontal, como en una pantalla de televisión.'),
           _mtE('div',{class:'mt-girar-acc'},
@@ -181,8 +180,8 @@
       vista.append(_mtFilaAsync('Joyas mejor valoradas', _mtJ('/movie/top_rated&language=es-ES').then(d=>_mtLista(d,'movie'))));
     }
     // «¿Cómo te sientes hoy?»: cada ánimo abre una fila con lo que mejor le va (y tu nota prevista delante)
-    const _MT_ANIMOS = [['😴','Aburrido',{movie:'28|12',tv:'10759'}],['😢','Triste',{movie:'35|10751',tv:'35'}],['😄','Contento',{movie:'35|12|14',tv:'35|10765'}],
-      ['😤','Estresado',{movie:'35|10402',tv:'35'}],['🥰','Romántico',{movie:'10749',tv:'18'}],['🤔','Pensativo',{movie:'18|9648',tv:'9648|18'}],['😱','Con miedo',{movie:'27|53',tv:'9648'}]];
+    const _MT_ANIMOS = [['Aburrido',{movie:'28|12',tv:'10759'}],['Triste',{movie:'35|10751',tv:'35'}],['Contento',{movie:'35|12|14',tv:'35|10765'}],
+      ['Estresado',{movie:'35|10402',tv:'35'}],['Romántico',{movie:'10749',tv:'18'}],['Pensativo',{movie:'18|9648',tv:'9648|18'}],['Con miedo',{movie:'27|53',tv:'9648'}]];
     function _mtAnimo(){
       const caja = _mtE('section',{class:'mt-fila mt-animo'});
       const filaRes = _mtE('div',{class:'mt-animo-res'});
@@ -191,15 +190,15 @@
           chips.querySelectorAll('.mt-chip').forEach(c=>c.classList.toggle('on', c===ev.currentTarget));
           // Las mismas propuestas que «¿Qué vemos esta noche?» de la web: tus plataformas, tu tiempo y tu nota prevista
           const prom = typeof _nocheMazo==='function' ? _nocheMazo(false).then(r=>((r && r.mazo) || []).slice(0,20).map(x=>_mtItem(x, x._tipo)).filter(Boolean)) : Promise.resolve([]);
-          filaRes.replaceChildren(_mtFilaAsync('🌙 Para esta noche, ordenadas por la nota que le pondrías', prom, {prevista:true}));
-        }},'🌙 ¿Qué vemos esta noche?'),
-        _mtE('button',{type:'button',class:'mt-chip',onclick:_mtSorprendeme},'🎲 Sorpréndeme'),
-        _MT_ANIMOS.map(([ic,n,g])=>_mtE('button',{type:'button',class:'mt-chip',onclick:ev=>{
+          filaRes.replaceChildren(_mtFilaAsync('Para esta noche, ordenadas por la nota que le pondrías', prom, {prevista:true}));
+        }},'¿Qué vemos esta noche?'),
+        _mtE('button',{type:'button',class:'mt-chip',onclick:_mtSorprendeme},'Sorpréndeme'),
+        _MT_ANIMOS.map(([n,g])=>_mtE('button',{type:'button',class:'mt-chip',onclick:ev=>{
           chips.querySelectorAll('.mt-chip').forEach(c=>c.classList.toggle('on', c===ev.currentTarget));
           const q = t=>_mtJ(`/discover/${t}&language=es-ES&with_genres=${g[t]}&without_genres=16,10762&sort_by=popularity.desc&vote_average.gte=6.8&vote_count.gte=300`).then(d=>_mtLista(d,t));
           const prom = Promise.all([q('movie'), q('tv')]).then(([a,b])=>_mtOrdenarPorGusto([...a,...b]).slice(0,24));
           filaRes.replaceChildren(_mtFilaAsync(`Para cuando estás ${n.toLowerCase()}`, prom, {prevista:true}));
-        }}, _mtE('span',{'aria-hidden':'true'},ic+' '), n)));
+        }}, n)));
       caja.append(_mtE('h2',{class:'mt-fila-tit'},'¿Cómo te sientes hoy?'), chips, filaRes);
       return caja;
     }
@@ -291,7 +290,7 @@
       const input = _mtE('input',{type:'search',class:'mt-buscar-in',placeholder:'Película, serie…',enterkeyhint:'search','aria-label':'Buscar',autocomplete:'off'});
       const tit = _mtE('h2',{class:'mt-fila-tit'},'Lo más visto hoy');
       const rejilla = _mtE('div',{class:'mt-rejilla'});
-      vista.append(_mtE('section',{class:'mt-fila mt-cab-vista'}, _mtE('div',{class:'mt-buscar'}, _mtE('span',{'aria-hidden':'true'},'🔍'), input), tit), rejilla);
+      vista.append(_mtE('section',{class:'mt-fila mt-cab-vista'}, _mtE('div',{class:'mt-buscar'}, input), tit), rejilla);
       const pintar = items=>rejilla.replaceChildren(...items.map(it=>_mtTarjeta(it)));
       const inicial = ()=>_mtJ('/trending/all/day&language=es-ES').then(d=>{ if(vivo() && !input.value.trim()){ tit.textContent = 'Lo más visto hoy'; pintar(_mtLista(d).filter(x=>x.poster)); } }).catch(()=>{});
       let tm = null, n = 0;
@@ -607,13 +606,13 @@
         const ok = await _lpGuardar(o, {pendiente:!f.enLista}, null);
         b.disabled = false;
         if(ok){ f.enLista = !f.enLista; _aviso(f.enLista ? `＋ «${f.titulo}» en tu lista` : `«${f.titulo}» fuera de tu lista`); _mtBotonesFicha(f); }
-      }}, f.enLista ? '✓ En mi lista' : '＋ Mi lista');
+      }}, f.enLista ? 'En mi lista' : '＋ Mi lista');
       f.botones.replaceChildren(
         _mtE('button',{type:'button',class:'mt-btn mt-btn-prim mt-btn-ver',onclick:()=>mtVer(_mtCtx(f))},'▶ '+lbl),
-        _mtE('button',{type:'button',class:'mt-btn',onclick:()=>abrirFuentes(_mtCtx(f))},'☰ Fuentes'),
+        _mtE('button',{type:'button',class:'mt-btn',onclick:()=>abrirFuentes(_mtCtx(f))},'Fuentes'),
         lista,
         empezado ? _mtE('button',{type:'button',class:'mt-btn',onclick:()=>mtVer({..._mtCtx(f), desdeCero:true})},'↺ Desde el principio') : null,
-        _mtE('button',{type:'button',class:'mt-btn mt-btn-ico',title:'Tráiler','aria-label':'Ver el tráiler',onclick:()=>_mtVerTrailer(f)},'🎬 ', _mtE('span',{class:'mt-btn-ico-t'},'Tráiler')));
+        _mtE('button',{type:'button',class:'mt-btn mt-btn-ico',title:'Tráiler','aria-label':'Ver el tráiler',onclick:()=>_mtVerTrailer(f)}, _mtE('span',{class:'mt-btn-ico-t'},'Tráiler')));
       [...f.botones.childNodes].forEach(n=>{ if(n.nodeType===3) n.remove(); });
       if(!_mtMovil() && !f.enfocado){ f.enfocado = true; f.botones.firstChild.focus({preventScroll:true}); }
     }
