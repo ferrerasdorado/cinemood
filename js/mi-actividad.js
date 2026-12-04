@@ -37,7 +37,7 @@
       // los géneros sirven para que «Para ti» aprenda qué no te atrae
       if(!(o.g||[]).length) _obtenerGenerosCached(o.tipo, o.id).then(d=>{ if(!d) return; const i = _ocultasInfo(); if(i[k]){ i[k].g = d.genre_ids||[]; try{ localStorage.setItem(OCULTAS_INFO_LS, JSON.stringify(i)); }catch(e){} } }).catch(()=>{});
       _verPosters(o.id, o.tipo, false);
-      _avisoDeshacer(`🚫 «${o.t||'Este título'}» ya no te saldrá`, async ()=>{ mostrarTitulo(o.id, o.tipo); });
+      _avisoDeshacer(`«${o.t||'Este título'}» ya no te saldrá`, async ()=>{ mostrarTitulo(o.id, o.tipo); });
       if(peliculaActual && peliculaActual.id==o.id && peliculaActual._tipo===o.tipo) _pintarBotonOcultar();
       return true;
     }
@@ -142,14 +142,14 @@
       const n = hoy.getFullYear() - Number(prin.f.slice(0,4));
       const fecha = new Date(prin.f+'T12:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'long', year:'numeric'});
       box.innerHTML = `<div class="hoy-cine-card" onclick="abrirHoyCine(0)" style="background-image:linear-gradient(180deg,rgba(0,0,0,0.1),rgba(0,0,0,0.85)),url(https://image.tmdb.org/t/p/w780${prin.fondo||prin.poster})">
-          <div class="hoy-cine-k">🎂 Tal día como hoy · hace ${n} ${n===1?'año':'años'}</div>
+          <div class="hoy-cine-k">Tal día como hoy · hace ${n} ${n===1?'año':'años'}</div>
           <div class="hoy-cine-t">${_escHtml(prin.t)}</div>
-          <div class="hoy-cine-s">Se estrenó el ${fecha}${visto(prin)?' · ✓ La has visto':''}</div>
+          <div class="hoy-cine-s">Se estrenó el ${fecha}${visto(prin)?' · La has visto':''}</div>
         </div>
         ${resto.length ? `<div class="hoy-cine-mas">También un ${hoy.toLocaleDateString('es-ES',{day:'numeric', month:'long'})}</div>
           <div class="hoy-cine-fila">${resto.slice(0,8).filter(x=>x.poster).map(x=>`<button type="button" class="hoy-cine-mini" onclick="abrirHoyCine(${lista.indexOf(x)})" ${_lp({id:x.id,tipo:'movie',t:x.t,poster:x.poster,f:x.f})}>
             <img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster}" alt="${_escHtml(x.t)}">
-            <span class="hoy-cine-mini-t">${_escHtml(x.t)}</span><span class="hoy-cine-mini-a">${x.f.slice(0,4)} (hace ${hoy.getFullYear()-Number(x.f.slice(0,4))} ${hoy.getFullYear()-Number(x.f.slice(0,4))===1?'año':'años'})${visto(x)?' · ✓':''}</span></button>`).join('')}</div>` : ''}`;
+            <span class="hoy-cine-mini-t">${_escHtml(x.t)}</span><span class="hoy-cine-mini-a">${x.f.slice(0,4)} (hace ${hoy.getFullYear()-Number(x.f.slice(0,4))} ${hoy.getFullYear()-Number(x.f.slice(0,4))===1?'año':'años'})${visto(x)?' · Vista':''}</span></button>`).join('')}</div>` : ''}`;
       box.style.display = 'block';
       const fila = box.querySelector('.hoy-cine-fila'); if(fila) requestAnimationFrame(()=>{ fila.scrollLeft = 0; }); // la fila empieza por la más antigua
     }
@@ -233,7 +233,7 @@
         rankingGuardar(nuevo);
         rkPintar();
         const sinDatos = pendientes.length - asignados.length;
-        btn.textContent = `✓ ${asignados.length} colocados${sinDatos ? ` · ${sinDatos} sin datos` : ''}`;
+        btn.textContent = `${asignados.length} colocados${sinDatos ? ` · ${sinDatos} sin datos` : ''}`;
         setTimeout(()=>{ btn.textContent = original; btn.disabled = false; }, 2500);
       }catch(e){ btn.textContent = original; btn.disabled = false; _aviso('No se pudo completar. Inténtalo de nuevo.', true); }
     }
@@ -345,8 +345,8 @@
       }
       return null;
     }
-    const LG_GENEROS = {28:['💥','acción','Adrenalina'],12:['🧭','aventura','Aventurero'],16:['🎨','animación','Animado'],35:['😂','comedia','Risa fácil'],80:['🕵️','crimen','Bajos fondos'],99:['🎥','documental','Documentalista'],18:['🎭','drama','Dramático'],10751:['👨‍👩‍👧','familiar','En familia'],14:['🧙','fantasía','Mundos fantásticos'],36:['📜','historia','Historiador'],27:['👻','terror','Sin miedo'],10402:['🎵','música','Melómano'],9648:['🔎','misterio','Detective'],10749:['💕','romance','Romántico empedernido'],878:['🚀','ciencia ficción','Explorador espacial'],53:['😰','thriller','Al borde del asiento'],10752:['🪖','bélico','Veterano'],37:['🤠','western','Pistolero']};
-    const LG_PAISES = [['JP','🇯🇵','Japón'],['KR','🇰🇷','Corea del Sur'],['FR','🇫🇷','Francia'],['IT','🇮🇹','Italia'],['GB','🇬🇧','Reino Unido'],['ES','🇪🇸','España'],['MX','🇲🇽','México'],['DE','🇩🇪','Alemania'],['AR','🇦🇷','Argentina'],['DK','🇩🇰','Dinamarca'],['SE','🇸🇪','Suecia'],['IN','🇮🇳','India'],['CN','🇨🇳','China'],['AU','🇦🇺','Australia'],['CA','🇨🇦','Canadá'],['IE','🇮🇪','Irlanda']];
+    const LG_GENEROS = {28:['acción','Adrenalina'],12:['aventura','Aventurero'],16:['animación','Animado'],35:['comedia','Risa fácil'],80:['crimen','Bajos fondos'],99:['documental','Documentalista'],18:['drama','Dramático'],10751:['familiar','En familia'],14:['fantasía','Mundos fantásticos'],36:['historia','Historiador'],27:['terror','Sin miedo'],10402:['música','Melómano'],9648:['misterio','Detective'],10749:['romance','Romántico empedernido'],878:['ciencia ficción','Explorador espacial'],53:['thriller','Al borde del asiento'],10752:['bélico','Veterano'],37:['western','Pistolero']};
+    const LG_PAISES = [['JP','Japón'],['KR','Corea del Sur'],['FR','Francia'],['IT','Italia'],['GB','Reino Unido'],['ES','España'],['MX','México'],['DE','Alemania'],['AR','Argentina'],['DK','Dinamarca'],['SE','Suecia'],['IN','India'],['CN','China'],['AU','Australia'],['CA','Canadá'],['IE','Irlanda']];
     const LG_CATEGORIAS = [['constancia','Constancia'],['generos','Géneros'],['epocas','Épocas'],['mundo','Por el mundo'],['autores','Autores'],['rutas','Rutas y sagas'],['curiosidades','Curiosidades'],['ranking','Tu ranking']];
     function _calcularLogros(vistos){
       const conInfo = vistos.filter(v=>v.info), pelis = conInfo.filter(v=>v.tipo==='movie'), series = vistos.filter(v=>v.tipo==='tv');
@@ -354,49 +354,49 @@
       const anioHoy = new Date().getFullYear();
       const lista = [];
       // niveles: [bronce, plata, oro] o [n] para logros de una sola medalla (valen como oro)
-      const L = (cat, id, emoji, nombre, desc, valor, niveles, sugerir, extra={}) => {
+      const L = (cat, id, nombre, desc, valor, niveles, sugerir, extra={}) => {
         const nivel = niveles.length===1 ? (valor>=niveles[0] ? 3 : 0) : niveles.filter(n=>valor>=n).length;
         const meta = niveles.length===1 ? niveles[0] : niveles[Math.min(nivel,2)];
         const base = niveles.length===1 || nivel===0 ? 0 : niveles[nivel-1];
-        lista.push({cat, id, emoji, nombre, desc, valor, niveles, nivel, meta, faltan: nivel>=3 ? 0 : Math.max(0, meta-valor),
+        lista.push({cat, id, nombre, desc, valor, niveles, nivel, meta, faltan: nivel>=3 ? 0 : Math.max(0, meta-valor),
           progreso: nivel>=3 ? 1 : Math.max(0, Math.min(1, (valor-base)/Math.max(1, meta-base))), sugerir, unico: niveles.length===1, ...extra});
       };
       const disc = (ruta, tipo='movie') => async()=>{ const x = await _sugerirDiscover(ruta, vistosSet, tipo); return x && {x, texto:'Prueba con'}; };
       // ── Constancia
       const horas = Math.round(pelis.reduce((t,v)=>t+(v.info.r||0),0)/60);
       const puntuados = vistos.filter(v=>v.puntuacion!=null);
-      L('constancia','pelis','🎬','Cinéfilo','Películas vistas.', vistos.filter(v=>v.tipo==='movie').length, [25,100,250], disc('vote_average.gte=8'));
-      L('constancia','series','📺','Seriéfilo','Series vistas.', series.length, [5,15,30], disc('vote_average.gte=8.2&vote_count.gte=1500&without_genres=16,10762,10764,10767','tv'));
-      L('constancia','horas','⏱️','Horas de butaca','Horas de películas vistas.', horas, [50,150,400], disc('with_runtime.gte=150&vote_average.gte=7.8'));
-      L('constancia','critico','⭐','Crítico','Títulos vistos con nota.', puntuados.length, [25,75,150], async()=>{
+      L('constancia','pelis','Cinéfilo','Películas vistas.', vistos.filter(v=>v.tipo==='movie').length, [25,100,250], disc('vote_average.gte=8'));
+      L('constancia','series','Seriéfilo','Series vistas.', series.length, [5,15,30], disc('vote_average.gte=8.2&vote_count.gte=1500&without_genres=16,10762,10764,10767','tv'));
+      L('constancia','horas','Horas de butaca','Horas de películas vistas.', horas, [50,150,400], disc('with_runtime.gte=150&vote_average.gte=7.8'));
+      L('constancia','critico','Crítico','Títulos vistos con nota.', puntuados.length, [25,75,150], async()=>{
         const v = vistos.find(v=>v.puntuacion==null); return v && {x:{id:v.tmdb_id, _tipo:v.tipo, title:v.titulo}, texto:'Ponle nota a'}; });
-      L('constancia','dieces','💯','Generoso','Títulos a los que has puesto un 10.', puntuados.filter(v=>Number(v.puntuacion)>=10).length, [5,10,20]);
+      L('constancia','dieces','Generoso','Títulos a los que has puesto un 10.', puntuados.filter(v=>Number(v.puntuacion)>=10).length, [5,10,20]);
       // ── Géneros
-      Object.entries(LG_GENEROS).forEach(([g,[emo,nom,titulo]])=>{
-        L('generos','g'+g, emo, titulo, `Películas de ${nom}.`, pelis.filter(v=>(v.info.g||[]).includes(Number(g))).length, [5,15,30], disc(`with_genres=${g}&vote_average.gte=7.3`));
+      Object.entries(LG_GENEROS).forEach(([g,[nom,titulo]])=>{
+        L('generos','g'+g, titulo, `Películas de ${nom}.`, pelis.filter(v=>(v.info.g||[]).includes(Number(g))).length, [5,15,30], disc(`with_genres=${g}&vote_average.gte=7.3`));
       });
       const generos = new Set(pelis.flatMap(v=>v.info.g||[]));
-      L('generos','todoterreno','🎭','Todoterreno','Géneros distintos.', generos.size, [8,12,16], async()=>{
+      L('generos','todoterreno','Todoterreno','Géneros distintos.', generos.size, [8,12,16], async()=>{
         const g = Object.keys(LG_GENEROS).map(Number).find(x=>!generos.has(x)); if(!g) return null;
         const x = await _sugerirDiscover(`with_genres=${g}&vote_average.gte=7.3`, vistosSet); return x && {x, texto:`Te falta ${LG_GENEROS[g][1]}:`}; });
       // ── Épocas
       for(let d=1930; d<=2020; d+=10){
         const n = conInfo.filter(v=>v.info.y && Math.floor(v.info.y/10)*10===d).length;
-        L('epocas','d'+d, d<1970 ? '🎞️' : d<2000 ? '📼' : '💿', `Los años ${String(d).slice(2)}`, `Títulos de los años ${String(d).slice(2)} (${d}–${d+9}).`, n, d<1970 ? [1,5,10] : [3,10,25],
+        L('epocas','d'+d, `Los años ${String(d).slice(2)}`, `Títulos de los años ${String(d).slice(2)} (${d}–${d+9}).`, n, d<1970 ? [1,5,10] : [3,10,25],
           disc(`primary_release_date.gte=${d}-01-01&primary_release_date.lte=${d+9}-12-31&vote_average.gte=7.5`));
       }
       const decadas = new Set(conInfo.map(v=>v.info.y && Math.floor(v.info.y/10)*10).filter(Boolean));
-      L('epocas','decadas','🕰️','Viaje por las décadas','Décadas distintas.', decadas.size, [4,6,8]);
-      L('epocas','clasicos','🏛️','Clásicos','Películas anteriores a 1970.', pelis.filter(v=>v.info.y && v.info.y<1970).length, [3,10,25], disc('primary_release_date.lte=1969-12-31&vote_average.gte=7.8'));
-      L('epocas','estreno','🍿','Recién salido del horno',`Películas de ${anioHoy}.`, pelis.filter(v=>v.info.y===anioHoy).length, [1,5,10], disc(`primary_release_year=${anioHoy}&vote_average.gte=6.8`));
+      L('epocas','decadas','Viaje por las décadas','Décadas distintas.', decadas.size, [4,6,8]);
+      L('epocas','clasicos','Clásicos','Películas anteriores a 1970.', pelis.filter(v=>v.info.y && v.info.y<1970).length, [3,10,25], disc('primary_release_date.lte=1969-12-31&vote_average.gte=7.8'));
+      L('epocas','estreno','Recién salido del horno',`Películas de ${anioHoy}.`, pelis.filter(v=>v.info.y===anioHoy).length, [1,5,10], disc(`primary_release_year=${anioHoy}&vote_average.gte=6.8`));
       // ── Por el mundo
       const paises = new Set(conInfo.flatMap(v=>v.info.p||[]));
-      LG_PAISES.forEach(([c,flag,nom])=>{
-        L('mundo','p'+c, flag, nom, `Títulos de ${nom}.`, conInfo.filter(v=>(v.info.p||[]).includes(c)).length, [1,5,10], disc(`with_origin_country=${c}&vote_average.gte=7.3`));
+      LG_PAISES.forEach(([c,nom])=>{
+        L('mundo','p'+c, nom, `Títulos de ${nom}.`, conInfo.filter(v=>(v.info.p||[]).includes(c)).length, [1,5,10], disc(`with_origin_country=${c}&vote_average.gte=7.3`));
       });
-      L('mundo','paises','🌍','Vuelta al mundo','Países distintos.', paises.size, [5,10,20]);
+      L('mundo','paises','Vuelta al mundo','Países distintos.', paises.size, [5,10,20]);
       const idiomas = new Set(conInfo.map(v=>v.info.l).filter(Boolean));
-      L('mundo','idiomas','🗣️','Políglota','Idiomas originales distintos.', idiomas.size, [3,6,10], async()=>{
+      L('mundo','idiomas','Políglota','Idiomas originales distintos.', idiomas.size, [3,6,10], async()=>{
         const l = ['ja','ko','fr','it','de','da','sv','fa','hi','pt','zh'].find(x=>!idiomas.has(x)); if(!l) return null;
         const x = await _sugerirDiscover(`with_original_language=${l}&vote_average.gte=7.5`, vistosSet); return x && {x, texto:`Algo en ${_idioma(l)}:`}; });
       // ── Autores
@@ -409,34 +409,34 @@
           return c && {x:{id:c.id, _tipo:'movie', title:c.title, poster_path:c.poster_path, release_date:c.release_date, vote_average:c.vote_average}, texto:'Siguiente:'};
         }catch(e){ return null; }
       };
-      L('autores','autores','🎬','Cine de autor','Directores con al menos 3 películas vistas.', Object.values(porDirector).filter(x=>x.vistos>=3).length, [2,5,10]);
+      L('autores','autores','Cine de autor','Directores con al menos 3 películas vistas.', Object.values(porDirector).filter(x=>x.vistos>=3).length, [2,5,10]);
       Object.entries(porDirector).filter(([,x])=>x.vistos>=2).sort((a,b)=>b[1].vistos-a[1].vistos).forEach(([id,x])=>{
-        L('autores','dir'+id,'🎥',x.n,`Películas de ${x.n} que has visto.`, x.vistos, [3,5,8], sugDirector(id));
+        L('autores','dir'+id,x.n,`Películas de ${x.n} que has visto.`, x.vistos, [3,5,8], sugDirector(id));
       });
       // ── Rutas y sagas (los Especiales)
       let completas = 0;
       ESPECIALES.filter(e=>!e.dinamico && e.items.length).forEach(e=>{
         const total = e.items.length, n = e.items.filter(it=>it.tmdb_id && vistosSet.has(`${it.tmdb_id}-${it.tipo}`)).length;
         if(n===total) completas++;
-        L('rutas','e-'+e.id, e.emoji, e.titulo, `Títulos vistos de este especial (${total}).`, n, [Math.ceil(total*0.25), Math.ceil(total*0.5), total], async()=>{
+        L('rutas','e-'+e.id, e.titulo, `Títulos vistos de este especial (${total}).`, n, [Math.ceil(total*0.25), Math.ceil(total*0.5), total], async()=>{
           const it = e.items.find(it=>it.tmdb_id && !vistosSet.has(`${it.tmdb_id}-${it.tipo}`)); if(!it) return null;
           return {x:{id:it.tmdb_id, _tipo:it.tipo, title:it.t, release_date:it.f||''}, texto:'Siguiente de la lista:'};
         }, {especial:e.id});
       });
-      L('rutas','rutas','🗺️','Rutas completadas','Especiales vistos de principio a fin.', completas, [1,3,6]);
+      L('rutas','rutas','Rutas completadas','Especiales vistos de principio a fin.', completas, [1,3,6]);
       // ── Curiosidades (algunas ocultas hasta conseguirlas)
-      L('curiosidades','joyas','💎','Buscador de joyas','Películas muy bien valoradas pero poco conocidas.', pelis.filter(v=>v.info.va>=7.3 && v.info.vc>=100 && v.info.vc<1500).length, [3,8,15], disc('vote_average.gte=7.6&vote_count.gte=300&vote_count.lte=1500&with_runtime.gte=70'));
-      L('curiosidades','taquillazos','🎟️','Taquillazos','Películas que ha visto medio mundo (más de 20.000 votos en TMDB).', pelis.filter(v=>v.info.vc>=20000).length, [10,25,50], disc('vote_count.gte=20000'));
-      L('curiosidades','arqueologo','🏺','Arqueólogo','Una película anterior a 1940.', pelis.filter(v=>v.info.y && v.info.y<1940).length, [1], disc('primary_release_date.lte=1939-12-31&vote_average.gte=7.8'), {oculto:true, pista:'Algo muy, muy antiguo…'});
-      L('curiosidades','maraton','🛋️','Culo de hierro','Una película de más de 3 horas.', pelis.filter(v=>v.info.r>=180).length, [1], disc('with_runtime.gte=180&vote_average.gte=7.5'), {oculto:true, pista:'Prepara palomitas para rato…'});
-      L('curiosidades','corta','⚡','Exprés','Tres películas de menos de 90 minutos.', pelis.filter(v=>v.info.r>0 && v.info.r<90).length, [3], disc('with_runtime.lte=89&with_runtime.gte=70&vote_average.gte=7.5'), {oculto:true, pista:'Cuando hay poco tiempo…'});
-      L('curiosidades','contracorriente','🙃','A contracorriente','Suspendiste (5 o menos) algo que el público adora (8 o más).', puntuados.filter(v=>Number(v.puntuacion)<=5 && v.info && v.info.va>=8).length, [1], null, {oculto:true, pista:'No siempre opinas como la mayoría…'});
-      L('curiosidades','placer','🫣','Placer culpable','Un 10 para algo que el público suspende (menos de 6,5).', puntuados.filter(v=>Number(v.puntuacion)>=10 && v.info && v.info.va>0 && v.info.va<6.5).length, [1], null, {oculto:true, pista:'Hay películas que solo tú entiendes…'});
-      L('curiosidades','sagaslargas','📚','Series largas','Series de 5 temporadas o más.', conInfo.filter(v=>v.tipo==='tv' && v.info.ns>=5).length, [1,3,6], disc('vote_average.gte=8&vote_count.gte=1000&without_genres=16,10762,10764,10767','tv'));
+      L('curiosidades','joyas','Buscador de joyas','Películas muy bien valoradas pero poco conocidas.', pelis.filter(v=>v.info.va>=7.3 && v.info.vc>=100 && v.info.vc<1500).length, [3,8,15], disc('vote_average.gte=7.6&vote_count.gte=300&vote_count.lte=1500&with_runtime.gte=70'));
+      L('curiosidades','taquillazos','Taquillazos','Películas que ha visto medio mundo (más de 20.000 votos en TMDB).', pelis.filter(v=>v.info.vc>=20000).length, [10,25,50], disc('vote_count.gte=20000'));
+      L('curiosidades','arqueologo','Arqueólogo','Una película anterior a 1940.', pelis.filter(v=>v.info.y && v.info.y<1940).length, [1], disc('primary_release_date.lte=1939-12-31&vote_average.gte=7.8'), {oculto:true, pista:'Algo muy, muy antiguo…'});
+      L('curiosidades','maraton','Culo de hierro','Una película de más de 3 horas.', pelis.filter(v=>v.info.r>=180).length, [1], disc('with_runtime.gte=180&vote_average.gte=7.5'), {oculto:true, pista:'Prepara palomitas para rato…'});
+      L('curiosidades','corta','Exprés','Tres películas de menos de 90 minutos.', pelis.filter(v=>v.info.r>0 && v.info.r<90).length, [3], disc('with_runtime.lte=89&with_runtime.gte=70&vote_average.gte=7.5'), {oculto:true, pista:'Cuando hay poco tiempo…'});
+      L('curiosidades','contracorriente','A contracorriente','Suspendiste (5 o menos) algo que el público adora (8 o más).', puntuados.filter(v=>Number(v.puntuacion)<=5 && v.info && v.info.va>=8).length, [1], null, {oculto:true, pista:'No siempre opinas como la mayoría…'});
+      L('curiosidades','placer','Placer culpable','Un 10 para algo que el público suspende (menos de 6,5).', puntuados.filter(v=>Number(v.puntuacion)>=10 && v.info && v.info.va>0 && v.info.va<6.5).length, [1], null, {oculto:true, pista:'Hay películas que solo tú entiendes…'});
+      L('curiosidades','sagaslargas','Series largas','Series de 5 temporadas o más.', conInfo.filter(v=>v.tipo==='tv' && v.info.ns>=5).length, [1,3,6], disc('vote_average.gte=8&vote_count.gte=1000&without_genres=16,10762,10764,10767','tv'));
       // ── Tu ranking
       const rk = rankingLeer(), colocados = new Set(RK_NIVELES.flatMap(([n])=>rk[n]||[]));
-      L('ranking','enS','🏆','Lo mejor de lo mejor','Títulos en el nivel S de tu ranking.', (rk.S||[]).length, [5,10,20]);
-      L('ranking','rkcompleto','🧩','Todo en su sitio','Todo lo que has visto, colocado en tu ranking.', vistos.length && vistos.every(v=>colocados.has(`${v.tipo}:${v.tmdb_id}`)) ? 1 : 0, [1]);
+      L('ranking','enS','Lo mejor de lo mejor','Títulos en el nivel S de tu ranking.', (rk.S||[]).length, [5,10,20]);
+      L('ranking','rkcompleto','Todo en su sitio','Todo lo que has visto, colocado en tu ranking.', vistos.length && vistos.every(v=>colocados.has(`${v.tipo}:${v.tmdb_id}`)) ? 1 : 0, [1]);
       return lista;
     }
     // Nivel de cinéfilo: bronce 1, plata 2, oro 3 puntos (los de una medalla valen 3)
@@ -450,7 +450,7 @@
       const max = nivel>=LG_TITULOS.length;
       return {xp, nivel, titulo:LG_TITULOS[nivel-1], progreso: max ? 1 : (xp-desde)/coste, falta: max ? 0 : desde+coste-xp};
     }
-    const _MEDALLA = ['','🥉','🥈','🥇'];
+    const _MEDALLA = ['','Bronce','Plata','Oro'];
     let _lgFiltro = 'progreso';
     async function abrirLogros(){
       if(!LOGROS_VISIBLES) return;
@@ -484,8 +484,8 @@
         return `<div class="section-label lg-sec">${titulo} · ${ls.length}</div>` + ls.map(l=>{
           const i = idx.get(l), secreto = l.oculto && l.nivel===0;
           return `<div class="lg-card${l.nivel>=3?' oro':''}${secreto?' secreto':''}" onclick="lgAbrir(${i}, this)">
-            <div class="lg-cab"><span class="lg-emoji">${secreto ? '❔' : l.emoji}</span>
-              <div class="lg-tit"><div class="lg-nombre">${secreto ? '???' : _escHtml(l.nombre)} ${l.unico && l.nivel ? '🏅' : _MEDALLA[l.nivel]}</div>
+            <div class="lg-cab">
+              <div class="lg-tit"><div class="lg-nombre">${secreto ? '???' : _escHtml(l.nombre)}${!secreto && !l.unico && l.nivel ? `<span class="lg-medalla">${_MEDALLA[l.nivel]}</span>` : ''}</div>
                 <div class="lg-desc">${secreto ? _escHtml(l.pista||'Logro oculto') : _escHtml(l.desc)}</div></div>
               ${secreto ? '' : `<div class="lg-valor">${l.valor}${l.nivel<3?`<span>/${l.meta}</span>`:''}</div>`}</div>
             ${secreto ? '' : `<div class="lg-barra"><div style="width:${Math.round(l.progreso*100)}%"></div></div>`}
@@ -531,10 +531,10 @@
       }catch(e){}
     }
     function _avisoLogro(nuevos){
-      const l = nuevos[0], medalla = l.unico ? '🏅' : _MEDALLA[l.nivel], nombreNivel = l.unico ? '' : ` · ${['','bronce','plata','oro'][l.nivel]}`;
+      const l = nuevos[0], nombreNivel = l.unico ? '' : ` · ${['','bronce','plata','oro'][l.nivel]}`;
       let t = document.getElementById('lg-aviso');
       if(!t){ t = document.createElement('div'); t.id = 'lg-aviso'; t.className = 'lg-aviso'; t.onclick = ()=>{ t.classList.remove('on'); abrirLogros(); }; document.body.appendChild(t); }
-      t.innerHTML = `<span class="lg-emoji">${l.emoji}</span><div><div class="lg-aviso-k">${medalla} ¡Logro desbloqueado!${nuevos.length>1?` (+${nuevos.length-1})`:''}</div><div class="lg-aviso-t">${_escHtml(l.nombre)}${nombreNivel}</div></div>`;
+      t.innerHTML = `<div><div class="lg-aviso-k">¡Logro desbloqueado!${nuevos.length>1?` (+${nuevos.length-1})`:''}</div><div class="lg-aviso-t">${_escHtml(l.nombre)}${nombreNivel}</div></div>`;
       t.classList.add('on');
       clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('on'), 5000);
     }
@@ -551,7 +551,6 @@
           window._logroDestacado = s.x;
           const para = l.unico ? 'para conseguir' : `para ${['el bronce','la plata','el oro'][l.nivel]} en`;
           box.innerHTML = `<div class="logro-dest" onclick="abrirDetalle(_logroDestacado)">
-            <span class="lg-emoji">${l.emoji}</span>
             <div><div class="logro-dest-k">${l.faltan===1 ? 'Te falta 1' : `Te faltan ${l.faltan}`} ${para} «${_escHtml(l.nombre)}»</div>
             <div class="logro-dest-t">${_escHtml(s.texto)} <b>${_escHtml(s.x.title)}</b></div></div>
             <span class="logro-dest-ir">›</span></div>`;

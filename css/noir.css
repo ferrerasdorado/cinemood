@@ -473,3 +473,8 @@
   width:16px; height:16px; stroke:#fff; fill:none;
   stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
 }
+.lg-medalla{
+  display:inline-block; margin-left:8px; padding:1px 6px; border-radius:5px;
+  font:700 10px var(--ui); text-transform:uppercase; letter-spacing:.04em;
+  color:var(--acento); border:1px solid var(--acento); vertical-align:middle;
+}

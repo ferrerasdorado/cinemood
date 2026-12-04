@@ -591,7 +591,7 @@
       clearTimeout(t._tm);
       if(deshacer) t.querySelector('button').onclick = async ()=>{
         clearTimeout(t._tm); t.querySelector('button').disabled = true;
-        try{ await deshacer(); t.innerHTML = '<span>↩️ Deshecho</span>'; }catch(e){ t.innerHTML = '<span>No se ha podido deshacer</span>'; }
+        try{ await deshacer(); t.innerHTML = '<span>Deshecho</span>'; }catch(e){ t.innerHTML = '<span>No se ha podido deshacer</span>'; }
         t._tm = setTimeout(()=>t.classList.remove('on'), 1500);
       };
       t.classList.add('on');
