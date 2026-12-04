@@ -17,7 +17,7 @@
       const cont = document.getElementById('pq-cont'); if(!cont || !_pq) return;
       const it = _pq.lista[_pq.i], total = _pq.lista.length;
       if(!it){
-        cont.innerHTML = `<div class="pq-fin"><div class="pq-fin-e">${_pq.hechos ? '🎉' : '✅'}</div>
+        cont.innerHTML = `<div class="pq-fin"><div class="pq-fin-e"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>
           <div class="pq-fin-t">${_pq.hechos ? `¡${_pq.hechos} ${_pq.hechos===1?'título puntuado':'títulos puntuados'}!` : (total ? 'Has llegado al final' : 'Todo lo que has visto tiene nota')}</div>
           <p class="rk-ayuda">Tus recomendaciones y tu ranking ya tienen en cuenta las notas nuevas.</p>
           <div class="cta-btn" onclick="mostrarCuenta()">Volver</div></div>`;
@@ -82,7 +82,7 @@
       const resumen = `<div class="pq-progreso"><span>${_lhv.vistas} ${_lhv.vistas===1?'vista':'vistas'} · ${_lhv.pendientes} para ver</span><span>${_lhv.i} revisadas</span></div>`;
       if(!it){
         if(_lhv.cargando || _lhv.pagina<15){ cont.innerHTML = resumen + '<p class="rk-ayuda">Buscando más…</p>'; _lhvCargarMas().then(_pintarLHV); return; }
-        cont.innerHTML = resumen + `<div class="pq-fin"><div class="pq-fin-e">🎉</div><div class="pq-fin-t">Has repasado todo</div><div class="cta-btn" onclick="salirLaHasVisto()">Terminar</div></div>`;
+        cont.innerHTML = resumen + `<div class="pq-fin"><div class="pq-fin-e"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div><div class="pq-fin-t">Has repasado todo</div><div class="cta-btn" onclick="salirLaHasVisto()">Terminar</div></div>`;
         return;
       }
       cont.innerHTML = `${resumen}
@@ -91,11 +91,11 @@
           <div class="pq-titulo">${_escHtml(it.t)}</div>
           <div class="pq-meta">${it.tipo==='tv' ? 'Serie' : 'Película'}${it.f ? ' · '+it.f.slice(0,4) : ''}</div>
         </div>
-        <button type="button" class="cta-btn lhv-si" onclick="lhvAccion('visto')">✓ La he visto</button>
+        <button type="button" class="cta-btn lhv-si" onclick="lhvAccion('visto')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> La he visto</button>
         <div class="pq-k" style="text-align:center">o ponle nota directamente</div>
         <div class="pq-notas">${Array.from({length:10},(_,k)=>k+1).map(n=>`<button type="button" class="pq-nota" onclick="lhvAccion('visto',${n})">${n}</button>`).join('')}</div>
         <div class="lhv-fila">
-          <button type="button" class="ml-secundario" onclick="lhvAccion('no')">✕ No la he visto</button>
+          <button type="button" class="ml-secundario" onclick="lhvAccion('no')"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg> No la he visto</button>
           <button type="button" class="ml-secundario" onclick="lhvAccion('pendiente')">＋ Me interesa</button>
         </div>
         <div class="lhv-fila"><button type="button" class="ml-secundario lhv-ocultar" onclick="lhvAccion('ocultar')">No me interesa</button></div>
@@ -120,7 +120,7 @@
       _lhv.conocidos.add(key);
       if(a==='visto'){ _lhv.vistas++; _lhv.ultimo = {_tipo:it.tipo, id:it.id}; } else _lhv.pendientes++;
       const cab = document.querySelector('#lhv-cont .pq-progreso span'); if(cab) cab.textContent = `${_lhv.vistas} ${_lhv.vistas===1?'vista':'vistas'} · ${_lhv.pendientes} para ver`;
-      _avisoDeshacer(a==='visto' ? `✓ «${it.t}» vista${nota ? ' con un '+nota : ''}` : `＋ «${it.t}» para ver`, async ()=>{
+      _avisoDeshacer(a==='visto' ? `«${it.t}» vista${nota ? ' con un '+nota : ''}` : `＋ «${it.t}» para ver`, async ()=>{
         await _deshacerFila(it.tipo, it.id, null, rk)();
         _lhv.conocidos.delete(key); if(a==='visto') _lhv.vistas--; else _lhv.pendientes--;
         _lhv.i--; volver();
@@ -180,7 +180,7 @@
       menu.innerHTML = `<div class="lp-cab">${o.poster ? `<img src="https://image.tmdb.org/t/p/w92${o.poster}" alt="">` : ''}
           <div><div class="lp-t">${_escHtml(o.t||'')}</div><div class="lp-m">${o.tipo==='tv' ? 'Serie' : 'Película'}${o.f ? ' · '+String(o.f).slice(0,4) : ''}</div></div></div>
         <div id="lp-cuerpo">
-          ${visto ? '<div class="lp-ya">✓ Ya la tienes como vista</div>' : '<button type="button" class="lp-btn principal" onclick="lpAccion(\'visto\')">✓ Marcar como vista</button>'}
+          ${visto ? '<div class="lp-ya"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Ya la tienes como vista</div>' : '<button type="button" class="lp-btn principal" onclick="lpAccion(\'visto\')"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Marcar como vista</button>'}
           <button type="button" class="lp-btn" onclick="lpAccion('pendiente')">＋ Añadir a «Para ver»</button>
           <button type="button" class="lp-btn" onclick="lpAccion('ficha')">Abrir ficha</button>
           ${visto ? '' : '<button type="button" class="lp-btn" onclick="lpAccion(\'ocultar\')">No me interesa</button>'}
@@ -214,10 +214,10 @@
         else cuerpo.querySelectorAll('button').forEach(b=>b.disabled = false);
         return;
       }
-      if(await _lpGuardar(o, {visto:true}, `✓ «${o.t||''}» marcada como vista`)){
+      if(await _lpGuardar(o, {visto:true}, `«${o.t||''}» marcada como vista`)){
         // y, ya que estás, la nota
         window._lpNivelSel = null;
-        cuerpo.innerHTML = `<div class="lp-ya">✓ Marcada como vista. ¿Qué nota le pones?</div>
+        cuerpo.innerHTML = `<div class="lp-ya"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Marcada como vista. ¿Qué nota le pones?</div>
           <div class="pq-notas lp-notas">${Array.from({length:10},(_,k)=>k+1).map(n=>`<button type="button" class="pq-nota" onclick="lpNota(${n})">${n}</button>`).join('')}</div>
           <div class="pq-k">Ranking <span>(opcional: elígelo antes de la nota)</span></div>
           <div class="d-nivel-row lp-niveles" hidden>${_filaNiveles('lpNivel', _nivelDeTitulo(`${o.tipo}:${o.id}`))}</div>
@@ -232,14 +232,14 @@
     }
     function lpSoloNivel(){
       const o = window._lpObj;
-      if(o && window._lpNivelSel){ _colocarEnNivel(`${o.tipo}:${o.id}`, window._lpNivelSel); document.getElementById('lp-cuerpo').innerHTML = `<div class="lp-ya">✓ Colocada en ${window._lpNivelSel}</div>`; window._lpNivelSel = null; setTimeout(cerrarMenuLp, 900); return; }
+      if(o && window._lpNivelSel){ _colocarEnNivel(`${o.tipo}:${o.id}`, window._lpNivelSel); document.getElementById('lp-cuerpo').innerHTML = `<div class="lp-ya"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Colocada en ${window._lpNivelSel}</div>`; window._lpNivelSel = null; setTimeout(cerrarMenuLp, 900); return; }
       cerrarMenuLp();
     }
     async function lpNota(n){
       const o = window._lpObj; if(!o) return;
       if(window._lpNivelSel){ _colocarEnNivel(`${o.tipo}:${o.id}`, window._lpNivelSel); window._lpNivelSel = null; }
       document.querySelectorAll('#lp-cuerpo button').forEach(b=>b.disabled = true);
-      if(await _lpGuardar(o, {visto:true, puntuacion:n})){ document.getElementById('lp-cuerpo').innerHTML = `<div class="lp-ya">✓ Guardada con un ${n}</div>`; setTimeout(cerrarMenuLp, 900); }
+      if(await _lpGuardar(o, {visto:true, puntuacion:n})){ document.getElementById('lp-cuerpo').innerHTML = `<div class="lp-ya"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Guardada con un ${n}</div>`; setTimeout(cerrarMenuLp, 900); }
     }
     async function _tmdbCacheado(ruta){ if(!window._cacheSeries[ruta]) window._cacheSeries[ruta] = _tmdbJson(ruta).catch(e=>{ delete window._cacheSeries[ruta]; throw e; }); return window._cacheSeries[ruta]; }
     async function _siguienteEpisodio(id, prog){
@@ -262,10 +262,10 @@
         try{
           const n = await _siguienteEpisodio(it.tmdb_id, {...it._progreso, vistos:it.episodios_vistos}); it._siguiente = n;
           const q = n.queda && n.queda.eps>1 ? `<div class="cv-queda">Quedan ${n.queda.eps} ep.${n.queda.min?' · '+_duracionAprox(n.queda.min).replace(/^(unos|unas) /,'~'):''}</div>` : '';
-          if(n.alDia){ el.innerHTML = `<span class="cv-al-dia">✓ Al día${n.proximo && n.proximo.air_date ? ` · nuevo ${_fechaCorta(n.proximo.air_date)}` : ''}</span>`; return; }
+          if(n.alDia){ el.innerHTML = `<span class="cv-al-dia"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Al día${n.proximo && n.proximo.air_date ? ` · nuevo ${_fechaCorta(n.proximo.air_date)}` : ''}</span>`; return; }
           const sale = n.fecha && n.fecha>hoyISO;
           el.innerHTML = `<div class="cv-ep-t">T${n.s} · E${n.e}${n.nombre ? ' · '+_escHtml(n.nombre) : ''}</div>
-            ${sale ? `<div class="cv-sale">Sale el ${_fechaCorta(n.fecha)}</div>` : `${q}<button type="button" class="cv-visto" onclick="event.stopPropagation();cvMarcarVisto(${i}, this)">✓ Visto</button>`}`;
+            ${sale ? `<div class="cv-sale">Sale el ${_fechaCorta(n.fecha)}</div>` : `${q}<button type="button" class="cv-visto" onclick="event.stopPropagation();cvMarcarVisto(${i}, this)"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Visto</button>`}`;
         }catch(e){ el.innerHTML = ''; }
       }, 4);
     }
@@ -275,9 +275,9 @@
       const ev = JSON.parse(JSON.stringify(it.episodios_vistos||{}));
       ev[n.s] = [...new Set([...(ev[n.s]||[]), n.e])].sort((a,b)=>a-b);
       const { error } = await sb.from('mi_biblioteca').update({episodios_vistos:ev}).eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.tmdb_id).eq('tipo','tv');
-      if(error){ btn.disabled = false; btn.textContent = '✓ Visto'; _aviso('No se pudo guardar. Inténtalo de nuevo.', true); return; }
+      if(error){ btn.disabled = false; btn.textContent = 'Visto'; _aviso('No se pudo guardar. Inténtalo de nuevo.', true); return; }
       const previo = it.episodios_vistos || {};
-      _avisoDeshacer(`✓ ${it.titulo} · T${n.s} E${n.e} visto`, async ()=>{
+      _avisoDeshacer(`${it.titulo} · T${n.s} E${n.e} visto`, async ()=>{
         const { error:e2 } = await sb.from('mi_biblioteca').update({episodios_vistos:previo}).eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.tmdb_id).eq('tipo','tv');
         if(e2) throw e2; cargarContinuarViendo();
       });
@@ -482,8 +482,8 @@
           <div><div class="comparador-sinopsis-label">${_escHtml(comparadorA.title)}</div><div class="comparador-sinopsis-texto">${_escHtml(comparadorA.overview||'Sin sinopsis disponible.')}</div></div>
           <div><div class="comparador-sinopsis-label">${_escHtml(comparadorB.title)}</div><div class="comparador-sinopsis-texto">${_escHtml(comparadorB.overview||'Sin sinopsis disponible.')}</div></div>
         </div>
-        ${comunes.length?`<div class="progreso-temporadas-texto" style="text-align:center;margin-top:12px">🎭 Reparto en común: ${comunes.join(', ')}</div>`:''}
-        <div class="cta-btn cta-sec" style="margin-top:16px" onclick="reiniciarComparador()">🔄 Comparar otros dos</div>
+        ${comunes.length?`<div class="progreso-temporadas-texto" style="text-align:center;margin-top:12px">Reparto en común: ${comunes.join(', ')}</div>`:''}
+        <div class="cta-btn cta-sec" style="margin-top:16px" onclick="reiniciarComparador()">Comparar otros dos</div>
       `;
     }
     function reiniciarComparador(){

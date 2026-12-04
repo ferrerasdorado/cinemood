@@ -473,6 +473,11 @@
   width:16px; height:16px; stroke:#fff; fill:none;
   stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
 }
+.cta-btn svg, .ml-secundario svg, .lhv-si svg, .lp-ya svg, .lp-btn svg, .cv-al-dia svg, .cv-visto svg{
+  width:14px; height:14px; stroke:currentColor; fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  vertical-align:-2px; margin-right:3px;
+}
 .episodio-check svg{ width:16px; height:16px; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .episodio-check svg.ep-on{ stroke:var(--acento); }
 .episodio-check svg.ep-off{ stroke:var(--line); }
