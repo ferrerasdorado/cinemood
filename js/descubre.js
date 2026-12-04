@@ -12,14 +12,14 @@
         {k:'tend-s', t:'Tendencia esta semana · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
         {k:'pop-m', t:'Populares · Películas', tipo:'movie', r:pg=>`/movie/popular&language=es-ES&region=ES&page=${pg}`},
         {k:'pop-s', t:'Populares · Series', tipo:'tv', r:pg=>`/tv/popular&language=es-ES&page=${pg}`},
-        {k:'cines', t:'🍿 En cines', tipo:'movie', r:pg=>`/movie/now_playing&language=es-ES&region=ES&page=${pg}`},
-        {k:'prox', t:'📅 Próximamente en cines', tipo:'movie', calendario:true, custom:pg=>_descProximos(pg)},
-        {k:'emision', t:'📺 Series en emisión', tipo:'tv', r:pg=>`/tv/on_the_air&language=es-ES&page=${pg}`},
-        {k:'top-m', t:'⭐ Las mejor valoradas · Películas', tipo:'movie', r:pg=>`/movie/top_rated&language=es-ES&page=${pg}`},
-        {k:'top-s', t:'⭐ Las mejor valoradas · Series', tipo:'tv', r:pg=>`/tv/top_rated&language=es-ES&page=${pg}`},
+        {k:'cines', t:'En cines', tipo:'movie', r:pg=>`/movie/now_playing&language=es-ES&region=ES&page=${pg}`},
+        {k:'prox', t:'Próximamente en cines', tipo:'movie', calendario:true, custom:pg=>_descProximos(pg)},
+        {k:'emision', t:'Series en emisión', tipo:'tv', r:pg=>`/tv/on_the_air&language=es-ES&page=${pg}`},
+        {k:'top-m', t:'Las mejor valoradas · Películas', tipo:'movie', r:pg=>`/movie/top_rated&language=es-ES&page=${pg}`},
+        {k:'top-s', t:'Las mejor valoradas · Series', tipo:'tv', r:pg=>`/tv/top_rated&language=es-ES&page=${pg}`},
         ..._descEncantariaFilas(''),
         ..._descJoyas(''),
-        {k:'publico-critica', t:'🍿 Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)},
+        {k:'publico-critica', t:'Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)},
       ].reduce((acc,f,i)=>{ acc.push(f); if(i===1) acc.push(..._descMezclasFilas('')); return acc; }, []);
       const n = (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] || 'la plataforma';
       const base = t => `/discover/${t}&language=es-ES&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate`;
@@ -28,10 +28,10 @@
       return [...paraTi,
         {k:`p${prov}-pop-m`, t:`Lo más visto en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=popularity.desc&page=${pg}`},
         {k:`p${prov}-pop-s`, t:`Lo más visto en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=popularity.desc&page=${pg}`},
-        {k:`p${prov}-new-m`, t:`🆕 Estrenos recientes en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=${fecha('movie')}.desc&${fecha('movie')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
-        {k:`p${prov}-new-s`, t:`🆕 Estrenos recientes en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=${fecha('tv')}.desc&${fecha('tv')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
-        {k:`p${prov}-top-m`, t:`⭐ Las mejor valoradas en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=vote_average.desc&vote_count.gte=500&page=${pg}`},
-        {k:`p${prov}-top-s`, t:`⭐ Las mejor valoradas en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=vote_average.desc&vote_count.gte=300&page=${pg}`},
+        {k:`p${prov}-new-m`, t:`Estrenos recientes en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=${fecha('movie')}.desc&${fecha('movie')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
+        {k:`p${prov}-new-s`, t:`Estrenos recientes en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=${fecha('tv')}.desc&${fecha('tv')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
+        {k:`p${prov}-top-m`, t:`Las mejor valoradas en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=vote_average.desc&vote_count.gte=500&page=${pg}`},
+        {k:`p${prov}-top-s`, t:`Las mejor valoradas en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=vote_average.desc&vote_count.gte=300&page=${pg}`},
         ..._descEncantariaFilas(prov),
         ..._descJoyas(prov),
       ].reduce((acc,f,i)=>{ acc.push(f); if(i===1) acc.push(..._descMezclasFilas(prov)); return acc; }, []);
@@ -40,14 +40,14 @@
     function _descEncantariaFilas(prov){
       if(!sesionActual) return [];
       const n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
-      return [['movie','Películas'],['tv','Series']].map(([t,l])=>({k:`encanta-${t}-${prov}`, t:`🔮 Te encantaría y casi nadie la ha visto${n ? ' · '+n : ''} · ${l}`, tipo:t, custom:pg=>_descEncantaria(prov, t, pg)}));
+      return [['movie','Películas'],['tv','Series']].map(([t,l])=>({k:`encanta-${t}-${prov}`, t:`Te encantaría y casi nadie la ha visto${n ? ' · '+n : ''} · ${l}`, tipo:t, custom:pg=>_descEncantaria(prov, t, pg)}));
     }
     function _descJoyas(prov){
       const hoy = new Date().toISOString().slice(0,10), n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
       const pq = prov ? `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate` : '';
       return [
-        {k:`joyas-m-${prov}`, t:`💎 Joyas ocultas${n ? ' en '+n : ''} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.4&vote_count.gte=${prov?60:150}&vote_count.lte=1800&primary_release_date.lte=${hoy}&without_genres=99,10770&with_runtime.gte=70&page=${pg}`},
-        {k:`joyas-s-${prov}`, t:`💎 Joyas ocultas${n ? ' en '+n : ''} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.6&vote_count.gte=${prov?40:80}&vote_count.lte=900&first_air_date.lte=${hoy}&without_genres=10763,10764,10767,99,16&page=${pg}`},
+        {k:`joyas-m-${prov}`, t:`Joyas ocultas${n ? ' en '+n : ''} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.4&vote_count.gte=${prov?60:150}&vote_count.lte=1800&primary_release_date.lte=${hoy}&without_genres=99,10770&with_runtime.gte=70&page=${pg}`},
+        {k:`joyas-s-${prov}`, t:`Joyas ocultas${n ? ' en '+n : ''} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.6&vote_count.gte=${prov?40:80}&vote_count.lte=900&first_air_date.lte=${hoy}&without_genres=10763,10764,10767,99,16&page=${pg}`},
       ];
     }
     async function _descDatos(fila, pg){
@@ -82,24 +82,24 @@
     }
     // Explorar por género: tarjetas que abren una rejilla con orden y tipo (y la plataforma elegida, si hay)
     const DESC_GENEROS = [
-      {k:'accion', n:'Acción', e:'💥', c:'#b52c29', movie:'with_genres=28', tv:'with_genres=10759'},
-      {k:'comedia', n:'Comedia', e:'😂', c:'#d4861c', movie:'with_genres=35&without_genres=16', tv:'with_genres=35&without_genres=16'},
-      {k:'drama', n:'Drama', e:'🎭', c:'#6b4fa0', movie:'with_genres=18', tv:'with_genres=18'},
-      {k:'terror', n:'Terror', e:'👻', c:'#3a3d3b', movie:'with_genres=27'},
-      {k:'thriller', n:'Thriller', e:'🔪', c:'#3c4a5c', movie:'with_genres=53', tv:'with_genres=80|9648'},
-      {k:'scifi', n:'Ciencia ficción', e:'🚀', c:'#1f5f8b', movie:'with_genres=878', tv:'with_genres=10765'},
-      {k:'fantasia', n:'Fantasía', e:'🐉', c:'#3d6651', movie:'with_genres=14', tv:'with_genres=10765'},
-      {k:'crimen', n:'Crimen', e:'🕵️', c:'#6a4330', movie:'with_genres=80', tv:'with_genres=80'},
-      {k:'romance', n:'Romance', e:'💕', c:'#c2456b', movie:'with_genres=10749'},
-      {k:'animacion', n:'Animación', e:'🎨', c:'#e0703a', movie:'with_genres=16', tv:'with_genres=16'},
-      {k:'anime', n:'Anime', e:'🍥', c:'#d4497f', movie:'with_genres=16&with_original_language=ja', tv:'with_genres=16&with_original_language=ja'},
-      {k:'docu', n:'Documentales', e:'🌍', c:'#4f7a3a', movie:'with_genres=99', tv:'with_genres=99'},
-      {k:'familia', n:'En familia', e:'👨‍👩‍👧', c:'#3a8fb7', movie:'with_genres=10751', tv:'with_genres=10751'},
-      {k:'belicas', n:'Bélicas', e:'🎖️', c:'#5c5a3a', movie:'with_genres=10752', tv:'with_genres=10768'},
-      {k:'western', n:'Western', e:'🤠', c:'#9a6a34', movie:'with_genres=37', tv:'with_genres=37'},
-      {k:'espanol', n:'Cine español', e:'🇪🇸', c:'#c4302b', movie:'with_origin_country=ES&with_original_language=es', tv:'with_origin_country=ES&with_original_language=es'},
-      {k:'corea', n:'Coreanas', e:'🇰🇷', c:'#2f4f8f', movie:'with_original_language=ko', tv:'with_original_language=ko&with_genres=18'},
-      {k:'clasicos', n:'Clásicos', e:'🎞️', c:'#6b5b4a', movie:'primary_release_date.lte=1979-12-31', clasico:true},
+      {k:'accion', n:'Acción', c:'#b52c29', movie:'with_genres=28', tv:'with_genres=10759'},
+      {k:'comedia', n:'Comedia', c:'#d4861c', movie:'with_genres=35&without_genres=16', tv:'with_genres=35&without_genres=16'},
+      {k:'drama', n:'Drama', c:'#6b4fa0', movie:'with_genres=18', tv:'with_genres=18'},
+      {k:'terror', n:'Terror', c:'#3a3d3b', movie:'with_genres=27'},
+      {k:'thriller', n:'Thriller', c:'#3c4a5c', movie:'with_genres=53', tv:'with_genres=80|9648'},
+      {k:'scifi', n:'Ciencia ficción', c:'#1f5f8b', movie:'with_genres=878', tv:'with_genres=10765'},
+      {k:'fantasia', n:'Fantasía', c:'#3d6651', movie:'with_genres=14', tv:'with_genres=10765'},
+      {k:'crimen', n:'Crimen', c:'#6a4330', movie:'with_genres=80', tv:'with_genres=80'},
+      {k:'romance', n:'Romance', c:'#c2456b', movie:'with_genres=10749'},
+      {k:'animacion', n:'Animación', c:'#e0703a', movie:'with_genres=16', tv:'with_genres=16'},
+      {k:'anime', n:'Anime', c:'#d4497f', movie:'with_genres=16&with_original_language=ja', tv:'with_genres=16&with_original_language=ja'},
+      {k:'docu', n:'Documentales', c:'#4f7a3a', movie:'with_genres=99', tv:'with_genres=99'},
+      {k:'familia', n:'En familia', c:'#3a8fb7', movie:'with_genres=10751', tv:'with_genres=10751'},
+      {k:'belicas', n:'Bélicas', c:'#5c5a3a', movie:'with_genres=10752', tv:'with_genres=10768'},
+      {k:'western', n:'Western', c:'#9a6a34', movie:'with_genres=37', tv:'with_genres=37'},
+      {k:'espanol', n:'Cine español', c:'#c4302b', movie:'with_origin_country=ES&with_original_language=es', tv:'with_origin_country=ES&with_original_language=es'},
+      {k:'corea', n:'Coreanas', c:'#2f4f8f', movie:'with_original_language=ko', tv:'with_original_language=ko&with_genres=18'},
+      {k:'clasicos', n:'Clásicos', c:'#6b5b4a', movie:'primary_release_date.lte=1979-12-31', clasico:true},
     ];
     function _descPintarGeneros(prov){
       const n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
@@ -134,7 +134,7 @@
       const F = window._descF;
       el.innerHTML = `<select onchange="descCambiarFiltro('ep',this.value)" aria-label="Época">${DESC_EPOCAS.map(([v,l])=>`<option value="${v}"${v===F.ep?' selected':''}>${l}</option>`).join('')}</select>
         <select onchange="descCambiarFiltro('nota',this.value)" aria-label="Nota mínima">${[['','Cualquier nota'],['6','★ 6 o más'],['7','★ 7 o más'],['8','★ 8 o más']].map(([v,l])=>`<option value="${v}"${v===F.nota?' selected':''}>${l}</option>`).join('')}</select>
-        <button type="button" class="desc-dado" onclick="descDado()" title="Elegir uno al azar" aria-label="Elegir uno al azar">🎲</button>`;
+        <button type="button" class="desc-dado" onclick="descDado()" title="Elegir uno al azar" aria-label="Elegir uno al azar"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg></button>`;
     }
     function descCambiarFiltro(campo, v){
       window._descF[campo] = v;
@@ -142,7 +142,7 @@
       if(a.f.genero) descAbrirGenero(a.f.genero.k, a.f.genero.tipo, a.f.genero.orden);
       else _descTodoIniciar(a.f, a.titulo, a.ctl);
     }
-    // 🎲: la ruleta de Sorpréndeme, pero con lo que estás viendo en la rejilla (ya filtrado)
+    // Ruleta de Sorpréndeme, pero con lo que estás viendo en la rejilla (ya filtrado)
     async function descDado(){
       const d = window._descTodo; if(!d) return;
       if(d.lista.length<10 && d.pg<Math.min(d.paginas,20)) await _descTodoMas();
@@ -196,8 +196,8 @@
       const visto = x => vistos.has(`${x.id}-${t}`), nV = todos.filter(visto).length, total = todos.length;
       const pct = total ? Math.round(nV/total*100) : 0;
       const sub = document.getElementById('imp-entrada-sub'); if(sub && t==='movie' && sesionActual) sub.textContent = `Has visto ${nV} de las ${total} mejores películas`;
-      document.getElementById('imp-progreso').innerHTML = `<div class="saga-progreso"><div class="saga-prog-t"><b>Has visto ${nV} de ${total}</b> · ${nV===total ? '¡todas! 🏆' : `te faltan ${total-nV}`}</div><div class="lg-barra"><div style="width:${pct}%"></div></div>
-        <div class="saga-prog-m">${pct>=80 ? '🏆 Nivel leyenda' : pct>=50 ? '🎬 Cinéfilo de verdad' : pct>=25 ? '🍿 Vas por buen camino' : '🌱 Te queda mucho por disfrutar'} · las ${total} ${t==='tv'?'series':'películas'} mejor valoradas en TMDB con muchos votos</div></div>`;
+      document.getElementById('imp-progreso').innerHTML = `<div class="saga-progreso"><div class="saga-prog-t"><b>Has visto ${nV} de ${total}</b> · ${nV===total ? '¡todas!' : `te faltan ${total-nV}`}</div><div class="lg-barra"><div style="width:${pct}%"></div></div>
+        <div class="saga-prog-m">${pct>=80 ? 'Nivel leyenda' : pct>=50 ? 'Cinéfilo de verdad' : pct>=25 ? 'Vas por buen camino' : 'Te queda mucho por disfrutar'} · las ${total} ${t==='tv'?'series':'películas'} mejor valoradas en TMDB con muchos votos</div></div>`;
       document.getElementById('imp-ctl').innerHTML = `<div class="fm-tipos">${[[false,'Todas'],[true,'Solo las que me faltan']].map(([v,l])=>`<button type="button" class="fm-tipo${window._imp.falta===v?' activo':''}" onclick="impCambiar('falta',${v})">${l}</button>`).join('')}</div>
         <select onchange="impCambiar('orden',this.value)" aria-label="Ordenar"><option value="rank"${window._imp.orden==='rank'?' selected':''}>Por puesto</option><option value="gusto"${window._imp.orden==='gusto'?' selected':''}>Según mi gusto</option><option value="anio"${window._imp.orden==='anio'?' selected':''}>Por año</option></select>`;
       let l = todos.filter(x=>!window._imp.falta || !visto(x));
@@ -208,12 +208,12 @@
       document.getElementById('imp-lista').innerHTML = l.length ? l.map((x,i)=>`<div class="saga-fila${visto(x)?' visto':''}" onclick="abrirDetalle(_impLista[${i}])" ${_lp({id:x.id,tipo:t,t:x.title,poster:x.poster_path,f:x.release_date})}>
           <span class="saga-n">${x._rank}</span><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt="">
           <div class="fm-info"><div class="fm-t">${_escHtml(x.title)}</div><div class="fm-m">${(x.release_date||'').slice(0,4)} · ★ ${(x.vote_average||0).toFixed(1)}</div></div>
-          ${visto(x) ? '<span class="saga-e v">✓ Vista</span>' : `<button type="button" class="imp-marcar" onclick="event.stopPropagation();impMarcar(${i},this)" aria-label="Marcar como vista">✓</button>`}</div>`).join('') : '<div class="pq-fin"><div class="pq-fin-e">🏆</div><div class="pq-fin-t">¡Las has visto todas!</div></div>';
+          ${visto(x) ? '<span class="saga-e v"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Vista</span>' : `<button type="button" class="imp-marcar" onclick="event.stopPropagation();impMarcar(${i},this)" aria-label="Marcar como vista"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></button>`}</div>`).join('') : `<div class="pq-fin"><div class="pq-fin-e"><svg viewBox="0 0 24 24"><path d="M8 3h8v4a4 4 0 0 1-8 0V3Z"/><path d="M8 4H4v2a4 4 0 0 0 4 4"/><path d="M16 4h4v2a4 4 0 0 1-4 4"/><path d="M12 11v4"/><path d="M8 19h8"/><path d="M10 15h4v4h-4z"/></svg></div><div class="pq-fin-t">¡Las has visto todas!</div></div>`;
     }
     async function impMarcar(i, btn){
       const x = (window._impLista||[])[i]; if(!x) return;
       btn.disabled = true;
-      if(await _lpGuardar({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date}, {visto:true}, `✓ «${x.title}» marcada como vista`)) _impPintar();
+      if(await _lpGuardar({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date}, {visto:true}, `«${x.title}» marcada como vista`)) _impPintar();
       else btn.disabled = false;
     }
     // ══ ¿QUÉ VEMOS?: baraja de recomendaciones; → «Para ver», ← «No me interesa», ↑ ficha ══
@@ -266,7 +266,7 @@
     }
     function _qvPintar(){
       const q = window._qv, mesa = document.getElementById('qv-mesa');
-      if(!q.mazo.length){ mesa.innerHTML = '<div class="pq-fin"><div class="pq-fin-e">🍿</div><div class="pq-fin-t">No quedan más por ahora</div><p class="rk-ayuda">Vuelve más tarde o cambia de tipo o de plataforma en Descubre.</p></div>'; return; }
+      if(!q.mazo.length){ mesa.innerHTML = '<div class="pq-fin"><div class="pq-fin-e"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><div class="pq-fin-t">No quedan más por ahora</div><p class="rk-ayuda">Vuelve más tarde o cambia de tipo o de plataforma en Descubre.</p></div>'; return; }
       mesa.innerHTML = (q.mazo[1] ? _qvTarjeta(q.mazo[1], false) : '') + _qvTarjeta(q.mazo[0], true);
       const sig = q.mazo[2]; if(sig){ const im = new Image(); im.src = `https://image.tmdb.org/t/p/w500${sig.poster_path}`; }
       _qvArrastre(document.getElementById('qv-arriba'));
@@ -296,7 +296,7 @@
       }
     }
     // ══ CALENDARIO DE ESTRENOS EN CINES (España), mes a mes ══
-    const CAL_MODOS = [['cines','🍿 Cines'],['casa','🏠 En casa'],['series','📺 Series']];
+    const CAL_MODOS = [['cines','Cines'],['casa','En casa'],['series','Series']];
     async function abrirCalendario(modo){
       irA('p-calendario');
       const h = new Date(); window._cal = window._cal || {y:h.getFullYear(), m:h.getMonth(), sel:null, modo:'cines'};
@@ -360,7 +360,7 @@
       el.innerHTML = `<div class="fm-k">${d.toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'}).replace(/^./, x=>x.toUpperCase())} · ${l.length ? `${l.length} ${l.length===1?'estreno':'estrenos'}` : 'sin estrenos'}</div>
         ${l.map((x,i)=>`<div class="saga-fila" onclick="abrirDetalle(_calLista[${i}])" ${_lp({id:x.id,tipo:x._tipo,t:x.title,poster:x.poster_path,f:x.release_date})}>
           <img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt="">
-          <div class="fm-info"><div class="fm-t">${_escHtml(x.title)}</div><div class="fm-m">${modo==='casa' ? '🏠 Para alquilar o comprar' : modo==='series' ? '📺 Serie nueva' : '🍿 En cines'} · ${_escHtml(_descFecha(x, true).replace(/^Estreno: /,''))}</div>${x.overview ? `<div class="cal-sin">${_escHtml(x.overview)}</div>` : ''}</div>${_descMarca(x) ? `<span class="saga-e p">${(window.idsVistosSet||new Set()).has(`${x.id}-${x._tipo}`) ? '✓ Vista' : '🔖 Para ver'}</span>` : ''}</div>`).join('')}`;
+          <div class="fm-info"><div class="fm-t">${_escHtml(x.title)}</div><div class="fm-m">${modo==='casa' ? 'Para alquilar o comprar' : modo==='series' ? 'Serie nueva' : 'En cines'} · ${_escHtml(_descFecha(x, true).replace(/^Estreno: /,''))}</div>${x.overview ? `<div class="cal-sin">${_escHtml(x.overview)}</div>` : ''}</div>${_descMarca(x) ? `<span class="saga-e p">${(window.idsVistosSet||new Set()).has(`${x.id}-${x._tipo}`) ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Vista' : '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg> Para ver'}</span>` : ''}</div>`).join('')}`;
     }
     // Próximos estrenos en cines de España: las más populares de los próximos 4 meses, ordenadas por fecha
     async function _descProximos(pg){
@@ -394,11 +394,11 @@
     }
     function _descMarca(p){
       const k = `${p.id}-${p._tipo}`;
-      if((window.idsVistosSet||new Set()).has(k)) return '<span class="desc-marca visto" title="Vista">✓</span>';
-      if((window._descPend||new Set()).has(k)) return '<span class="desc-marca pend" title="En «Para ver»">🔖</span>';
+      if((window.idsVistosSet||new Set()).has(k)) return '<span class="desc-marca visto" title="Vista"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span>';
+      if((window._descPend||new Set()).has(k)) return '<span class="desc-marca pend" title="En «Para ver»"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg></span>';
       return '';
     }
-    // Al volver a Descubre solo se actualizan ✓ y 🔖 (por si has marcado algo mientras tanto)
+    // Al volver a Descubre solo se actualizan las marcas de vista/pendiente (por si has marcado algo mientras tanto)
     async function _descRefrescarMarcas(){
       await _descCargarPendientes();
       document.querySelectorAll('#p-descubre .desc-card[data-k], #p-descubre-todo .desc-card[data-k], #p-descubre-todo .desc-rk[data-k]').forEach(c=>{
@@ -431,11 +431,11 @@
     }
     function _descPintarOrden(){
       const bb = document.getElementById('desc-bueno');
-      if(bb){ const on = _descSoloBueno(); bb.style.display = sesionActual ? '' : 'none'; bb.classList.toggle('activo', on); bb.setAttribute('aria-pressed', String(on)); bb.textContent = on ? 'Lo bueno ✓' : 'Lo bueno'; }
+      if(bb){ const on = _descSoloBueno(); bb.style.display = sesionActual ? '' : 'none'; bb.classList.toggle('activo', on); bb.setAttribute('aria-pressed', String(on)); bb.textContent = 'Lo bueno'; }
       const b = document.getElementById('desc-orden'); if(!b) return;
       b.style.display = sesionActual ? '' : 'none';
       const on = _descOrdenParaMi(); b.classList.toggle('activo', on); b.setAttribute('aria-pressed', String(on));
-      b.textContent = on ? 'Para mí ✓' : 'Para mí';
+      b.textContent = 'Para mí';
     }
     async function descAlternarOrden(){
       try{ localStorage.setItem('cm:descOrden', _descOrdenParaMi() ? '' : 'parami'); }catch(e){}
@@ -474,7 +474,7 @@
       _descImagenesGeneros(prov);
       _descPintarTop10(prov);
       _descPintarEstudios();
-      cont.innerHTML = filas.map((f,fi)=>`<section class="desc-fila"><div class="desc-fila-cab"><h3>${_escHtml(f.t.replace(/ · (Películas|Series)$/,''))}${/ · (Películas|Series)$/.test(f.t) ? `<span class="desc-tipo">${f.tipo==='tv'?'Series':'Películas'}</span>` : ''}</h3>${f.calendario ? `<button type="button" class="desc-todo desc-cal-btn" onclick="abrirCalendario()">📅 Calendario</button>` : ''}<button type="button" class="desc-todo" onclick="descVerTodo(${fi})">Ver todo ›</button></div>
+      cont.innerHTML = filas.map((f,fi)=>`<section class="desc-fila"><div class="desc-fila-cab"><h3>${_escHtml(f.t.replace(/ · (Películas|Series)$/,''))}${/ · (Películas|Series)$/.test(f.t) ? `<span class="desc-tipo">${f.tipo==='tv'?'Series':'Películas'}</span>` : ''}</h3>${f.calendario ? `<button type="button" class="desc-todo desc-cal-btn" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg> Calendario</button>` : ''}<button type="button" class="desc-todo" onclick="descVerTodo(${fi})">Ver todo ›</button></div>
         <div class="desc-scroll" id="desc-f-${fi}">${Array(5).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join('')}</div></section>`).join('');
       if(!hero.innerHTML) hero.innerHTML = '<div class="desc-hero skeleton"></div>';
       _descCargarPendientes();
@@ -506,7 +506,7 @@
           <div class="desc-hero-t">${_escHtml(p.title)}</div>
           <div class="desc-hero-m">${p.release_date ? p.release_date.slice(0,4) : ''} · ${p._tipo==='tv' ? 'Serie' : 'Película'}${p.vote_average ? ` · ★ ${p.vote_average.toFixed(1)}` : ''}</div>
           ${p.overview ? `<div class="desc-hero-s">${_escHtml(p.overview)}</div>` : ''}
-          <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();descHeroPendiente(this)">＋ Para ver</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido"><svg viewBox="0 0 24 24" style="width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button></div>
+          <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();descHeroPendiente(this)">＋ Para ver</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido">${_SVG_SONIDO_MUDO}</button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button></div>
         </div></div>`;
       _descHeroVideo();
     }
@@ -528,17 +528,19 @@
         setTimeout(()=>{ d.classList.add('on'); const b = document.getElementById('desc-hero-sonido'); if(b) b.hidden = false; }, 4000); // se deja la foto hasta que YouTube quita sus rótulos del principio
       }, 2000);
     }
-    function _descHeroParar(){ clearTimeout(window._heroT); document.querySelectorAll('.desc-hero-video').forEach(v=>v.remove()); window._heroSonido = false; const b = document.getElementById('desc-hero-sonido'); if(b){ b.hidden = true; b.textContent = '🔇'; } }
+    const _SVG_SONIDO_MUDO = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>';
+    const _SVG_SONIDO_ON = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8 8 0 0 1 0 12"/></svg>';
+    function _descHeroParar(){ clearTimeout(window._heroT); document.querySelectorAll('.desc-hero-video').forEach(v=>v.remove()); window._heroSonido = false; const b = document.getElementById('desc-hero-sonido'); if(b){ b.hidden = true; b.innerHTML = _SVG_SONIDO_MUDO; } }
     function descHeroSonido(){
       const f = document.querySelector('.desc-hero-video iframe'); if(!f) return;
       window._heroSonido = !window._heroSonido;
       try{ f.contentWindow.postMessage(JSON.stringify({event:'command', func: window._heroSonido ? 'unMute' : 'mute', args:[]}), '*'); }catch(e){}
-      document.getElementById('desc-hero-sonido').textContent = window._heroSonido ? '🔊' : '🔇';
+      document.getElementById('desc-hero-sonido').innerHTML = window._heroSonido ? _SVG_SONIDO_ON : _SVG_SONIDO_MUDO;
     }
     async function descHeroPendiente(btn){
       const p = window._descHero; if(!p) return;
       btn.disabled = true;
-      if(await _lpGuardar({id:p.id, tipo:p._tipo, t:p.title, poster:p.poster_path, f:p.release_date}, {pendiente:true}, `＋ «${p.title}» añadida a «Para ver»`)){ btn.textContent = '✓ En tu lista'; (window._descPend = window._descPend || new Set()).add(`${p.id}-${p._tipo}`); }
+      if(await _lpGuardar({id:p.id, tipo:p._tipo, t:p.title, poster:p.poster_path, f:p.release_date}, {pendiente:true}, `«${p.title}» añadida a «Para ver»`)){ btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En tu lista'; (window._descPend = window._descPend || new Set()).add(`${p.id}-${p._tipo}`); }
       else btn.disabled = false;
     }
     // «Ver todo»: rejilla con todas las páginas, se cargan más al bajar

@@ -280,7 +280,7 @@
 #p-descubre .desc-gen.con-img{ background:var(--img) center/cover no-repeat; }
 #p-descubre .desc-gen::after{
   content:""; position:absolute; inset:0;
-  background:linear-gradient(130deg, color-mix(in srgb, var(--c,var(--acento)) 42%, transparent), rgba(9,9,11,.85));
+  background:linear-gradient(130deg, rgba(9,9,11,.5), rgba(9,9,11,.9));
 }
 #p-descubre .desc-gen-n{
   position:absolute; left:13px; bottom:11px; z-index:2;
@@ -427,6 +427,28 @@
   width:54px; height:54px; stroke:var(--noir-amber,#FF7A3D); fill:none;
   stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
 }
+.pq-fin-e{ display:flex; align-items:center; justify-content:center; }
+.pq-fin-e svg{
+  width:48px; height:48px; stroke:var(--noir-amber,#FF7A3D); fill:none;
+  stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
+}
+.desc-marca svg{
+  width:13px; height:13px; stroke:#fff; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+.desc-marca.pend svg{ fill:#fff; stroke:none; }
+.desc-cal-btn{ display:inline-flex; align-items:center; gap:5px; }
+.desc-cal-btn svg{
+  width:15px; height:15px; stroke:currentColor; fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+.desc-hero-sonido svg{
+  width:17px; height:17px; stroke:currentColor; fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+.saga-e{ display:inline-flex; align-items:center; gap:3px; }
+.saga-e svg{ width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.saga-e.p svg{ fill:currentColor; stroke:none; }
 .sg-sinfoto{ color:var(--muted); }
 .sg-sinfoto svg{
   width:0.85em; height:0.85em; stroke:currentColor; fill:none;
@@ -439,4 +461,9 @@
 .sg-big svg{
   width:0.85em; height:0.85em; stroke:var(--noir-amber,#FF7A3D); fill:none;
   stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
+}
+.desc-dado{ display:inline-flex; align-items:center; justify-content:center; }
+.desc-dado svg{
+  width:16px; height:16px; stroke:#fff; fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
 }
