@@ -620,6 +620,27 @@
         img.src = src + '?cors=1';
       }catch(e){ _fichaLogoListo(); /* se queda el título en texto, comportamiento de siempre */ }
     }
+    // Resalta en rojo (negrita) el título de la obra dentro de la sinopsis, a modo de énfasis (como el mockup).
+    function _sinopsisEnfasis(texto, d){
+      const t = (texto||'').trim();
+      if(!t) return 'Sin sinopsis disponible.';
+      let html = _escHtml(t);
+      const brutos = [d&&(d.title||d.name), d&&(d.original_title||d.original_name)]
+        .map(x=>(x||'').trim()).filter(x=>x.length>=3);
+      // sin duplicados y sin subtítulos contenidos en otro más largo (evita <b> anidados)
+      const titulos = [];
+      brutos.sort((a,b)=>b.length-a.length).forEach(x=>{
+        if(!titulos.some(y=>y.toLowerCase()===x.toLowerCase() || y.toLowerCase().includes(x.toLowerCase()))) titulos.push(x);
+      });
+      titulos.forEach(tit=>{
+        const esc = _escHtml(tit).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        try{
+          const re = new RegExp('(^|[^\\p{L}\\p{N}])('+esc+')(?![\\p{L}\\p{N}])','giu');
+          html = html.replace(re, (m,pre,match)=> pre+'<b>'+match+'</b>');
+        }catch(e){}
+      });
+      return html;
+    }
     async function _cargarColeccion(d,tipo){
       const box = document.getElementById('d-coleccion-box');
       if(tipo!=='movie' || !d.belongs_to_collection){ return; } // ya se deja oculta por defecto al abrir la ficha
@@ -728,7 +749,7 @@
         let sinopsis=d.overview&&d.overview.trim();
         if(!sinopsis){try{sinopsis=(await(await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=en-US`)).json()).overview||'';}catch(e){}
           if(peliculaActual!==p)return;}
-        document.getElementById('d-sinopsis').textContent=sinopsis||'Sin sinopsis disponible.';
+        document.getElementById('d-sinopsis').innerHTML=_sinopsisEnfasis(sinopsis, d);
         if(d.vote_count){const v=d.vote_count>=1000?(d.vote_count/1000).toFixed(1)+'K':d.vote_count;document.getElementById('d-votos').textContent=`· ${v} votos`;}
         const items=[];
         if(tipo==='movie'){

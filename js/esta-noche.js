@@ -123,6 +123,29 @@
         }, 2500);
       }catch(e){}
     }
+    // Logo oficial del título (artwork) sobre el hero de Inicio, como en la ficha.
+    // Si TMDB tiene logo, sustituye al título serif; si no, se queda el serif de siempre.
+    async function _nocheLogoInicio(x){
+      try{
+        const box = document.getElementById('inicio-noche'); if(!box) return;
+        const hero = box.querySelector('.noche-hero'); if(!hero) return;
+        const t = hero.querySelector('.noche-t'); if(!t) return;
+        const data = await _tmdbJson(`/${x._tipo}/${x.id}/images&include_image_language=es,en,null`).catch(()=>null);
+        if(!data) return;
+        const logos = data.logos||[];
+        const eleg = logos.find(l=>l.iso_639_1==='es') || logos.find(l=>l.iso_639_1===null) || logos.find(l=>l.iso_639_1==='en') || logos[0];
+        if(!eleg || !eleg.file_path) return;
+        if(box.querySelector('.noche-hero') !== hero) return; // ya se reemplazó el hero
+        const img = new Image();
+        img.className = 'noche-logo';
+        img.alt = x.title || '';
+        img.onload = ()=>{
+          const t2 = box.querySelector('.noche-hero .noche-t');
+          if(t2 && box.querySelector('.noche-hero') === hero) t2.replaceWith(img);
+        };
+        img.src = `https://image.tmdb.org/t/p/w500${eleg.file_path}`;
+      }catch(e){}
+    }
     async function cargarNocheInicio(){
       const box = document.getElementById('inicio-noche'); if(!box) return;
       if(!sesionActual){ box.innerHTML = ''; return; }
@@ -132,7 +155,7 @@
         if(!r) { box.innerHTML = ''; return; }
         window._nocheActual = r.mazo[0] || null;
         box.innerHTML = r.mazo.length ? _nocheTarjeta(r.mazo[0], true) : _nocheVacia(r);
-        if(r.mazo.length) _nocheTrailerInicio(r.mazo[0]);
+        if(r.mazo.length){ _nocheLogoInicio(r.mazo[0]); _nocheTrailerInicio(r.mazo[0]); }
       }catch(e){ box.innerHTML = ''; }
     }
     function _nochePintarOpts(){
