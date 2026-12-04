@@ -20,13 +20,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=70239498">
-  <link rel="stylesheet" href="css/editorial.css?v=f89cef16">
-  <link rel="stylesheet" href="css/fuentes-nas.css?v=5b77a01e">
-  <link rel="stylesheet" href="css/acceso.css?v=f46c78e5">
-  <link rel="stylesheet" href="css/componentes.css?v=0a7cb855">
-  <link rel="stylesheet" href="css/modo-tele.css?v=96a5c72e">
-  <link rel="stylesheet" href="css/noir.css?v=fe8f9480">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css?v=5369ba0b">
+  <link rel="stylesheet" href="css/editorial.css?v=6d862a98">
+  <link rel="stylesheet" href="css/fuentes-nas.css?v=27eddcf6">
+  <link rel="stylesheet" href="css/acceso.css?v=fff7290e">
+  <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
+  <link rel="stylesheet" href="css/modo-tele.css?v=b9ad88fb">
+  <link rel="stylesheet" href="css/noir.css?v=49fe311f">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -108,13 +110,12 @@
   <div class="pantalla activa" id="p-inicio">
     <div class="wrap">
       <div class="inicio-header-row">
-        <div>
-          <h1 class="marca"><svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg><span class="marca-t"><span class="marca-n">Cine<b>Mood</b></span><span class="saludo" id="saludo-movil"></span></span></h1>
+        <div class="inicio-marca">
+          <svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg>
+          <span class="saludo" id="saludo-movil"></span>
         </div>
-        <div class="inicio-mis-acciones" style="display:flex;gap:8px">
-          <button class="cuenta-btn-mobile" type="button" onclick="abrirDirecto()" aria-label="En directo" title="Canales de TV en directo"><svg class="hdr-ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 3l4 4 4-4"/></svg></button>
-          <button class="cuenta-btn-mobile btn-modo-tele" type="button" onclick="mtActivar(true)" aria-label="Modo TV" title="Modo TV: la interfaz de la app de Android TV"><svg class="hdr-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></button>
-          <div class="cuenta-btn-mobile" id="cuenta-btn-mobile" onclick="mostrarCuenta()" role="button" aria-label="Tu cuenta"><svg class="hdr-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></div>
+        <div class="inicio-mis-acciones">
+          <div class="cuenta-btn-mobile av-perfil" id="cuenta-btn-mobile" onclick="mostrarCuenta()" role="button" tabindex="0" aria-label="Tu perfil"><span id="inicio-avatar-ini">·</span></div>
         </div>
       </div>
       <div id="inicio-noche"></div>
@@ -739,6 +740,8 @@
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirAddons()"><span><svg viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 1 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 1 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14H4.5a2 2 0 1 1 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/></svg></span>Mis addons</button>
           <button type="button" class="tu-btn" onclick="abrirVideos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18M3 14.5h18M8 5v14M16 5v14"/></svg></span>Mis vídeos</button>
+          <button type="button" class="tu-btn" onclick="abrirDirecto()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12"/></svg></span>TV en directo</button>
+          <button type="button" class="tu-btn" onclick="mtActivar(true)"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span>Modo TV</button>
           <button type="button" class="tu-btn" onclick="abrirListasTv()"><span><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span>Listas de TV</button>
           <button type="button" class="tu-btn" onclick="abrirVincularTv()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>Vincular una TV</button>
           <button type="button" class="tu-btn" onclick="irA('p-guia-tv')"><span><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M8 8l-1.5-3M16 8l1.5-3"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg></span>Instalar en Android TV</button>
@@ -1352,46 +1355,46 @@
   </div>
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
-  <script src="js/nucleo.js?v=dbd786c5"></script>
-  <script src="js/premium.js?v=9d94ba50"></script>
+  <script src="js/nucleo.js?v=15eb3287"></script>
+  <script src="js/premium.js?v=afd6e709"></script>
   <script src="js/perfiles.js?v=d78d04ba"></script>
-  <script src="js/dialogos.js?v=1efbc0d3"></script>
-  <script src="js/accesibilidad.js?v=3a294708"></script>
-  <script src="js/navegacion.js?v=e7364415"></script>
-  <script src="js/animo.js?v=aa98438f"></script>
-  <script src="js/descubre.js?v=673c530e"></script>
-  <script src="js/ficha.js?v=6c38903e"></script>
-  <script src="js/similares.js?v=3801295d"></script>
-  <script src="js/especiales.js?v=2bff49e2"></script>
-  <script src="js/colecciones.js?v=bd0a65ff"></script>
-  <script src="js/rutas.js?v=cb0bf596"></script>
-  <script src="js/mi-actividad.js?v=67c74237"></script>
-  <script src="js/juegos.js?v=e4d8468e"></script>
-  <script src="js/estadisticas.js?v=5b82c5cf"></script>
-  <script src="js/extras-ficha.js?v=6db7fc3e"></script>
-  <script src="js/herramientas.js?v=72398de4"></script>
-  <script src="js/cuenta.js?v=f51c89e0"></script>
-  <script src="js/premios.js?v=dd6714a6"></script>
-  <script src="js/esta-noche.js?v=2f55d080"></script>
-  <script src="js/prediccion.js?v=bb51bfab"></script>
-  <script src="js/addons.js?v=25c7c43c"></script>
-  <script src="js/fuentes.js?v=c95b0b1b"></script>
-  <script src="js/reproductor.js?v=ea067460"></script>
-  <script src="js/enviar.js?v=4e4a021f"></script>
-  <script src="js/progreso.js?v=767010a0"></script>
-  <script src="js/tele.js?v=646bc0fa"></script>
-  <script src="js/modo-tele.js?v=32f4b747"></script>
-  <script src="js/subtitulos.js?v=eb1bbe85"></script>
-  <script src="js/videos.js?v=b8418627"></script>
-  <script src="js/listas-tv.js?v=23f04f93"></script>
-  <script src="js/directo.js?v=15e11406"></script>
-  <script src="js/vincular-tv.js?v=1726ab3c"></script>
-  <script src="js/hosters.js?v=bd2a0142"></script>
-  <script src="js/nas.js?v=ce369693"></script>
-  <script src="js/mi-lista.js?v=4b4df008"></script>
+  <script src="js/dialogos.js?v=585f2700"></script>
+  <script src="js/accesibilidad.js?v=e1e5ac07"></script>
+  <script src="js/navegacion.js?v=de1de994"></script>
+  <script src="js/animo.js?v=1d3cc21a"></script>
+  <script src="js/descubre.js?v=d7daa94a"></script>
+  <script src="js/ficha.js?v=5e3ab54d"></script>
+  <script src="js/similares.js?v=8150033d"></script>
+  <script src="js/especiales.js?v=fbb68274"></script>
+  <script src="js/colecciones.js?v=c1f8c7e7"></script>
+  <script src="js/rutas.js?v=004f6c8b"></script>
+  <script src="js/mi-actividad.js?v=69d8bfb7"></script>
+  <script src="js/juegos.js?v=b88908a1"></script>
+  <script src="js/estadisticas.js?v=0788c249"></script>
+  <script src="js/extras-ficha.js?v=37e3e74d"></script>
+  <script src="js/herramientas.js?v=474856c0"></script>
+  <script src="js/cuenta.js?v=53a41b01"></script>
+  <script src="js/premios.js?v=3f5044c1"></script>
+  <script src="js/esta-noche.js?v=9fcdd9de"></script>
+  <script src="js/prediccion.js?v=76412e6d"></script>
+  <script src="js/addons.js?v=38e7bfed"></script>
+  <script src="js/fuentes.js?v=37f321ed"></script>
+  <script src="js/reproductor.js?v=7c2727f1"></script>
+  <script src="js/enviar.js?v=81aa3804"></script>
+  <script src="js/progreso.js?v=c516a268"></script>
+  <script src="js/tele.js?v=bef9b287"></script>
+  <script src="js/modo-tele.js?v=c83093f1"></script>
+  <script src="js/subtitulos.js?v=451dc0ac"></script>
+  <script src="js/videos.js?v=2fe823c5"></script>
+  <script src="js/listas-tv.js?v=c7f6ff5f"></script>
+  <script src="js/directo.js?v=ce502eef"></script>
+  <script src="js/vincular-tv.js?v=ad571c3b"></script>
+  <script src="js/hosters.js?v=3743bfc6"></script>
+  <script src="js/nas.js?v=6dffcd9e"></script>
+  <script src="js/mi-lista.js?v=eaad3040"></script>
   <script src="js/app.js?v=3968c48a"></script>
-  <script src="js/mi-lista-arranque.js?v=296312b7"></script>
-  <script src="js/modo-tv.js?v=f6c873d5"></script>
-  <script src="js/service-worker.js?v=8c3866e8"></script>
+  <script src="js/mi-lista-arranque.js?v=375fe791"></script>
+  <script src="js/modo-tv.js?v=dee43860"></script>
+  <script src="js/service-worker.js?v=a26e1325"></script>
 </body>
 </html>

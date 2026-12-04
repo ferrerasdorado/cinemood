@@ -69,18 +69,28 @@
       const donde = x.donde.map(d=>`${d.logo ? `<img src="https://image.tmdb.org/t/p/w92${d.logo}" alt="">` : ''}${_escHtml(d.n)}`).join(' · ');
       const img = x.backdrop_path ? `https://image.tmdb.org/t/p/w1280${x.backdrop_path}` : `https://image.tmdb.org/t/p/w780${x.poster_path}`;
       const porque = x.porque.length ? `Porque te suele gustar ${x.porque.map(_escHtml).join(' y ')}` : '';
+      const anyo = (x.release_date||'').slice(0,4);
+      const genEls = [anyo, ...x.generos.slice(0,2)].filter(Boolean).map(g=>`<span>${_escHtml(g)}</span>`).join('');
+      const runTxt = x._tipo==='movie' && x.dur ? formatDuracion(x.dur)
+        : x._tipo==='tv' ? (x.temps ? `${x.temps} ${x.temps===1?'temporada':'temporadas'}` : 'Serie') : '';
+      const plat0 = (x.donde && x.donde[0]) || null;
+      const platChip = plat0 ? `<span class="chip">${plat0.logo ? `<img src="https://image.tmdb.org/t/p/w92${plat0.logo}" alt="">` : ''}${_escHtml(plat0.n)}</span>` : '';
+      const runChip = runTxt ? `<span class="chip">${_escHtml(runTxt)}</span>` : '';
       return `<div class="noche-hero" style="background-image:url('${img}')" onclick="nocheFicha()">
         <div class="noche-in">
           <div class="noche-k">${_nocheMomento()}${enInicio ? ', te propongo' : ''}${x.pend ? ' · de tu lista' : ''}</div>
           <div class="noche-t">${_escHtml(x.title)}</div>
-          <span class="noche-nota"><i class="nn-dot"></i>Le pondrías un <b>${_notaFmt(x.nota)}</b></span>
-          <div class="noche-m">${donde ? `En ${donde}` : ''}${fin ? `<br>${_escHtml(fin)}` : ''}${x.generos.length ? `<br>${_escHtml([(x.release_date||'').slice(0,4), ...x.generos].filter(Boolean).join(' · '))}` : ''}</div>
-          ${porque ? `<div class="noche-porque">${porque}</div>` : ''}
+          ${genEls ? `<div class="noche-genres">${genEls}</div>` : ''}
           <div class="noche-b">
-            <button type="button" class="noche-btn principal" onclick="event.stopPropagation();nocheFicha()">▶ ¡Esta!</button>
-            <button type="button" class="noche-btn" onclick="event.stopPropagation();${enInicio ? 'abrirEstaNoche()' : 'nocheOtra()'}">${enInicio ? 'Más ideas ›' : 'Otra ›'}</button>
+            <button type="button" class="noche-btn principal" onclick="event.stopPropagation();nocheFicha()"><svg class="nb-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ver ahora</button>
+            <button type="button" class="noche-btn" onclick="event.stopPropagation();${enInicio ? 'abrirEstaNoche()' : 'nocheOtra()'}">${enInicio ? 'Más ideas' : 'Otra'}</button>
             ${enInicio ? '' : `<button type="button" class="noche-btn" onclick="event.stopPropagation();nocheNoMeInteresa()">No me interesa</button>`}
           </div>
+          <div class="noche-chips">
+            <span class="chip match"><i></i>${_notaFmt(x.nota)} para ti</span>
+            ${runChip}${platChip}
+          </div>
+          ${porque ? `<div class="noche-porque">${porque}</div>` : ''}
         </div></div>`;
     }
     function _nocheVacia(r){

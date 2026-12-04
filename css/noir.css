@@ -62,13 +62,13 @@
 /* Título gigante tipo cine */
 #p-detalle .detalle-poster-row .detalle-titulo,
 #p-detalle .detalle-titulo{
-  font-family:'Cabinet Grotesk',sans-serif;
-  font-weight:900;
-  font-size:clamp(34px,10vw,46px);
-  line-height:.95;
-  letter-spacing:-.035em;
+  font-family:'Playfair Display',Georgia,serif;
+  font-weight:800;
+  font-size:clamp(40px,12vw,56px);
+  line-height:.98;
+  letter-spacing:-.01em;
   color:#fff;
-  text-shadow:0 6px 26px rgba(0,0,0,.7);
+  text-shadow:0 6px 26px rgba(0,0,0,.75);
   margin:0 0 14px;
 }
 #p-detalle .detalle-logo{ filter:drop-shadow(0 6px 26px rgba(0,0,0,.7)); margin-bottom:12px; }
@@ -154,26 +154,24 @@
 
 /* ===================== INICIO ===================== */
 
-/* Cabecera: botones de icono de línea, limpios */
-.inicio-header-row .cuenta-btn-mobile{
-  background:var(--surface-2) !important;
-  border:1px solid var(--line) !important;
-  border-radius:13px !important;
-  width:40px; height:40px; font-size:0; margin-top:0;
-  color:var(--ink);
+/* Cabecera: logo (claqueta) a la izquierda, avatar de perfil a la derecha (como el mockup) */
+.inicio-header-row{ display:flex; align-items:center; justify-content:space-between; }
+.inicio-marca{ display:flex; align-items:center; gap:10px; }
+.inicio-header-row .cm-logo{ width:38px; height:38px; filter:drop-shadow(0 4px 14px var(--noir-glow)); }
+.inicio-marca .saludo{ display:none; }
+.inicio-mis-acciones{ display:flex; align-items:center; gap:8px; }
+.inicio-header-row .av-perfil{
+  width:36px; height:36px; min-height:36px; border-radius:12px !important;
+  background:linear-gradient(145deg,#6D4AFF,#B14AFF) !important;
+  border:none !important; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-family:var(--ui); font-weight:800; font-size:15px;
+  box-shadow:0 6px 16px -4px rgba(109,74,255,.5); cursor:pointer; padding:0; margin:0;
 }
-.inicio-header-row .cuenta-btn-mobile .hdr-ico{
-  width:20px; height:20px; stroke:var(--ink); fill:none;
-  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; display:block;
+.inicio-header-row .av-perfil span{ color:#fff; line-height:1; }
+/* El avatar de perfil SÍ se ve en la cabecera de Inicio en móvil (antes se ocultaba) */
+@media (max-width:767px){
+  #p-inicio .inicio-header-row #cuenta-btn-mobile.av-perfil{ display:flex !important; }
 }
-.inicio-header-row .cuenta-btn-mobile.logged{ border-color:var(--acento) !important; }
-.inicio-header-row .cuenta-btn-mobile.logged .hdr-ico{ stroke:var(--acento); }
-.inicio-mis-acciones{ align-items:center; }
-/* Fuera el wordmark de la cabecera: manda la claqueta (como el mockup) */
-.inicio-header-row h1.marca .marca-n{ display:none; }
-.inicio-header-row h1.marca .saludo{ font-size:15px; font-weight:700; color:var(--ink); margin-top:0; }
-.inicio-header-row h1.marca{ margin-bottom:18px; }
-.inicio-header-row .cm-logo{ width:40px; height:40px; }
 
 /* Hero del Inicio A SANGRE (como el mockup): la imagen manda, cabecera flotante */
 #p-inicio .wrap{ padding-top:0 !important; position:relative; }
@@ -210,26 +208,37 @@
   margin-bottom:12px;
 }
 .noche-t{
-  font-family:'Cabinet Grotesk',sans-serif; font-weight:900;
-  font-size:clamp(34px,11vw,50px); line-height:.94; letter-spacing:-.035em;
-  margin-bottom:14px; text-shadow:0 6px 30px rgba(0,0,0,.8); text-align:center;
+  font-family:'Playfair Display',Georgia,serif; font-weight:800;
+  font-size:clamp(40px,13vw,60px); line-height:.98; letter-spacing:-.01em;
+  margin-bottom:14px; text-shadow:0 6px 30px rgba(0,0,0,.85); text-align:center;
 }
-.noche-nota{
-  background:rgba(91,232,164,.1) !important;
-  border:1px solid rgba(91,232,164,.32);
-  color:var(--noir-match) !important;
-  font-family:var(--ui); font-weight:800; font-size:12.5px;
-  padding:6px 12px !important;
+/* Línea de géneros con separadores de punto rojo (como el mockup) */
+.noche-genres{
+  display:flex; gap:7px; justify-content:center; flex-wrap:wrap; margin-bottom:18px;
+  font-family:var(--ui); font-size:13px; color:#e9e8e5; font-weight:600;
 }
-.noche-nota b{ color:var(--noir-match) !important; font-family:'Cabinet Grotesk',sans-serif; font-size:16px; }
-.noche-nota .nn-dot{ width:7px; height:7px; border-radius:50%; background:var(--noir-match); box-shadow:0 0 8px rgba(91,232,164,.6); }
-.noche-m{ font-family:var(--ui); color:#e6e7e2; font-size:12.5px; line-height:1.5; margin-top:12px; text-align:center; }
-.noche-m img{ vertical-align:-3px; }
-.noche-porque{ color:var(--muted); font-size:12px; margin-top:6px; text-align:center; }
-.noche-b{ margin-top:18px; display:flex; justify-content:center; gap:10px; width:100%; max-width:420px; }
-.noche-btn{ font-family:var(--ui) !important; font-weight:800 !important; padding:14px 20px !important; font-size:14.5px !important; }
+.noche-genres span{ position:relative; padding:0 9px; }
+.noche-genres span + span::before{
+  content:""; position:absolute; left:-1px; top:50%; transform:translateY(-50%);
+  width:3px; height:3px; border-radius:50%; background:var(--acento);
+}
+.noche-porque{ color:var(--muted); font-size:12px; margin-top:12px; text-align:center; }
+.noche-b{ margin-top:2px; display:flex; justify-content:center; gap:10px; width:100%; max-width:420px; }
+.noche-btn{ font-family:var(--ui) !important; font-weight:800 !important; padding:15px 20px !important; font-size:15px !important; border-radius:13px !important; display:flex; align-items:center; justify-content:center; gap:9px; }
 .noche-btn.principal{ flex:1; background:#fff !important; color:#0b0b0d !important; box-shadow:0 12px 30px -10px rgba(255,255,255,.4); }
+.noche-btn .nb-play{ width:16px; height:16px; fill:#0b0b0d; flex:none; }
 .noche-btn:not(.principal){ background:rgba(255,255,255,.14) !important; color:#fff !important; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.18); }
+/* Chips bajo los botones: «para ti», duración, plataforma */
+.noche-chips{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+.noche-chips .chip{
+  font-family:var(--ui); font-size:11px; font-weight:700; letter-spacing:.03em;
+  padding:6px 11px; border-radius:999px; background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12); color:#f0efec;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.noche-chips .chip img{ height:13px; width:auto; border-radius:3px; vertical-align:middle; }
+.noche-chips .chip.match{ color:var(--noir-match); border-color:rgba(91,232,164,.32); background:rgba(91,232,164,.1); }
+.noche-chips .chip.match i{ width:6px; height:6px; border-radius:50%; background:var(--noir-match); box-shadow:0 0 8px rgba(91,232,164,.6); }
 /* El tráiler cubre TODO el hero (no una franja 16:9 arriba) */
 #inicio-noche .noche-video{
   top:0 !important; left:0 !important; right:0 !important; bottom:0 !important;

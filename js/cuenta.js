@@ -5,6 +5,11 @@
     function _saludoPoner(nombre){
       const t = nombre ? `Hola, ${nombre}` : '';
       ['saludo-movil','saludo-pc'].forEach(id=>{ const e = document.getElementById(id); if(e) e.textContent = t; });
+      const ini = document.getElementById('inicio-avatar-ini');
+      if(ini){
+        const fuente = (nombre || (sesionActual && sesionActual.user && sesionActual.user.email) || '').trim();
+        ini.textContent = fuente ? fuente.charAt(0).toUpperCase() : '·';
+      }
     }
     async function _pintarSaludo(){
       if(!sesionActual){ _saludoPoner(''); return; }
