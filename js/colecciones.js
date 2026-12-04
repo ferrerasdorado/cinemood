@@ -188,7 +188,7 @@
       const cols = window.misColecciones||[];
       cont.innerHTML = cols.length ? cols.map(col=>{
         const dentro = _colEnFicha(col);
-        return `<button type="button" class="col-ov-fila${dentro?' dentro':''}" onclick="colToggleEnFicha('${col.id}')"><span class="col-ov-emoji">${col.emoji}</span><span class="col-ov-nombre">${_escHtml(col.nombre)}<small>${col.items.length} ${col.items.length===1?'título':'títulos'}</small></span><span class="col-ov-check">${dentro?'✓':'+'}</span></button>`;
+        return `<button type="button" class="col-ov-fila${dentro?' dentro':''}" onclick="colToggleEnFicha('${col.id}')"><span class="col-ov-emoji">${col.emoji}</span><span class="col-ov-nombre">${_escHtml(col.nombre)}<small>${col.items.length} ${col.items.length===1?'título':'títulos'}</small></span><span class="col-ov-check">${dentro?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>':'+'}</span></button>`;
       }).join('') : `<div class="col-ov-vacio">Aún no tienes colecciones. Crea la primera aquí abajo.</div>`;
     }
     function abrirColOverlay(modo, colId){
@@ -405,12 +405,12 @@
         <div class="especial-banner-sub">${esp.bannerSub}</div>
         <div class="especial-tile-badge">${esp.sub}</div>
         ${esp.items.some(x=>x.imp)?`<div class="imp-leyenda"><span><span class="imp-badge imp-c">Clave</span> imprescindible</span><span><span class="imp-badge imp-i">Importante</span> aporta contexto</span><span><span class="imp-badge imp-o">Opcional</span> se puede saltar</span></div>`:''}
-        ${esp.items.length?`<div class="cta-btn cta-sec" id="esp-sorpresa-btn" style="margin-top:14px" onclick="sorprendemeEnEspecial()">🎲 Sorpréndeme con esta lista</div>`:''}
+        ${esp.items.length?`<div class="cta-btn cta-sec" id="esp-sorpresa-btn" style="margin-top:14px" onclick="sorprendemeEnEspecial()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg> Sorpréndeme con esta lista</div>`:''}
         ${esp.cronologico?`<div class="col-orden"><span class="col-orden-k">Orden</span>${[['cronologico','Cronológico'],['estreno','Estreno']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.ordenVista||'cronologico')===k?' activo':''}" onclick="espCambiarVista('orden','${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.dinamico && !esp.soloPeliculas && !esp.tipoFijo?`<div class="col-orden"><span class="col-orden-k">Ver</span>${[['todo','Todo'],['movie','Películas'],['tv','Series']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.tipoVista||'todo')===k?' activo':''}" onclick="espCambiarVista('tipo','${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.personas?`<div class="col-orden"><span class="col-orden-k">Lista</span>${[['seleccion','Comentada'],['completa','Completa y al día']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.listaVista||'seleccion')===k?' activo':''}" onclick="espCambiarVista('lista','${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.esColeccion && esp.items.length>1?`<div class="col-orden"><span class="col-orden-k">Orden</span>${[['manual','Manual'],['estreno','Estreno'],['historia','Historia']].map(([k,l])=>`<button type="button" class="col-orden-b${esp.ordenCol===k?' activo':''}" onclick="colCambiarOrden('${k}')">${l}</button>`).join('')}</div>`:''}
-        ${esp.esColeccion?`<div class="cta-btn cta-sec" style="margin-top:10px" onclick="abrirColOverlay('editar','${esp.colId}')">✏️ Editar colección</div>`:esp.dinamico?'':`<div class="cta-btn cta-sec encurso-btn" id="esp-encurso-btn" style="margin-top:10px" onclick="enCursoAlternarActual()"></div>`}`;
+        ${esp.esColeccion?`<div class="cta-btn cta-sec" style="margin-top:10px" onclick="abrirColOverlay('editar','${esp.colId}')"><svg viewBox="0 0 24 24"><path d="M4 20l1-4 11-11 3 3-11 11-4 1Z"/><path d="M14 6l3 3"/></svg> Editar colección</div>`:esp.dinamico?'':`<div class="cta-btn cta-sec encurso-btn" id="esp-encurso-btn" style="margin-top:10px" onclick="enCursoAlternarActual()"></div>`}`;
       if(!esp.esColeccion){ renderEspecialesTiles(); if(!esp.dinamico) _enCursoPintarBoton(); }
       if(esp.dinamico){ _pintarRejillaEspecial(esp); return; }
       document.getElementById('especial-lista').className = 'timeline';
@@ -431,7 +431,7 @@
         const stamp = er.nota ? `<div class="tl-stamp">${er.nota}</div>` : '';
         return hito + `
         <div class="tl-row tl-anim${yaVista?' tl-visto':''}" id="esp-row-${i}" data-idx="${i}" data-imp="${it.imp||''}" data-era="${er.era||''}">
-          <div class="tl-node${it.imp?' tl-node-'+it.imp:''}" title="${it.imp?NOMBRE_IMP[it.imp]:''}"><span class="tl-num">${num}</span><span class="tl-check">✓</span></div>
+          <div class="tl-node${it.imp?' tl-node-'+it.imp:''}" title="${it.imp?NOMBRE_IMP[it.imp]:''}"><span class="tl-num">${num}</span><span class="tl-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span></div>
           <div class="tl-content">
             ${stamp}
             <div class="especial-item-card" id="esp-item-${i}" onclick="abrirDetalleDesdeEspecial(${i})">
@@ -442,7 +442,7 @@
                 <div class="especial-item-meta" id="esp-meta-${i}">${it.y} · ${it.tipo==='tv'?'Serie':'Película'}</div>
                 <div class="especial-item-porque${it.p?'':' desde-tmdb'}" id="esp-porque-${i}">${_escHtml(it.p||'')}</div>
                 ${it.rel&&it.rel.length?`<div class="tl-rel-wrap" onclick="event.stopPropagation()">
-                  <div class="tl-rel-toggle" onclick="this.parentNode.classList.toggle('abierto')"><span>🔗 Conexiones · ${it.rel.length}</span><span class="tl-rel-flecha">▾</span></div>
+                  <div class="tl-rel-toggle" onclick="this.parentNode.classList.toggle('abierto')"><span>Conexiones · ${it.rel.length}</span><span class="tl-rel-flecha">▾</span></div>
                   <div class="tl-rel-lista">
                     <div class="tl-rel-aviso">Puede adelantar quién vuelve a aparecer.</div>
                     ${it.rel.map(([n,tipo,txt])=>{ const d = n!=null ? esp.items.find(x=>x.n===n) : null; const etq = {c:'Continúa',a:'Reaparece',i:'Prepara',v:'Viene de'}[tipo];
@@ -451,8 +451,8 @@
                   </div>
                 </div>`:''}
                 ${yaVista
-                  ? `<div class="especial-visto-btn activo" id="esp-visto-${i}" onclick="event.stopPropagation();toggleVistoDesdeEspecial(${i})"><span>✅</span><span>Vista</span></div>`
-                  : `<div class="especial-visto-btn" id="esp-visto-${i}" onclick="event.stopPropagation();toggleVistoDesdeEspecial(${i})"><span>⬜</span><span>Marcar vista</span></div>`}
+                  ? `<div class="especial-visto-btn activo" id="esp-visto-${i}" onclick="event.stopPropagation();toggleVistoDesdeEspecial(${i})"><span>Vista</span></div>`
+                  : `<div class="especial-visto-btn" id="esp-visto-${i}" onclick="event.stopPropagation();toggleVistoDesdeEspecial(${i})"><span>Marcar vista</span></div>`}
                 ${esp.esColeccion?`<div class="col-ctrl" onclick="event.stopPropagation()">${esp.ordenCol==='manual'?`<button type="button" onclick="colMover(${i},-1)" ${i===0?'disabled':''} aria-label="Subir">↑</button><button type="button" onclick="colMover(${i},1)" ${i===esp.items.length-1?'disabled':''} aria-label="Bajar">↓</button>`:''}<button type="button" class="col-ctrl-quitar" onclick="colQuitarDeEspecial(${i})">Quitar</button></div>`:''}
               </div>
             </div>

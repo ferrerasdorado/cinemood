@@ -448,6 +448,10 @@
 .bso-btn svg{ width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .bso-play svg{ width:13px; height:13px; stroke:none; fill:#fff; }
 .fm-check svg, .fm-visto svg{ width:12px; height:12px; stroke:#fff; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.tl-check svg{ width:10px; height:10px; stroke:#fffefb; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+#esp-banner .cta-sec{ display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+#esp-banner .cta-sec svg{ width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.col-ov-check svg{ width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 .saga-e{ display:inline-flex; align-items:center; gap:3px; }
 .saga-e svg{ width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .saga-e.p svg{ fill:currentColor; stroke:none; }
