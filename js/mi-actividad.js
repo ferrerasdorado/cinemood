@@ -59,7 +59,7 @@
       if(visto!==undefined) b.dataset.visto = visto ? '1' : '';
       if(b.dataset.visto){ b.style.display = 'none'; return; }
       const oc = esOculta(p.id, p._tipo);
-      b.textContent = oc ? '↩️ No me interesa · volver a recomendármela' : '🙅 No me interesa';
+      b.textContent = oc ? 'No me interesa · volver a recomendármela' : 'No me interesa';
       b.classList.toggle('activo', oc);
       b.style.display = 'block';
     }

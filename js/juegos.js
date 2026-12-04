@@ -98,7 +98,7 @@
           <button type="button" class="ml-secundario" onclick="lhvAccion('no')">✕ No la he visto</button>
           <button type="button" class="ml-secundario" onclick="lhvAccion('pendiente')">＋ Me interesa</button>
         </div>
-        <div class="lhv-fila"><button type="button" class="ml-secundario lhv-ocultar" onclick="lhvAccion('ocultar')">🙅 No me interesa</button></div>
+        <div class="lhv-fila"><button type="button" class="ml-secundario lhv-ocultar" onclick="lhvAccion('ocultar')">No me interesa</button></div>
         <p class="rk-ayuda" style="text-align:center">Todo se guarda al momento. Puedes salir cuando quieras.</p>`;
       const sig = _lhv.lista[_lhv.i+1]; if(sig){ const pre = new Image(); pre.src = `https://image.tmdb.org/t/p/w342${sig.poster}`; }
       if(_lhv.i >= _lhv.lista.length-6) _lhvCargarMas();
@@ -183,7 +183,7 @@
           ${visto ? '<div class="lp-ya">✓ Ya la tienes como vista</div>' : '<button type="button" class="lp-btn principal" onclick="lpAccion(\'visto\')">✓ Marcar como vista</button>'}
           <button type="button" class="lp-btn" onclick="lpAccion('pendiente')">＋ Añadir a «Para ver»</button>
           <button type="button" class="lp-btn" onclick="lpAccion('ficha')">Abrir ficha</button>
-          ${visto ? '' : '<button type="button" class="lp-btn" onclick="lpAccion(\'ocultar\')">🙅 No me interesa</button>'}
+          ${visto ? '' : '<button type="button" class="lp-btn" onclick="lpAccion(\'ocultar\')">No me interesa</button>'}
           <button type="button" class="lp-btn sec" onclick="cerrarMenuLp()">Cancelar</button>
         </div>`;
       fondo.classList.add('on'); menu.classList.add('on');

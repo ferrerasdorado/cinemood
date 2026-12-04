@@ -167,7 +167,7 @@
       [9996,'Syncopy',/syncopy/i],[56,'Amblin',/amblin/i],[90733,'Neon',/neon/i],[13184,'Annapurna',/annapurna/i],[81,'Plan B',/plan b/i],[43,'Searchlight',/searchlight/i],[49,'El Deseo',/deseo/i]];
     function abrirEstudio(id, nombre, tipo, orden){
       const k = `est-${Number(id)}`;
-      window._descExtra[k] = {k, n:nombre, e:'🏢', movie:`with_companies=${Number(id)}`, tv:`with_companies=${Number(id)}`};
+      window._descExtra[k] = {k, n:nombre, e:'', movie:`with_companies=${Number(id)}`, tv:`with_companies=${Number(id)}`};
       descAbrirGenero(k, tipo, orden);
     }
     function abrirEstudioFicha(i){ const c = (window._estudiosFicha||[])[i]; if(c) abrirEstudio(c.id, c.name); }
@@ -441,7 +441,6 @@
       ]);
     }
 
-    const MOOD_EMOJI = { aburrido:'😴', triste:'😢', contento:'😄', estresado:'😤', romantico:'🥰', pensativo:'🤔' };
     const MOOD_LABEL = { aburrido:'Aburrido', triste:'Triste', contento:'Contento', estresado:'Estresado', romantico:'Romántico', pensativo:'Pensativo' };
     // Un estado de ánimo encaja si el título tiene alguno de sus géneros, ninguno de los excluidos y la nota pedida.
     // Pesa más el primer género del título (el principal). Máximo dos.
@@ -461,7 +460,7 @@
       const row = document.getElementById('d-mood-row');
       const moods = _moodsParaGeneros((d.genres||[]).map(g=>g.id), tipo, d.vote_average);
       if(moods.length){
-        row.innerHTML = moods.map(m=>`<span style="background:var(--k-fffefb);border:1px solid var(--k-dedfd8);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--k-303330);white-space:nowrap">${MOOD_LABEL[m]}</span>`).join('');
+        row.innerHTML = moods.map(m=>`<span class="ficha-tag" style="white-space:nowrap">${MOOD_LABEL[m]}</span>`).join('');
         row.style.display = 'flex';
         document.getElementById('d-mood-label').style.display = 'block';
       }
@@ -755,7 +754,7 @@
           if(prox&&prox.air_date){
             const fd=new Date(prox.air_date+'T12:00:00'), f=fd.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',...(fd.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
             if(prox.air_date > new Date().toISOString().slice(0,10)) html += _cuentaAtrasHTML(prox.air_date, `T${prox.season_number} · E${prox.episode_number} se estrena en`);
-            html+=`<div class="ficha-proximo">📅 <b>Próximo episodio:</b> T${prox.season_number} · E${prox.episode_number}${prox.name&&!/^Episodio \d+$/i.test(prox.name)?` «${_escHtml(prox.name)}»`:''} · ${f}</div>`;
+            html+=`<div class="ficha-proximo"><b>Próximo episodio:</b> T${prox.season_number} · E${prox.episode_number}${prox.name&&!/^Episodio \d+$/i.test(prox.name)?` «${_escHtml(prox.name)}»`:''} · ${f}</div>`;
           }else if(d.status==='Returning Series'){
             html+=`<div class="ficha-proximo">🔄 <b>Renovada:</b> habrá más temporadas, aún sin fecha.</div>`;
           }else if(d.status==='Ended'||d.status==='Canceled'){
@@ -766,7 +765,7 @@
         if(d.genres&&d.genres.length)html+=`<div class="ficha-row">${d.genres.map(g=>`<span class="ficha-tag">${_escHtml(g.name)}</span>`).join('')}</div>`;
         const prod=(d.production_companies||[]).slice(0,4);
         window._estudiosFicha=prod;
-        if(prod.length)html+=`<div class="ficha-row">${prod.map((c,i)=>`<button type="button" class="ficha-tag ficha-tag-link" onclick="abrirEstudioFicha(${i})" title="Ver todo lo de ${_escHtml(c.name)}">🏢 ${_escHtml(c.name)} ›</button>`).join('')}</div>`;
+        if(prod.length)html+=`<div class="ficha-row">${prod.map((c,i)=>`<button type="button" class="ficha-tag ficha-tag-link" onclick="abrirEstudioFicha(${i})" title="Ver todo lo de ${_escHtml(c.name)}">${_escHtml(c.name)} ›</button>`).join('')}</div>`;
         if(tipo==='movie'){const pre=formatDinero(d.budget),rec=formatDinero(d.revenue);if(pre||rec)html+=`<div class="ficha-dinero">${pre?`<div class="ficha-dinero-item"><div class="ficha-dinero-val">${pre}</div><div class="ficha-dinero-label">Presupuesto</div></div>`:''} ${rec?`<div class="ficha-dinero-item"><div class="ficha-dinero-val">${rec}</div><div class="ficha-dinero-label">Recaudación</div></div>`:''}</div>`;}
         document.getElementById('d-ficha').innerHTML=html||'<span style="color:var(--k-767973);font-size:13px">No disponible</span>';
       }catch(e){if(peliculaActual!==p)return;document.getElementById('d-sinopsis').textContent='Sin sinopsis disponible.';document.getElementById('d-ficha').innerHTML='<span style="color:var(--k-767973);font-size:13px">No disponible</span>';}
@@ -825,7 +824,7 @@
           }).join('')}
         </div>
         <div class="progreso-temporadas-texto">${vistosEpisodios}/${totalEpisodios} episodios vistos · toca el número para marcar la temporada entera, o "Ver episodios" para ir uno a uno</div>
-        ${(()=>{ const q = vistosEpisodios ? _loQueQueda(window.serieDetalleActual, guardado) : null; return q && q.eps ? `<div class="progreso-queda">⏳ Te ${q.eps===1?'queda':'quedan'} <b>${q.eps} ${q.eps===1?'episodio':'episodios'}</b>${q.min?` · ${_duracionAprox(q.min)}`:''}${q.pendientes?` <span>(+${q.pendientes} por emitir)</span>`:''}</div>` : ''; })()}
+        ${(()=>{ const q = vistosEpisodios ? _loQueQueda(window.serieDetalleActual, guardado) : null; return q && q.eps ? `<div class="progreso-queda">Te ${q.eps===1?'queda':'quedan'} <b>${q.eps} ${q.eps===1?'episodio':'episodios'}</b>${q.min?` · ${_duracionAprox(q.min)}`:''}${q.pendientes?` <span>(+${q.pendientes} por emitir)</span>`:''}</div>` : ''; })()}
       `;
       box.style.display='block';
     }
@@ -1196,7 +1195,7 @@
       const fin = new Date(fechaISO+'T00:00:00').getTime();
       if(!(fin > Date.now()) || fin - Date.now() > 60*86400000) return '';
       setTimeout(_cuentaAtrasTic, 0);
-      return `<div class="cuenta-atras" data-fin="${fin}"><div class="ca-t">⏳ ${_escHtml(texto)}</div><div class="ca-n" aria-live="off"></div></div>`;
+      return `<div class="cuenta-atras" data-fin="${fin}"><div class="ca-t">${_escHtml(texto)}</div><div class="ca-n" aria-live="off"></div></div>`;
     }
     function _cuentaAtrasTic(){
       const els = document.querySelectorAll('.pantalla.activa .cuenta-atras[data-fin]');
