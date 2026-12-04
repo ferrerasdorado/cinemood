@@ -1405,7 +1405,7 @@
       const filaEnCurso = enCurso.length ? `
           <div class="section-label" style="margin-top:4px">En curso</div>
           <div class="especiales-scroll esp-en-curso">${enCurso.map(e=>tile(e).replace('<span class="especial-tile-emoji">',
-            `<button type="button" class="encurso-quitar" onclick="event.stopPropagation();enCursoQuitar('${e.id}')" aria-label="Quitar de En curso" title="Quitar de En curso">✕</button>${man.fijados.includes(e.id)?'<span class="encurso-pin" title="Añadido por ti">📌</span>':''}<span class="especial-tile-emoji">`)).join('')}</div>` : '';
+            `<button type="button" class="encurso-quitar" onclick="event.stopPropagation();enCursoQuitar('${e.id}')" aria-label="Quitar de En curso" title="Quitar de En curso">✕</button>${man.fijados.includes(e.id)?'<span class="encurso-pin" title="Añadido por ti"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg></span>':''}<span class="especial-tile-emoji">`)).join('')}</div>` : '';
       const cols = (window.misColecciones||[]).map(col=>_espDesdeColeccion('col-'+col.id)).filter(Boolean);
       const filaCols = `
           <div class="section-label" style="margin-top:4px">Mis colecciones</div>

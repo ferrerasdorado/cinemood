@@ -73,7 +73,7 @@
       const it = sig.it, r = it.tmdb_id ? {id:it.tmdb_id, tipo:it.tipo} : (window.especialIdsResueltos||{})[_claveIdResuelto(it)];
       window._espMaraton = {e, it, r};
       box.innerHTML = `<div class="maraton-mini" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')">
-          <span class="maraton-mini-ic">${e.emoji}</span>
+          <span class="maraton-mini-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></svg></span>
           <div class="maraton-mini-t"><span>Tu maratón · ${_escHtml(e.titulo.replace(/\s*\(.*?\)\s*/g,' ').replace(/^Universo\s+/i,'').trim())} · ${vistas} de ${items.length}</span><b>Te toca: ${_escHtml(it.t)}</b><i style="--p:${Math.round(vistas/items.length*100)}%"></i></div>
           <button type="button" class="maraton-mini-play" onclick="event.stopPropagation();espVerSiguiente()" aria-label="Ver la siguiente">▶</button>
         </div>`;

@@ -367,3 +367,41 @@
 .para-ti-porque .pt-heart{
   width:12px; height:12px; vertical-align:-1px; fill:var(--acento); stroke:none;
 }
+
+/* ===================== INICIO — selector de ánimo premium (sin caras) ===================== */
+#p-inicio .mood-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+#p-inicio .mood-btn{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px;
+  padding:20px 8px; border-radius:17px; background:var(--surface-2);
+  border:1px solid var(--line); text-align:center; cursor:pointer;
+  transition:border-color .18s, background .18s, transform .12s;
+}
+#p-inicio .mood-btn .mood-text{ font:600 13.5px var(--ui); color:var(--muted); letter-spacing:-.01em; transition:color .18s; }
+#p-inicio .mood-dot{
+  width:26px; height:26px; border-radius:50%;
+  background:radial-gradient(circle at 33% 28%, rgba(255,255,255,.75), rgba(255,255,255,0) 44%), var(--m,var(--acento));
+  box-shadow:0 0 0 5px color-mix(in srgb, var(--m,var(--acento)) 15%, transparent), 0 7px 18px -5px var(--m,var(--acento));
+}
+#p-inicio .mood-btn[data-mood="aburrido"]{ --m:#7C8698; }
+#p-inicio .mood-btn[data-mood="triste"]{ --m:#5B8DEF; }
+#p-inicio .mood-btn[data-mood="contento"]{ --m:#FFC24B; }
+#p-inicio .mood-btn[data-mood="estresado"]{ --m:#FF5A4D; }
+#p-inicio .mood-btn[data-mood="romantico"]{ --m:#FF6FA5; }
+#p-inicio .mood-btn[data-mood="pensativo"]{ --m:#A98BFF; }
+#p-inicio .mood-btn.active{
+  border-color:color-mix(in srgb, var(--m) 72%, transparent);
+  background:color-mix(in srgb, var(--m) 15%, var(--surface-2));
+}
+#p-inicio .mood-btn.active .mood-text{ color:#fff; }
+
+/* ===================== Cartas de colecciones: arte limpio, sin emoji ===================== */
+.especial-tile-emoji{ display:none !important; }
+.col-nueva-tile .especial-tile-emoji{ display:inline-flex !important; }
+.maraton-mini-ic svg{
+  width:22px; height:22px; stroke:var(--esp-c,var(--acento)); fill:none;
+  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+}
+.encurso-pin svg{
+  width:13px; height:13px; stroke:#fff; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
