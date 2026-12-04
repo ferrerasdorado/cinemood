@@ -28,6 +28,18 @@
 }
 /* Red de seguridad: nada en la ficha puede provocar scroll horizontal */
 #p-detalle{ overflow-x:clip; }
+
+/* Índice de secciones (Info/Tráiler/…): al quedar pegado necesita fondo OPACO.
+   componentes.css lo pintaba con color-mix(), que iOS antiguo no soporta → el fondo
+   se caía a transparente y se veía el contenido por detrás. Aquí, rgba sólido (universal). */
+#p-detalle .d-indice{ top: calc(env(safe-area-inset-top,0px) + 8px) !important; }
+#p-detalle .d-indice.pegado{
+  background:rgba(9,9,11,.975) !important;
+  -webkit-backdrop-filter:saturate(150%) blur(14px); backdrop-filter:saturate(150%) blur(14px);
+  box-shadow:0 12px 24px -16px rgba(0,0,0,.85) !important;
+}
+/* Y un pelín de aire bajo los chips cuando está pegado, para que no toquen el contenido */
+#p-detalle .d-indice.pegado{ padding-bottom:10px; }
 #p-detalle .pantalla-header h2{ display:none; }
 #p-detalle .pantalla-header .btn-atras{
   width:40px; height:40px; min-height:40px; border-radius:13px;
