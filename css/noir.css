@@ -412,3 +412,31 @@
   width:18px; height:18px; stroke:currentColor; fill:none;
   stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
 }
+.osc-voto{ display:inline-flex; align-items:center; justify-content:center; }
+.osc-voto svg{
+  width:17px; height:17px; stroke:var(--ink); fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+.osc-voto.activo svg{ stroke:#0b0b0d; }
+.osc-acierto svg{
+  width:17px; height:17px; stroke:currentColor; fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+}
+.mun-campeona .copa{ display:flex; align-items:center; justify-content:center; }
+.mun-campeona .copa svg{
+  width:54px; height:54px; stroke:var(--noir-amber,#FF7A3D); fill:none;
+  stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
+}
+.sg-sinfoto{ color:var(--muted); }
+.sg-sinfoto svg{
+  width:0.85em; height:0.85em; stroke:currentColor; fill:none;
+  stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
+}
+.sg-pulso svg{
+  width:0.85em; height:0.85em; stroke:currentColor; fill:none;
+  stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
+}
+.sg-big svg{
+  width:0.85em; height:0.85em; stroke:var(--noir-amber,#FF7A3D); fill:none;
+  stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
+}

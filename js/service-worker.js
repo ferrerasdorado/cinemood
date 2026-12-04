@@ -7,7 +7,7 @@
       navigator.serviceWorker.addEventListener('message', e=>{
         if(!e.data || e.data.tipo!=='nueva-version' || document.getElementById('aviso-version')) return;
         const d = document.createElement('div'); d.id = 'aviso-version'; d.className = 'aviso-version';
-        d.innerHTML = '<span>✨ Hay una versión nueva de CineMood</span><button type="button" onclick="location.reload()">Actualizar</button>';
+        d.innerHTML = '<span>Hay una versión nueva de CineMood</span><button type="button" onclick="location.reload()">Actualizar</button>';
         document.body.appendChild(d);
       });
     }

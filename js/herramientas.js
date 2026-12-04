@@ -24,8 +24,6 @@
       return {lista, paginas:1};
     }
     // ══ MEZCLAS PARA TI: filas temáticas que salen de tu ADN (lo que más te tira: género, país, época, director) ══
-    const _bandera = c => String(c||'').toUpperCase().replace(/./g, ch=>String.fromCodePoint(127397 + ch.charCodeAt(0)));
-    const _GEN_EMOJI = {28:'💥',12:'🧭',16:'🎨',35:'😂',80:'🕵️',18:'🎭',10751:'👨‍👩‍👧',14:'🧙',36:'📜',27:'👻',9648:'🔎',10749:'💕',878:'🚀',53:'😰',10752:'🪖',37:'🤠',99:'🎥'};
     function _mezclasDefs(){
       const m = window._modeloNota; if(!m || !m.fit) return [];
       const f = m.fit, ef = Object.entries(f.ef).map(([k,v])=>({k, a:v*_NOTA_W[k[0]], n:f.cuenta[k]||0}));
@@ -34,14 +32,14 @@
       const paises = mejores('p').filter(x=>!['pUS','pGB'].includes(x.k)), decadas = mejores('e'), dirs = mejores('d');
       const nomDir = {}; m.muestras.forEach(x=>{ if(x.info?.d?.id) nomDir[x.info.d.id] = x.info.d.n; });
       const out = [];
-      if(gens[0]){ const g = gens[0].k.slice(1); out.push({k:`mez-g${g}`, t:`${_GEN_EMOJI[g]||'🎬'} ${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)}: lo que te falta`, q:`with_genres=${g}&sort_by=vote_average.desc&vote_count.gte=400`}); }
+      if(gens[0]){ const g = gens[0].k.slice(1); out.push({k:`mez-g${g}`, t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)}: lo que te falta`, q:`with_genres=${g}&sort_by=vote_average.desc&vote_count.gte=400`}); }
       // país o, si pesa más, idioma original (el cine coreano puede salir por cualquiera de los dos)
-      const idiomas = mejores('l').filter(x=>x.k!=='len'), BAND_IDIOMA = {ko:'KR', ja:'JP', fr:'FR', es:'ES', it:'IT', de:'DE', da:'DK', sv:'SE', hi:'IN', pt:'PT', zh:'CN', cn:'CN', no:'NO', fa:'IR'};
-      if(paises[0] && (!idiomas[0] || paises[0].a >= idiomas[0].a)){ const c = paises[0].k.slice(1); let n = c; try{ n = new Intl.DisplayNames(['es'],{type:'region'}).of(c); }catch(e){} out.push({k:`mez-p${c}`, t:`${_bandera(c)} Cine de ${n} para ti`, q:`with_origin_country=${c}&sort_by=vote_count.desc&vote_count.gte=80`}); }
-      else if(idiomas[0]){ const l = idiomas[0].k.slice(1); out.push({k:`mez-l${l}`, t:`${BAND_IDIOMA[l] ? _bandera(BAND_IDIOMA[l]) : '🌍'} Cine en ${_idioma(l)} para ti`, q:`with_original_language=${l}&sort_by=vote_count.desc&vote_count.gte=80`}); }
+      const idiomas = mejores('l').filter(x=>x.k!=='len');
+      if(paises[0] && (!idiomas[0] || paises[0].a >= idiomas[0].a)){ const c = paises[0].k.slice(1); let n = c; try{ n = new Intl.DisplayNames(['es'],{type:'region'}).of(c); }catch(e){} out.push({k:`mez-p${c}`, t:`Cine de ${n} para ti`, q:`with_origin_country=${c}&sort_by=vote_count.desc&vote_count.gte=80`}); }
+      else if(idiomas[0]){ const l = idiomas[0].k.slice(1); out.push({k:`mez-l${l}`, t:`Cine en ${_idioma(l)} para ti`, q:`with_original_language=${l}&sort_by=vote_count.desc&vote_count.gte=80`}); }
       const gd = gens[1] || gens[0];
-      if(gd && decadas[0]){ const g = gd.k.slice(1), d = Number(decadas[0].k.slice(1)); out.push({k:`mez-g${g}-e${d}`, t:`📼 ${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)} de los ${d<2000 ? String(d).slice(2) : d}`, q:`with_genres=${g}&primary_release_date.gte=${d}-01-01&primary_release_date.lte=${d+9}-12-31&sort_by=vote_count.desc&vote_count.gte=100`}); }
-      if(dirs[0] && nomDir[dirs[0].k.slice(1)]){ const id = dirs[0].k.slice(1); out.push({k:`mez-d${id}`, t:`🎬 Más de ${nomDir[id]}`, q:`with_crew=${id}&sort_by=popularity.desc`}); }
+      if(gd && decadas[0]){ const g = gd.k.slice(1), d = Number(decadas[0].k.slice(1)); out.push({k:`mez-g${g}-e${d}`, t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)} de los ${d<2000 ? String(d).slice(2) : d}`, q:`with_genres=${g}&primary_release_date.gte=${d}-01-01&primary_release_date.lte=${d+9}-12-31&sort_by=vote_count.desc&vote_count.gte=100`}); }
+      if(dirs[0] && nomDir[dirs[0].k.slice(1)]){ const id = dirs[0].k.slice(1); out.push({k:`mez-d${id}`, t:`Más de ${nomDir[id]}`, q:`with_crew=${id}&sort_by=popularity.desc`}); }
       return out.slice(0, 4);
     }
     async function _descMezcla(def, prov, pg){
@@ -121,16 +119,16 @@
       const decadas = [['','Cualquier época'],['2020','Años 2020'],['2010','Años 2010'],['2000','Años 2000'],['1990','Años 90'],['1980','Años 80'],['1970','Años 70'],['1960','Años 60'],['1950','Antes de 1960']];
       const sel = (id, ops, val, k) => `<select aria-label="${id}" onchange="expCambiar('${k}', this.value)">${ops.map(([v,t])=>`<option value="${v}"${String(val)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
       document.getElementById('exp-filtros').innerHTML = `
-        <div class="exp-grupo"><div class="exp-chips">${chip(o.tipo==='movie','🎬 Películas',"expCambiar('tipo','movie')")}${chip(o.tipo==='tv','📺 Series',"expCambiar('tipo','tv')")}</div></div>
-        <div class="exp-grupo"><div class="section-label">Plataformas</div><div class="exp-chips">${chip(o.plats.includes('gratis'),'🆓 Gratis',"expPlat('gratis')")}${DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>chip(o.plats.includes(id), _escHtml(n), `expPlat('${id}')`)).join('')}</div></div>
-        <div class="exp-grupo"><div class="section-label">Géneros</div><div class="exp-chips">${EXP_GEN[o.tipo].map(g=>chip(o.gens.includes(g), `${_GEN_EMOJI[g]||''} ${_escHtml((_NOTA_GEN[g]||'').replace(/^./,c=>c.toUpperCase()))}`, `expGen(${g})`)).join('')}</div></div>
+        <div class="exp-grupo"><div class="exp-chips">${chip(o.tipo==='movie','Películas',"expCambiar('tipo','movie')")}${chip(o.tipo==='tv','Series',"expCambiar('tipo','tv')")}</div></div>
+        <div class="exp-grupo"><div class="section-label">Plataformas</div><div class="exp-chips">${chip(o.plats.includes('gratis'),'Gratis',"expPlat('gratis')")}${DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>chip(o.plats.includes(id), _escHtml(n), `expPlat('${id}')`)).join('')}</div></div>
+        <div class="exp-grupo"><div class="section-label">Géneros</div><div class="exp-chips">${EXP_GEN[o.tipo].map(g=>chip(o.gens.includes(g), _escHtml((_NOTA_GEN[g]||'').replace(/^./,c=>c.toUpperCase())), `expGen(${g})`)).join('')}</div></div>
         <div class="exp-selects">
           ${sel('Época', decadas, o.dec, 'dec')}
           ${o.tipo==='movie' ? sel('Duración', [['','Cualquier duración'],['90','Menos de 1 h 30'],['120','De 1 h 30 a 2 h'],['999','Más de 2 h']], o.dur, 'dur') : sel('Duración', [['','Cualquier duración']], '', 'dur')}
           ${sel('Idioma', EXP_IDIOMAS, o.idioma, 'idioma')}
           ${sel('Nota', [['','Cualquier nota'],['6','Nota 6 o más'],['7','Nota 7 o más'],['8','Nota 8 o más']], o.nota, 'nota')}
         </div>
-        <div class="exp-grupo"><div class="section-label">Ordenar por</div><div class="exp-chips">${[['parati','🔮 Lo que más te gustará'],['pop','🔥 Populares'],['nota','⭐ Mejor valoradas'],['nuevo','🆕 Más recientes']].map(([k,t])=>chip(o.orden===k, t, `expCambiar('orden','${k}')`)).join('')}</div></div>`;
+        <div class="exp-grupo"><div class="section-label">Ordenar por</div><div class="exp-chips">${[['parati','Lo que más te gustará'],['pop','Populares'],['nota','Mejor valoradas'],['nuevo','Más recientes']].map(([k,t])=>chip(o.orden===k, t, `expCambiar('orden','${k}')`)).join('')}</div></div>`;
     }
     function expCambiar(k, v){ const o = _expEstado(); o[k] = v; if(k==='tipo'){ o.gens = []; o.dur = ''; } _expGuardar(o); _expPintarFiltros(); explorar(); }
     function expPlat(id){ const o = _expEstado(); o.plats = o.plats.includes(id) ? o.plats.filter(x=>x!==id) : [...o.plats, id]; _expGuardar(o); _expPintarFiltros(); explorar(); }
@@ -274,9 +272,9 @@
     function _escPintar(lista, sin, conModelo){
       const res = document.getElementById('esc-res'), img = res.querySelector('.esc-img')?.outerHTML || '';
       const g = lista.find(x=>!x._visto && x._nota!=null), mala = [...lista].reverse().find(x=>!x._visto && x._nota!=null && x._nota < (window._modeloNota?.fit?.media ?? 6) - 0.5);
-      const fila = (x,i) => `<div class="esc-fila" onclick="abrirDetalle(_escLista[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt=""><div class="i"><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x._tipo==='tv'?'Serie':'Película', x._visto?'✓ Ya la viste':''].filter(Boolean).join(' · ')}</small></div>${x._nota!=null && !x._visto ? `<span class="esc-nota${x._nota < (window._modeloNota?.fit?.media ?? 6) ? ' baja' : ''}">🔮 ${_notaFmt(x._nota)}</span>` : ''}</div>`;
-      res.innerHTML = img + (g ? `<div class="esc-gana" onclick="abrirDetalle(_escLista[${lista.indexOf(g)}])"><img src="https://image.tmdb.org/t/p/w185${g.poster_path}" alt=""><div><div class="k">De estas ${lista.length}, la que más te va a gustar</div><div class="t">${_escHtml(g.title)}</div><span class="noche-nota">🔮 Le pondrías un <b>${_notaFmt(g._nota)}</b></span></div></div>` : '')
-        + (mala && mala!==g ? `<p class="esc-pie" style="margin:0 0 10px">👎 La que menos: <b>${_escHtml(mala.title)}</b> (${_notaFmt(mala._nota)}).</p>` : '')
+      const fila = (x,i) => `<div class="esc-fila" onclick="abrirDetalle(_escLista[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt=""><div class="i"><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x._tipo==='tv'?'Serie':'Película', x._visto?'Ya la viste':''].filter(Boolean).join(' · ')}</small></div>${x._nota!=null && !x._visto ? `<span class="esc-nota${x._nota < (window._modeloNota?.fit?.media ?? 6) ? ' baja' : ''}">${_notaFmt(x._nota)}</span>` : ''}</div>`;
+      res.innerHTML = img + (g ? `<div class="esc-gana" onclick="abrirDetalle(_escLista[${lista.indexOf(g)}])"><img src="https://image.tmdb.org/t/p/w185${g.poster_path}" alt=""><div><div class="k">De estas ${lista.length}, la que más te va a gustar</div><div class="t">${_escHtml(g.title)}</div><span class="noche-nota"><i class="nn-dot"></i>Le pondrías un <b>${_notaFmt(g._nota)}</b></span></div></div>` : '')
+        + (mala && mala!==g ? `<p class="esc-pie" style="margin:0 0 10px">La que menos: <b>${_escHtml(mala.title)}</b> (${_notaFmt(mala._nota)}).</p>` : '')
         + lista.map(fila).join('')
         + `<p class="esc-pie">${conModelo ? '' : 'Puntúa al menos 8 títulos para ver tu nota en cada uno. '}${sin.length ? `No he reconocido: ${sin.slice(0,8).map(_escHtml).join(' · ')}${sin.length>8?'…':''}. ` : ''}La lectura se hace en tu móvil; si falta alguna, búscala en Buscar.</p>`;
     }
@@ -358,10 +356,10 @@
       const l = [...V.encontrados.values()].sort((a,b)=>(a._visto-b._visto) || ((b._nota??-1)-(a._nota??-1)));
       window._escLista = l;
       const mejor = l.find(x=>!x._visto && x._nota!=null);
-      document.getElementById('esc-vivo-estado').textContent = mejor ? `👉 La que más te va a gustar: ${mejor.title}` : `${l.length} reconocida${l.length===1?'':'s'}`;
+      document.getElementById('esc-vivo-estado').textContent = mejor ? `La que más te va a gustar: ${mejor.title}` : `${l.length} reconocida${l.length===1?'':'s'}`;
       let chips = document.querySelector('#esc-vivo .esc-chips'); if(!chips){ chips = document.createElement('div'); chips.className = 'esc-chips'; document.getElementById('esc-vivo').appendChild(chips); }
-      chips.innerHTML = l.slice(0,4).map((x,i)=>`<button type="button" class="esc-chip${x===mejor?' mejor':''}" onclick="abrirDetalle(_escLista[${i}])"><img src="https://image.tmdb.org/t/p/w92${x.poster_path}" alt=""><span>${_escHtml(x.title)}</span>${x._visto ? '<b>✓ vista</b>' : x._nota!=null ? `<b>🔮 ${_notaFmt(x._nota)}</b>` : ''}</button>`).join('');
-      const fila = (x,i) => `<div class="esc-fila" onclick="abrirDetalle(_escLista[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt=""><div class="i"><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x._tipo==='tv'?'Serie':'Película', x._visto?'✓ Ya la viste':''].filter(Boolean).join(' · ')}</small></div>${x._nota!=null && !x._visto ? `<span class="esc-nota${x._nota < media ? ' baja' : ''}">🔮 ${_notaFmt(x._nota)}</span>` : ''}</div>`;
+      chips.innerHTML = l.slice(0,4).map((x,i)=>`<button type="button" class="esc-chip${x===mejor?' mejor':''}" onclick="abrirDetalle(_escLista[${i}])"><img src="https://image.tmdb.org/t/p/w92${x.poster_path}" alt=""><span>${_escHtml(x.title)}</span>${x._visto ? '<b>vista</b>' : x._nota!=null ? `<b>${_notaFmt(x._nota)}</b>` : ''}</button>`).join('');
+      const fila = (x,i) => `<div class="esc-fila" onclick="abrirDetalle(_escLista[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt=""><div class="i"><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x._tipo==='tv'?'Serie':'Película', x._visto?'Ya la viste':''].filter(Boolean).join(' · ')}</small></div>${x._nota!=null && !x._visto ? `<span class="esc-nota${x._nota < media ? ' baja' : ''}">${_notaFmt(x._nota)}</span>` : ''}</div>`;
       document.getElementById('esc-vivo-res').innerHTML = l.length>4 ? `<div class="section-label" style="margin-top:4px">Todas las que he visto (${l.length})</div>${l.map(fila).join('')}` : '';
     }
     function pararEscanerVivo(){
@@ -387,8 +385,8 @@
         window._munPend = pend;
         let ultima = null; try{ ultima = JSON.parse(localStorage.getItem('cm:mundial')||'null'); }catch(e){}
         const conLista = pend.length>=4, sel = "this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('activo', b===this))";
-        const fuentes = [['recom','✨ Recomendadas para ti'], ...(conLista ? [['lista',`🔖 Tu lista (${pend.length})`], ['mezcla','🔀 Mezcla']] : [])];
-        cont.innerHTML = `<div class="mun-campeona"><div class="copa">🏆</div><h3>El Mundial</h3><p class="esc-intro" style="text-align:center">Se enfrentan de dos en dos y tú eliges cuál te apetece más, hasta que quede una campeona.</p></div>
+        const fuentes = [['recom','Recomendadas para ti'], ...(conLista ? [['lista',`Tu lista (${pend.length})`], ['mezcla','Mezcla']] : [])];
+        cont.innerHTML = `<div class="mun-campeona"><div class="copa"><svg viewBox="0 0 24 24"><path d="M8 3h8v4a4 4 0 0 1-8 0V3Z"/><path d="M8 4H4v2a4 4 0 0 0 4 4"/><path d="M16 4h4v2a4 4 0 0 1-4 4"/><path d="M12 11v4"/><path d="M8 19h8"/><path d="M10 15h4v4h-4z"/></svg></div><h3>El Mundial</h3><p class="esc-intro" style="text-align:center">Se enfrentan de dos en dos y tú eliges cuál te apetece más, hasta que quede una campeona.</p></div>
           <div class="section-label">¿De dónde salen?</div>
           <div class="mun-elegir" style="justify-content:flex-start">${fuentes.map(([k,t],i)=>`<button type="button" class="noche-chip${i===(conLista?2:0)?' activo':''}" data-fuente="${k}" onclick="${sel}">${t}</button>`).join('')}</div>
           ${conLista ? '' : `<p class="esc-pie" style="margin:-6px 0 8px">Tu lista «Para ver» tiene ${pend.length}; con 4 o más también podrás usarla.</p>`}
@@ -445,7 +443,7 @@
       const M = window._mun, cont = document.getElementById('mun-cont'); if(!M) return;
       if(M.fin) return _munFinal();
       const ronda = M.rondas[M.rondas.length-1], i = M.gan.length, a = ronda[2*i], b = ronda[2*i+1];
-      const op = (x, lado) => `<button type="button" class="mun-op" onclick="munElegir(${lado})"><img src="https://image.tmdb.org/t/p/w342${x.poster_path}" alt=""><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x._tipo==='tv'?'Serie':'Película'].filter(Boolean).join(' · ')}</small>${x._nota!=null ? `<b class="prev-txt">🔮 ${_notaFmt(x._nota)}</b>` : ''}${x._recom ? '' : '<small style="margin-top:3px">🔖 De tu lista</small>'}</button>`;
+      const op = (x, lado) => `<button type="button" class="mun-op" onclick="munElegir(${lado})"><img src="https://image.tmdb.org/t/p/w342${x.poster_path}" alt=""><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x._tipo==='tv'?'Serie':'Película'].filter(Boolean).join(' · ')}</small>${x._nota!=null ? `<b class="prev-txt">${_notaFmt(x._nota)}</b>` : ''}${x._recom ? '' : '<small style="margin-top:3px">De tu lista</small>'}</button>`;
       cont.innerHTML = `<div class="mun-ronda"><b>${_munNombreRonda(ronda.length)}</b><span>${ronda.length>2 ? `Partido ${i+1} de ${ronda.length/2} · ` : ''}¿Cuál te apetece más ver?</span></div>
         <div class="mun-duelo">${op(a,0)}<span class="mun-vs">VS</span>${op(b,1)}</div>
         <div class="mun-acc"><button type="button" onclick="munDeshacer()" ${M.hist.length?'':'disabled style="opacity:.35"'}>‹ Deshacer</button><button type="button" onclick="munFicha()">Ver las fichas ›</button></div>`;
@@ -474,7 +472,7 @@
     }
     async function munAnadir(btn){
       const c = window._mun?.campeona; if(!c) return; btn.disabled = true;
-      if(await _lpGuardar({id:c.id, tipo:c._tipo, t:c.title, poster:c.poster_path, f:c.release_date}, {pendiente:true}, `＋ «${c.title}» añadida a «Para ver»`)) btn.textContent = '✓ En tu lista'; else btn.disabled = false;
+      if(await _lpGuardar({id:c.id, tipo:c._tipo, t:c.title, poster:c.poster_path, f:c.release_date}, {pendiente:true}, `«${c.title}» añadida a «Para ver»`)) btn.textContent = 'En tu lista'; else btn.disabled = false;
     }
     function _munFinal(){
       const M = window._mun, c = M.campeona, cont = document.getElementById('mun-cont');
@@ -482,13 +480,13 @@
       const finalista = fin.find(x=>x!==c);
       try{ localStorage.setItem('cm:mundial', JSON.stringify({t:c.title, id:c.id, tipo:c._tipo, f:Date.now()})); }catch(e){}
       window._munPodio = [c, finalista, ...semis].filter(Boolean);
-      cont.innerHTML = `<div class="mun-campeona"><div class="copa">🏆</div><div class="noche-k" style="color:var(--k-767973)">Tu campeona</div>
-        <img src="https://image.tmdb.org/t/p/w342${c.poster_path}" alt=""><h3>${_escHtml(c.title)}</h3>${c._nota!=null ? `<span class="noche-nota" style="color:#fff">🔮 Le pondrías un <b>${_notaFmt(c._nota)}</b></span>` : ''}
-        <div class="mun-elegir"><button type="button" class="cta-btn" style="width:auto;padding:12px 22px" onclick="abrirDetalle(_munPodio[0])">▶ ¡A por ella!</button>${c._recom ? `<button type="button" class="ml-secundario" onclick="munAnadir(this)">＋ A «Para ver»</button>` : ''}<button type="button" class="ml-secundario" onclick="window._mun=null;abrirMundial()">Otro Mundial</button></div></div>
-        <div class="mun-podio">${window._munPodio.map((x,i)=>`<div onclick="abrirDetalle(_munPodio[${i}])"><span>${i===0?'🥇':i===1?'🥈':'🥉'}</span>${_escHtml(x.title)}${i>1?' <small style="color:var(--k-767973)">· semifinal</small>':''}</div>`).join('')}</div>`;
+      cont.innerHTML = `<div class="mun-campeona"><div class="copa"><svg viewBox="0 0 24 24"><path d="M8 3h8v4a4 4 0 0 1-8 0V3Z"/><path d="M8 4H4v2a4 4 0 0 0 4 4"/><path d="M16 4h4v2a4 4 0 0 1-4 4"/><path d="M12 11v4"/><path d="M8 19h8"/><path d="M10 15h4v4h-4z"/></svg></div><div class="noche-k" style="color:var(--k-767973)">Tu campeona</div>
+        <img src="https://image.tmdb.org/t/p/w342${c.poster_path}" alt=""><h3>${_escHtml(c.title)}</h3>${c._nota!=null ? `<span class="noche-nota" style="color:#fff"><i class="nn-dot"></i>Le pondrías un <b>${_notaFmt(c._nota)}</b></span>` : ''}
+        <div class="mun-elegir"><button type="button" class="cta-btn" style="width:auto;padding:12px 22px" onclick="abrirDetalle(_munPodio[0])">¡A por ella!</button>${c._recom ? `<button type="button" class="ml-secundario" onclick="munAnadir(this)">A «Para ver»</button>` : ''}<button type="button" class="ml-secundario" onclick="window._mun=null;abrirMundial()">Otro Mundial</button></div></div>
+        <div class="mun-podio">${window._munPodio.map((x,i)=>`<div onclick="abrirDetalle(_munPodio[${i}])"><span>${i+1}º</span>${_escHtml(x.title)}${i>1?' <small style="color:var(--k-767973)">· semifinal</small>':''}</div>`).join('')}</div>`;
     }
-    const _sgFoto = (p, t) => p ? `<img loading="lazy" src="https://image.tmdb.org/t/p/${t||'w185'}${p}" alt="">` : '<div class="sg-sinfoto">👤</div>';
-    const _sgPoster = p => p ? `<img loading="lazy" src="https://image.tmdb.org/t/p/w154${p}" alt="">` : '<div class="sg-sinfoto">🎬</div>';
+    const _sgFoto = (p, t) => p ? `<img loading="lazy" src="https://image.tmdb.org/t/p/${t||'w185'}${p}" alt="">` : '<div class="sg-sinfoto"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></div>';
+    const _sgPoster = p => p ? `<img loading="lazy" src="https://image.tmdb.org/t/p/w154${p}" alt="">` : '<div class="sg-sinfoto"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg></div>';
     const _sgAnio = f => (f.release_date||'').slice(0,4);
     const _SG_FUERA = /\b(himself|herself|themselves|self|narrator|uncredited|archive|archival)\b|archivo|^(él mismo|ella misma)$/i;
     async function _sgPelis(pid){
@@ -583,10 +581,10 @@
         <div class="sg-par">${_sgSlot('A')}<span class="sg-y">↔</span>${_sgSlot('B')}</div>
         <div id="sg-elegir"></div>
         <div class="sg-botones">
-          <button type="button" class="adm-btn prim" onclick="sgConectar()" ${_sg.A && _sg.B ? '' : 'disabled'}>🔗 Conectar</button>
-          <button type="button" class="adm-btn" onclick="sgJugar()" ${_sg.A && _sg.B ? '' : 'disabled'}>🎮 Encontrarlo yo</button>
+          <button type="button" class="adm-btn prim" onclick="sgConectar()" ${_sg.A && _sg.B ? '' : 'disabled'}>Conectar</button>
+          <button type="button" class="adm-btn" onclick="sgJugar()" ${_sg.A && _sg.B ? '' : 'disabled'}>Encontrarlo yo</button>
         </div>
-        <button type="button" class="adm-btn" style="width:100%;margin-bottom:18px" onclick="sgAleatorio(this)">🎲 Reto aleatorio: dos actores al azar</button>
+        <button type="button" class="adm-btn" style="width:100%;margin-bottom:18px" onclick="sgAleatorio(this)">Reto aleatorio: dos actores al azar</button>
         <div id="sg-res"></div>`;
     }
     function _sgElegir(cual){
@@ -619,7 +617,7 @@
       if(!_sg.A) _sgElegir('A'); else if(!_sg.B) _sgElegir('B');
     }
     async function sgAleatorio(btn){
-      if(btn){ btn.disabled = true; btn.textContent = '🎲 Eligiendo…'; }
+      if(btn){ btn.disabled = true; btn.textContent = 'Eligiendo…'; }
       try{
         const pags = [1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,2);
         const r = (await Promise.all(pags.map(n=>_tmdbJson(`/person/popular&language=es-ES&page=${n}`).catch(()=>({}))))).flatMap(d=>d.results||[])
@@ -629,19 +627,19 @@
         _sg.A = {id:a.id, name:a.name, profile_path:a.profile_path}; _sg.B = {id:b.id, name:b.name, profile_path:b.profile_path};
         _sgPintarInicio();
         sgConectar();
-      }catch(e){ if(btn){ btn.disabled = false; btn.textContent = '🎲 Reto aleatorio: dos actores al azar'; } }
+      }catch(e){ if(btn){ btn.disabled = false; btn.textContent = 'Reto aleatorio: dos actores al azar'; } }
     }
     async function sgConectar(){
       const {A, B} = _sg; if(!A || !B) return;
       const res = document.getElementById('sg-res'); if(!res) return;
-      if(A.id===B.id){ res.innerHTML = '<p class="sg-sub">Es la misma persona: 0 grados 😄</p>'; return; }
-      res.innerHTML = `<div class="sg-cargando"><span class="sg-pulso">🔗</span><div id="sg-avance">Buscando el camino…</div></div>`;
+      if(A.id===B.id){ res.innerHTML = '<p class="sg-sub">Es la misma persona: 0 grados</p>'; return; }
+      res.innerHTML = `<div class="sg-cargando"><span class="sg-pulso"><svg viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M10 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg></span><div id="sg-avance">Buscando el camino…</div></div>`;
       res.scrollIntoView({block:'start', behavior:'smooth'});
       const par = `${A.id}-${B.id}`;
       const r = await _sgBuscar(A, B, (p, a)=>{ const e = document.getElementById('sg-avance'); if(e) e.textContent = `Revisadas ${p} películas y ${a.toLocaleString('es-ES')} actores…`; }).catch(()=>null);
       if(`${_sg.A?.id}-${_sg.B?.id}` !== par) return;
       if(r && r.sinPelis){ res.innerHTML = `<p class="sg-sub">${_escHtml(r.sinPelis.name)} no aparece como actor o actriz en ninguna película. Prueba con otra persona.</p>`; return; }
-      if(!r){ res.innerHTML = `<div class="sg-titular">¡Están lejísimos! 🌌</div><p class="sg-sub">No he encontrado un camino de 3 pasos o menos entre ${_escHtml(A.name)} y ${_escHtml(B.name)}. Rarísimo: casi todos los actores conocidos están a 3 o menos.</p>`; return; }
+      if(!r){ res.innerHTML = `<div class="sg-titular">¡Están lejísimos!</div><p class="sg-sub">No he encontrado un camino de 3 pasos o menos entre ${_escHtml(A.name)} y ${_escHtml(B.name)}. Rarísimo: casi todos los actores conocidos están a 3 o menos.</p>`; return; }
       _sg.caminos = _sgOrdenar(r.caminos); _sg.idx = 0; _sg.grados = r.grados;
       _sgPintarCamino();
     }
@@ -653,7 +651,7 @@
       c.forEach((x, i)=>{
         if(i>0) html += `<div class="sg-linea" style="animation-delay:${d - .15}s"></div>`;
         if(i%2===0) html += `<div class="sg-nodo sg-actor${i===0||i===c.length-1?' extremo':''}" style="animation-delay:${d}s" onclick="_sgAbrir(${i})">${_sgFoto(x.profile_path)}<b>${_escHtml(x.name)}</b></div>`;
-        else html += `<div class="sg-nodo sg-peli" style="animation-delay:${d}s" onclick="_sgAbrir(${i})">${_sgPoster(x.poster_path)}<div><b>${_escHtml(x.title)}</b><small>${_sgAnio(x)}</small>${vistos.has(`${x.id}-movie`) ? '<br><span class="sg-vista">✓ La has visto</span>' : ''}</div></div>`;
+        else html += `<div class="sg-nodo sg-peli" style="animation-delay:${d}s" onclick="_sgAbrir(${i})">${_sgPoster(x.poster_path)}<div><b>${_escHtml(x.title)}</b><small>${_sgAnio(x)}</small>${vistos.has(`${x.id}-movie`) ? '<br><span class="sg-vista">La has visto</span>' : ''}</div></div>`;
         d += .32;
       });
       const nVistas = c.filter((x,i)=>i%2===1 && vistos.has(`${x.id}-movie`)).length;
@@ -662,8 +660,8 @@
         <div class="sg-cadena">${html}</div>
         <div class="sg-botones">
           ${_sg.caminos.length > 1 ? `<button type="button" class="adm-btn" onclick="_sg.idx=(_sg.idx+1)%_sg.caminos.length;_sgPintarCamino()">↻ Otro camino</button>` : ''}
-          <button type="button" class="adm-btn" onclick="sgCompartir()">📤 Compartir</button>
-          <button type="button" class="adm-btn" onclick="sgJugar()">🎮 Jugar con este par</button>
+          <button type="button" class="adm-btn" onclick="sgCompartir()">Compartir</button>
+          <button type="button" class="adm-btn" onclick="sgJugar()">Jugar con este par</button>
         </div>`;
     }
     function _sgAbrir(i){
@@ -673,7 +671,7 @@
     }
     async function sgCompartir(){
       const c = window._sgActual; if(!c) return;
-      const txt = `${c[0].name} y ${c[c.length-1].name} están a ${_sg.grados} ${_sg.grados===1?'grado':'grados'}:\n` + c.map((x,i)=>i%2 ? `   🎬 ${x.title} (${_sgAnio(x)})` : `👤 ${x.name}`).join('\n') + `\n\nDescubierto con CineMood 🔗`;
+      const txt = `${c[0].name} y ${c[c.length-1].name} están a ${_sg.grados} ${_sg.grados===1?'grado':'grados'}:\n` + c.map((x,i)=>i%2 ? `   ${x.title} (${_sgAnio(x)})` : x.name).join('\n') + `\n\nDescubierto con CineMood`;
       try{ if(navigator.share){ await navigator.share({text: txt}); return; } }catch(e){ return; }
       try{ await navigator.clipboard.writeText(txt); _aviso('Copiado: pégalo donde quieras.'); }catch(e){ _mostrarParaCopiar('Copia el camino:', txt); }
     }
@@ -688,10 +686,10 @@
     async function _sgPintarJuego(){
       const j = _sg.juego, res = document.getElementById('sg-res'); if(!j || !res) return;
       const saltos = (j.pasos.length - 1);
-      const miga = j.pasos.map((x,i)=>i%2 ? `🎬 ${_escHtml(x.title)}` : `<b>${_escHtml(x.name)}</b>`).join(' → ');
+      const miga = j.pasos.map((x,i)=>i%2 ? _escHtml(x.title) : `<b>${_escHtml(x.name)}</b>`).join(' → ');
       const cab = `<div class="sg-juego-cab">${_sgFoto(_sg.B.profile_path)}<div class="i">Tienes que llegar a<b>${_escHtml(_sg.B.name)}</b></div><div class="sg-pasos">${Math.floor(saltos/2)}<small>grados</small></div></div>
         <div class="sg-miga">${miga}</div>
-        <div class="sg-botones">${j.pasos.length > 1 ? '<button type="button" class="adm-btn" onclick="_sgDeshacer()">↩ Deshacer</button>' : ''}<button type="button" class="adm-btn" onclick="_sgRendirse()">🏳️ Ver la solución</button></div>`;
+        <div class="sg-botones">${j.pasos.length > 1 ? '<button type="button" class="adm-btn" onclick="_sgDeshacer()">↩ Deshacer</button>' : ''}<button type="button" class="adm-btn" onclick="_sgRendirse()">Ver la solución</button></div>`;
       res.scrollIntoView({block:'start', behavior:'smooth'});
       if(!j.peli){
         res.innerHTML = cab + `<p class="rk-ayuda">Elige una película de <b>${_escHtml(j.actual.name)}</b>:</p><input class="auth-input" type="search" placeholder="Filtrar por título…" oninput="_sgFiltrarRejilla(this.value)" style="margin-bottom:10px"><div class="sg-rejilla" id="sg-rej"><div class="sg-cargando">Cargando…</div></div>`;
@@ -725,12 +723,12 @@
     function _sgGanar(){
       const j = _sg.juego, res = document.getElementById('sg-res'); if(!j || !res) return;
       const g = Math.floor((j.pasos.length-1)/2), mejor = j.mejor;
-      const veredicto = mejor == null ? '' : g <= mejor ? `🏆 ¡Perfecto! Es el camino más corto posible.` : `El más corto era de ${mejor} ${mejor===1?'grado':'grados'}. ¿Lo intentas otra vez?`;
+      const veredicto = mejor == null ? '' : g <= mejor ? `¡Perfecto! Es el camino más corto posible.` : `El más corto era de ${mejor} ${mejor===1?'grado':'grados'}. ¿Lo intentas otra vez?`;
       _sg.caminos = [j.pasos.slice(), ...(_sg.caminos||[])]; _sg.idx = 0;
       window._sgActual = j.pasos.slice();
-      res.innerHTML = `<div class="sg-gana"><span class="sg-big">${mejor!=null && g<=mejor ? '🏆' : '🎉'}</span><div class="sg-titular">¡Llegaste en <em>${g} ${g===1?'grado':'grados'}</em>!</div><div class="sg-sub">${veredicto}</div></div>
+      res.innerHTML = `<div class="sg-gana"><span class="sg-big">${mejor!=null && g<=mejor ? '<svg viewBox="0 0 24 24"><path d="M8 3h8v4a4 4 0 0 1-8 0V3Z"/><path d="M8 4H4v2a4 4 0 0 0 4 4"/><path d="M16 4h4v2a4 4 0 0 1-4 4"/><path d="M12 11v4"/><path d="M8 19h8"/><path d="M10 15h4v4h-4z"/></svg>' : '★'}</span><div class="sg-titular">¡Llegaste en <em>${g} ${g===1?'grado':'grados'}</em>!</div><div class="sg-sub">${veredicto}</div></div>
         <div class="sg-cadena">${j.pasos.map((x,i)=>(i?`<div class="sg-linea" style="animation-delay:${i*.25-.1}s"></div>`:'') + (i%2 ? `<div class="sg-nodo sg-peli" style="animation-delay:${i*.25}s" onclick="_sgAbrir(${i})">${_sgPoster(x.poster_path)}<div><b>${_escHtml(x.title)}</b><small>${_sgAnio(x)}</small></div></div>` : `<div class="sg-nodo sg-actor${i===0||i===j.pasos.length-1?' extremo':''}" style="animation-delay:${i*.25}s" onclick="_sgAbrir(${i})">${_sgFoto(x.profile_path)}<b>${_escHtml(x.name)}</b></div>`)).join('')}</div>
-        <div class="sg-botones"><button type="button" class="adm-btn" onclick="_sg.grados=${g};sgCompartir()">📤 Compartir</button>${mejor!=null && g>mejor ? '<button type="button" class="adm-btn" onclick="_sgRendirse()">Ver el más corto</button>' : ''}<button type="button" class="adm-btn prim" onclick="sgAleatorio()">🎲 Otro reto</button></div>`;
+        <div class="sg-botones"><button type="button" class="adm-btn" onclick="_sg.grados=${g};sgCompartir()">Compartir</button>${mejor!=null && g>mejor ? '<button type="button" class="adm-btn" onclick="_sgRendirse()">Ver el más corto</button>' : ''}<button type="button" class="adm-btn prim" onclick="sgAleatorio()">Otro reto</button></div>`;
       _sg.juego = null;
     }
     async function _sgRendirse(){

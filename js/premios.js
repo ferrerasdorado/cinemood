@@ -4,7 +4,7 @@
     // ══ PREMIOS Y FESTIVALES: Óscar, Goya y Cannes desde Wikipedia (se actualiza al momento), enlazados a TMDB por Wikidata ══
     const _ordinal = n => n + (n%100>=11 && n%100<=13 ? 'th' : ({1:'st',2:'nd',3:'rd'})[n%10] || 'th');
     const PREMIOS = {
-      oscar: {n:'Óscar', emoji:'🏆', pagina: y=>`${_ordinal(y-1928)}_Academy_Awards`, temporada:[115,331],
+      oscar: {n:'Óscar', pagina: y=>`${_ordinal(y-1928)}_Academy_Awards`, temporada:[115,331],
         cats: [['Picture','Mejor película'],['Director','Mejor dirección',1],['Actor','Mejor actor',1],['Actress','Mejor actriz',1],['Supporting Actor','Mejor actor de reparto',1],['Supporting Actress','Mejor actriz de reparto',1],['Original Screenplay','Mejor guion original'],['Adapted Screenplay','Mejor guion adaptado'],['International','Mejor película internacional'],['Animated','Mejor película de animación']],
         cat: h => {
           if(/Documentary|Short|Live Action|Song|Score|Sound|Effects|Editing|Cinematography|Makeup|Costume|Production Design|Casting/i.test(h)) return null;
@@ -14,7 +14,7 @@
           if(/Original Screenplay/i.test(h)) return 'Original Screenplay'; if(/Adapted Screenplay/i.test(h)) return 'Adapted Screenplay';
           if(/International Feature|Foreign Language/i.test(h)) return 'International'; if(/Animated Feature/i.test(h)) return 'Animated';
           return null; }},
-      goya: {n:'Goya', emoji:'🇪🇸', pagina: y=>`${_ordinal(y-1986)}_Goya_Awards`, temporada:[1201,310],
+      goya: {n:'Goya', pagina: y=>`${_ordinal(y-1986)}_Goya_Awards`, temporada:[1201,310],
         cats: [['Film','Mejor película'],['Director','Mejor dirección',1],['New Director','Mejor dirección novel',1],['Actor','Mejor actor',1],['Actress','Mejor actriz',1],['Supporting Actor','Mejor actor de reparto',1],['Supporting Actress','Mejor actriz de reparto',1],['Original Screenplay','Mejor guion original'],['Adapted Screenplay','Mejor guion adaptado'],['Animated','Mejor película de animación'],['Ibero','Mejor película iberoamericana'],['European','Mejor película europea']],
         cat: h => {
           if(/Short|Documentary|Cinematography|Editing|Art Direction|Production|Sound|Effects|Costume|Makeup|Score|Song|New Actor|New Actress/i.test(h)) return null;
@@ -24,10 +24,10 @@
           if(/Actress/i.test(h)) return 'Actress'; if(/Actor/i.test(h)) return 'Actor';
           if(/Original Screenplay/i.test(h)) return 'Original Screenplay'; if(/Adapted Screenplay/i.test(h)) return 'Adapted Screenplay';
           if(/Best Film/i.test(h)) return 'Film'; return null; }},
-      cannes: {n:'Cannes', emoji:'🌴', pagina: y=>`${y}_Cannes_Film_Festival`, temporada:[410,610], festival:true, top:'Palma de Oro',
+      cannes: {n:'Cannes', pagina: y=>`${y}_Cannes_Film_Festival`, temporada:[410,610], festival:true, top:'Palma de Oro',
         palm: [[/Palme d/i,'Palma de Oro'],[/Grand Prix/i,'Gran Premio'],[/Jury Prize/i,'Premio del Jurado'],[/Best Director/i,'Mejor dirección'],[/Best Actress/i,'Mejor interpretación femenina'],[/Best Actor/i,'Mejor interpretación masculina'],[/Best Screenplay/i,'Mejor guion'],[/Special Award|Special Prize/i,'Premio especial']]},
       // ── solo en el perfil de Madait (ver _premExtra) ──
-      bafta: {n:'BAFTA', emoji:'🎭', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1947)}_British_Academy_Film_Awards`, temporada:[1201,220],
+      bafta: {n:'BAFTA', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1947)}_British_Academy_Film_Awards`, temporada:[1201,220],
         cats: [['Film','Mejor película'],['British','Mejor película británica'],['Director','Mejor dirección',1],['Actor','Mejor actor',1],['Actress','Mejor actriz',1],['Supporting Actor','Mejor actor de reparto',1],['Supporting Actress','Mejor actriz de reparto',1],['Original Screenplay','Mejor guion original'],['Adapted Screenplay','Mejor guion adaptado'],['International','Mejor película de habla no inglesa'],['Animated','Mejor película de animación']],
         cat: h => {
           if(/Documentary|Short|Song|Score|Music|Sound|Effects|Editing|Cinematography|Make ?up|Costume|Production Design|Casting|Debut|Rising Star|Children|Outstanding British Contribution|Fellowship/i.test(h)) return null;
@@ -37,7 +37,7 @@
           if(/Actress/i.test(h)) return 'Actress'; if(/Actor/i.test(h)) return 'Actor';
           if(/Original Screenplay/i.test(h)) return 'Original Screenplay'; if(/Adapted Screenplay/i.test(h)) return 'Adapted Screenplay';
           if(/Best Film/i.test(h)) return 'Film'; return null; }},
-      globos: {n:'Globos', emoji:'🌐', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1943)}_Golden_Globe_Awards`, temporada:[1201,115],
+      globos: {n:'Globos', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1943)}_Golden_Globe_Awards`, temporada:[1201,115],
         cats: [['Drama','Mejor película dramática'],['Comedy','Mejor película musical o comedia'],['Director','Mejor dirección',1],['Actor Drama','Mejor actor de drama',1],['Actress Drama','Mejor actriz de drama',1],['Actor Comedy','Mejor actor de comedia o musical',1],['Actress Comedy','Mejor actriz de comedia o musical',1],['Supporting Actor','Mejor actor de reparto',1],['Supporting Actress','Mejor actriz de reparto',1],['Screenplay','Mejor guion'],['International','Mejor película de habla no inglesa'],['Animated','Mejor película de animación']],
         cat: h => {
           if(/Television|Series|Stand-Up|Song|Score|Box Office|Podcast|Cecil|Carol Burnett/i.test(h)) return null;
@@ -47,9 +47,9 @@
           if(/Actress/i.test(h)) return com ? 'Actress Comedy' : 'Actress Drama'; if(/Actor/i.test(h)) return com ? 'Actor Comedy' : 'Actor Drama';
           if(/Director/i.test(h)) return 'Director'; if(/Screenplay/i.test(h)) return 'Screenplay';
           if(/Motion Picture/i.test(h)) return com ? 'Comedy' : /Drama/i.test(h) ? 'Drama' : null; return null; }},
-      venecia: {n:'Venecia', emoji:'🦁', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1943)}_Venice_International_Film_Festival`, temporada:[720,915], festival:true, top:'León de Oro', topArt:'El',
+      venecia: {n:'Venecia', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1943)}_Venice_International_Film_Festival`, temporada:[720,915], festival:true, top:'León de Oro', topArt:'El',
         palm: [[/Golden Lion/i,'León de Oro'],[/Grand Jury/i,'Gran Premio del Jurado'],[/Special Jury/i,'Premio Especial del Jurado'],[/Silver Lion/i,'León de Plata · mejor dirección'],[/Volpi.*Actress|Best Actress/i,'Copa Volpi · mejor actriz'],[/Volpi.*Actor|Best Actor/i,'Copa Volpi · mejor actor'],[/Screenplay/i,'Mejor guion'],[/Mastroianni/i,'Premio Marcello Mastroianni']]},
-      berlin: {n:'Berlín', emoji:'🐻', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1950)}_Berlin_International_Film_Festival`, temporada:[115,305], festival:true, top:'Oso de Oro', topArt:'El',
+      berlin: {n:'Berlín', extra:true, desde:2000, pagina: y=>`${_ordinal(y-1950)}_Berlin_International_Film_Festival`, temporada:[115,305], festival:true, top:'Oso de Oro', topArt:'El',
         palm: [[/Golden Bear/i,'Oso de Oro'],[/Grand Jury/i,'Gran Premio del Jurado'],[/Jury Prize/i,'Premio del Jurado'],[/Best Director/i,'Oso de Plata · mejor dirección'],[/Supporting Performance/i,'Oso de Plata · mejor interpretación de reparto'],[/Leading Performance/i,'Oso de Plata · mejor interpretación'],[/Best Actress/i,'Oso de Plata · mejor actriz'],[/Best Actor/i,'Oso de Plata · mejor actor'],[/Screenplay/i,'Oso de Plata · mejor guion'],[/Artistic Contribution/i,'Oso de Plata · contribución artística']]}
     };
     // Más festivales y más años: solo en el perfil de Madait
@@ -221,7 +221,7 @@
         window._premDatos = d; _premPintar();
       }catch(e){ if(turno===window._premTurno) cont.innerHTML = _premPestanas(fest) + '<p class="rk-ayuda">No se pudieron cargar. Comprueba tu conexión e inténtalo de nuevo.</p>'; }
     }
-    const _premPestanas = fest => `<div class="osc-ediciones prem-pestanas">${Object.entries(PREMIOS).filter(([k])=>_premVisible(k)).map(([k,v])=>`<button type="button" class="noche-chip${k===fest?' activo':''}" onclick="abrirPremios('${k}')">${v.emoji} ${v.n}</button>`).join('')}</div>`;
+    const _premPestanas = fest => `<div class="osc-ediciones prem-pestanas">${Object.entries(PREMIOS).filter(([k])=>_premVisible(k)).map(([k,v])=>`<button type="button" class="noche-chip${k===fest?' activo':''}" onclick="abrirPremios('${k}')">${v.n}</button>`).join('')}</div>`;
     const _premAnios = (fest, anio) => {
       const y = new Date().getFullYear(), recientes = [y, y-1, y-2, y-3];
       const chips = recientes.map(a=>`<button type="button" class="noche-chip${a===anio?' activo':''}" onclick="abrirPremios('${fest}', ${a})">${a}</button>`).join('');
@@ -244,20 +244,20 @@
         const x = d.pelis[n.wiki], idx = window._oscFilas.push(x ? {id:x.id, _tipo:'movie', title:x.t, poster_path:x.poster, release_date:x.f} : null) - 1;
         const visto = x && vistos.has(`${x.id}-movie`), nota = x && !visto ? _notaExacta({id:x.id, _tipo:'movie'}) : null;
         const porPersona = c.persona && n.persona;
-        const sub = [porPersona ? (x ? x.t : n.titulo) : n.persona, visto ? '✓ Vista' : nota!=null ? `🔮 ${_notaFmt(nota)}` : '', x && x.donde.length ? `En ${x.donde.join(', ')}` : ''].filter(Boolean).map(_escHtml).join(' · ');
+        const sub = [porPersona ? (x ? x.t : n.titulo) : n.persona, visto ? 'Vista' : nota!=null ? `Predicción ${_notaFmt(nota)}` : '', x && x.donde.length ? `En ${x.donde.join(', ')}` : ''].filter(Boolean).map(_escHtml).join(' · ');
         const abrir = x ? `onclick="abrirDetalle(_oscFilas[${idx}])"` : '';
-        return `<div class="osc-fila${n.gana?' gana':''}">${x && x.poster ? `<img src="https://image.tmdb.org/t/p/w92${x.poster}" alt="" ${abrir}>` : '<img alt="">'}<div class="i" ${abrir}><b>${_escHtml(porPersona ? n.persona : (x ? x.t : n.titulo))}</b><small>${sub}</small></div>${d.final ? (mia===i ? `<span class="osc-acierto">${n.gana ? '✅' : '❌'}</span>` : '') : `<button type="button" class="osc-voto${mia===i?' activo':''}" onclick="oscVotar('${c.k}', ${i})" aria-label="Mi porra">🗳️</button>`}</div>`;
+        return `<div class="osc-fila${n.gana?' gana':''}">${x && x.poster ? `<img src="https://image.tmdb.org/t/p/w92${x.poster}" alt="" ${abrir}>` : '<img alt="">'}<div class="i" ${abrir}><b>${_escHtml(porPersona ? n.persona : (x ? x.t : n.titulo))}</b><small>${sub}</small></div>${d.final ? (mia===i ? `<span class="osc-acierto">${n.gana ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</span>` : '') : `<button type="button" class="osc-voto${mia===i?' activo':''}" onclick="oscVotar('${c.k}', ${i})" aria-label="Mi porra"><svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h11l-3 4 3 4H5"/></svg></button>`}</div>`;
       };
       const palm = d.palmares.length ? `<div class="osc-cat"><h3>Palmarés</h3>${d.palmares.map(p=>{ const x = d.pelis[p.wiki], idx = window._oscFilas.push(x ? {id:x.id, _tipo:'movie', title:x.t, poster_path:x.poster, release_date:x.f} : null) - 1;
           return `<div class="osc-fila"${x ? ` onclick="abrirDetalle(_oscFilas[${idx}])"` : ''}>${x && x.poster ? `<img src="https://image.tmdb.org/t/p/w92${x.poster}" alt="">` : '<img alt="">'}<div class="i"><small style="margin:0 0 2px;color:#b08a2e;font-weight:800">${_escHtml(p.premio)}</small><b>${_escHtml(x ? x.t : p.titulo)}</b>${p.persona ? `<small>${_escHtml(p.persona)}</small>` : ''}</div></div>`; }).join('')}</div>` : '';
       cont.innerHTML = _premPestanas(d.fest) + _premAnios(d.fest, d.anio) + `
-        <div class="osc-hero"><div class="k">${def.emoji} ${def.n} ${d.anio} · ${d.final ? (def.festival ? 'palmarés' : 'ya celebrado') : (def.festival ? 'a concurso' : 'nominadas')}</div>
+        <div class="osc-hero"><div class="k">${def.n} ${d.anio} · ${d.final ? (def.festival ? 'palmarés' : 'ya celebrado') : (def.festival ? 'a concurso' : 'nominadas')}</div>
           <div class="t">Has visto ${nVistas} de las ${total} películas ${def.festival ? 'a concurso' : 'nominadas'}</div>
           <div class="barra"><i style="width:${total ? Math.round(nVistas/total*100) : 0}%"></i></div>
-          <div class="m">${d.final ? (elegidas ? `Tu porra: <b>acertaste ${aciertos} de ${elegidas}</b>.` : (def.festival ? `${def.topArt || 'La'} ${def.top} lleva 🏆.` : 'Las ganadoras llevan 🏆.')) : `Tu porra: ${elegidas} de ${d.cats.length} elegidas. Toca 🗳️ en ${d.fest==='cannes' ? 'la que crees que ganará la Palma de Oro' : 'tu favorita de cada categoría'}.`}${cargando ? '<br><span style="opacity:.7">Completando pósters y dónde verlas…</span>' : ''}</div></div>
+          <div class="m">${d.final ? (elegidas ? `Tu porra: <b>acertaste ${aciertos} de ${elegidas}</b>.` : (def.festival ? `${def.topArt || 'La'} ${def.top} ya está decidida.` : 'Las ganadoras ya están decididas.')) : `Tu porra: ${elegidas} de ${d.cats.length} elegidas. Toca para votar en ${d.fest==='cannes' ? 'la que crees que ganará la Palma de Oro' : 'tu favorita de cada categoría'}.`}${cargando ? '<br><span style="opacity:.7">Completando pósters y dónde verlas…</span>' : ''}</div></div>
         ${palm}
         ${d.cats.map(c=>{ const g = c.noms.findIndex(n=>n.gana), mia = porra[c.k];
-          return `<div class="osc-cat"><h3>${_escHtml(c.n)}${mia!=null ? `<small>${d.final && g>=0 ? (c.noms[mia]?.gana ? '✅ acertaste' : '❌ fallaste') : '🗳️ elegida'}</small>` : ''}</h3>${c.noms.map((n,i)=>fila(n, c, i, mia, g)).join('')}</div>`; }).join('')}
+          return `<div class="osc-cat"><h3>${_escHtml(c.n)}${mia!=null ? `<small>${d.final && g>=0 ? (c.noms[mia]?.gana ? 'Acertaste' : 'Fallaste') : 'Tu elección'}</small>` : ''}</h3>${c.noms.map((n,i)=>fila(n, c, i, mia, g)).join('')}</div>`; }).join('')}
         <p class="esc-pie">Datos de la Wikipedia en inglés, que se actualiza al momento; títulos y dónde verlas, de TMDB.</p>`;
       window.scrollTo(0, y);
     }
