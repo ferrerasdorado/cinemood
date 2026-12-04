@@ -339,28 +339,18 @@
 }
 
 /* ===================== INICIO — ánimo, tipos, atajos ===================== */
-/* Mismo estilo que los botones de acción de la ficha (Ver, Descargar…): cuadrados, icono arriba, texto debajo */
-#p-inicio .tipo-row{ display:flex; gap:9px; }
+/* Solo texto: sin iconos, sin caras, sin color salvo el acento al seleccionar */
+#p-inicio .tipo-row{ display:flex; gap:8px; }
 #p-inicio .tipo-btn{
-  flex:1 1 0; min-width:0; border-radius:14px; padding:12px 4px;
+  flex:1 1 0; min-width:0; border-radius:10px; padding:12px 8px;
   background:var(--surface-2); border:1px solid var(--line); color:var(--ink);
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
-  font-family:var(--ui); font-size:11px; font-weight:700; text-align:center;
+  text-align:center; cursor:pointer; transition:border-color .18s, background .18s, color .18s, transform .12s;
+  font-family:var(--ui); font-size:13px; font-weight:700;
 }
 #p-inicio .tipo-btn.active{
   background:rgba(255,59,48,.14); border-color:var(--acento); color:var(--acento);
 }
-#p-inicio .tipo-btn .tipo-text{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; color:inherit; }
-#p-inicio .tipo-emoji{ display:inline-flex; align-items:center; justify-content:center; }
-#p-inicio .tipo-emoji svg{
-  width:20px; height:20px; stroke:currentColor; fill:none;
-  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
-}
-#p-inicio .mood-emoji{ display:inline-flex; align-items:center; justify-content:center; }
-#p-inicio .mood-emoji svg{
-  width:22px; height:22px; stroke:currentColor; fill:none;
-  stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
-}
+#p-inicio .tipo-btn .tipo-text{ color:inherit; }
 .sorpresa-btn svg{
   width:26px; height:26px; stroke:var(--ink); fill:none;
   stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
@@ -380,15 +370,14 @@
   width:12px; height:12px; vertical-align:-1px; fill:var(--acento); stroke:none;
 }
 
-/* ===================== INICIO — selector de ánimo: mismo estilo que los botones de acción de la ficha ===================== */
-#p-inicio .mood-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+/* ===================== INICIO — selector de ánimo: solo texto, sin caras ===================== */
+#p-inicio .mood-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
 #p-inicio .mood-btn{
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
-  padding:12px 4px; border-radius:14px; background:var(--surface-2); color:var(--ink);
+  padding:12px 8px; border-radius:10px; background:var(--surface-2); color:var(--ink);
   border:1px solid var(--line); text-align:center; cursor:pointer;
   transition:border-color .18s, background .18s, color .18s, transform .12s;
 }
-#p-inicio .mood-btn .mood-text{ font:700 11px var(--ui); color:inherit; letter-spacing:-.01em; transition:color .18s; }
+#p-inicio .mood-btn .mood-text{ font:700 13px var(--ui); color:inherit; letter-spacing:-.01em; transition:color .18s; }
 #p-inicio .mood-btn.active,
 #p-inicio .mood-btn.sel{
   background:rgba(255,59,48,.14); border-color:var(--acento); color:var(--acento);
