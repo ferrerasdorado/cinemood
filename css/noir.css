@@ -73,18 +73,22 @@
 }
 #p-detalle .detalle-logo{ filter:drop-shadow(0 6px 26px rgba(0,0,0,.7)); margin-bottom:12px; }
 
-/* Una sola línea de datos: estado serie, meta, score, votos */
+/* Bloque de datos ceñido: todo lee como un grupo bajo el título,
+   no como líneas sueltas. Ritmo vertical unificado (~3px). */
 #p-detalle .detalle-meta{
   font-family:var(--ui); font-size:13px; font-weight:600;
-  color:var(--muted); margin:0 0 6px;
+  color:var(--muted); margin:0 0 3px;
 }
+#p-detalle .d-acaba{ margin:3px 0 !important; font-size:12.5px; color:var(--muted); }
+#p-detalle .d-acaba b{ color:#fff; font-weight:700; }
+#p-detalle .detalle-calif{ margin:3px 0 0 !important; }
 #p-detalle .detalle-estado-serie{
-  font-size:13px; color:#cfd0cb; margin:0 0 6px;
+  font-size:13px; color:#cfd0cb; margin:3px 0 0;
 }
 #p-detalle .detalle-estado-serie b{ color:#fff; }
-#p-detalle .detalle-titulo-original{ color:var(--faint); font-size:12px; }
-#p-detalle .detalle-tagline{ color:#cfd0cb; font-style:italic; }
-#p-detalle .detalle-score-wrap{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px; }
+#p-detalle .detalle-titulo-original{ color:var(--faint); font-size:12px; margin:3px 0 0; }
+#p-detalle .detalle-tagline{ color:#cfd0cb; font-style:italic; margin:6px 0 0; }
+#p-detalle .detalle-score-wrap{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
 #p-detalle .detalle-poster-row .detalle-score,
 #p-detalle .detalle-score{
   background:rgba(255,194,75,.12) !important;
