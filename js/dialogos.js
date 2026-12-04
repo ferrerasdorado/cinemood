@@ -14,7 +14,9 @@
         document.body.appendChild(t);
       }
       t.classList.toggle('error', !!esError);
-      t.replaceChildren(_fEl('span',{text:texto}), _fEl('button',{type:'button','aria-label':'Cerrar aviso',onclick:()=>t.classList.remove('on')},'✕'));
+      const btnCerrar = _fEl('button',{type:'button','aria-label':'Cerrar aviso',onclick:()=>t.classList.remove('on')});
+      btnCerrar.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      t.replaceChildren(_fEl('span',{text:texto}), btnCerrar);
       clearTimeout(t._tm);
       t.classList.add('on');
       t._tm = setTimeout(()=>t.classList.remove('on'), esError ? 9000 : 5000);

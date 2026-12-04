@@ -365,7 +365,7 @@
       if(!abierto){ // plegado: resumen de lo marcado, o un botón para añadirlo
         const nom = c => ([...MOTIVOS_MAS, ...MOTIVOS_MENOS].find(x=>x[0]===c)||[])[1] || '';
         const mas = [...sel].filter(c=>c===c.toLowerCase()).map(nom), menos = [...sel].filter(c=>c!==c.toLowerCase()).map(nom);
-        box.innerHTML = sel ? `<button type="button" class="mot-resumen" onclick="_pintarMotivos(true, window._motivosNota, true)">${mas.length ? `Te gustó: <b>${_escHtml(mas.join(', '))}</b>` : ''}${mas.length && menos.length ? ' · ' : ''}${menos.length ? `No: <b>${_escHtml(menos.join(', '))}</b>` : ''} <span>✎</span></button>`
+        box.innerHTML = sel ? `<button type="button" class="mot-resumen" onclick="_pintarMotivos(true, window._motivosNota, true)">${mas.length ? `Te gustó: <b>${_escHtml(mas.join(', '))}</b>` : ''}${mas.length && menos.length ? ' · ' : ''}${menos.length ? `No: <b>${_escHtml(menos.join(', '))}</b>` : ''} <span class="mot-editar-ico"><svg viewBox="0 0 24 24"><path d="M4 20l1-4 11-11 3 3-11 11-4 1Z"/><path d="M14 6l3 3"/></svg></span></button>`
           : `<button type="button" class="mot-resumen vacio" onclick="_pintarMotivos(true, window._motivosNota, true)">¿Por qué esta nota? Añade qué te gustó y qué no <span>›</span></button>`;
         box.classList.add('plegado'); box.style.display = 'block'; return;
       }

@@ -43,7 +43,7 @@
         texto: `Vas a entrar en la tele con tu cuenta (${sesionActual.user.email}). Código ${code}.`,
         botones: [{ texto: 'Ahora no', valor: false, cancelar: true }, { texto: 'Vincular esta TV', valor: true, principal: true }] });
       if(!ok) return;
-      try{ await _tvVincular(code); _aviso('✓ TV vinculada. En unos segundos entrará sola.'); }
+      try{ await _tvVincular(code); _aviso('TV vinculada. En unos segundos entrará sola.'); }
       catch(e){ _aviso(e.message, true); }
     }
 
@@ -68,6 +68,6 @@
       if(!code) return;
       const c = code.trim().toUpperCase();
       if(!/^[A-Z0-9]{6,12}$/.test(c)){ _aviso('Ese código no es válido.', true); return; }
-      try{ await _tvVincular(c); _aviso('✓ TV vinculada. En unos segundos entrará sola.'); }
+      try{ await _tvVincular(c); _aviso('TV vinculada. En unos segundos entrará sola.'); }
       catch(e){ _aviso(e.message, true); }
     }

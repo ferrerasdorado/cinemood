@@ -283,7 +283,7 @@
         const antes = new Map(_nasMis.filas.map(x=>[x.id, x.estado]));
         _nasMis.filas = data || [];
         const nuevas = _nasMis.filas.filter(x=>x.estado==='completada' && antes.has(x.id) && antes.get(x.id)!=='completada');
-        if(nuevas.length) _aviso(nuevas.length===1 ? `✓ Descargado: ${nuevas[0].titulo}${_nasDondeEs(nuevas[0]) ? ' · '+_nasDondeEs(nuevas[0]) : ''}. Ya aparecerá en Plex.` : `✓ ${nuevas.length} descargas terminadas. Ya aparecerán en Plex.`);
+        if(nuevas.length) _aviso(nuevas.length===1 ? `Descargado: ${nuevas[0].titulo}${_nasDondeEs(nuevas[0]) ? ' · '+_nasDondeEs(nuevas[0]) : ''}. Ya aparecerá en Plex.` : `${nuevas.length} descargas terminadas. Ya aparecerán en Plex.`);
         estado.textContent = 'Actualizado a las '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+'.';
         pintarMisDescargas();
         _nasProgramarRefresco();
@@ -337,7 +337,7 @@
       const f0 = g[0], serie = f0.tipo==='tv';
       const titulo = _fEl('button',{type:'button',class:'nas-titulo',title:'Abrir ficha',
         onclick:()=>abrirDetalle({id:f0.tmdb_id,_tipo:f0.tipo,title:f0.titulo,name:f0.titulo})}, f0.titulo);
-      const tipoTxt = serie ? '📺 Serie' : '🎬 Película';
+      const tipoTxt = serie ? 'Serie' : 'Película';
       if(!serie && g.length===1){
         return _fEl('div',{class:'addon-card nas-card'},
           _fEl('div',{class:'nas-cab'}, _fEl('div',{class:'nas-cab-txt'}, titulo, _fEl('span',{class:'nas-sub',text:tipoTxt})), _nasEtiqueta(f0.estado, f0)),

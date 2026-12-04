@@ -217,7 +217,7 @@
         window._versiones = datos;
         const etq = {original:'Original', remake:'Remake', version:'Otra versión'}, vistos = window.idsVistosSet || new Set();
         box.innerHTML = `<div class="detalle-box-label">Versiones de esta historia</div>${datos.map((x,i)=>{ const v = vistos.has(`${x.id}-movie`), nota = v ? null : _notaExacta(x);
-          return `<div class="vers-fila" onclick="abrirDetalle(_versiones[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path||''}" alt=""><div class="i"><div class="k">${etq[x.rel]}</div><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x.vote_average ? '★ '+x.vote_average.toFixed(1) : '', v ? '✓ Vista' : nota!=null ? 'Nota prevista '+_notaFmt(nota) : ''].filter(Boolean).join(' · ')}</small></div></div>`; }).join('')}`;
+          return `<div class="vers-fila" onclick="abrirDetalle(_versiones[${i}])"><img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path||''}" alt=""><div class="i"><div class="k">${etq[x.rel]}</div><b>${_escHtml(x.title)}</b><small>${[(x.release_date||'').slice(0,4), x.vote_average ? '★ '+x.vote_average.toFixed(1) : '', v ? 'Vista' : nota!=null ? 'Nota prevista '+_notaFmt(nota) : ''].filter(Boolean).join(' · ')}</small></div></div>`; }).join('')}`;
         box.style.display = 'block';
       }catch(e){}
     }

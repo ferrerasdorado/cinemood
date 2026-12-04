@@ -80,7 +80,7 @@
       else {
         const pct = Math.round(vistas/total*100);
         if(!siguiente){
-          bar.innerHTML = `<div class="tl-sig-bar" style="width:100%"></div><div class="tl-sig-txt"><span class="tl-sig-k">Ruta completada · ${vistas}/${total}</span><span class="tl-sig-t">🎉 ¡Lo has visto todo!</span></div>`;
+          bar.innerHTML = `<div class="tl-sig-bar" style="width:100%"></div><div class="tl-sig-txt"><span class="tl-sig-k">Ruta completada · ${vistas}/${total}</span><span class="tl-sig-t">¡Lo has visto todo!</span></div>`;
         } else {
           const it = esp.items[+siguiente.dataset.idx];
           bar.innerHTML = `<div class="tl-sig-bar" style="width:${pct}%"></div><div class="tl-sig-txt"><span class="tl-sig-k">${vistas?`Siguiente · ${vistas}/${total}`:`Empieza por aquí · 0/${total}`}${siguiente.dataset.era?` · ${siguiente.dataset.era}`:''}${tiempo&&tiempo.queda?` · quedan ~${formatoHoras(tiempo.queda)}`:''}</span><span class="tl-sig-t">${String(it.n).padStart(2,'0')} · ${it.t}</span></div><span class="tl-sig-btn" id="tl-sig-flecha">↓</span>`;
@@ -237,7 +237,7 @@
       }
       const aprox = t.desconocidos && window._duracionesListas ? ` <span class="tl-tiempo-nota">(sin contar ${t.desconocidos} sin datos)</span>` : '';
       if(t.queda===0){
-        el.innerHTML = `<span class="tl-tiempo-ico">✓</span><span class="tl-tiempo-txt"><b>Ruta completada</b> · ~${formatoHoras(t.total)} vistas${aprox}</span>`;
+        el.innerHTML = `<span class="tl-tiempo-ico"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tl-tiempo-txt"><b>Ruta completada</b> · ~${formatoHoras(t.total)} vistas${aprox}</span>`;
       } else {
         const noches = Math.max(1, Math.ceil(t.queda/120));
         const pct = Math.round((1 - t.queda/t.total)*100);
@@ -317,7 +317,7 @@
           const idsSet = window.idsVistosSet || new Set();
           const yaVista = idsSet.has(`${obj.id}-${it.tipo}`);
           btnVisto.classList.toggle('activo', yaVista);
-          btnVisto.innerHTML = yaVista ? '<span>✅</span><span>Vista</span>' : '<span>⬜</span><span>Marcar vista</span>';
+          btnVisto.innerHTML = yaVista ? '<span>Vista</span>' : '<span>Marcar vista</span>';
         }
       }catch(e){
         if(window.especialActual!==esp) return;
@@ -359,7 +359,7 @@
       if(error){ console.error(error); return; }
       if(btn){
         btn.classList.toggle('activo', nuevo);
-        btn.innerHTML = nuevo ? '<span>✅</span><span>Vista</span>' : '<span>⬜</span><span>Marcar vista</span>';
+        btn.innerHTML = nuevo ? '<span>Vista</span>' : '<span>Marcar vista</span>';
       }
       refrescarIdsVistos();
       await refrescarVistosNormalizados();
@@ -647,12 +647,12 @@
       if(deshacer) _avisoDeshacer(deshacer.texto, _deshacerFila(p._tipo, p.id, _antes, _rk));
       // celebraciones: sello al marcar una película, confeti al terminar una serie o una saga
       if(patch.visto===true && !_antesVisto){
-        if(p._tipo==='movie') _selloVista(); else _celebrar(`🎉 ¡Has terminado ${p.title}!`, true);
+        if(p._tipo==='movie') _selloVista(); else _celebrar(`¡Has terminado ${p.title}!`, true);
       }
       if(patch.visto===true && !_antesVisto && p._tipo==='movie' && window._sagaFicha && window._sagaFicha.p===p){
         const hoy = new Date().toISOString().slice(0,10), v = new Set([...(window.idsVistosSet||[]), `${p.id}-movie`]);
         const salidas = window._sagaFicha.partes.filter(x=>x.release_date && x.release_date<=hoy);
-        if(salidas.length>1 && salidas.every(x=>v.has(`${x.id}-movie`))) setTimeout(()=>_celebrar(`🏆 ¡Saga completa! Has visto las ${salidas.length} películas`, true), 900);
+        if(salidas.length>1 && salidas.every(x=>v.has(`${x.id}-movie`))) setTimeout(()=>_celebrar(`¡Saga completa! Has visto las ${salidas.length} películas`, true), 900);
       }
       if('visto' in patch && window._sagaFicha && window._sagaFicha.p===p){ if(patch.visto) (window.idsVistosSet = window.idsVistosSet || new Set()).add(`${p.id}-movie`); else window.idsVistosSet?.delete(`${p.id}-movie`); _pintarSiguienteSaga(); }
       await cargarEstadoBiblioteca();
@@ -708,7 +708,7 @@
     }
     async function toggleVisto(){
       const nuevo = !document.getElementById('btn-visto').classList.contains('active');
-      await upsertBiblioteca({ visto: nuevo }, {texto: nuevo ? '✓ Marcada como vista' : 'Ya no está como vista'});
+      await upsertBiblioteca({ visto: nuevo }, {texto: nuevo ? 'Marcada como vista' : 'Ya no está como vista'});
     }
     // Con un 8 o más, recomendaciones de TMDB a partir de ESA película o serie (sin lo que ya has visto)
     async function _pintarMasGustado(nota){
@@ -757,8 +757,8 @@
       if(p && sesionActual && !_nivelDeTitulo(_claveRk(p))) _colocarEnNivel(_claveRk(p), n>=10 ? 'A' : n>=8 ? 'B' : n>=7 ? 'C' : 'D');
       const pv = window._previstaFicha && p && window._previstaFicha.k===`${p._tipo}:${p.id}` ? window._previstaFicha.nota : null;
       const dif = pv!=null ? Math.abs(pv-n) : null;
-      const extra = pv==null ? '' : ` · predije ${_notaFmt(pv)}${dif<=0.5 ? ' 🎯' : ''}`;
-      await upsertBiblioteca({ visto: true, puntuacion: n }, {texto: pv==null ? `⭐ Guardada con un ${n}` : `⭐ Un ${n}${extra}`, rk});
+      const extra = pv==null ? '' : ` · predije ${_notaFmt(pv)}`;
+      await upsertBiblioteca({ visto: true, puntuacion: n }, {texto: pv==null ? `Guardada con un ${n}` : `Un ${n}${extra}`, rk});
       window._modeloNota = null; window._previstaFicha = null;
       _pintarMotivos(true, n, true);
       const chip = document.getElementById('d-prevista'); if(chip){ chip.style.display = 'none'; document.getElementById('d-prevista-por').style.display = 'none'; }

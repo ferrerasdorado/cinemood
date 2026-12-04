@@ -21,7 +21,7 @@
           _telePintar();
         })
         .on('broadcast', {event:'abierto'}, ({payload})=>{
-          _aviso('📺 '+((payload && payload.titulo) ? `«${payload.titulo}» en la TV` : 'Enviado a la TV'));
+          _aviso((payload && payload.titulo) ? `«${payload.titulo}» en la TV` : 'Enviado a la TV');
           const b = document.getElementById('btn-tele'); if(b) b.classList.remove('enviando');
         })
         .subscribe();

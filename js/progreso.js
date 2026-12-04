@@ -76,7 +76,7 @@
         return _fEl('div',{class:'sv-card',role:'button',tabindex:'0',onclick:()=>abrirDesdeSeguirViendo(i),'aria-label':`Seguir viendo ${r.titulo||''}, ${sub}`},
           _fEl('div',{class:'sv-img'}, img(r) ? _fEl('img',{loading:'lazy',src:img(r),alt:''}) : null,
             _fEl('div',{class:'sv-barra'}, _fEl('i',{style:`width:${pct}%`})),
-            _fEl('button',{type:'button',class:'sv-quitar','aria-label':'Quitar de Seguir viendo',onclick:e=>quitarSeguirViendo(r.clave, e)},'✕')),
+            Object.assign(_fEl('button',{type:'button',class:'sv-quitar','aria-label':'Quitar de Seguir viendo',onclick:e=>quitarSeguirViendo(r.clave, e)}),{innerHTML:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'})),
           _fEl('div',{class:'similar-titulo',text:r.titulo||''}),
           _fEl('div',{class:'similar-meta',text:sub}));
       }));

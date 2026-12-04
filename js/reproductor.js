@@ -226,11 +226,11 @@
     function _temporizadorRender(){
       const b = document.getElementById('visor-temp-btn'); if(!b) return;
       const t = window._visorTemp || {};
-      if(t.alTerminar){ b.textContent = '🌙 Apagar: al terminar'; b.classList.add('activo'); }
+      if(t.alTerminar){ b.textContent = 'Apagar: al terminar'; b.classList.add('activo'); }
       else if(t.finMs > Date.now()){
         const min = Math.max(1, Math.round((t.finMs - Date.now())/60000));
-        b.textContent = '🌙 Apagar en ' + min + ' min'; b.classList.add('activo');
-      } else { b.textContent = '🌙 Temporizador'; b.classList.remove('activo'); }
+        b.textContent = 'Apagar en ' + min + ' min'; b.classList.add('activo');
+      } else { b.textContent = 'Temporizador'; b.classList.remove('activo'); }
     }
     function _temporizadorPoner(min, alTerminar){
       clearTimeout(window._visorTempTimeout); clearInterval(window._visorTempTick);

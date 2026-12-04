@@ -731,7 +731,6 @@
     .osc-fila .i { flex: 1; min-width: 0; cursor: pointer; }
     .osc-fila .i b { display: block; font-size: 14px; line-height: 1.25; }
     .osc-fila .i small { display: block; font-size: 12px; color: var(--k-767973); margin-top: 2px; }
-    .osc-fila.gana .i b::before { content: '🏆 '; }
     .osc-fila.gana { background: linear-gradient(90deg, rgba(201,162,39,0.12), transparent); }
     .osc-voto { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--k-fffefb); font-size: 16px; cursor: pointer; opacity: .55; }
     .osc-voto.activo { opacity: 1; border-color: #c9a227; background: #c9a227; }
@@ -1442,7 +1441,8 @@
     .wrapped-card { border-radius: 8px; padding: 28px 20px; margin-bottom: 12px; text-align: center; background: linear-gradient(135deg,var(--k-f6e6df),#120a12); border: 1px solid #2a2440; }
     .wrapped-verde { background: linear-gradient(135deg,var(--k-e7ede5),#0a1410); border-color: #3d6651; }
     .wrapped-hero { background: linear-gradient(135deg,var(--acento),#4a3f9e); border: none; }
-    .wrapped-hero-emoji { font-size: 40px; margin-bottom: 8px; }
+    .wrapped-hero-emoji { margin-bottom: 8px; }
+    .wrapped-hero-emoji svg { width: 40px; height: 40px; stroke: #fff; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .wrapped-hero-titulo { font-size: 22px; font-weight: 800; font-family: 'Cabinet Grotesk', sans-serif; color: #fff; }
     .wrapped-hero-sub { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 4px; }
     .wrapped-num { font-size: 40px; font-weight: 800; font-family: 'Cabinet Grotesk', sans-serif; color: var(--k-9c2723); margin-bottom: 6px; }

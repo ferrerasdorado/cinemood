@@ -137,7 +137,7 @@
           // rejilla de pósters: en «Vistas» con tu nota encima
           cont.className='ml-rejilla';
           cont.innerHTML=visibles.map((it,i)=>`<div class="desc-card" onclick="abrirDetalleDesdeBiblioteca(${i})" ${_lp({id:it.tmdb_id,tipo:it.tipo,t:it.titulo,poster:it.poster_path,f:it.anio?it.anio+'-01-01':''})}>
-            <div class="desc-poster">${/^\/[\w.-]+$/.test(it.poster_path||'')?`<img loading="lazy" src="https://image.tmdb.org/t/p/w342${it.poster_path}" alt="">`:''}${!pendiente&&it.puntuacion!=null&&!isNaN(Number(it.puntuacion))?`<span class="desc-marca nota">★ ${Number(it.puntuacion)}</span>`:''}${verPrev&&it.puntuacion==null&&_mlPrevista(it)!=null?`<span class="desc-marca prevista">🔮 ${_notaFmt(_mlPrevista(it))}</span>`:''}</div>
+            <div class="desc-poster">${/^\/[\w.-]+$/.test(it.poster_path||'')?`<img loading="lazy" src="https://image.tmdb.org/t/p/w342${it.poster_path}" alt="">`:''}${!pendiente&&it.puntuacion!=null&&!isNaN(Number(it.puntuacion))?`<span class="desc-marca nota">★ ${Number(it.puntuacion)}</span>`:''}${verPrev&&it.puntuacion==null&&_mlPrevista(it)!=null?`<span class="desc-marca prevista">${_notaFmt(_mlPrevista(it))}</span>`:''}</div>
             <div class="desc-t">${_escHtml(it.titulo||'Sin título')}</div><div class="desc-m">${_escHtml(String(it.anio||''))}${it.tipo==='tv'?' · Serie':' · Película'}</div></div>`).join('');
           return;
         }
@@ -147,10 +147,10 @@
           const info=_fEl('div',{class:'ml-info'},
             _fEl('button',{class:'ml-titulo',type:'button',onclick:()=>abrirDetalleDesdeBiblioteca(i)},String(it.titulo||'Sin título')),
             _fEl('p',{class:'ml-meta',text:[it.anio,it.tipo==='tv'?(it._info?.ns?`Serie · ${it._info.ns} temp.`:'Serie'):'Película',it.tipo==='movie'&&it._info?.r?formatDuracion(it._info.r):'',it._info?.va?'★ '+Number(it._info.va).toFixed(1):'',it.tipo==='tv'&&esAbandonada(it.tmdb_id)?'La dejé':''].filter(Boolean).join(' · ')}));
-          if(verPrev&&it.puntuacion==null&&_mlPrevista(it)!=null) info.append(_fEl('span',{class:'ml-prevista',text:'🔮 Le pondrías un '+_notaFmt(_mlPrevista(it))}));
+          if(verPrev&&it.puntuacion==null&&_mlPrevista(it)!=null) info.append(_fEl('span',{class:'ml-prevista',text:'Le pondrías un '+_notaFmt(_mlPrevista(it))}));
           if(!pendiente) info.append(_fEl('p',{class:'ml-nota',text:it.puntuacion!=null?'Mi valoración: '+it.puntuacion+'/10':'Sin valorar'}));
           else info.append(_fEl('div',{class:'ml-fila-acciones'},
-            _fEl('button',{class:'ml-mini ok',type:'button','aria-label':'Marcar «'+String(it.titulo||'')+'» como vista',onclick:e=>_mlCambiarEstado(it.id,{visto:true,pendiente:false},e.currentTarget)},'✓ Vista'),
+            _fEl('button',{class:'ml-mini ok',type:'button','aria-label':'Marcar «'+String(it.titulo||'')+'» como vista',onclick:e=>_mlCambiarEstado(it.id,{visto:true,pendiente:false},e.currentTarget)},'Vista'),
             _fEl('button',{class:'ml-mini',type:'button','aria-label':'Quitar «'+String(it.titulo||'')+'» de pendientes',onclick:e=>quitarDePendientes(it.id,e.currentTarget)},'Quitar')));
           const card=_fEl('article',{class:'ml-fila','data-testid':'lista-titulo-'+it.id});
           if(typeof it.poster_path==='string'&&/^\/[^\\]*$/.test(it.poster_path)){
@@ -161,7 +161,7 @@
           if(!pendiente) return card;
           // deslizar: ← vista · → quitar de pendientes (con «Deshacer»)
           card.dataset.id=it.id;
-          return _fEl('div',{class:'ml-swipe'},_fEl('div',{class:'ml-swipe-bg vista',text:'✓ Vista'}),_fEl('div',{class:'ml-swipe-bg quitar',text:'✕ Quitar'}),card);
+          return _fEl('div',{class:'ml-swipe'},_fEl('div',{class:'ml-swipe-bg vista',text:'Vista'}),_fEl('div',{class:'ml-swipe-bg quitar',text:'Quitar'}),card);
         }));
       }catch(e){
         if(turno!==_mlTurno) return;
@@ -188,7 +188,7 @@
         if(sesionActual?.user.id!==uid)return;
         await cargarBiblioteca();
         document.getElementById('ml-estado').textContent=patch.visto?'Marcada como vista. Se mantienen tus notas y episodios.':'Quitada de pendientes. Se mantienen el registro, tus notas y episodios.';
-        if(antes) _avisoDeshacer(patch.visto?`✓ «${antes.titulo||''}» marcada como vista`:`«${antes.titulo||''}» quitada de pendientes`, _deshacerFila(antes.tipo, antes.tmdb_id, antes, null));
+        if(antes) _avisoDeshacer(patch.visto?`«${antes.titulo||''}» marcada como vista`:`«${antes.titulo||''}» quitada de pendientes`, _deshacerFila(antes.tipo, antes.tmdb_id, antes, null));
         refrescarIdsVistos(); cargarParaTi(); cargarContinuarViendo();
         if(peliculaActual)cargarEstadoBiblioteca();
       }catch(e){document.getElementById('ml-estado').textContent='No se ha podido guardar el cambio. No se han borrado datos.';}

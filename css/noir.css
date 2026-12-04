@@ -508,6 +508,41 @@
   width:15px; height:15px; stroke:currentColor; fill:none;
   stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
 }
+.prev-lock-ico{
+  width:12px; height:12px; stroke:currentColor; fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  vertical-align:-1px;
+}
+.tl-tiempo-ico svg{
+  width:18px; height:18px; stroke:currentColor; fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+}
+.prem-check svg{
+  width:12px; height:12px; stroke:currentColor; fill:none;
+  stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;
+}
+.prem-ventajas .prem-ic svg{
+  width:16px; height:16px; stroke:currentColor; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+.mot-editar-ico svg{
+  width:13px; height:13px; stroke:currentColor; fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  vertical-align:-2px;
+}
+.cm-aviso button svg{
+  width:15px; height:15px; stroke:currentColor; fill:none;
+  stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  display:block;
+}
+.sv-quitar svg{
+  width:13px; height:13px; stroke:currentColor; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+.encurso-quitar svg{
+  width:13px; height:13px; stroke:currentColor; fill:none;
+  stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
 .episodio-check svg{ width:16px; height:16px; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .episodio-check svg.ep-on{ stroke:var(--acento); }
 .episodio-check svg.ep-off{ stroke:var(--line); }

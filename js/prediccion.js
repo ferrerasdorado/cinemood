@@ -201,7 +201,7 @@
       const v = _notaExacta(p);
       if(v==null){ _prevProgramarObservar(); return ''; }
       const m = window._modeloNota, alta = v >= Math.max(8, m.fit.media+1.2);
-      return `<span class="prev-badge${alta?' alta':''}" title="Le pondrías un ${_notaFmt(v)}">🔮 ${_notaFmt(v)}</span>`;
+      return `<span class="prev-badge${alta?' alta':''}" title="Le pondrías un ${_notaFmt(v)}">${_notaFmt(v)}</span>`;
     }
     // cuando llega el modelo, se añade la nota a los pósters que ya estaban pintados
     function _prevRefrescar(){
@@ -237,13 +237,13 @@
         window._prevCache.set(`${p.id}-${p._tipo}`, {t:m.t, v:pr.nota});
         // Gratis: se ve que existe la predicción, pero bloqueada (sin la nota ni el «por qué»)
         if(!premiumActivo){
-          chip.innerHTML = `🔮 Le pondrías un <b>🔒</b>`;
+          chip.innerHTML = `Le pondrías un <b><svg class="prev-lock-ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></b>`;
           chip.style.display = '';
           chip.onclick = async ()=>{ if(await mostrarPremiumRequerido('Ver tu predicción «Para ti» es de CineMood Premium.')) _pintarNotaPrevista(p); };
           return;
         }
         chip.onclick = alternarPorQuePrevista;
-        chip.innerHTML = `🔮 Le pondrías un <b>${_notaFmt(pr.nota)}</b>`;
+        chip.innerHTML = `Le pondrías un <b>${_notaFmt(pr.nota)}</b>`;
         chip.style.display = '';
         const fuertes = pr.partes.filter(x=>Math.abs(x.a)>=0.12).sort((a,b)=>Math.abs(b.a)-Math.abs(a.a)).slice(0,5);
         const dirs = {}; m.muestras.forEach(x=>{ if(x.info?.d?.id) dirs[x.info.d.id] = x.info.d.n; }); if(info.d?.id) dirs[info.d.id] = info.d.n;
@@ -252,7 +252,7 @@
         const linea = (x,i) => `${_escHtml(nombres[i])} <span class="${x.a>0?'np-mas':'np-menos'}">${x.a>0?'+':'−'}${_notaFmt(Math.abs(x.a))}</span>`;
         const mas = fuertes.map((x,i)=>x.a>0 ? linea(x,i) : null).filter(Boolean), menos = fuertes.map((x,i)=>x.a<0 ? linea(x,i) : null).filter(Boolean);
         const pub = Math.abs(pr.publico)>=0.15 ? `<div class="np-k">El público</div>Le da un ${_notaFmt(info.va)}: ${pr.publico>0 ? 'eso sube' : 'eso baja'} tu nota <span class="${pr.publico>0?'np-mas':'np-menos'}">${pr.publico>0?'+':'−'}${_notaFmt(Math.abs(pr.publico))}</span>` : '';
-        por.innerHTML = `<div class="np-cab">🔮 Por qué le pondrías un <b>${_notaFmt(pr.nota)}</b></div><div class="np-k">Tu punto de partida</div>Tu nota media es un ${_notaFmt(m.fit.media)}${mas.length ? `<div class="np-k">Suma porque te suele gustar</div>${mas.join(' · ')}` : ''}${menos.length ? `<div class="np-k">Resta porque te suele gustar menos</div>${menos.join(' · ')}` : ''}${pub}
+        por.innerHTML = `<div class="np-cab">Por qué le pondrías un <b>${_notaFmt(pr.nota)}</b></div><div class="np-k">Tu punto de partida</div>Tu nota media es un ${_notaFmt(m.fit.media)}${mas.length ? `<div class="np-k">Suma porque te suele gustar</div>${mas.join(' · ')}` : ''}${menos.length ? `<div class="np-k">Resta porque te suele gustar menos</div>${menos.join(' · ')}` : ''}${pub}
           <div class="np-pie" id="np-pie">Aprendido de tus ${m.fit.n} notas.</div>`;
         setTimeout(()=>{ // la puntería tarda un poco más: se calcula aparte, sin frenar la ficha
           if(peliculaActual!==p) return;
@@ -356,13 +356,13 @@
       cont.innerHTML = '<span style="color:var(--k-767973);font-size:13px">Analizando tu biblioteca...</span>';
       let perfil;
       try{ perfil = await construirPerfilGusto(!!forzar); }
-      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">⚠️ No hemos podido calcular tu perfil ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
+      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">No hemos podido calcular tu perfil ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
       if(!perfil || perfil.vacio){ cont.innerHTML = '<p style="color:var(--k-61635e);font-size:13px">Todavía no tienes suficientes títulos vistos y puntuados para construir tu perfil. Marca y puntúa algunas películas o series primero.</p>'; return; }
       let pendientesFavoritos = [];
       try{ pendientesFavoritos = await _cruzarPendientesConPersonasFavoritas(perfil); }catch(e){ pendientesFavoritos = []; }
       const frase = _fraseArquetipo(perfil);
       cont.innerHTML = `
-        ${frase?`<div class="wrapped-card wrapped-hero" style="margin-bottom:20px"><div class="wrapped-hero-emoji">🧭</div><div class="wrapped-hero-titulo">${frase}</div><div class="wrapped-hero-sub">Calculado a partir de ${perfil.total} título${perfil.total!==1?'s':''} visto${perfil.total!==1?'s':''}${perfil.notaMedia?` · nota media ${perfil.notaMedia.toFixed(1)}`:''}</div></div>`:''}
+        ${frase?`<div class="wrapped-card wrapped-hero" style="margin-bottom:20px"><div class="wrapped-hero-emoji"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4z"/></svg></div><div class="wrapped-hero-titulo">${frase}</div><div class="wrapped-hero-sub">Calculado a partir de ${perfil.total} título${perfil.total!==1?'s':''} visto${perfil.total!==1?'s':''}${perfil.notaMedia?` · nota media ${perfil.notaMedia.toFixed(1)}`:''}</div></div>`:''}
         <div class="section-label">Tus géneros, por peso real (puntuación incluida, no solo cantidad)</div>
         ${perfil.topGeneros.map(g=>`
           <div style="margin-bottom:10px">
@@ -378,7 +378,7 @@
         ${pendientesFavoritos.map(p=>`<div class="stats-genero-row"><span>${_escHtml(p.nombre)} <span style="color:var(--k-6b6e68)">· ${_escHtml(p.rol)}</span></span><span class="stats-genero-n">${p.titulos.length}×</span></div>`).join('')}
         `:''}
         <div style="margin-top:20px;text-align:center">
-          <span class="link-sutil" onclick="abrirPerfilGusto(true)">🔄 Recalcular con mis últimos vistos</span>
+          <span class="link-sutil" onclick="abrirPerfilGusto(true)">Recalcular con mis últimos vistos</span>
         </div>
         <p style="color:var(--k-767973);font-size:11px;margin-top:14px;line-height:1.5">Este perfil se calcula solo con tus datos (títulos vistos, puntuaciones y metadatos públicos de TMDB) y se guarda en este dispositivo. No usa ningún servicio de IA externo. "Para ti" ya lo usa para ordenar mejor sus recomendaciones.</p>
       `;
@@ -514,7 +514,7 @@
       cont.innerHTML = '<span style="color:var(--k-767973);font-size:13px">Analizando tu historial...</span>';
       let evol;
       try{ evol = await construirEvolucionGusto(!!forzar); }
-      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">⚠️ No hemos podido calcular tu evolución ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
+      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">No hemos podido calcular tu evolución ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
       if(!evol || evol.insuficiente){ cont.innerHTML = `<p style="color:var(--k-61635e);font-size:13px">Necesitas títulos vistos repartidos en al menos 2 periodos distintos para ver una evolución${evol&&evol.total?` (tienes ${evol.total} vistos)`:''}.</p>`; return; }
       cont.innerHTML = `
         <p style="color:var(--k-61635e);font-size:12px;line-height:1.5;margin-bottom:14px">Cómo ha cambiado lo que ves, ${evol.granularidad==='trimestre'?'trimestre a trimestre':'año a año'}, según cuándo marcaste cada título como visto.</p>
@@ -531,7 +531,7 @@
             </div>`).join('')}
         </div>
         <div style="margin-top:20px;text-align:center">
-          <span class="link-sutil" onclick="abrirEvolucionGusto(true)">🔄 Recalcular</span>
+          <span class="link-sutil" onclick="abrirEvolucionGusto(true)">Recalcular</span>
         </div>
         <p style="color:var(--k-767973);font-size:11px;margin-top:14px;line-height:1.5">Calculado con la fecha en la que marcaste cada título como visto y sus géneros de TMDB. Se guarda en este dispositivo.</p>
       `;
@@ -714,7 +714,7 @@
       cont.innerHTML = '<span style="color:var(--k-767973);font-size:13px">Construyendo tu mapa...</span>';
       let grafo;
       try{ grafo = await construirGrafoCine(!!forzar); }
-      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">⚠️ No hemos podido construir tu mapa ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
+      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">No hemos podido construir tu mapa ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
       if(!grafo || grafo.insuficiente){ cont.innerHTML = `<p style="color:var(--k-61635e);font-size:13px">Necesitas al menos 3 títulos vistos para generar un mapa${grafo&&grafo.total?` (tienes ${grafo.total})`:''}.</p>`; return; }
       let nodos = grafo.nodos, enlaces = grafo.enlaces;
       const conectados = new Set(); enlaces.forEach(e=>{conectados.add(e.a);conectados.add(e.b);});
@@ -736,20 +736,20 @@
         nodos = nuevosNodos; limitado = true;
       }
       if(!nodos.length){
-        cont.innerHTML = '<p style="color:var(--k-61635e);font-size:13px">Ninguno de tus títulos vistos comparte todavía director, creador o reparto principal con otro. Cuantos más títulos veas, más conexiones aparecerán.</p><div style="text-align:center;margin-top:14px"><span class="link-sutil" onclick="abrirMapaCine(true)">🔄 Reconstruir mapa</span></div>';
+        cont.innerHTML = '<p style="color:var(--k-61635e);font-size:13px">Ninguno de tus títulos vistos comparte todavía director, creador o reparto principal con otro. Cuantos más títulos veas, más conexiones aparecerán.</p><div style="text-align:center;margin-top:14px"><span class="link-sutil" onclick="abrirMapaCine(true)">Reconstruir mapa</span></div>';
         return;
       }
       cont.innerHTML = `
         <p style="color:var(--k-61635e);font-size:12px;line-height:1.5;margin-bottom:14px">Cada punto es un título que has visto. Las líneas conectan títulos que comparten director, creador o reparto principal. Toca un punto para ver de qué se trata.</p>
         <div style="display:flex;gap:14px;margin-bottom:12px;font-size:11px;color:var(--k-61635e)">
-          <span>🟣 Película</span><span>🟢 Serie</span>
+          <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acento);margin-right:4px"></i>Película</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3d6651;margin-right:4px"></i>Serie</span>
         </div>
         <div style="position:relative">
           <canvas id="mapa-cine-canvas" style="width:100%;height:60vh;min-height:380px;border-radius:6px;background:var(--k-fffefb);border:1px solid var(--k-dedfd8);display:block"></canvas>
           <div id="mapa-cine-panel" style="display:none;position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,254,251,0.97);border:1px solid var(--k-dedfd8);border-radius:6px;padding:12px"></div>
         </div>
         <p style="color:var(--k-6b6e68);font-size:11px;margin-top:10px">${enlaces.length} conexión${enlaces.length!==1?'es':''} entre ${nodos.length} título${nodos.length!==1?'s':''}${aislados>0?` · ${aislados} sin conexión directa (no se muestran)`:''}${limitado?' · mostrando tus 300 títulos más conectados':''}.</p>
-        <div style="text-align:center;margin-top:10px"><span class="link-sutil" onclick="abrirMapaCine(true)">🔄 Reconstruir mapa</span></div>
+        <div style="text-align:center;margin-top:10px"><span class="link-sutil" onclick="abrirMapaCine(true)">Reconstruir mapa</span></div>
       `;
       const canvas = document.getElementById('mapa-cine-canvas');
       const rect = canvas.getBoundingClientRect();
@@ -846,7 +846,7 @@
     }
     function cerrarMaraton(){ document.getElementById('maraton-overlay').style.display='none'; }
 
-    // ── PROPINA (☕ Invítame a algo) ──────────────────────────────────────
+    // ── PROPINA (Invítame a algo) ──────────────────────────────────────
     let propinaMonto = 3;
     function abrirPropina(){ document.getElementById('propina-overlay').style.display='flex'; }
     function cerrarPropina(){ document.getElementById('propina-overlay').style.display='none'; }

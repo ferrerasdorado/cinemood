@@ -78,11 +78,13 @@
     const PREM_NOTA_ESTRELLA = '* o la mejor fuente si no hay 720p.';
     const PREM_NOTA_DEBRID = '** Necesita cuenta AllDebrid o RealDebrid.';
 
+    const _PREM_CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>';
+    function _premCheckIc(cls){ const s = _fEl('span', {class:cls}); s.innerHTML = _PREM_CHECK_SVG; return s; }
     // Lista de ventajas Premium para el diálogo (que entre por los ojos).
     function _premiumListaVentajas(){
       return _fEl('ul', {class:'prem-ventajas'},
         ...PREM_PREMIUM.map(v=>_fEl('li', {},
-          _fEl('span', {class:'prem-ic', text:'✓'}), _fEl('span', {class:'prem-v', text:v}))));
+          _premCheckIc('prem-ic'), _fEl('span', {class:'prem-v', text:v}))));
     }
 
     /**
@@ -117,7 +119,7 @@
         _fEl('span', {class:'prem-col-sub', text:sub}),
         _fEl('ul', {class:'prem-col-lista'},
           ...items.map(it=>_fEl('li', {},
-            _fEl('span', {class:'prem-check', text:'✓'}), _fEl('span', {text:it})))),
+            _premCheckIc('prem-check'), _fEl('span', {text:it})))),
         ...notas.map(n=>_fEl('p', {class:'prem-col-nota', text:n})));
       t.replaceChildren(
         col('prem-col-gratis', 'Gratis', '0 €, para siempre', false, PREM_GRATIS, [PREM_NOTA_ESTRELLA, PREM_NOTA_DEBRID]),
@@ -144,7 +146,7 @@
       btn.disabled = false; btn.textContent = t;
       if(error){ est.textContent = error; return; }
       inp.value = '';
-      est.className = 'auth-error ok'; est.textContent = '🎉 ¡Listo! Ya eres Premium.';
+      est.className = 'auth-error ok'; est.textContent = '¡Listo! Ya eres Premium.';
       _premiumActualizarUI();
     }
 
@@ -195,7 +197,7 @@
       _aviso('¡Gracias! Estamos activando tu Premium…');
       let intentos = 0;
       const reintentar = ()=>{ premiumComprobar(true).then(()=>{
-        if(premiumActivo){ _aviso('🎉 ¡Ya eres Premium!'); if(typeof irA==='function') irA('p-premium'); }
+        if(premiumActivo){ _aviso('¡Ya eres Premium!'); if(typeof irA==='function') irA('p-premium'); }
         else if(++intentos < 5) setTimeout(reintentar, 2000);   // el webhook puede tardar un par de segundos
       }).catch(()=>{ if(++intentos < 5) setTimeout(reintentar, 2000); }); };
       reintentar();
@@ -213,7 +215,7 @@
       }
       const est = document.getElementById('prem-estado');
       if(est){
-        est.textContent = premiumActivo ? '✓ Tu cuenta es Premium: lo tienes todo desbloqueado.' : 'Tu cuenta es gratis. Hazte Premium para desbloquearlo todo.';
+        est.textContent = premiumActivo ? 'Tu cuenta es Premium: lo tienes todo desbloqueado.' : 'Tu cuenta es gratis. Hazte Premium para desbloquearlo todo.';
         est.className = 'prem-estado' + (premiumActivo ? ' activo' : '');
       }
       const zona = document.getElementById('prem-canje-zona');

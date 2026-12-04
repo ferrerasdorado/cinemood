@@ -219,7 +219,7 @@ html.mt-on, html.mt-on body{overflow:hidden !important}
   .mt-logo span:last-child{display:none}
 }
 
-/* Botón 📺 para entrar (cabecera del móvil y barra del ordenador) */
+/* Botón «Modo TV» para entrar (cabecera del móvil y barra del ordenador) */
 .btn-modo-tele{font-size:17px}
 
 /* Lo de «pasar el ratón» solo con ratón: en el móvil, al tocar, no se queda marcado */

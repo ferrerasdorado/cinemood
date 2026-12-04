@@ -73,7 +73,7 @@
     function dirAlternarFav(c, paisNombre, bandera){
       let l = _dirFavLeer();
       if(l.some(x=>x.id===c.id)){ l = l.filter(x=>x.id!==c.id); _aviso('«'+c.n+'» fuera de Favoritos'); }
-      else { l = [...l, {...c, pais:paisNombre, bandera}]; _aviso('⭐ «'+c.n+'» en Favoritos'); }
+      else { l = [...l, {...c, pais:paisNombre, bandera}]; _aviso('«'+c.n+'» en Favoritos'); }
       _dirFavGuardar(l); renderDirecto();
     }
 
@@ -102,7 +102,7 @@
     function _dirPestanas(){
       const fav = _dirFavLeer();
       const listas = (typeof listasTvLeer==='function' ? listasTvLeer() : []).map(l=>({id:'m3u-'+l.id, nombre:l.nombre, bandera:'📋', m3u:l}));
-      return [{id:'todos', nombre:'Todos', bandera:'📺'}, ...(fav.length?[{id:'fav', nombre:'Favoritos', bandera:'⭐'}]:[]), ...DIR_PAISES.map(p=>({id:p.id, nombre:p.nombre, bandera:p.bandera})), ...listas];
+      return [{id:'todos', nombre:'Todos', bandera:'📺'}, ...(fav.length?[{id:'fav', nombre:'Favoritos', bandera:'★'}]:[]), ...DIR_PAISES.map(p=>({id:p.id, nombre:p.nombre, bandera:p.bandera})), ...listas];
     }
 
     async function _dirCanalesDe(pest){
@@ -176,12 +176,12 @@
       let canales = [];
       try{ canales = await _dirCanalesDe(pest); }
       catch(e){ cont.replaceChildren(barra, _fEl('p',{class:'fte-msg fte-err',text:'No se ha podido abrir esta lista. Puede que no permita verse desde el navegador.'})); return; }
-      if(!canales.length){ cont.replaceChildren(barra, _fEl('p',{class:'fte-msg',text: pest.id==='fav'?'Todavía no tienes canales favoritos. Pulsa la ⭐ en cualquier canal.':'No hay canales aquí.'})); return; }
+      if(!canales.length){ cont.replaceChildren(barra, _fEl('p',{class:'fte-msg',text: pest.id==='fav'?'Todavía no tienes canales favoritos. Pulsa la ★ en cualquier canal.':'No hay canales aquí.'})); return; }
       const grupoDe = pest.id==='fav' ? (c=>(c.bandera?c.bandera+' ':'')+(c.pais||'Favoritos')) : (c=>c.g||'Canales');
       const grupos = [...new Set(canales.map(grupoDe))];
       cont.replaceChildren(
         barra,
-        _fEl('p',{class:'fte-nota',text: pest.id==='fav' ? 'Pulsa la ⭐ de un canal para quitarlo.' : 'Canales gratuitos y en abierto. Si una cadena no carga, es que no permite verse en el navegador: ábrela en la app de la tele.'}),
+        _fEl('p',{class:'fte-nota',text: pest.id==='fav' ? 'Pulsa la ★ de un canal para quitarlo.' : 'Canales gratuitos y en abierto. Si una cadena no carga, es que no permite verse en el navegador: ábrela en la app de la tele.'}),
         ...grupos.map(g=>_fEl('div',{class:'dir-grupo'},
           _fEl('div',{class:'section-label',text:g}),
           _fEl('div',{class:_dirVista==='lista'?'dir-lista':'dir-rejilla'}, ...canales.filter(c=>grupoDe(c)===g).map(c=>_dirItem(c, pest))))));
@@ -203,7 +203,7 @@
       const paisN = paisForz!=null ? paisForz : (pest.id==='fav' ? (c.pais||'') : pest.nombre);
       const bandera = bandForz!=null ? bandForz : (pest.id==='fav' ? (c.bandera||'') : pest.bandera);
       const estrella = _fEl('button',{type:'button',class:'dir-fav'+(fav?' on':''),'aria-label':fav?'Quitar de favoritos':'Añadir a favoritos',
-        onclick:e=>{ e.stopPropagation(); dirAlternarFav(c, paisN, bandera); }}, fav?'⭐':'☆');
+        onclick:e=>{ e.stopPropagation(); dirAlternarFav(c, paisN, bandera); }}, fav?'★':'☆');
       return _fEl('div',{class:'dir-card'},
         _fEl('button',{type:'button',class:'dir-card-btn','aria-label':'Ver '+c.n,onclick:()=>directoVer(c)}, _fEl('div',{class:'dir-placa'}, _dirLogo(c)), estrella),
         _fEl('div',{class:'dir-card-tit',text:c.n}),
@@ -222,7 +222,7 @@
             _fEl('div',{class:'dir-card-tit',text:c.n}),
             _fEl('div',{class:'dir-card-sub',text:[c.e, paisForz].filter(Boolean).join(' · ')||c.e||''}))),
         _fEl('button',{type:'button',class:'dir-fav dir-fav-row'+(fav?' on':''),'aria-label':fav?'Quitar de favoritos':'Añadir a favoritos',
-          onclick:e=>{ e.stopPropagation(); dirAlternarFav(c, paisN, bandera); }}, fav?'⭐':'☆'));
+          onclick:e=>{ e.stopPropagation(); dirAlternarFav(c, paisN, bandera); }}, fav?'★':'☆'));
     }
 
     function directoVer(c){

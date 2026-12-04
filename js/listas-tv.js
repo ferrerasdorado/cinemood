@@ -66,7 +66,7 @@
         if(error) throw new Error(/mis_listas_tv|42P01|PGRST205/.test(error.message+error.code) ? 'Falta crear la tabla mis_listas_tv en el servidor (supabase/listas_tv.sql).' : 'No se ha podido guardar: '+error.message);
         document.getElementById('ltv-nombre').value = ''; document.getElementById('ltv-url').value = '';
         await listasTvSync(); renderListasTv();
-        err.className = 'auth-error ok'; err.textContent = '✓ Lista añadida. Abre «En directo» en la app de Android TV para verla.';
+        err.className = 'auth-error ok'; err.textContent = 'Lista añadida. Abre «En directo» en la app de Android TV para verla.';
       }catch(e){ err.textContent = e.message; }
       btn.disabled = false; btn.textContent = 'Añadir lista';
     }

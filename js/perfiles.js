@@ -99,7 +99,7 @@
           </div>
         </div>`).join('');
       const btnA = document.getElementById('perfiles-anadir-btn');
-      if(btnA) btnA.textContent = premiumActivo ? '+ Añadir perfil' : '🔒 Añadir perfil (es de Premium)';
+      if(btnA) btnA.innerHTML = premiumActivo ? '+ Añadir perfil' : '<svg class="prev-lock-ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Añadir perfil (es de Premium)';
       const zona = document.getElementById('perfiles-pareja-zona');
       if(zona){ zona.style.display = perfiles.length>1 ? '' : 'none'; if(perfiles.length>1) _perfilesPintarSelectPareja(); }
     }

@@ -68,7 +68,7 @@
       const barras = lista => { const max = Math.max(1, ...lista.map(([,n])=>n)); return lista.map(([k,n])=>`<div class="est-fila"><span class="est-k">${_escHtml(String(k))}</span><div class="est-barra"><div style="width:${Math.round(n/max*100)}%"></div></div><span class="est-n">${n}</span></div>`).join(''); };
       const frase = periodo==='todos' ? _fraseArquetipo(_estPerfil) : '';
       cuerpo.innerHTML = `
-        ${frase ? `<div class="est-perfil"><div class="est-perfil-k">🧭 Tu perfil de gusto</div><div class="est-perfil-t">${_escHtml(frase)}</div></div>` : ''}
+        ${frase ? `<div class="est-perfil"><div class="est-perfil-k">Tu perfil de gusto</div><div class="est-perfil-t">${_escHtml(frase)}</div></div>` : ''}
         <div class="stats-grid">
           <div class="stats-card"><div class="stats-valor">${vistos.length}</div><div class="stats-label">Vistos</div></div>
           <div class="stats-card"><div class="stats-valor">${media ? media.toFixed(1) : '—'}</div><div class="stats-label">Nota media</div></div>
@@ -131,7 +131,7 @@
       const paises = Object.keys(porPais);
       if(paises.length<2){ el.innerHTML = ''; return; }
       const nombre = c => { try{ return new Intl.DisplayNames(['es'], {type:'region'}).of(c); }catch(e){ return c; } };
-      el.innerHTML = `<div class="section-label" style="margin-top:18px">🌍 Tu mapa del cine · ${paises.length} países</div><div class="mapa-cine" id="mapa-cine"></div><div class="mapa-leyenda"><span>1</span><i></i><span>${Math.max(...paises.map(c=>porPais[c].length))}</span></div><div id="mapa-pais"></div>`;
+      el.innerHTML = `<div class="section-label" style="margin-top:18px">Tu mapa del cine · ${paises.length} países</div><div class="mapa-cine" id="mapa-cine"></div><div class="mapa-leyenda"><span>1</span><i></i><span>${Math.max(...paises.map(c=>porPais[c].length))}</span></div><div id="mapa-pais"></div>`;
       window._mapaPorPais = porPais;
       try{
         const L = await _cargarLeaflet();
@@ -194,7 +194,7 @@
         <div class="est-mejor-info"><div class="est-mejor-t">${_escHtml(x.titulo||'')}</div><div class="est-mejor-m">Tú ${x.puntuacion} · público ${x.info.va.toFixed(1).replace('.', ',')}</div></div>
         <div class="est-mejor-n impop ${x.dif>0?'mas':'menos'}">${f(x.dif)}</div></div>`;
       const tono = Math.abs(media)<0.3 ? 'Puntúas casi igual que el público' : media>0 ? `De media puntúas ${Math.abs(media).toFixed(1).replace('.', ',')} por encima del público` : `De media puntúas ${Math.abs(media).toFixed(1).replace('.', ',')} por debajo del público`;
-      return `<div class="section-label" style="margin-top:18px">🌶️ Tus opiniones impopulares</div>
+      return `<div class="section-label" style="margin-top:18px">Tus opiniones impopulares</div>
         <p class="impop-frase">${tono}${blando.length ? `. Eres más generoso que la media con ${blando.map(([n,v])=>`<b>${_escHtml(n.toLowerCase())}</b> (${f(v)})`).join(' y ')}` : ''}${duro.length ? `${blando.length ? ', y' : '. Eres'} más duro con ${duro.map(([n,v])=>`<b>${_escHtml(n.toLowerCase())}</b> (${f(v)})`).join(' y ')}` : ''}.</p>
         ${arriba.length ? `<div class="impop-k">Te gustaron mucho más que a la gente</div>${arriba.map((x,i)=>fila(x,i)).join('')}` : ''}
         ${abajo.length ? `<div class="impop-k">Te gustaron mucho menos que a la gente</div>${abajo.map((x,i)=>fila(x,arriba.length+i)).join('')}` : ''}
@@ -208,7 +208,7 @@
       cont.innerHTML = '<span style="color:var(--k-767973);font-size:13px">Generando tu resumen...</span>';
       let filas;
       try{ filas = await _filasConInfo(); }
-      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">⚠️ No hemos podido generar tu resumen ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
+      catch(e){ cont.innerHTML = '<p style="color:#b3261e;font-size:13px">No hemos podido generar tu resumen ahora mismo. Comprueba tu conexión e inténtalo de nuevo.</p>'; return; }
       const desde = new Date(); desde.setDate(desde.getDate()-365);
       const vistosAnio = filas.filter(x=>x.visto && x.creado_en && new Date(x.creado_en)>=desde);
       const imp = _diasImportacion(filas);
@@ -227,7 +227,6 @@
       window.wrappedData = { total:data.length, horas, generoTop, notaMedia, mejor };
       cont.innerHTML = `
         <div class="wrapped-card wrapped-hero">
-          <div class="wrapped-hero-emoji">🎬</div>
           <div class="wrapped-hero-titulo">Tu año en CineMood</div>
           <div class="wrapped-hero-sub">Últimos 12 meses</div>
         </div>
@@ -242,7 +241,7 @@
           ${mejor.puntuacion?`<div class="wrapped-destacado-nota">★ ${mejor.puntuacion}</div>`:''}
         </div>`:''}
         ${nota ? `<p class="rk-ayuda">${nota}</p>` : ''}
-        <div class="cta-btn" style="margin-top:8px" onclick="descargarWrapped()">📥 Descargar para compartir</div>
+        <div class="cta-btn" style="margin-top:8px" onclick="descargarWrapped()">Descargar para compartir</div>
       `;
     }
 
@@ -486,7 +485,7 @@
           try{ await navigator.clipboard.writeText(`${texto}\n${urlCineMood}`); }catch(e){}
         }
       }catch(e){
-        _aviso('⚠️ No se pudo generar la tarjeta ahora mismo. Inténtalo de nuevo.', true);
+        _aviso('No se pudo generar la tarjeta ahora mismo. Inténtalo de nuevo.', true);
       }finally{
         btn.innerHTML = original;
       }
