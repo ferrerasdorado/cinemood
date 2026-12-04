@@ -177,7 +177,7 @@
       const b = document.getElementById('btn-coleccion'); if(!b) return;
       const n = (window.misColecciones||[]).filter(_colEnFicha).length;
       b.classList.toggle('active', n>0);
-      b.innerHTML = `<span>${n?'✔️':'📋'}</span><span>${n?(n===1?'En colección':`En ${n}`):'Colección'}</span>`;
+      b.innerHTML = `<span>${n?'<svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>':'<svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg>'}</span><span>${n?(n===1?'En colección':`En ${n}`):'Colección'}</span>`;
     }
     function _colPintarEmojis(){
       document.getElementById('col-ov-emojis').innerHTML = COL_EMOJIS.map(e=>`<button type="button" class="col-emoji${e===_colEmoji?' activo':''}" onclick="_colEmoji='${e}';_colPintarEmojis()">${e}</button>`).join('');
@@ -259,7 +259,7 @@
       irA('p-especiales-hub'); renderEspecialesTiles();
     }
 
-    // ══ "EN CURSO": decisión manual (📌 añadir · ✕ quitar) + detección automática ══
+    // ══ "EN CURSO": decisión manual (añadir/quitar) + detección automática ══
     // Lo que añades sale siempre y primero; lo que quitas no vuelve a salir solo.
     // Se guarda en el dispositivo y en tu cuenta (metadatos del usuario de Supabase), sin tablas nuevas.
     const EN_CURSO_LS = 'cm:enCursoManual';
@@ -319,7 +319,7 @@
       if(!b || !esp) return;
       const dentro = !!(window._enCursoIds && window._enCursoIds.has(esp.id));
       b.classList.toggle('encurso-activo', dentro);
-      b.innerHTML = dentro ? '✓ En curso · <u>Quitar</u>' : '📌 Añadir a «En curso»';
+      b.innerHTML = dentro ? 'En curso · <u>Quitar</u>' : 'Añadir a «En curso»';
     }
 
     const ESP_ABIERTOS_LS = 'cm:espAbiertos';
@@ -368,7 +368,7 @@
           <div class="esp-rejilla-poster">
             ${it.poster ? `<img loading="lazy" src="https://image.tmdb.org/t/p/w342${it.poster}" alt="${_escHtml(it.t)}">` : ''}
             ${esp.ranking ? `<span class="esp-rejilla-puesto">${i+1}</span>` : ''}
-            ${idsSet.has(`${it.tmdb_id}-${it.tipo}`) ? '<span class="esp-rejilla-visto" title="Vista">✓</span>' : ''}
+            ${idsSet.has(`${it.tmdb_id}-${it.tipo}`) ? '<span class="esp-rejilla-visto" title="Vista"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span>' : ''}
           </div>
           <div class="film-card-info"><div class="film-card-titulo">${_escHtml(it.t)}</div><div class="film-card-meta">${_escHtml(meta)}</div></div>
         </div>`;
@@ -428,7 +428,7 @@
           <div class="tl-hito-marca"></div>
           <div class="tl-hito-txt"><div class="tl-hito-fila"><span class="tl-hito-ano${tam}">${er.era}</span><span class="tl-hito-linea"></span></div>${er.cap?`<span class="tl-hito-cap">${er.cap}</span>`:''}</div>
         </div>` : '';
-        const stamp = er.nota ? `<div class="tl-stamp">${er.era?'':(esp.icono||'📍')+' '}${er.nota}</div>` : '';
+        const stamp = er.nota ? `<div class="tl-stamp">${er.nota}</div>` : '';
         return hito + `
         <div class="tl-row tl-anim${yaVista?' tl-visto':''}" id="esp-row-${i}" data-idx="${i}" data-imp="${it.imp||''}" data-era="${er.era||''}">
           <div class="tl-node${it.imp?' tl-node-'+it.imp:''}" title="${it.imp?NOMBRE_IMP[it.imp]:''}"><span class="tl-num">${num}</span><span class="tl-check">✓</span></div>
