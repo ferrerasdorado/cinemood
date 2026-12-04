@@ -1239,11 +1239,6 @@
       nav.classList.toggle('pegado', nav.getBoundingClientRect().top <= _indiceAlto() - nav.offsetHeight - 6);
       nav.querySelectorAll('.d-indice-b').forEach(b=>{
         const on = b.dataset.ir === actual;
-        if(on && !b.classList.contains('on')){
-          // que el botón activo quede a la vista dentro de la barra (sin mover la página)
-          const x = b.offsetLeft - (nav.clientWidth - b.offsetWidth)/2;
-          nav.scrollTo({left: Math.max(0, x), behavior: 'smooth'});
-        }
         b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false');
       });
     }
