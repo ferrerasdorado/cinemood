@@ -177,14 +177,11 @@
   #p-inicio .inicio-header-row #cuenta-btn-mobile.av-perfil{ display:flex !important; }
 }
 
-/* Hero del Inicio A SANGRE (como el mockup): la imagen manda, cabecera flotante */
+/* Hero del Inicio A SANGRE (como el mockup): la imagen manda, sin cabecera.
+   El usuario pidió quitar el logo y el avatar del Inicio; el perfil sigue
+   accesible desde «Tú» en la barra inferior. */
 #p-inicio .wrap{ padding-top:0 !important; position:relative; }
-#p-inicio .inicio-header-row{
-  position:absolute; top:0; left:0; right:0; z-index:30; margin:0;
-  padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 12px;
-  pointer-events:none;
-}
-#p-inicio .inicio-header-row > *{ pointer-events:auto; }
+#p-inicio .inicio-header-row{ display:none !important; }
 /* La cabecera flota encima SOLO cuando hay hero con foto; si no hay datos
    todavía (tarjeta «Puntúa al menos…») o no hay resultado, ese hueco de
    arriba evita que el texto quede tapado por la cabecera transparente */
