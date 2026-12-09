@@ -4,7 +4,7 @@
 // 2) Avisos (notificaciones push).
 // v2: la app está repartida en css/ y js/. Cada archivo lleva ?v=<huella> en index.html,
 // así que cuando cambia, su dirección cambia y se descarga el nuevo (herramientas/versionar.py)
-const CACHE = 'cinemood-v2';
+const CACHE = 'cinemood-v3'; // v3: al activarse borra la caché anterior (tenía copias viejas de las páginas legales)
 const BASICOS = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icon.svg'];
 
 self.addEventListener('install', e => {
@@ -21,6 +21,7 @@ async function avisarNuevaVersion() {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // TMDB, Supabase, imágenes… van directas
+  if (url.pathname.endsWith('.html') && !url.pathname.endsWith('/index.html')) return; // privacidad, aviso legal…: siempre de la red, nunca de la caché
   // Solo la portada es «la app»; otras páginas (privacidad, aviso legal) se guardan con su propia dirección
   const esPagina = url.pathname.endsWith('/index.html') || url.pathname === new URL('./', self.registration.scope).pathname;
   const clave = esPagina ? new URL('index.html', self.registration.scope).href : req.url;
