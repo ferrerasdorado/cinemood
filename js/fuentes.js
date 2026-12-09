@@ -206,7 +206,7 @@
       const ep = ctx.serieNas && ctx.vista!=='episodio' ? 1 : ctx.episode;
       const temp = ctx.serieNas && ctx.vista==='serie' ? ctx.temporadas[0].n : ctx.season;
       const vid = ctx.tipo==='tv' ? `${imdb}:${temp}:${ep}` : imdb;
-      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid));
+      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof window._cmExtraFuentes==='function' ? window._cmExtraFuentes(ctx) : []);
       // ¿Tus addons de subtítulos tienen alguno en español para esto? (para el filtro «Inglés + subtítulos ES»)
       window._fteSubsEs = false;
       if(!ctx.nas){ const subsA = addons.filter(a=>_addonManeja(a,'subtitles',tipoA,vid));
@@ -314,7 +314,7 @@
       }
       pintar();
       cands.forEach((a,proveedor)=>{
-        _fetchAddon(_addonUrl(a,'stream',tipoA,vid)).then(d=>{
+        (a.streams ? a.streams(ctx, imdb, ctx.tipo==='tv' ? temp : null, ctx.tipo==='tv' ? ep : null) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid))).then(d=>{
           if(!vivo())return;
           const raw=Array.isArray(d&&d.streams)?d.streams:[];
           raw.slice(0,500).forEach((original,pos)=>{
@@ -517,7 +517,7 @@
       if(!vivo()) return 'cancelado';
       const tipoA = ctx.tipo==='tv' ? 'series' : 'movie';
       const vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
-      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid));
+      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof window._cmExtraFuentes==='function' ? window._cmExtraFuentes(ctx) : []);
       if(!cands.length){ abrirFuentes(ctx); return 'lista'; }
       const resultados = [];
       let pend = cands.length;
@@ -533,7 +533,7 @@
           decir(`Buscando la mejor fuente… ${resultados.length} encontradas`);
         }, 400);
         cands.forEach(a=>{
-          _fetchAddon(_addonUrl(a,'stream',tipoA,vid)).then(d=>{
+          (a.streams ? a.streams(ctx, imdb, ctx.season, ctx.episode) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid))).then(d=>{
             const raw = Array.isArray(d&&d.streams) ? d.streams : [];
             raw.slice(0,500).forEach(original=>{
               const s = _fuenteLimpia(original); if(!s) return;
