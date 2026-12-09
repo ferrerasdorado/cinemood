@@ -1,0 +1,21 @@
+/* Páginas legales de CineMood (privacidad y aviso legal). Sin fuentes externas: no se carga nada de terceros. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #09090B; color: #F6F5F3;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+.volver { color: #ff8278; text-decoration: none; font-weight: 600; }
+.volver:hover { text-decoration: underline; }
+h1 { font-size: 30px; line-height: 1.2; margin: 24px 0 4px; }
+.fecha { color: #9A9CA4; margin: 0 0 28px; font-size: 14px; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+p, li { color: #d9d8d6; }
+ul { padding-left: 20px; }
+li { margin: 4px 0; }
+a { color: #ff8278; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #2a2c33; }
+th { color: #9A9CA4; font-weight: 600; }
+.pie { margin-top: 48px; color: #9A9CA4; font-size: 14px; }

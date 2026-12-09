@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CineMood</title>
+  <meta name="description" content="CineMood: qué ver según tu estado de ánimo, tu lista de películas y series, y fuentes para verlas con tus addons.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CineMood">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <meta name="theme-color" content="#f5f3ef">
+  <script>(function(){try{var tv=/CineMoodTV/.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);if(tv){document.documentElement.classList.add('modo-tv');try{localStorage.setItem('cm:tv','1')}catch(e){}var sw=screen.width||960,vp=document.querySelector('meta[name=viewport]');if(vp&&sw<1280){var e=(sw/1280).toFixed(3);vp.content='width=1280, initial-scale='+e+', minimum-scale='+e+', maximum-scale='+e+', user-scalable=no'}}else if(localStorage.getItem('cm:tv')==='1'&&/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)){document.documentElement.classList.add('modo-tv')}}catch(e){}})();</script>
+  <script>(function(){var t='oscuro';try{localStorage.setItem('cm:tema','oscuro')}catch(e){}document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#09090B');try{var a=JSON.parse(localStorage.getItem('cm:acento')||'null'),r=document.documentElement;if(a&&a.c){r.style.setProperty('--acento',a.c);r.style.setProperty('--acento-rgb',a.rgb);r.style.setProperty('--acento-osc',a.o);r.style.setProperty('--acento-claro',a.l);r.dataset.acento=a.k;}if(localStorage.getItem('cm:oled')==='1'){r.dataset.oled='1';if(m&&t==='oscuro')m.setAttribute('content','#000000');}}catch(e){}})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css?v=6ed22b49">
+  <link rel="stylesheet" href="css/editorial.css?v=22955818">
+  <link rel="stylesheet" href="css/fuentes-nas.css?v=6428e334">
+  <link rel="stylesheet" href="css/acceso.css?v=d6841edc">
+  <link rel="stylesheet" href="css/componentes.css?v=0a7cb855">
+  <link rel="stylesheet" href="css/modo-tele.css?v=fd02e9c6">
+  <link rel="stylesheet" href="css/noir.css?v=dbdb16d1">
+</head>
+<body class="sin-sesion">
+<div id="splash" aria-hidden="true">
+  <svg viewBox="0 0 512 512" class="splash-logo">
+    <rect width="512" height="512" rx="128" fill="#b52c29"/>
+    <g transform="translate(0 18)">
+      <g class="splash-brazo"><rect x="136" y="160" width="240" height="46" rx="10" fill="#f5f3ef"/><path d="M176 160h32l-26 46h-32zM240 160h32l-26 46h-32zM304 160h32l-26 46h-32z" fill="#b52c29"/></g>
+      <rect x="136" y="214" width="240" height="168" rx="22" fill="#f5f3ef"/>
+      <circle cx="206" cy="270" r="13" fill="#b52c29"/><circle cx="306" cy="270" r="13" fill="#b52c29"/>
+      <path class="splash-boca" d="M196 310 Q256 358 316 310" fill="none" stroke="#b52c29" stroke-width="18" stroke-linecap="round"/>
+    </g>
+  </svg>
+  <div class="splash-nombre">Cine<b>Mood</b></div>
+</div>
+<script>(function(){ var s=document.getElementById('splash'); var ya=false; try{ ya=sessionStorage.getItem('cm:splash')==='1'; sessionStorage.setItem('cm:splash','1'); }catch(e){}
+  if(ya){ s.remove(); return; } setTimeout(function(){ s.classList.add('fuera'); setTimeout(function(){ s.remove(); }, 450); }, 1150); })();</script>
+<!-- Logo de CineMood: la claqueta con carita feliz (el mismo dibujo que el icono de la app) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="cm-logo" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="128" fill="#b52c29"/>
+    <g transform="translate(0 18)">
+      <g transform="rotate(-14 136 206)">
+        <rect x="136" y="160" width="240" height="46" rx="10" fill="#f5f3ef"/>
+        <path d="M176 160h32l-26 46h-32zM240 160h32l-26 46h-32zM304 160h32l-26 46h-32z" fill="#b52c29"/>
+      </g>
+      <rect x="136" y="214" width="240" height="168" rx="22" fill="#f5f3ef"/>
+      <circle cx="206" cy="270" r="13" fill="#b52c29"/>
+      <circle cx="306" cy="270" r="13" fill="#b52c29"/>
+      <path d="M196 310 Q256 358 316 310" fill="none" stroke="#b52c29" stroke-width="18" stroke-linecap="round"/>
+    </g>
+  </symbol>
+</svg>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-logo">
+  <div class="gate-box">
+    <div class="gate-logo pc-nav-logo" id="gate-logo"><svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg><span>Cine<b>Mood</b></span></div>
+    <div class="fte-msg" id="gate-cargando" role="status" style="text-align:center">Comprobando sesión…</div>
+    <form id="gate-form" hidden onsubmit="return gateLogin(event)">
+      <label class="gate-label" for="gate-email">Email</label>
+      <input class="auth-input" id="gate-email" name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <label class="gate-label" for="gate-pass">Contraseña</label>
+      <input class="auth-input" id="gate-pass" name="password" type="password" autocomplete="current-password">
+      <button class="cta-btn" id="gate-btn" type="submit">Entrar</button>
+      <div class="auth-error" id="gate-error" role="alert"></div>
+      <div class="gate-pie">
+        <button class="gate-olvide" type="button" id="gate-olvide-btn" onclick="gateOlvide()">¿Olvidaste tu contraseña?</button>
+      </div>
+      <p class="gate-legal">CineMood funciona solo por invitación.<br><a href="privacidad.html">Privacidad</a> · <a href="aviso-legal.html">Aviso legal</a></p>
+    </form>
+  </div>
+</div>
+
+<div id="selector-perfil" role="dialog" aria-modal="true" aria-labelledby="selector-perfil-tit">
+  <div class="gate-box" style="max-width:720px;text-align:center">
+    <div class="gate-logo pc-nav-logo" style="justify-content:center"><svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg><span>Cine<b>Mood</b></span></div>
+    <h2 id="selector-perfil-tit" style="margin:18px 0 36px;font:800 32px 'Cabinet Grotesk',sans-serif;color:var(--ink)">¿Quién eres?</h2>
+    <div id="selector-perfil-grid" class="selector-perfil-grid"></div>
+  </div>
+</div>
+
+  <nav class="pc-nav">
+    <div class="pc-nav-logo"><svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg><span>Cine<b>Mood</b></span><span class="saludo" id="saludo-pc"></span></div>
+    <div class="pc-nav-busqueda">
+      <input aria-label="Buscar película o serie..." type="text" id="pc-busqueda-input" placeholder="Buscar película o serie..." onkeydown="if(event.key==='Enter') buscarDesdeNav()">
+      <button type="button" onclick="buscarDesdeNav()">Buscar</button>
+    </div>
+    <div class="pc-nav-actions">
+      <button class="pc-nav-btn" type="button" onclick="irA('p-inicio')" title="Inicio"><span class="pc-ico pc-ico-solo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="pc-txt">Inicio</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirDescubre()" title="Descubre"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4z"/></svg></span><span class="pc-txt">Descubre</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirBiblioteca()" title="Mi lista"><span class="pc-ico pc-ico-solo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></span><span class="pc-txt">Mi lista</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirFeedTrailers()" title="Tráilers"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="pc-txt">Tráilers</span></button>
+      <button class="pc-nav-btn" type="button" onclick="abrirDirecto()" title="Canales de TV en directo"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 3l4 4 4-4"/></svg></span><span class="pc-txt">En directo</span></button>
+      <button class="pc-nav-btn" type="button" onclick="mtActivar(true)" title="Modo TV: la interfaz de la app de Android TV"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><span class="pc-txt">Modo TV</span></button>
+      <button class="pc-nav-btn btn-tema" type="button" onclick="alternarTema()" aria-label="Cambiar entre modo claro y oscuro"><svg class="hdr-ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg></button>
+      <button class="pc-nav-btn" type="button" onclick="location.reload()" title="Empezar de cero" data-reiniciar><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></span><span class="pc-txt">Reiniciar</span></button>
+      <button class="pc-nav-btn" type="button" id="pc-cuenta-btn" onclick="mostrarCuenta()" title="Tú"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="pc-txt">Tú</span></button>
+    </div>
+  </nav>
+
+  <div class="pantalla activa" id="p-inicio">
+    <div class="wrap">
+      <div class="inicio-header-row">
+        <div class="inicio-marca">
+          <svg class="cm-logo" aria-hidden="true"><use href="#cm-logo"/></svg>
+          <span class="saludo" id="saludo-movil"></span>
+        </div>
+        <div class="inicio-mis-acciones">
+          <div class="cuenta-btn-mobile av-perfil" id="cuenta-btn-mobile" onclick="mostrarCuenta()" role="button" tabindex="0" aria-label="Tu perfil"><span id="inicio-avatar-ini">·</span></div>
+        </div>
+      </div>
+      <div id="inicio-noche"></div>
+      <div id="inicio-temporada"></div>
+      <div class="inicio-animo-fila" id="inicio-animo-fila">
+        <div class="ia-t">¿Cómo estás hoy?</div>
+        <div class="ia-chips"><button type="button" class="ia-chip" data-mood="aburrido" onclick="animoAbrir('aburrido')">Aburrido</button><button type="button" class="ia-chip" data-mood="triste" onclick="animoAbrir('triste')">Triste</button><button type="button" class="ia-chip" data-mood="contento" onclick="animoAbrir('contento')">Contento</button><button type="button" class="ia-chip" data-mood="estresado" onclick="animoAbrir('estresado')">Estresado</button><button type="button" class="ia-chip" data-mood="romantico" onclick="animoAbrir('romantico')">Romántico</button><button type="button" class="ia-chip" data-mood="pensativo" onclick="animoAbrir('pensativo')">Pensativo</button><button type="button" class="ia-chip ia-dado" onclick="sorprendeme()" aria-label="Sorpréndeme"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.4"/><circle cx="8.8" cy="8.8" r="1.2"/><circle cx="15.2" cy="15.2" r="1.2"/><circle cx="15.2" cy="8.8" r="1.2"/><circle cx="8.8" cy="15.2" r="1.2"/></svg></button></div>
+      </div>
+      <div id="avisos-series" style="display:none"></div>
+      <div id="seguir-viendo-wrap" style="display:none;margin-top:28px">
+        <div class="section-label cv-cab" style="font-size:11px;opacity:0.75">Seguir viendo <span class="sv-nota">en este y en tus otros aparatos</span></div>
+        <div class="scroll-wrap">
+          <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('seguir-viendo-scroll',-1)">‹</div>
+          <div class="similares-scroll sv-scroll" id="seguir-viendo-scroll"></div>
+          <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('seguir-viendo-scroll',1)">›</div>
+        </div>
+      </div>
+      <div id="continuar-viendo-wrap" style="display:none;margin-top:28px">
+        <div class="section-label cv-cab" style="font-size:11px;opacity:0.75">Continuar viendo <button type="button" class="d-saga-link" onclick="abrirMisSeries()">Mis series ›</button></div>
+        <div class="scroll-wrap">
+          <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('continuar-viendo-scroll',-1)">‹</div>
+          <div class="similares-scroll" id="continuar-viendo-scroll"></div>
+          <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('continuar-viendo-scroll',1)">›</div>
+        </div>
+      </div>
+      <div id="inicio-maraton"></div>
+      <div id="inicio-oscar"></div>
+      <div id="tu-semana" style="display:none"></div>
+      <div id="para-ti-wrap" style="display:none">
+        <div class="pt-cab">
+          <div class="section-label mb-0">Para ti</div>
+          <div class="pt-seg" role="tablist" aria-label="Para ti: películas o series">
+            <button type="button" role="tab" data-ver="movie" onclick="paraTiVer('movie')">Películas</button>
+            <button type="button" role="tab" data-ver="tv" onclick="paraTiVer('tv')">Series</button>
+          </div>
+          <button type="button" class="pt-otras" onclick="refrescarParaTi(paraTiVer())" aria-label="Ver otras">↻</button>
+        </div>
+        <div id="para-ti-pelis-wrap" style="display:none">
+          <div class="result-header mb-10">
+            <div class="section-label mb-0">Para ti · Películas</div>
+            <div class="btn-otras" onclick="refrescarParaTi('movie')">Ver otras ↻</div>
+          </div>
+          <div class="scroll-wrap">
+            <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('para-ti-pelis-scroll',-1)">‹</div>
+            <div class="similares-scroll" id="para-ti-pelis-scroll"></div>
+            <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('para-ti-pelis-scroll',1)">›</div>
+          </div>
+        </div>
+        <div id="para-ti-series-wrap" style="display:none;margin-top:20px">
+          <div class="result-header mb-10">
+            <div class="section-label mb-0">Para ti · Series</div>
+            <div class="btn-otras" onclick="refrescarParaTi('tv')">Ver otras ↻</div>
+          </div>
+          <div class="scroll-wrap">
+            <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('para-ti-series-scroll',-1)">‹</div>
+            <div class="similares-scroll" id="para-ti-series-scroll"></div>
+            <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('para-ti-series-scroll',1)">›</div>
+          </div>
+        </div>
+        
+      </div>
+      <div class="inicio-sec" id="inicio-animo">
+        <div class="inicio-sec-t">Busca según cómo estás</div>
+        <div class="section-label">¿Qué quieres ver?</div>
+      <div class="tipo-row">
+        <div class="tipo-btn active" data-tipo="ambos" onclick="selectTipo(this)"><span class="tipo-text">Me da igual</span></div>
+        <div class="tipo-btn" data-tipo="pelicula" onclick="selectTipo(this)"><span class="tipo-text">Película</span></div>
+        <div class="tipo-btn" data-tipo="serie" onclick="selectTipo(this)"><span class="tipo-text">Serie</span></div>
+      </div>
+      <div class="section-label">¿Cómo estás?</div>
+      <div class="mood-grid">
+        <div class="mood-btn" data-mood="aburrido" onclick="selectMood(this)"><span class="mood-text">Aburrido</span></div>
+        <div class="mood-btn" data-mood="triste" onclick="selectMood(this)"><span class="mood-text">Triste</span></div>
+        <div class="mood-btn" data-mood="contento" onclick="selectMood(this)"><span class="mood-text">Contento</span></div>
+        <div class="mood-btn" data-mood="estresado" onclick="selectMood(this)"><span class="mood-text">Estresado</span></div>
+        <div class="mood-btn" data-mood="romantico" onclick="selectMood(this)"><span class="mood-text">Romántico</span></div>
+        <div class="mood-btn" data-mood="pensativo" onclick="selectMood(this)"><span class="mood-text">Pensativo</span></div>
+      </div>
+      <button type="button" class="inicio-mas-filtros-btn" id="inicio-mas-filtros-btn" onclick="alternarMasFiltros()" aria-expanded="false">Más filtros: tono, género, nota, año ▾</button>
+      <div class="inicio-mas-filtros" id="inicio-mas-filtros" hidden>
+      <div class="section-label">Quiero algo...</div>
+      <div class="tone-row" id="tones">
+        <div class="tone-pill" onclick="selectTono(this)">divertido</div>
+        <div class="tone-pill" onclick="selectTono(this)">de llorar</div>
+        <div class="tone-pill" onclick="selectTono(this)">de acción</div>
+        <div class="tone-pill" onclick="selectTono(this)">dramático</div>
+        <div class="tone-pill" onclick="selectTono(this)">que me haga pensar</div>
+        <div class="tone-pill" onclick="selectTono(this)">romántico</div>
+      </div>
+      
+      <div class="section-label">Género</div>
+      <div class="genre-grid" id="genre-grid"></div>
+      <div class="section-label">Puntuación mínima <span class="txt-suave-peq">(opcional)</span></div>
+      <div class="punt-row">
+        <div class="punt-chip" data-min="6" data-max="7.9" onclick="togglePunt(this)">Buena 6–8 ★★</div>
+        <div class="punt-chip" data-min="8" data-max="10" onclick="togglePunt(this)">Excelente +8 ★★★</div>
+      </div>
+      <div class="section-label">Año <span id="year-toggle-label" style="color:var(--accent-texto);cursor:pointer;font-size:11px;margin-left:6px" onclick="toggleYear()">▸ desde 1990</span></div>
+      <div id="year-section" style="display:none;margin-bottom:20px">
+        <div class="year-row"><span class="year-label">1950</span><input type="range" class="year-slider" id="year-desde" min="1950" max="2026" value="1990" oninput="actualizarAnos()"><span class="year-label">2026</span></div>
+        <div class="year-row"><span class="year-label">1950</span><input type="range" class="year-slider" id="year-hasta" min="1950" max="2026" value="2026" oninput="actualizarAnos()"><span class="year-label">2026</span></div>
+        <div class="year-values"><span class="year-val">Desde <span id="val-desde">1990</span></span><span class="year-val">Hasta <span id="val-hasta">2026</span></span></div>
+      </div>
+      <div class="section-label" style="display:none">Disponible en <span class="txt-suave-peq">(opcional)</span></div>
+      <div class="platform-grid" style="display:none">
+        <div class="platform-chip" data-id="8" onclick="togglePlataforma(this)">Netflix</div>
+        <div class="platform-chip" data-id="1899" onclick="togglePlataforma(this)">Max</div>
+        <div class="platform-chip" data-id="119" onclick="togglePlataforma(this)">Prime Video</div>
+        <div class="platform-chip" data-id="337" onclick="togglePlataforma(this)">Disney+</div>
+        <div class="platform-chip" data-id="149" onclick="togglePlataforma(this)">Movistar+</div>
+        <div class="platform-chip" data-id="350" onclick="togglePlataforma(this)">Apple TV+</div>
+        <div class="platform-chip" data-id="76" onclick="togglePlataforma(this)">SkyShowtime</div>
+        <div class="platform-chip" data-id="63" onclick="togglePlataforma(this)">Filmin</div>
+      </div>
+      </div>
+      <div class="filtros-header">
+        <div class="filtros-count" id="filtros-count"></div>
+        <button type="button" class="btn-limpiar" onclick="limpiarTodo()">Limpiar todo</button>
+      </div>
+      <div class="botones-finales">
+        <div class="sorpresa-btn" onclick="sorprendeme()" title="¡Sorpréndeme!" aria-label="Sorpréndeme"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.4"/><circle cx="8.8" cy="8.8" r="1.2"/><circle cx="15.2" cy="8.8" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="8.8" cy="15.2" r="1.2"/><circle cx="15.2" cy="15.2" r="1.2"/></svg></div>
+        <div class="cta-btn" id="btnBuscar" onclick="buscar(true)">Buscar →</div>
+      </div>
+      <div id="resultados"></div>
+      </div>
+      <div class="inicio-sec">
+        <div class="inicio-sec-t">Más formas de elegir</div>
+        <div class="inicio-atajos">
+          <button type="button" class="inicio-atajo" onclick="abrirQueVemos()"><span><svg viewBox="0 0 24 24"><rect x="8.5" y="4.5" width="11" height="15" rx="2"/><rect x="4" y="6.5" width="9" height="13" rx="2" transform="rotate(-9 8.5 13)"/></svg></span><b>¿Qué vemos?</b><small>Desliza para decidir</small></button>
+          <button type="button" class="inicio-atajo" onclick="irA('p-comparador')"><span><svg viewBox="0 0 24 24"><path d="M12 4v16M6 8l-2 5a2.5 2.5 0 0 0 5 0zM18 8l-2 5a2.5 2.5 0 0 0 5 0zM7 7h10"/></svg></span><b>¿Cuál veo?</b><small>Compara dos o tres</small></button>
+          <button type="button" class="inicio-atajo" onclick="abrirFeedTrailers()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></span><b>Tráilers</b><small>Uno tras otro</small></button>
+        </div>
+      </div>
+      <div id="hoy-cine" style="display:none"></div>
+      <div id="logro-destacado" style="display:none"></div>
+
+      
+      
+      
+      
+      
+      
+      
+      
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-adn">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Tu ADN de cine</h2>
+        <span></span>
+      </div>
+      <div id="adn-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-escaner">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-inicio', true)">‹ Atrás</span>
+        <h2>¿Cuál de estas?</h2>
+        <span></span>
+      </div>
+      <p class="esc-intro">Apunta con la cámara a la TV, a una cartelera o a una lista y te digo, en directo, cuál te va a gustar más. También vale una captura.</p>
+      <div class="esc-vivo" id="esc-vivo" hidden>
+        <video id="esc-video" playsinline muted autoplay></video>
+        <div class="esc-mira"></div>
+        <div class="esc-vivo-estado" id="esc-vivo-estado">Apunta a los títulos…</div>
+        <button type="button" class="esc-cerrar" onclick="pararEscanerVivo()" aria-label="Parar la cámara"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="esc-vivo-res"></div>
+      <button type="button" class="cta-btn esc-subir" id="esc-btn-camara" onclick="escanerVivo()">Escanear con la cámara</button>
+      <label class="ml-secundario esc-subir" style="margin-top:10px"><input type="file" accept="image/*" id="esc-archivo" onchange="pararEscanerVivo();escanearImagen(this.files[0])" hidden>Usar una captura o foto</label>
+      <div id="esc-estado"></div>
+      <div id="esc-res"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-mundial">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-biblioteca', true)">‹ Atrás</span>
+        <h2>El Mundial</h2>
+        <span></span>
+      </div>
+      <div id="mun-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-oscar">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
+        <h2 id="osc-titulo">Premios y festivales</h2>
+        <span></span>
+      </div>
+      <div id="osc-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-mezcla">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-inicio', true)">‹ Atrás</span>
+        <h2>Algo entre estas dos</h2>
+        <span></span>
+      </div>
+      <div id="mez-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-seis">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
+        <h2>Seis grados</h2>
+        <span></span>
+      </div>
+      <div id="sg-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-explorar">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
+        <h2>Explorador</h2>
+        <span></span>
+      </div>
+      <div id="exp-filtros"></div>
+      <div id="exp-estado" class="rk-ayuda"></div>
+      <div class="desc-rejilla" id="exp-res"></div>
+      <button type="button" class="ml-secundario" id="exp-mas" style="display:none;width:100%;margin:14px 0" onclick="explorarMas()">Cargar más</button>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-noche">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-inicio', true)">‹ Atrás</span>
+        <h2 id="noche-titulo">Esta noche</h2>
+        <span></span>
+      </div>
+      <div class="noche-opts" id="noche-opts"></div>
+      <div id="noche-mesa"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-comparador">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-inicio', true)">‹ Atrás</span>
+        <h2>¿Cuál veo?</h2>
+        <span></span>
+      </div>
+      <div class="comparador-slots">
+        <div class="comparador-slot" id="comp-slot-a"><div class="comparador-slot-vacio" onclick="abrirBusquedaComparador('a')">+ Elegir título</div></div>
+        <div class="comparador-vs">VS</div>
+        <div class="comparador-slot" id="comp-slot-b"><div class="comparador-slot-vacio" onclick="abrirBusquedaComparador('b')">+ Elegir título</div></div>
+      </div>
+      <div id="comparador-busqueda" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div class="section-label mb-0">Buscar título</div>
+          <div class="link-sutil" onclick="cerrarBusquedaComparador()">Cancelar</div>
+        </div>
+        <input aria-label="Escribe un título..." class="auth-input" id="comp-busqueda-input" type="text" placeholder="Escribe un título..." oninput="buscarParaComparador()">
+        <div id="comparador-resultados" class="comparador-resultados-grid"></div>
+      </div>
+      <div id="comparador-tabla"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-misseries">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else mostrarCuenta()">‹ Atrás</span>
+        <h2>Mis series</h2>
+        <span></span>
+      </div>
+      <div id="misseries-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-reparto">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="history.back()">‹ Atrás</span>
+        <h2 id="reparto-titulo">Reparto y equipo</h2>
+        <span></span>
+      </div>
+      <div class="fm-tipos mb-12" id="reparto-tabs"></div>
+      <div id="reparto-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-saga">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="history.back()">‹ Atrás</span>
+        <h2 id="saga-titulo">Saga</h2>
+        <span></span>
+      </div>
+      <div id="saga-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-descubre">
+    <div class="wrap">
+      <div class="desc-cab" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><h2>Descubre</h2><button type="button" class="desc-orden" id="desc-orden" onclick="descAlternarOrden()" aria-pressed="false" style="display:none;margin-left:auto">Para mí</button></div>
+      <div class="desc-plataformas" id="desc-plataformas"></div>
+      <div id="desc-hero"></div>
+      <div class="ex-tools" id="desc-tools">
+        <button type="button" class="tchip star" onclick="descDado()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg>Sorpréndeme</button>
+        <button type="button" class="tchip" onclick="abrirExplorador()"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg>Explorador</button>
+        <button type="button" class="tchip" onclick="abrirPremios('oscar')"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5v2a3 3 0 003 3M16 5h3v2a3 3 0 01-3 3"/><path d="M10 13.5h4M9 20h6M12 13.5V16"/></svg>Premios</button>
+        <button type="button" class="tchip" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><path d="M8.4 12h7.2"/></svg>Seis grados</button>
+      </div>
+      <div id="desc-top10"></div>
+      <div id="desc-generos"></div>
+      <div id="desc-estudios"></div>
+      <div id="desc-filas"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-imprescindibles">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
+        <h2>Las 100 imprescindibles</h2>
+        <span></span>
+      </div>
+      <div class="fm-tipos mb-12" id="imp-tipos"></div>
+      <div id="imp-progreso"></div>
+      <div class="imp-ctl" id="imp-ctl"></div>
+      <div id="imp-lista"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-quevemos">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-inicio', true)">‹ Atrás</span>
+        <h2>¿Qué vemos?</h2>
+        <span></span>
+      </div>
+      <div class="qv-barra"><div class="fm-tipos" id="qv-tipos"></div><span class="qv-cont" id="qv-cont"></span></div>
+      <div class="qv-mesa" id="qv-mesa"></div>
+      <div class="qv-botones">
+        <button type="button" class="qv-b no" onclick="qvAccion('no')" aria-label="No me interesa"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button type="button" class="qv-b info" onclick="qvAccion('ficha')" aria-label="Ver ficha">i</button>
+        <button type="button" class="qv-b si" onclick="qvAccion('si')" aria-label="Añadir a Para ver">＋</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-calendario">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Descubre</span>
+        <h2>Calendario de estrenos</h2>
+        <span></span>
+      </div>
+      <div class="fm-tipos cal-modos" id="cal-modos"></div>
+      <div class="cal-nav"><button type="button" onclick="calMover(-1)" aria-label="Mes anterior">‹</button><b id="cal-mes"></b><button type="button" onclick="calMover(1)" aria-label="Mes siguiente">›</button></div>
+      <div class="cal-sem"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div class="cal-rejilla" id="cal-rejilla"></div>
+      <div class="cal-dia" id="cal-dia"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-descubre-todo">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-descubre', true)">‹ Descubre</span>
+        <h2 id="desc-todo-titulo">Ver todo</h2>
+        <span></span>
+      </div>
+      <div class="desc-todo-ctl" id="desc-todo-ctl" style="display:none"></div>
+      <div class="desc-filtros" id="desc-todo-filtros"></div>
+      <div class="desc-rejilla" id="desc-todo"></div>
+      <div id="desc-todo-mas" class="desc-todo-mas"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-buscar">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Buscar</h2>
+        <span></span>
+      </div>
+      <form class="buscar-form" onsubmit="event.preventDefault();buscarEnPantalla()">
+        <input aria-label="Película, serie, actor o director" type="search" id="buscar-input" placeholder="Película, serie o persona" autocomplete="off" enterkeyhint="search" oninput="_buscarSugerir()">
+        <button type="button" class="buscar-camara" onclick="abrirEscaner();escanerVivo()" aria-label="Escanear con la cámara" title="Escanear con la cámara"><svg viewBox="0 0 24 24" class="bus-ico"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+        <button type="submit" id="buscar-btn">Buscar</button>
+      </form>
+      <div class="buscar-sug" id="buscar-sug"></div>
+      <div id="buscar-recientes"></div>
+      <div id="resultados-buscar"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-ocultas">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="mostrarCuenta()">‹ Atrás</span>
+        <h2>No me interesa</h2>
+        <span></span>
+      </div>
+      <div id="ocultas-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-lahasvisto">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="salirLaHasVisto()">‹ Atrás</span>
+        <h2>¿La has visto?</h2>
+        <span></span>
+      </div>
+      <div id="lhv-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-puntuar">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="mostrarCuenta()">‹ Atrás</span>
+        <h2>Puntuar rápido</h2>
+        <span></span>
+      </div>
+      <div id="pq-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-logros">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Logros</h2>
+        <span></span>
+      </div>
+      <p class="rk-ayuda" id="lg-estado">Analizando lo que has visto…</p>
+      <div id="lg-cabecera"></div>
+      <div id="lg-lista"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-ranking">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Mi ranking</h2>
+        <span></span>
+      </div>
+      <p class="rk-ayuda">Toca un póster y después el nivel donde quieres colocarlo. Para quitarlo, tócalo y luego toca «Sin colocar». Se guarda en tu cuenta.</p>
+      <div class="punt-row" id="rk-tipo">
+        <div class="punt-chip active" data-tipo="todo" onclick="rkTipo('todo')">Todo</div>
+        <div class="punt-chip" data-tipo="movie" onclick="rkTipo('movie')">Películas</div>
+        <div class="punt-chip" data-tipo="tv" onclick="rkTipo('tv')">Series</div>
+      </div>
+      <button type="button" class="cta-btn cta-sec rk-auto" id="rk-auto" onclick="rkAutoColocar()">Colocar automáticamente lo que falta</button>
+      <div id="rk-niveles"></div>
+      <div class="rk-fila rk-sin" onclick="rkSoltar('pool')"><div class="rk-etq rk-etq-sin">Sin colocar<br><span id="rk-n"></span></div><div class="rk-posters" id="rk-pool"></div></div>
+      <div class="cta-btn" style="margin-top:16px" id="rk-compartir" onclick="compartirRanking()">Compartir como imagen</div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-especiales-hub">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
+        <h2>Especiales</h2>
+        <span></span>
+      </div>
+      <div id="especiales-secciones"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-especial">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="volverDeEspecial()">‹ Atrás</span>
+        <h2 id="esp-titulo-header"></h2>
+        <span></span>
+      </div>
+      <div class="especial-banner" id="esp-banner"></div>
+      <div class="tl-filtros" id="tl-filtros" style="display:none"></div>
+      <div class="tl-tiempo" id="tl-tiempo" style="display:none"></div>
+      <div id="especial-lista" class="timeline"></div>
+    </div>
+    <div class="tl-siguiente" id="tl-siguiente" style="display:none" onclick="irAlSiguienteTimeline()"></div>
+    <div class="tl-era-flotante" id="tl-era-flotante" aria-live="polite"></div>
+  </div>
+
+  <div class="pantalla" id="p-detalle">
+    <div class="detalle-hero-backdrop" id="d-hero-backdrop"><div class="detalle-hero-backdrop-img" id="d-hero-backdrop-img"></div></div>
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras btn-atras-ficha" onclick="volverDesdeDetalle()" role="button" aria-label="Atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 id="d-titulo-header"></h2>
+        <span></span>
+      </div>
+      <div class="detalle-poster-row">
+        <div class="d-poster-wrap"><img class="detalle-poster" id="d-poster" src="" alt=""></div>
+        <div class="detalle-info">
+          <img id="d-logo" class="detalle-logo" style="display:none" alt="">
+          <div class="detalle-titulo" id="d-titulo"></div>
+          <div class="d-meta-linea"><div class="detalle-meta" id="d-meta"></div><div class="detalle-calif" id="d-calif" style="display:none"></div></div>
+          <div class="d-acaba" id="d-acaba" hidden></div>
+          <div class="detalle-estreno" id="d-estreno" style="display:none"></div>
+          <div class="detalle-poscreditos" id="d-poscreditos" style="display:none"></div>
+          <div class="detalle-estado-serie" id="d-estado-serie" style="display:none"></div>
+          <div class="detalle-titulo-original" id="d-titulo-original" style="display:none"></div>
+          <div class="detalle-tagline" id="d-tagline" style="display:none"></div>
+          <div class="detalle-score-wrap">
+            <div class="detalle-score">★ <span id="d-score"></span></div>
+            <span class="detalle-votos" id="d-votos"></span>
+            <button type="button" class="nota-prevista" id="d-prevista" style="display:none" onclick="alternarPorQuePrevista()" aria-expanded="false"></button>
+          </div>
+
+          <div class="notas-ext" id="d-notas-ext" style="display:none"></div>
+        </div>
+      </div>
+      <div class="nota-prevista-por" id="d-prevista-por" style="display:none"></div>
+      <div class="d-acciones-row" id="d-acciones">
+        <div class="d-accion-btn" id="btn-ver" role="button" tabindex="0" onclick="verAhoraFicha()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();verAhoraFicha();}"><i class="ver-barra" hidden></i><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span><span>Ver ahora</span></div>
+        <div class="d-accion-btn" id="btn-pendiente" onclick="togglePendiente()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Mi lista</span></div>
+        <div class="d-accion-btn" id="btn-visto" onclick="toggleVisto()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span><span>Vista</span></div>
+        <div class="d-accion-btn" id="btn-mas-acc" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Más acciones" onclick="abrirMasAcciones()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirMasAcciones();}"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></span><span>Más</span></div>
+      </div>
+      <div class="d-hoja-fondo" id="d-mas-fondo" hidden onclick="cerrarMasAcciones()"></div>
+      <div class="d-hoja" id="d-mas-hoja" role="dialog" aria-modal="true" aria-labelledby="d-mas-tit" hidden>
+        <div class="d-hoja-asa" aria-hidden="true"></div>
+        <div class="d-hoja-tit" id="d-mas-tit">Más acciones</div>
+        <div class="d-accion-btn" id="btn-coleccion" onclick="abrirColOverlay('anadir')"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span>Colección</span></div>
+        <div class="d-accion-btn solo-nas" id="btn-descargar-nas" role="button" tabindex="0" aria-label="Solicitar descarga al NAS" title="Solicitar descarga al NAS" onclick="solicitarDescargaNAS()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();solicitarDescargaNAS();}"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" focusable="false" style="display:inline-block;vertical-align:middle"><path fill="#E5A00D" d="M5 2h7l7 10-7 10H5l7-10z"/></svg></span><span>NAS</span></div>
+        <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></span><span>Compartir</span></div>
+        <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">La dejé</button>
+        <button type="button" class="btn-abandonada btn-ocultar" id="btn-ocultar" style="display:none" onclick="alternarOcultaFicha()">No me interesa</button>
+        <button type="button" class="d-hoja-fila" id="btn-tmdb" onclick="abrirTMDB()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></span><span>Ver en TMDB</span></button>
+      </div>
+      <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><span class="btn-tele-txt"><b>Reproducir en la TV</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
+      <nav class="d-indice" id="d-indice" aria-label="Secciones de la ficha" hidden></nav>
+      <div class="d-antes" id="d-antes" style="display:none"></div>
+      <div class="d-puntuacion-row" id="d-puntuacion-row" style="display:none"></div>
+      <div class="d-nivel-row" id="d-nivel-row" style="display:none"></div>
+      <div class="d-motivos" id="d-motivos" style="display:none"></div>
+      <!-- Lo que llega tarde (Wikidata, OMDb) va aquí, bajo la nota: así no empuja la tarjeta ni los botones -->
+      <div class="detalle-box ficha-extra" id="d-extra" hidden>
+        <div class="detalle-basada" id="d-basada" style="display:none"></div>
+        <div class="nota-gap" id="d-notas-gap" hidden></div>
+      </div>
+      <div class="detalle-box saga-en-ficha" id="d-coleccion-box" style="display:none">
+        <div class="detalle-box-label" id="d-coleccion-label">Pertenece a una colección</div>
+        <div class="scroll-wrap">
+          <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-coleccion',-1)">‹</div>
+          <div class="similares-scroll" id="d-coleccion"></div>
+          <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-coleccion',1)">›</div>
+        </div>
+      </div>
+      <div class="d-siguiente" id="d-siguiente" style="display:none"></div>
+      <div class="detalle-box" id="d-mas-gustado" style="display:none"></div>
+      <div class="detalle-box fadn-box" id="d-adn-box" data-indice="Resumen" style="display:none">
+        <div class="detalle-box-label">Su ADN</div>
+        <div class="fadn-barras" id="d-adn"></div>
+        <div class="fadn-temas" id="d-temas-box" style="display:none"><div class="fadn-sub">Temas</div><div class="temas-row" id="d-temas"></div></div>
+        <div class="fadn-fila" id="d-adn-fila" hidden></div>
+      </div>
+      <div class="detalle-box" id="d-sinopsis-box" data-indice="Resumen"><div class="detalle-box-label">Sinopsis</div><div class="detalle-sinopsis-text" id="d-sinopsis"><span class="txt-suave">Cargando...</span></div><button type="button" class="d-sinopsis-mas" id="d-sinopsis-mas" hidden onclick="alternarSinopsis()" aria-expanded="false">Leer más</button></div>
+      <div class="detalle-box"><div class="detalle-box-label">Ficha técnica</div><div id="d-ficha"><span class="txt-suave">Cargando...</span></div><div id="d-equipo"></div></div>
+      <div class="detalle-box" id="d-rodaje-box" style="display:none"><div class="detalle-box-label">Dónde se rodó</div><div class="rodaje-mapa" id="d-rodaje-mapa"></div><div class="rodaje-lista" id="d-rodaje-lista"></div></div>
+      <div class="detalle-box" id="d-wiki-box" style="display:none"><div class="detalle-box-label" id="d-wiki-label">Sobre la película</div><div id="d-wiki"></div></div>
+      <div class="detalle-box" id="d-premios-box" style="display:none"><div class="detalle-box-label">Premios</div><div id="d-premios"></div></div>
+      <div class="detalle-box" id="d-galeria-box" style="display:none"><div class="detalle-box-label">Imágenes</div><div class="galeria-tira" id="d-galeria"></div></div>
+      <div class="detalle-box"><div class="detalle-box-label">Tráiler</div><div id="d-trailer-content"><span class="txt-suave">Cargando...</span></div><div class="d-videos" id="d-videos"></div></div>
+      <div class="detalle-box"><div class="detalle-box-label">Banda sonora</div><div id="d-bso"><span class="txt-suave">Cargando...</span></div></div>
+      <div class="detalle-box" data-indice="Reparto"><div class="detalle-box-label">Dirección / Creación</div><div id="d-directores"><span class="txt-suave">Cargando...</span></div></div>
+      <div class="detalle-box" id="d-reparto-box" data-indice="Reparto"><div class="detalle-box-label">Reparto <button type="button" class="d-saga-link" onclick="abrirRepartoCompleto()">Reparto y equipo completos ›</button></div><div class="scroll-wrap"><div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-reparto',-1)">‹</div><div class="reparto-scroll" id="d-reparto"><span class="txt-suave">Cargando...</span></div><div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-reparto',1)">›</div></div></div>
+      <!-- Temporadas — solo series -->
+      <div class="detalle-box" id="d-progreso-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Tu progreso</div><div id="d-progreso-temporadas"></div></div>
+      <div class="detalle-box" id="d-recap" style="display:none"></div>
+      <div class="detalle-box" id="d-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Temporadas</div><div class="curva" id="d-curva" style="display:none"></div><div class="calor" id="d-calor" hidden></div><div class="mejor-ep" id="d-mejor-ep" style="display:none"></div><div id="d-temporadas"><span class="txt-suave">Cargando...</span></div></div>
+
+      <div class="detalle-box" id="d-montajes-box" style="display:none"></div>
+      <div class="detalle-box" id="d-versiones-box" style="display:none"></div>
+      <!-- Similares -->
+      <div class="detalle-box" data-indice="Más"><div class="detalle-box-label" id="d-sim-label">También te puede gustar</div><div class="sim-filtros" id="d-sim-filtros"></div><div class="scroll-wrap"><div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-similares',-1)">‹</div><div class="similares-scroll" id="d-similares"><span class="txt-suave">Cargando...</span></div><div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-similares',1)">›</div></div></div>
+      <div class="detalle-box d-donde-ver"><div class="detalle-box-label">Disponible en</div><div class="plataformas-row" id="d-plataformas"><span class="txt-suave">Cargando...</span></div></div>
+      <div class="btn-maraton" onclick="generarSesionDoble()">Generar sesión doble</div>
+      <div class="btn-maraton" onclick="abrirMezcla(peliculaActual)">Mezclar con otra: algo entre las dos</div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-cuenta">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-inicio', true)">‹ Atrás</span>
+        <h2>Tú</h2>
+        <span></span>
+      </div>
+      <div id="cuenta-logged-out">
+        <div class="section-label">Iniciar sesión</div>
+        <input aria-label="Email" class="auth-input" id="login-email" type="email" placeholder="Email" autocomplete="email">
+        <input aria-label="Contraseña" class="auth-input" id="login-pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <div style="text-align:right;margin:-4px 0 12px"><span role="button" tabindex="0" style="font-size:12px;color:var(--accent-texto);cursor:pointer" onclick="olvideContrasena()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();olvideContrasena();}">¿Olvidaste tu contraseña?</span></div>
+        <div class="cta-btn" onclick="login()">Entrar</div>
+        <div class="auth-error" id="login-error"></div>
+      </div>
+      <div id="cuenta-logged-in" style="display:none">
+        <div id="tu-nivel" class="lg-nivel tu-nivel solo-logros" onclick="abrirLogros()" role="button" tabindex="0">
+          <div class="lg-nivel-n">Tu nivel de cinéfilo</div><div class="lg-nivel-t">Logros</div>
+          <div class="lg-meta">Toca para ver tus logros</div>
+        </div>
+        <button type="button" class="tu-milista" onclick="abrirMisSeries()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg></span><span class="tu-milista-t"><b>Mis series</b><span>Por dónde vas y qué sale nuevo</span></span><span class="tu-milista-f">›</span></button>
+        <button type="button" id="tu-perfiles" class="tu-milista" onclick="abrirPerfiles()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="tu-milista-t"><b>Perfiles</b><span id="tu-perfiles-sub">Cada uno con su lista y sus gustos</span></span><span class="tu-milista-f">›</span></button>
+        <div class="tu-sec">Tu gusto</div>
+        <div class="tu-grid">
+          <button type="button" class="tu-btn" onclick="abrirADN()"><span><svg viewBox="0 0 24 24"><path d="M7 3c0 5 10 5 10 10M17 3c0 5-10 5-10 10M7 21c0-5 10-5 10-10M17 21c0-5-10-5-10-10M8.5 6h7M8.5 18h7M10 9.2h4M10 14.8h4"/></svg></span>Tu ADN de cine</button>
+          <button type="button" class="tu-btn" onclick="abrirEstadisticas()"><span><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-6M20 20V8"/></svg></span>Tus estadísticas</button>
+          <button type="button" class="tu-btn" onclick="abrirWrapped()"><span><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l18-3.2M6.5 8.4l1.2-3.1M11.5 7.5l1.2-3.1M16.5 6.6l1.2-3.1"/></svg></span>Tu año en cine</button>
+          <button type="button" class="tu-btn" onclick="abrirActividad()"><span><svg viewBox="0 0 24 24"><path d="M3 13h4l3 7 4-16 3 9h4"/></svg></span>Actividad y evolución</button>
+          <button type="button" class="tu-btn" onclick="abrirMapaCine()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 7v3.4M11 10.4l-5 6M13 10.4l5 6"/></svg></span>Red de tu cine</button>
+          <button type="button" class="tu-btn solo-logros" onclick="abrirLogros()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/></svg></span>Logros</button>
+        </div>
+        <div class="tu-sec">Puntúa y ordena</div>
+        <div class="tu-grid">
+          <button type="button" class="tu-btn" onclick="abrirPuntuar()"><span><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.3 6.8.5-5.2 4.4 1.7 6.6L12 17.8 6.1 21.3l1.7-6.6L2.6 10.3l6.8-.5z"/></svg></span>Puntuar rápido</button>
+          <button type="button" class="tu-btn" onclick="abrirLaHasVisto()"><span><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>¿La has visto?</button>
+        </div>
+        <div class="tu-sec">Ver y descargar</div>
+        <div class="tu-grid">
+          <button type="button" class="tu-btn" onclick="abrirAddons()"><span><svg viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 1 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 1 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14H4.5a2 2 0 1 1 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/></svg></span>Mis addons</button>
+          <button type="button" class="tu-btn" onclick="abrirVideos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18M3 14.5h18M8 5v14M16 5v14"/></svg></span>Mis vídeos</button>
+          <button type="button" class="tu-btn" onclick="abrirDirecto()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12"/></svg></span>TV en directo</button>
+          <button type="button" class="tu-btn" onclick="mtActivar(true)"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span>Modo TV</button>
+          <button type="button" class="tu-btn" onclick="abrirListasTv()"><span><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span>Listas de TV</button>
+          <button type="button" class="tu-btn" onclick="abrirVincularTv()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>Vincular una TV</button>
+          <button type="button" class="tu-btn" onclick="irA('p-guia-tv')"><span><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M8 8l-1.5-3M16 8l1.5-3"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg></span>Instalar en Android TV</button>
+          <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg></span>Mis descargas</button>
+        </div>
+        <div class="tu-sec">Ajustes</div>
+        <div class="section-label">Avisos en este móvil</div>
+        <div id="avisos-caja" class="avisos-caja"></div>
+        <hr class="section-divider">
+        <div class="section-label">Preferencias</div>
+        <label class="ml-preferencia"><input id="ml-gusto" type="checkbox" checked onchange="guardarPreferenciaGusto(this.checked)"> Afinar las recomendaciones con mi perfil de gusto</label>
+        <p class="ml-ayuda">Tus títulos y valoraciones se conservan aunque desactives esta opción.</p>
+        <button class="ml-secundario" type="button" onclick="recalcularPreferencias(this)">Recalcular con mis últimos vistos</button>
+        <p class="ml-ayuda" id="ml-preferencias-estado" role="status"></p>
+        <hr class="section-divider">
+        <div class="section-label">Apariencia</div>
+        <div class="ap-k">Color de la app</div>
+        <div class="ap-colores" id="ap-colores"></div>
+        <label class="ml-preferencia"><input id="ap-oled" type="checkbox" onchange="ponerOled(this.checked)"> Negro puro en modo oscuro (pantallas OLED, gasta menos batería)</label>
+        <hr class="section-divider">
+        <div class="section-label">Descartados</div>
+        <button class="ml-secundario" type="button" onclick="abrirOcultas()">Lo que marcaste como «No me interesa»</button>
+        <p class="ml-ayuda">Puedes volver a mostrar cualquiera de esos títulos.</p>
+        <div class="tu-sec">Tu cuenta</div>
+        <div class="section-label">Sesión iniciada como</div>
+        <div class="tu-email" id="cuenta-email"></div>
+        <div id="admin-caja" style="display:none"></div>
+        <hr class="section-divider">
+        <div class="section-label">Mis datos</div>
+        <button class="ml-secundario" type="button" onclick="descargarCopiaMiLista(this)">Descargar copia de mi lista</button>
+        <p class="ml-ayuda">Copia JSON de tus registros, incluidas notas y episodios guardados. No modifica tu cuenta y no incluye claves de addons.</p>
+        <p class="ml-ayuda" id="ml-copia-estado" role="status"></p>
+        <button type="button" class="btn-limpiar" onclick="logout()">Cerrar sesión</button>
+        <div class="tu-pie">
+          <button type="button" class="ml-secundario" onclick="irA('p-acerca')">Acerca de CineMood</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-admin">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Panel de administración</h2>
+        <button type="button" class="adm-mas" onclick="adminNuevo()" aria-label="Invitar a alguien">＋</button>
+      </div>
+      <div id="adm-msg" class="adm-msg" role="status"></div>
+      <div id="adm-lista"><div class="adm-msg">Cargando usuarios…</div></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-acerca">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Acerca de</h2>
+        <span></span>
+      </div>
+      <div class="acerca">
+        <div class="acerca-marca"><img src="icon.svg" alt="" width="56" height="56"><div><b>CineMood</b><span>Qué ver según cómo estás</span></div></div>
+        <p>Recomienda películas y series según tu estado de ánimo, guarda lo que quieres ver y lo que has visto, y te deja verlo con tus addons<span class="solo-nas"> o mandarlo a descargar a tu NAS para tenerlo en Plex</span>.</p>
+        <div class="section-label">Tus datos</div>
+        <ul>
+          <li>Tu lista, notas, colecciones y solicitudes de descarga se guardan en tu cuenta (Supabase). Solo tú puedes verlas.</li>
+          <li>Las claves de AllDebrid y algunos ajustes se guardan solo en este dispositivo.</li>
+          <li>Cada addon ve qué títulos abres, y el servidor de cada vídeo ve tu dirección IP.</li>
+          <li>Desde Tú → Tu cuenta puedes descargar una copia de tu lista.</li>
+        </ul>
+        <div class="section-label">Datos de películas y series</div>
+        <p class="acerca-tmdb"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" width="90" height="12" loading="lazy">
+          Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</p>
+        <p>Premios y festivales: Wikipedia. Estado de las series y versiones: Wikidata.</p>
+        <div class="section-label">Versión</div>
+        <p id="acerca-version">Aplicación web (PWA). Se actualiza sola: cuando hay una versión nueva, la app ofrece «Actualizar».</p>
+        <div class="section-label">Contenido</div>
+        <p>CineMood no aloja, no enlaza y no proporciona películas ni series. Para reproducir, cada persona añade sus propios addons, que son servicios de terceros: cada usuario es responsable de los que instala y del uso que hace de ellos.</p>
+        <div class="section-label">Código abierto</div>
+        <p>CineMood es software libre con licencia AGPL v3. El código está en <a href="https://github.com/ferrerasdorado/cinemood" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">github.com/ferrerasdorado/cinemood</a>.</p>
+        <div class="section-label">Legal</div>
+        <p><a href="privacidad.html" style="color:inherit;text-decoration:underline">Política de privacidad</a> · <a href="aviso-legal.html" style="color:inherit;text-decoration:underline">Aviso legal</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-addons">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Mis addons</h2>
+        <span></span>
+      </div>
+      <div class="section-label">Añadir un addon a mano</div>
+      <input aria-label="https:///manifest.json" class="auth-input" id="addon-url" type="url" placeholder="https://…/manifest.json" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')addonInstalar()">
+      <div class="cta-btn" id="addon-btn" onclick="addonInstalar()">Añadir</div>
+      <div class="auth-error" id="addon-error"></div>
+      <hr class="section-divider">
+      <div class="section-label">Instalados</div>
+      <div id="addon-lista"></div>
+      <div class="addon-io">
+        <div class="addon-io-botones">
+          <div class="cta-btn cta-sec" onclick="addonsCopiar()">Copiar todos</div>
+          <div class="cta-btn cta-sec" onclick="addonsMostrarPegar()">Pegar varios</div>
+        </div>
+        <div class="addon-pegar" id="addon-pegar" style="display:none">
+          <textarea class="auth-input addon-textarea" id="addon-pegar-txt" placeholder="Pega aquí las direcciones, una por línea. Las líneas que empiezan por # se ignoran." autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+          <div class="cta-btn" id="addon-pegar-btn" onclick="addonsPegar()">Añadir todos</div>
+        </div>
+        <div class="auth-error" id="addon-io-msg"></div>
+        <p class="fte-nota">Guarda la copia solo en un sitio tuyo (por ejemplo, Notas): las direcciones pueden incluir tus claves.</p>
+      </div>
+      <p class="fte-nota" id="addon-sync"></p>
+      <p class="fte-nota">Cada addon ve qué títulos abres, y el servidor de cada vídeo ve tu dirección IP. La dirección de un addon puede llevar dentro tus claves (por ejemplo de un servicio de descargas): no la compartas.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-directo">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-inicio', true)">‹ Atrás</span>
+        <h2>En directo</h2>
+        <span></span>
+      </div>
+      <input class="auth-input" id="dir-buscar" type="search" aria-label="Buscar cadena" placeholder="Buscar cadena (en todos los países y tus listas)…" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="dirBuscar(this.value)" style="margin-bottom:12px">
+      <div class="noche-chips" id="dir-paises" style="margin-bottom:14px"></div>
+      <div id="dir-cont"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-listas-tv">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Listas de TV</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota">Añade listas M3U de canales en abierto. Se guardan en tu cuenta y aparecen en la app de Android TV, en <b>En directo</b>, como una pestaña más.</p>
+      <div class="section-label">Tus listas</div>
+      <div id="ltv-lista"></div>
+      <p class="fte-nota" id="ltv-sync"></p>
+      <hr class="section-divider">
+      <div class="section-label">Añadir una lista</div>
+      <input aria-label="Nombre de la lista" class="auth-input" id="ltv-nombre" placeholder="Nombre (por ejemplo: TDT España)" maxlength="60" autocomplete="off">
+      <input aria-label="Dirección de la lista M3U" class="auth-input" id="ltv-url" type="url" placeholder="https://…/lista.m3u" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" class="cta-btn" id="ltv-btn" onclick="listaTvAnadir()" style="border:0;width:100%;font-family:inherit;cursor:pointer">Añadir lista</button>
+      <div class="auth-error" id="ltv-error" role="status" aria-live="polite"></div>
+      <p class="fte-nota">Usa solo listas de canales gratuitos y en abierto. CineMood no aloja ningún canal: solo reproduce los que contenga tu lista.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-guia-tv">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Instalar en Android TV</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota">CineMood tiene una <b>app nativa para Android TV</b> (Google TV, Chromecast con Google TV, Fire TV y similares), con reproductor propio pensado para el mando. Se instala en un par de minutos.</p>
+
+      <a class="cta-btn" id="tv-descargar" href="https://github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;border:0;width:100%;box-sizing:border-box;cursor:pointer;margin:4px 0 14px">Descargar la app (APK)</a>
+
+      <div class="section-label">Opción fácil · con «Downloader»</div>
+      <div class="guia-paso"><span class="guia-num">1</span><div class="guia-paso-t">En la tele, instala la app gratuita <b>«Downloader»</b> (está en Google Play / la tienda de tu tele).</div></div>
+      <div class="guia-paso"><span class="guia-num">2</span><div class="guia-paso-t">Abre Downloader y escribe esta dirección (y pulsa «Ir» / «Go»):
+        <code class="guia-url">github.com/ferrerasdorado/cinemood/releases/latest/download/CineMoodTV.apk</code></div></div>
+      <div class="guia-paso"><span class="guia-num">3</span><div class="guia-paso-t">Cuando acabe de descargar, pulsa <b>Instalar</b>. Si la tele pide permitir «orígenes desconocidos», acéptalo (es normal al instalar apps fuera de la tienda).</div></div>
+      <div class="guia-paso"><span class="guia-num">4</span><div class="guia-paso-t">Abre CineMood y entra con tu cuenta. Truco: usa <b>«Entrar con el móvil»</b> y escanea el QR, así no escribes la contraseña con el mando.</div></div>
+
+      <div class="section-label">Opción con USB</div>
+      <div class="guia-paso"><span class="guia-num">•</span><div class="guia-paso-t">Descarga el APK con el botón de arriba, cópialo a un pendrive, conéctalo a la tele y ábrelo con un explorador de archivos para instalarlo.</div></div>
+
+      <p class="fte-nota">La app es la misma cuenta que la web y el móvil: tu lista, «Seguir viendo», y valoraciones se comparten en todos tus dispositivos.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-perfiles">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Perfiles</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota" style="margin-bottom:14px">Cada perfil tiene su propia lista, sus valoraciones y su predicción «Para ti», para que no se mezclen los gustos de quien comparta la cuenta.</p>
+      <div id="perfiles-lista"></div>
+      <button type="button" class="ml-secundario" id="perfiles-anadir-btn" onclick="perfilAnadirDesdeUI()" style="width:100%;margin-top:10px">+ Añadir perfil</button>
+      <div id="perfiles-pareja-zona" style="display:none">
+        <hr class="section-divider">
+        <div class="section-label">Qué os gusta a los dos</div>
+        <p class="ml-ayuda">Compara tu predicción «Para ti» con la de otro perfil y descubre qué os encantará a ambos, de lo que ya tienes pendiente.</p>
+        <select class="auth-input" id="perfiles-pareja-select" onchange="perfilesPintarPareja()" style="margin-bottom:10px"></select>
+        <div id="perfiles-pareja-resultado"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-videos">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Mis vídeos</h2>
+        <span></span>
+      </div>
+      <div class="section-label">Tus vídeos</div>
+      <div id="vid-lista"></div>
+      <div class="fte-msg" id="vid-estado" role="status"></div>
+      <p class="fte-nota" id="vid-sync"></p>
+      <hr class="section-divider">
+      <div class="section-label">Añadir un vídeo</div>
+      <input aria-label="Título (por ejemplo: Cumpleaños de Lucía)" class="auth-input" id="vid-titulo" placeholder="Título (por ejemplo: Cumpleaños de Lucía)" maxlength="120" autocomplete="off">
+      <input aria-label="https://" class="auth-input" id="vid-enlace" type="url" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <select class="auth-input" id="vid-modo" aria-label="Cómo reproducirlo">
+        <option value="auto">Automático</option>
+        <option value="directo">Directo: un archivo mp4 de mi web</option>
+        <option value="alldebrid">Con AllDebrid: un enlace de una web de descargas</option>
+      </select>
+      <div class="cta-btn" onclick="videoAnadir()">Añadir</div>
+      <div class="auth-error" id="vid-error"></div>
+      <hr class="section-divider">
+      <div class="section-label">AllDebrid</div>
+      <input aria-label="Tu API key de AllDebrid" class="auth-input" id="adb-key" type="password" placeholder="Tu API key de AllDebrid" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="cta-btn cta-sec" onclick="adbGuardar()">Guardar y probar</div>
+      <div class="auth-error" id="adb-estado"></div>
+      <p class="fte-nota">Solo hace falta para enlaces de webs de descargas. En «Automático», un enlace que acaba en .mp4, .webm o .m3u8 se reproduce directo, sin AllDebrid.</p>
+      <p class="fte-nota">La clave se guarda solo en este dispositivo, no en tu cuenta. Crea una clave solo para esta app en la sección de claves de tu cuenta de AllDebrid y bórrala si pierdes el dispositivo.</p>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-nas">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Mis descargas</h2>
+        <span></span>
+      </div>
+      <p class="fte-nota">Todo lo que has enviado al NAS. Cuando una descarga se completa, aparece en Plex.</p>
+      <div class="nas-actualizar"><span class="fte-msg" id="nas-estado" role="status" aria-live="polite"></span><button type="button" class="btn-limpiar" onclick="cargarMisDescargas()">↻ Actualizar</button></div>
+      <div id="nas-lista"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-estadisticas">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Tus estadísticas</h2>
+        <span></span>
+      </div>
+      <div id="estadisticas-cont"><span class="txt-suave">Calculando...</span></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-wrapped">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Tu año en cine</h2>
+        <span></span>
+      </div>
+      <div id="wrapped-cont"><span class="txt-suave">Generando tu resumen...</span></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-actividad">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Actividad</h2>
+        <span></span>
+      </div>
+      <div id="actividad-cont"><span class="txt-suave">Cargando...</span></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-perfil-gusto">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Tu perfil de gusto</h2>
+        <span></span>
+      </div>
+      <div id="perfil-gusto-cont"><span class="txt-suave">Analizando tu biblioteca...</span></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-evolucion-gusto">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Evolución de tu gusto</h2>
+        <span></span>
+      </div>
+      <div id="evolucion-gusto-cont"><span class="txt-suave">Analizando tu historial...</span></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-mapa-cine">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Red de tu cine</h2>
+        <span></span>
+      </div>
+      <div id="mapa-cine-cont"><span class="txt-suave">Construyendo tu mapa...</span></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-nueva-password">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Nueva contraseña</h2>
+        <span></span>
+      </div>
+      <div class="section-label">Escribe tu nueva contraseña</div>
+      <input aria-label="Nueva contraseña (mín. 6 caracteres)" class="auth-input" id="nueva-pass" type="password" placeholder="Nueva contraseña (mín. 6 caracteres)" autocomplete="new-password">
+      <div class="cta-btn" onclick="guardarNuevaPassword()">Guardar nueva contraseña</div>
+      <div class="auth-error" id="nueva-pass-error"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-biblioteca">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Mi lista</h2>
+        <button class="ml-enlace" type="button" onclick="abrirEstadisticas()">Tus estadísticas</button>
+      </div>
+      <p class="ml-ayuda">Lo que quieres ver y lo que ya has visto, en un solo sitio.</p>
+      <div id="ml-especiales" class="esp-bonita"></div>
+      <div class="tipo-row" id="biblioteca-tab-row">
+        <button type="button" class="tipo-btn active" data-tab="pendiente" aria-pressed="true" onclick="selectBibliotecaTab(this)"><span class="tipo-text">Pendientes</span></button>
+        <button type="button" class="tipo-btn" data-tab="visto" aria-pressed="false" onclick="selectBibliotecaTab(this)"><span class="tipo-text">Vistas</span></button>
+      </div>
+      <div class="tipo-row" id="biblioteca-tipo-row" style="margin-top:8px">
+        <button type="button" class="tipo-btn active" data-tipo="todos" aria-pressed="true" onclick="selectBibliotecaTipo(this)"><span class="tipo-text">Todo</span></button>
+        <button type="button" class="tipo-btn" data-tipo="movie" aria-pressed="false" onclick="selectBibliotecaTipo(this)"><span class="tipo-text">Películas</span></button>
+        <button type="button" class="tipo-btn" data-tipo="tv" aria-pressed="false" onclick="selectBibliotecaTipo(this)"><span class="tipo-text">Series</span></button>
+      </div>
+      <input aria-label="Buscar en tu lista" type="search" id="ml-buscar" class="auth-input ml-buscar" placeholder="Buscar en tu lista…" autocomplete="off" oninput="_mlFiltroCambio(true)">
+      <!-- Filtros y orden plegados: la lista se ve antes (el número de filtros activos sale en el título) -->
+      <details class="ml-mas" id="ml-mas">
+        <summary>Filtros y orden <span id="ml-mas-n"></span></summary>
+        <div class="ml-filtros">
+        <select id="ml-genero" onchange="_mlFiltroCambio()" aria-label="Género"><option value="">Todos los géneros</option></select>
+        <select id="ml-decada" onchange="_mlFiltroCambio()" aria-label="Década"><option value="">Cualquier época</option></select>
+        <select id="ml-duracion" onchange="_mlFiltroCambio()" aria-label="Duración"><option value="">Cualquier duración</option><option value="90">Pelis de menos de 1 h 30</option><option value="105">Pelis de menos de 1 h 45</option><option value="120">Pelis de menos de 2 h</option><option value="121">Pelis de más de 2 h</option><option value="mini">Series de 1 temporada</option></select>
+        </div>
+        <div class="ml-herramientas">
+        <label for="ml-orden">Ordenar</label>
+        <select id="ml-orden" onchange="_mlFiltroCambio()">
+          <option value="reciente">Añadidas recientemente</option>
+          <option value="antiguo">Más antiguas primero</option>
+          <option value="titulo">Título A–Z</option>
+          <option value="nota">Mi valoración</option>
+          <option value="prevista">Lo que más te gustará</option>
+          <option value="publico">Nota del público</option>
+          <option value="estreno">Estreno: más recientes</option>
+          <option value="estreno-ant">Estreno: más antiguas</option>
+          <option value="corta">Más cortas primero</option>
+        </select>
+        <span id="ml-vista-btns"></span>
+        </div>
+      </details>
+      <div class="ml-atajos">
+        <button type="button" class="cta-btn" id="btn-elige-por-mi" style="display:none" onclick="elegirPorMi()">Elige una por mí</button>
+        <button type="button" class="ml-secundario" onclick="abrirLaHasVisto()">Añadir lo que ya he visto</button>
+      </div>
+      <p id="ml-estado" class="ml-ayuda" role="status" aria-live="polite"></p>
+      <div id="biblioteca-lista" aria-busy="false"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-resumen">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <button class="ml-enlace" type="button" onclick="abrirBiblioteca()">‹ Mi lista</button>
+        <h2>Tu resumen</h2><span></span>
+      </div>
+      <div class="ml-herramientas">
+        <label for="ml-resumen-year">Periodo</label>
+        <select id="ml-resumen-year" onchange="pintarResumen()"><option value="todos">Todos los años</option></select>
+      </div>
+      <p class="ml-ayuda">Los años se basan en la fecha de registro de cada título, no en la fecha real de visionado. No se estima tiempo de reproducción.</p>
+      <div id="ml-resumen-cont" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-persona">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-detalle', true)">‹ Atrás</span>
+        <h2>Filmografía</h2>
+        <span></span>
+      </div>
+      <div class="persona-header-box">
+        <img class="persona-foto-grande" id="p-foto" src="" alt="">
+        <div>
+          <div class="persona-nombre-grande" id="p-nombre"></div>
+          <div class="persona-rol" id="p-rol"></div>
+          <div class="persona-datos" id="p-datos"></div>
+          <button type="button" class="d-saga-link" style="margin-top:6px" onclick="abrirSeisGrados(window._personaArgs ? {id:window._personaArgs.id, name:window._personaArgs.nombre, profile_path:window._personaArgs.foto} : null)">Conectar con otro actor ›</button>
+        </div>
+      </div>
+      <div class="persona-bio" id="p-bio" hidden></div>
+      <div class="persona-premios" id="p-premios" hidden></div>
+      <div id="p-progreso" style="font-size:12px;color:var(--k-61635e);margin-bottom:12px"></div>
+      <div id="p-conocida"></div>
+      <div id="p-colabs"></div>
+      <div class="fm-barra" id="filmografia-orden" style="display:none">
+        <div class="fm-tipos" id="fm-tipos"></div>
+        <select id="fm-orden" onchange="ordenarFilmografia(this.value)" aria-label="Ordenar">
+          <option value="ano">Más recientes</option><option value="antiguas">Más antiguas</option><option value="pop">Más conocidas</option><option value="punt">Mejor valoradas</option><option value="alfa">A–Z</option>
+        </select>
+      </div>
+      <div class="fm-generos" id="fm-generos"></div>
+      <div class="fm-lista" id="p-filmografia"></div>
+      <div id="p-breves"></div>
+    </div>
+  </div>
+
+  <div id="ruleta-overlay">
+    <div class="ruleta-titulo-cargando">Elegiendo algo para ti...</div>
+    <div id="ruleta-ventana">
+      <div class="ruleta-marcador"></div>
+      <div id="ruleta-track"></div>
+    </div>
+  </div>
+
+  <div id="maraton-overlay" onclick="if(event.target===this)cerrarMaraton()">
+    <div class="maraton-card">
+      <div class="maraton-header">Sesión doble</div>
+      <div class="maraton-duo">
+        <img class="maraton-poster" id="maraton-posterA" src="" alt="">
+        <div class="maraton-plus">+</div>
+        <img class="maraton-poster" id="maraton-posterB" src="" alt="" onclick="abrirSegundaDesdeMaraton()">
+      </div>
+      <div class="maraton-duracion" id="maraton-duracion"></div>
+      <div class="maraton-motivo" id="maraton-motivo">Buscando una buena pareja...</div>
+      <div class="cta-btn" onclick="cerrarMaraton()">Cerrar</div>
+    </div>
+  </div>
+
+  <div id="col-overlay" onclick="if(event.target===this)cerrarColOverlay()">
+    <div class="maraton-card col-card">
+      <div class="maraton-header" id="col-ov-cabecera">Añadir a una colección</div>
+      <div class="col-ov-titulo" id="col-ov-titulo"></div>
+      <div id="col-ov-lista"></div>
+      <div class="col-ov-form" id="col-ov-form">
+        <div class="col-ov-label" id="col-ov-label">Nueva colección</div>
+        <input aria-label="Nombre de la colección" class="auth-input" id="col-ov-nombre" maxlength="60" placeholder="Nombre de la colección" autocomplete="off" onkeydown="if(event.key==='Enter')colConfirmarForm()">
+        <div class="col-ov-emojis" id="col-ov-emojis"></div>
+        <div class="cta-btn" id="col-ov-boton" onclick="colConfirmarForm()">Crear y añadir</div>
+      </div>
+      <div class="col-ov-error" id="col-ov-error"></div>
+      <div class="col-ov-borrar" id="col-ov-borrar" style="display:none" onclick="colBorrarActual()">Borrar esta colección</div>
+      <button type="button" class="btn-limpiar" onclick="cerrarColOverlay()">Cerrar</button>
+    </div>
+  </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="Navegación principal">
+    <button class="tab" type="button" data-tab="inicio" onclick="tabIr('inicio')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+    <button class="tab" type="button" data-tab="descubre" onclick="tabIr('descubre')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.8 8.2 13.6 13.6 8.2 15.8 10.4 10.4z"/></svg><span>Descubre</span></button>
+    <button class="tab" type="button" data-tab="buscar" onclick="tabIr('buscar')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Buscar</span></button>
+    <button class="tab" type="button" data-tab="milista" onclick="tabIr('milista')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg><span>Mi lista</span></button>
+    <button class="tab" type="button" data-tab="cuenta" onclick="tabIr('cuenta')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Tú</span></button>
+  </nav>
+
+  <!-- Fuentes (addons) -->
+  <div class="fte-modal" id="fuentes-modal" onclick="if(event.target===this)cerrarFuentes()">
+    <div class="fte-sheet" role="dialog" aria-modal="true" aria-labelledby="fte-titulo">
+      <div class="fte-cab"><h3 id="fte-titulo"></h3><button class="fte-x" type="button" aria-label="Cerrar" onclick="cerrarFuentes()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="fte-sel" id="fte-sel"></div>
+      <div id="fte-body"></div>
+      <p class="fte-nota">«Abrir en VLC», «Copiar enlace» y «Descargar» usan el enlace del addon, que puede incluir tu acceso privado: no lo compartas.</p>
+    </div>
+  </div>
+  <div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Reproductor">
+    <div class="visor-cab">
+      <button class="visor-cerrar" type="button" onclick="cerrarVisor()" aria-label="Cerrar el reproductor">‹</button>
+      <div class="visor-tit"><b id="visor-titulo"></b><span id="visor-sub"></span></div>
+    </div>
+    <video id="visor-video" controls playsinline preload="auto"></video>
+    <div class="visor-error" id="visor-error" hidden></div>
+    <div class="visor-barra">
+      <button class="visor-btn" id="visor-subs-btn" type="button" aria-expanded="false" aria-controls="visor-subs" onclick="_subtitulosAlternar()">Subtítulos</button>
+      <button class="visor-btn" id="visor-temp-btn" type="button" aria-expanded="false" aria-controls="visor-temp" onclick="_temporizadorAlternar()">Temporizador</button>
+      <button class="visor-btn" id="visor-mas-btn" type="button" aria-expanded="false" aria-controls="visor-mas" onclick="_visorMasAlternar()">Más</button>
+      <button class="visor-btn" id="visor-airplay-btn" type="button" hidden onclick="_airplayVisor()">AirPlay</button>
+      <button class="visor-btn" id="visor-cast-btn" type="button" hidden onclick="_castVisor()">Chromecast</button>
+      <a class="visor-btn" id="visor-vlc-link" onclick="_abrirVLCVisor(event)">Abrir en VLC</a>
+    </div>
+    <div class="visor-subs" id="visor-subs" hidden></div>
+    <div class="visor-subs" id="visor-temp" hidden></div>
+    <div class="visor-subs" id="visor-mas" hidden></div>
+    <button class="visor-saltar" id="visor-saltar" type="button" hidden></button>
+    <div class="visor-saltar-aviso" id="visor-saltar-aviso" role="status" hidden></div>
+  </div>
+
+  <div class="feed-overlay" id="feed-overlay" style="display:none" role="dialog" aria-label="Tráilers">
+    <div class="feed-top">
+      <button type="button" class="feed-boton" onclick="cerrarFeedTrailers()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="feed-cabecera">Tráilers</span>
+      <button type="button" class="feed-boton" id="feed-sonido" onclick="feedAlternarSonido()"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg> Activar sonido</button>
+    </div>
+    <div class="feed-lista" id="feed-lista"></div>
+  </div>
+  <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
+  <script src="js/nucleo.js?v=4f81a848"></script>
+  <script src="js/perfiles.js?v=15059006"></script>
+  <script src="js/dialogos.js?v=1efbc0d3"></script>
+  <script src="js/accesibilidad.js?v=3a294708"></script>
+  <script src="js/navegacion.js?v=14d51d97"></script>
+  <script src="js/animo.js?v=879c9bbf"></script>
+  <script src="js/descubre.js?v=4713173f"></script>
+  <script src="js/ficha.js?v=87183010"></script>
+  <script src="js/similares.js?v=4a7e7377"></script>
+  <script src="js/especiales.js?v=2bff49e2"></script>
+  <script src="js/colecciones.js?v=bd0a65ff"></script>
+  <script src="js/rutas.js?v=092528b8"></script>
+  <script src="js/mi-actividad.js?v=85a58590"></script>
+  <script src="js/juegos.js?v=3de348e9"></script>
+  <script src="js/estadisticas.js?v=5b82c5cf"></script>
+  <script src="js/extras-ficha.js?v=6db7fc3e"></script>
+  <script src="js/herramientas.js?v=9628b315"></script>
+  <script src="js/cuenta.js?v=def82945"></script>
+  <script src="js/premios.js?v=dd6714a6"></script>
+  <script src="js/esta-noche.js?v=a51290c4"></script>
+  <script src="js/prediccion.js?v=22c31ca5"></script>
+  <script src="js/addons.js?v=dcf7730d"></script>
+  <script src="js/fuentes.js?v=67e9ab7c"></script>
+  <script src="js/reproductor.js?v=be2d0c33"></script>
+  <script src="js/enviar.js?v=d573363c"></script>
+  <script src="js/progreso.js?v=865de7db"></script>
+  <script src="js/tele.js?v=646bc0fa"></script>
+  <script src="js/modo-tele.js?v=475cf157"></script>
+  <script src="js/subtitulos.js?v=cf1f0347"></script>
+  <script src="js/visor-extra.js?v=2b0d16da"></script>
+  <script src="js/videos.js?v=b8418627"></script>
+  <script src="js/debrid.js?v=0e0d15ce"></script>
+  <script src="js/listas-tv.js?v=416edc5f"></script>
+  <script src="js/directo.js?v=cd48a364"></script>
+  <script src="js/vincular-tv.js?v=1726ab3c"></script>
+  <script src="js/nas.js?v=ce369693"></script>
+  <script src="js/mi-lista.js?v=4b4df008"></script>
+  <script src="js/app.js?v=3968c48a"></script>
+  <script src="js/temporadas.js?v=c0748c04"></script>
+  <script src="js/mi-lista-arranque.js?v=296312b7"></script>
+  <script src="js/modo-tv.js?v=cb86bbd6"></script>
+  <script src="js/service-worker.js?v=8c3866e8"></script>
+</body>
+</html>

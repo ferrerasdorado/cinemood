@@ -1,0 +1,568 @@
+// CineMood · Hoja de fuentes («Ver» y «NAS»): lista de resultados de tus addons, filtros y acciones
+// (Se carga como script clásico: todo comparte el mismo ámbito global.)
+//
+// La misma hoja sirve para tres cosas:
+//  · «Ver» (ctx.nas falso): reproducir, abrir en VLC, copiar, descargar o enviar al NAS.
+//  · «NAS» de una película (ctx.nas): solo torrents, para elegir cuál descarga el NAS.
+//  · «NAS» de una serie (ctx.serieNas): por temporada, con packs de temporada, capítulos o la serie entera (js/nas.js).
+
+    const FTE_PAGINA = 20;            // resultados que se pintan de cada vez («Mostrar más»)
+    const FTE_FILTROS_LS = 'cm:fte-filtros';
+
+    function verFuentesFicha(){
+      const p = peliculaActual; if(!p) return;
+      const tv = p._tipo==='tv';
+      const ctx = {tipo: tv?'tv':'movie', tmdbId: p.id, titulo: p.title||p.name||''};
+      if(tv) _ctxSerie(ctx, null, null);
+      abrirFuentes(ctx);
+    }
+    function abrirFuentesEpisodio(season, episode){
+      const p = peliculaActual; if(!p) return;
+      const ctx = {tipo:'tv', tmdbId: window.tvIdActual||p.id, titulo: p.title||p.name||''};
+      _ctxSerie(ctx, season, episode);
+      abrirFuentes(ctx);
+    }
+    function _ctxSerie(ctx, season, episode){
+      const ss = (window.temporadasSeriesActual||[]).filter(s=>s.season_number>0).map(s=>({n:s.season_number, count:s.episode_count||1}));
+      ctx.temporadas = ss.length ? ss : [{n:1, count:30}];
+      ctx.season = season!=null ? season : ctx.temporadas[0].n;
+      ctx.episode = episode!=null ? episode : 1;
+    }
+    function abrirFuentes(ctx){
+      window._fte = ctx;
+      document.getElementById('fte-titulo').textContent = ctx.nas ? 'Enviar al NAS · '+ctx.titulo : ctx.titulo;
+      document.querySelector('#fuentes-modal .fte-nota').hidden = !!ctx.nas;
+      _fteSelectores();
+      document.getElementById('fuentes-modal').classList.add('activo');
+      document.body.style.overflow = 'hidden';
+      document.querySelector('#fuentes-modal .fte-sheet').scrollTop = 0;
+      cargarFuentes();
+    }
+    function cerrarFuentes(){
+      document.getElementById('fuentes-modal').classList.remove('activo');
+      window._fte = null;
+      window._fteReproducibles = [];   // «Probar otra» no puede ofrecer fuentes de otro título
+      window._fteTurno = (window._fteTurno||0) + 1;   // descarta lo que aún estuviera cargando
+      if(!document.getElementById('visor').classList.contains('activo')) document.body.style.overflow = '';
+    }
+
+    // Cabecera de la hoja: temporada y capítulo en «Ver» de una serie; en el NAS de una serie, js/nas.js
+    function _fteSelectores(){
+      const ctx = window._fte, cont = document.getElementById('fte-sel');
+      if(ctx.serieNas){ _nasSerieCabecera(ctx, cont); return; }
+      cont.className = 'fte-sel';
+      if(ctx.tipo!=='tv'){ cont.replaceChildren(); return; }
+      const sTemp = _fEl('select',{id:'fte-temp','aria-label':'Temporada',onchange:e=>{ ctx.season = +e.target.value; ctx.episode = 1; _fteSelectores(); cargarFuentes(); }},
+        ctx.temporadas.map(t=>_fEl('option',{value:t.n,text:'Temporada '+t.n,selected:t.n===ctx.season})));
+      const t0 = ctx.temporadas.find(t=>t.n===ctx.season) || ctx.temporadas[0];
+      const sEp = _fEl('select',{id:'fte-ep','aria-label':'Capítulo',onchange:e=>{ ctx.episode = +e.target.value; cargarFuentes(); }},
+        Array.from({length:Math.max(1,t0.count)},(_,i)=>_fEl('option',{value:i+1,text:'Capítulo '+(i+1),selected:i+1===ctx.episode})));
+      cont.replaceChildren(_fEl('label',{},'Temporada',sTemp), _fEl('label',{},'Capítulo',sEp));
+    }
+
+    // ── Qué es cada torrent de una serie: un capítulo, una temporada entera o varias temporadas ──
+    // Los addons (Torrentio y parecidos) ponen el nombre del torrent en la primera línea y, si es un pack,
+    // el archivo del capítulo en la segunda. Las mismas reglas están en nas/cinemood_nas.py.
+    const _FTE_META_LINEA = /^(?:👤|💾|⚙️|⚙|🌱|📦|🔗|🇦|🇧|🇨|🇩|🇪|🇫|🇬|🇮|🇯|🇰|🇱|🇲|🇳|🇵|🇷|🇸|🇹|🇺|Multi|Dual)/u;
+    const _RE_EP = /\bS\d{1,2}[ ._-]?E\d{1,3}\b|\b\d{1,2}x\d{2}\b/i;
+    const _RE_RANGO_EP = /\bS?\d{0,2}[ ._-]?E\d{1,3}[ ._]?[-–][ ._]?E?\d{1,3}\b/i;
+    const _RE_VARIAS_TEMP = /\bS\d{1,2}[ ._]?[-–][ ._]?S?\d{1,2}\b|\bS\d{1,2}(?:[ ._-]S\d{1,2})+\b|\bseasons?[ ._]?\d{1,2}[ ._]?[-–][ ._]?\d{1,2}\b|\btemporadas?[ ._]?\d{1,2}[ ._]?(?:[-–]|a|al)[ ._]?\d{1,2}\b|\bseason[ ._]1[ ._]2[ ._]3|\bcomplete[ ._]series\b|\bserie[ ._]completa\b|\btodas[ ._]las[ ._]temporadas\b|\[S\d{2}[-–]\d{2}\]|\bseasons\b|\btemporadas\b|\bint[eé]grale\b|\d{1,2}ª[ ._]*(?:a|al|-|y)?[ ._]*\d{1,2}ª/i;
+    const _RE_UNA_TEMP = /\bS(\d{1,2})\b(?![ ._-]?E\d)|\bseason[ ._]?(\d{1,2})\b|\btemporada[ ._]?(\d{1,2})\b|\b(\d{1,2})ª[ ._]temporada|сезон:?\s?(\d{1,2})/i;
+    // Fuentes rotas: mantener fuera las que no funcionan (el mismo torrent en cualquier addon), como en la tele
+    const FTE_ROTAS_LS = 'cm:fuentesRotas';
+    const _fteClaveRota = s => String(s.infoHash || (s.url||'').split('?')[0] || s.name || '').toLowerCase();
+    function _fteRotas(){ try{ return new Set(JSON.parse(localStorage.getItem(FTE_ROTAS_LS)||'[]')); }catch(e){ return new Set(); } }
+    function _fteEsRota(s){ return _fteRotas().has(_fteClaveRota(s)); }
+    function _fteMarcarRota(s){ const r = _fteRotas(); r.add(_fteClaveRota(s)); try{ localStorage.setItem(FTE_ROTAS_LS, JSON.stringify([...r].slice(-2000))); }catch(e){} }
+    function _fteRestaurarRotas(){ try{ localStorage.removeItem(FTE_ROTAS_LS); }catch(e){} }
+    function _fteLineas(s){ return String(s.description||s.title||'').split(/\n/).map(l=>l.trim()).filter(Boolean); }
+    function _fteNombreTorrent(s){ return _fteLineas(s).find(l=>!_FTE_META_LINEA.test(l)) || s.filename || String(s.name||'').replace(/\n/g,' '); }
+    function _fteArchivo(s){
+      const l = _fteLineas(s).filter(x=>!_FTE_META_LINEA.test(x));
+      const f = l[1] && /\.(mkv|mp4|m4v|avi|ts|webm)$|S\d{1,2}[ ._-]?E\d{1,3}/i.test(l[1]) ? l[1] : '';
+      return f && f!==l[0] ? f.split('/').pop() : '';
+    }
+    function _fteTipoTorrent(s){
+      const n = _fteNombreTorrent(s), arch = _fteArchivo(s);
+      if(_RE_VARIAS_TEMP.test(n)) return {clase:'serie', temporada:null};
+      const m = n.match(_RE_UNA_TEMP), temp = m ? +(m.slice(1).find(Boolean)) : null;
+      if(_RE_RANGO_EP.test(n)) return {clase:'temporada', temporada:temp};
+      if(_RE_EP.test(n)) return {clase:'episodio', temporada:null};
+      if(m) return {clase:'temporada', temporada:temp};
+      if(/\bfull\b(?![ ._-]?hd)/i.test(n)) return {clase:'serie', temporada:null};
+      if(/\b(complete|completa|pack)\b/i.test(n)) return {clase: /\bseason\b|\btemporada\b/i.test(n) ? 'temporada' : 'serie', temporada:null};
+      if(arch && _RE_EP.test(arch)) return {clase:'temporada', temporada:null};
+      return {clase:'episodio', temporada:null};
+    }
+
+    // ── Datos de cada resultado sacados del texto del addon (idioma, calidad, semillas, tamaño…) ──
+    function _fteMetadatos(s){
+      const texto=[s.name,s.description,s.title,s.behaviorHints&&s.behaviorHints.filename,Array.isArray(s.languages)?s.languages.join(' '):s.language||''].filter(Boolean).join(' ');
+      const subLineas=texto.split(/\n|\r/).filter(l=>/sub(?:title|t[ií]tulo)?s?\b|subbed|subtitulado|💬/i.test(l));
+      const subTexto=subLineas.join(' ');
+      const audioTexto=texto.split(/\n|\r/).filter(l=>!subLineas.includes(l)).join(' ');
+      const cast=/castellano|🇪🇸|\bes-es\b/i.test(audioTexto),lat=/latino|latam|🇲🇽|🇦🇷|\bes-419\b/i.test(audioTexto);
+      const es=cast||lat||/espa[ñn]ol|spanish|\b(?:esp|spa|es)\b/i.test(audioTexto);
+      const en=/english|ingl[eé]s|🇬🇧|🇺🇸|\b(?:eng|en)\b/i.test(audioTexto),multi=/\bmulti(?:audio|lang)?\b|dual[ ._-]?audio/i.test(audioTexto);
+      const q=texto.match(/\b(2160|1440|1080|720|576|480|360)p?\b/i),calidad=q?+q[1]:/\b4k\b/i.test(texto)?2160:0;
+      const match=texto.match(/(?:👤|👥|🌱|\bseeders?\b|\bseeds\b)\s*[:=]?\s*([\d.,]+\s*[kKmM]?)/u);
+      let semillas=-1;
+      if(Number.isFinite(s.seeders)&&s.seeders>=0)semillas=s.seeders;
+      else if(match){const v=match[1].trim(),u=v.match(/[kKmM]$/),n=u?parseFloat(v.replace(',','.')):Number(v.replace(/[.,\s]/g,''));if(Number.isFinite(n))semillas=n*(u?(/m/i.test(u[0])?1000000:1000):1);}
+      const tm=texto.match(/💾\s*([\d.,]+)\s*(TB|GB|MB|KB)/iu)||texto.match(/\b([\d]+(?:[.,]\d+)?)\s?(TiB|GiB|MiB|TB|GB|MB)\b/i);
+      const tamano=tm?Math.round(parseFloat(tm[1].replace(',','.'))*({kb:1024,mb:1024**2,mib:1024**2,gb:1024**3,gib:1024**3,tb:1024**4,tib:1024**4}[tm[2].toLowerCase()]||0)):0;
+      const subs=Array.isArray(s.subtitles)?s.subtitles:[];
+      const lenguas=subs.map(x=>String(x.lang||x.language||'')).join(' ');
+      const subEs=/espa[ñn]ol|spanish|castellano|🇪🇸|\b(?:es|spa|esp|es-es)\b/i.test(subTexto+' '+lenguas);
+      const subEn=/english|ingl[eé]s|🇬🇧|🇺🇸|\b(?:en|eng)\b/i.test(subTexto+' '+lenguas);
+      const dv=/\b(?:DV|DoVi)\b|dolby[ ._]?vision/i.test(texto), hdr=dv||/\bHDR(?:10\+?)?\b/i.test(texto);
+      // «AD+», «RD+»… en el nombre: el servicio de debrid ya lo tiene y se puede ver al momento
+      const alInstante=/(?:^|[\s\[(])(?:AD|RD|PM|TB|DL|OC|ED|EN)\+|⚡/u.test(String(s.name||''));
+      return {texto,es,cast,lat,en,multi,idiomaConocido:es||en||multi||/french|fran[cç][eé]s|german|alem[aá]n|italian|italiano|portugu[eê]s|russian|ruso|japanese|japon[eé]s/i.test(audioTexto),calidad,semillas,tamano,subs:subs.length>0||subLineas.length>0,subEs,subEn,hdr,dv,alInstante};
+    }
+    // ── ¿Se puede ver en este navegador? ──
+    // Un navegador no reproduce cualquier archivo: Safari no abre MKV, ninguno descodifica audio DTS o TrueHD,
+    // y el HEVC o el AC-3 dependen del equipo. Del nombre del archivo se sacan el contenedor y los códecs
+    // y se le pregunta al propio navegador (canPlayType) si puede con esa combinación.
+    //   si → «Se ve aquí» · quizas → puede que sí (faltan datos) · no → «Mejor en VLC», con el motivo
+    const _fteVideoPrueba = document.createElement('video');
+    const _ftePuede = t => { try{ return _fteVideoPrueba.canPlayType(t); }catch(e){ return ''; } };
+    const _FTE_VCODEC = {h264:'avc1.640028', hevc:'hvc1.1.6.L93.B0', av1:'av01.0.05M.08', vp9:'vp09.00.10.08'};
+    const _FTE_ACODEC = {aac:'mp4a.40.2', ac3:'ac-3', eac3:'ec-3', opus:'opus', flac:'flac', mp3:'mp4a.6B'};
+    const _FTE_NOMBRE_AUDIO = {dts:'DTS', truehd:'TrueHD', ac3:'Dolby Digital (AC-3)', eac3:'Dolby Digital Plus', flac:'FLAC', opus:'Opus', mp3:'MP3', aac:'AAC'};
+    function _fteFormato(s, meta){
+      const t = meta.texto, u = String(s.url||'').split(/[?#]/)[0];
+      const ext = ((s.filename||'').match(/\.(\w{2,4})$/) || u.match(/\.(\w{2,4})$/) || t.match(/\.(mkv|mp4|m4v|webm|avi|ts|m2ts|m3u8)\b/i) || [])[1];
+      const cont = ext ? ext.toLowerCase().replace('m4v','mp4').replace('m2ts','ts') : '';
+      const video = /\b(?:x\.?265|h\.?265|hevc)\b/i.test(t) ? 'hevc' : /\b(?:x\.?264|h\.?264|avc)\b/i.test(t) ? 'h264' : /\bav1\b/i.test(t) ? 'av1'
+        : /\bvp9\b/i.test(t) ? 'vp9' : /\b(?:xvid|divx)\b/i.test(t) ? 'xvid' : '';
+      const audio = /\b(?:ddp|dd\+|e-?ac-?3)/i.test(t) ? 'eac3' : /truehd|\batmos\b/i.test(t) ? 'truehd' : /\bdts/i.test(t) ? 'dts'
+        : /\b(?:ac-?3|dd[ ._]?[257]\.[01]|dolby[ ._]digital)\b/i.test(t) ? 'ac3' : /\baac\b|\b(?:yts|yify)\b/i.test(t) ? 'aac'
+        : /\bopus\b/i.test(t) ? 'opus' : /\bflac\b/i.test(t) ? 'flac' : /\bmp3\b/i.test(t) ? 'mp3' : '';
+      return {cont, video, audio, remux:/\bremux\b/i.test(t)};
+    }
+    function _fteCompat(s, meta){
+      if(s.ytId || s.externalUrl) return {nivel:'no', motivo:'enlace externo'};
+      if(!s.url) return {nivel:'tor', motivo:'torrent'};
+      if(_tieneExoNativo()) return {nivel:'si'};                    // la app de la tele usa su propio reproductor
+      const f = _fteFormato(s, meta);
+      if(f.cont==='m3u8') return {nivel:'si'};                      // HLS: nativo en Safari, hls.js en el resto
+      if(f.cont==='avi') return {nivel:'no', motivo:'formato AVI'};
+      if(f.video==='xvid') return {nivel:'no', motivo:'vídeo XviD/DivX'};
+      if(f.audio==='dts' || f.audio==='truehd') return {nivel:'no', motivo:'audio '+_FTE_NOMBRE_AUDIO[f.audio]};
+      if(!f.audio && f.remux) return {nivel:'no', motivo:'audio sin pérdida (Remux)'};
+      const mime = {mp4:'video/mp4', mkv:'video/x-matroska', webm:'video/webm', ts:'video/mp2t'}[f.cont];
+      if(f.cont==='mkv' && !_ftePuede('video/x-matroska')) return {nivel:'no', motivo:'formato MKV en este navegador'};
+      if(f.video && !_ftePuede(`video/mp4; codecs="${_FTE_VCODEC[f.video]}"`)) return {nivel:'no', motivo:'vídeo '+f.video.toUpperCase()+' en este navegador'};
+      if(f.audio && _FTE_ACODEC[f.audio] && !_ftePuede(`audio/mp4; codecs="${_FTE_ACODEC[f.audio]}"`)) return {nivel:'no', motivo:'audio '+_FTE_NOMBRE_AUDIO[f.audio]+' en este navegador'};
+      if(!mime) return {nivel:'quizas'};
+      const combo = _ftePuede(`${mime}; codecs="${[_FTE_VCODEC[f.video||'h264'], f.audio ? _FTE_ACODEC[f.audio] : 'mp4a.40.2'].join(',')}"`);
+      if(!combo && f.cont!=='ts') return {nivel:'no', motivo:'formato '+f.cont.toUpperCase()+' en este navegador'};
+      // Con el audio sin identificar no se puede asegurar (salvo MP4/WebM, que casi siempre llevan AAC u Opus)
+      return {nivel: f.audio || f.cont==='mp4' || f.cont==='webm' ? 'si' : 'quizas'};
+    }
+
+    // ── Carga y lista de resultados ──
+    function _fteFiltrosGuardados(){
+      try{ const f = JSON.parse(localStorage.getItem(FTE_FILTROS_LS)||'{}'); return {idioma:f.idioma||'todos', resolucion:f.resolucion||'todas', orden:f.orden||'recomendado'}; }
+      catch(e){ return {idioma:'todos', resolucion:'todas', orden:'recomendado'}; }
+    }
+    function _fteGuardarFiltros(f){ try{ localStorage.setItem(FTE_FILTROS_LS, JSON.stringify({idioma:f.idioma, resolucion:f.resolucion, orden:f.orden})); }catch(e){} }
+
+    // Qué resultados entran según para qué se ha abierto la hoja
+    function _fteEntra(r, ctx){
+      if(!ctx.nas) return true;
+      if(!_hashDeFuente(r.s)) return false;                 // el NAS solo descarga torrents
+      if(!ctx.serieNas) return true;
+      const k = r.tipoT.clase;
+      if(ctx.vista==='serie') return k==='serie';
+      if(ctx.vista==='temporada') return k==='temporada' && (!r.tipoT.temporada || r.tipoT.temporada===ctx.season);
+      return k==='episodio' || !!ctx.incluirPacks;           // capítulo elegido a mano
+    }
+
+    async function cargarFuentes(){
+      const ctx = window._fte; if(!ctx) return;
+      const body = document.getElementById('fte-body');
+      const mi = (window._fteTurno = (window._fteTurno||0) + 1); // descarta respuestas de una petición anterior
+      const vivo = ()=>mi===window._fteTurno && window._fte===ctx;
+      if(ctx.serieNas && ctx.vista==='capitulos'){ _nasSerieCapitulos(ctx, body, vivo); return; }
+      const intro = ctx.serieNas ? _nasSerieIntro(ctx) : ctx.nas ? _nasBloqueAuto() : null;
+      let addons = addonsLeer();
+      // Móvil u ordenador nuevo: los addons de tu cuenta aún no se han traído a este aparato
+      if(!addons.length && sesionActual && typeof addonsSync==='function'){ await addonsSync(); if(!vivo()) return; addons = addonsLeer(); }
+      if(!addons.length){
+        body.replaceChildren(...[intro].filter(Boolean), _fEl('div',{class:'fte-vacio'},
+          _fEl('p',{class:'fte-msg',text:'Aún no has añadido addons. Necesitas al menos uno que ofrezca fuentes de vídeo: añádelo en Tú → Mis addons.'}),
+          _fEl('button',{type:'button',class:'fte-btn fte-btn-prim',onclick:()=>{ cerrarFuentes(); abrirAddons(); }},'Añadir un addon')));
+        return;
+      }
+      body.replaceChildren(...[intro].filter(Boolean), _fteCargando('Buscando en tus addons…'));
+      let imdb;
+      try{ imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId); }
+      catch(e){ if(vivo()) body.replaceChildren(...[intro].filter(Boolean), _fEl('p',{class:'fte-msg fte-err',text:e.message})); return; }
+      if(!vivo()) return;
+      const tipoA = ctx.tipo==='tv' ? 'series' : 'movie';
+      // Para buscar packs de una temporada se pregunta por su primer capítulo (los addons devuelven ahí los packs)
+      const ep = ctx.serieNas && ctx.vista!=='episodio' ? 1 : ctx.episode;
+      const temp = ctx.serieNas && ctx.vista==='serie' ? ctx.temporadas[0].n : ctx.season;
+      const vid = ctx.tipo==='tv' ? `${imdb}:${temp}:${ep}` : imdb;
+      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid));
+      // ¿Tus addons de subtítulos tienen alguno en español para esto? (para el filtro «Inglés + subtítulos ES»)
+      window._fteSubsEs = false;
+      if(!ctx.nas){ const subsA = addons.filter(a=>_addonManeja(a,'subtitles',tipoA,vid));
+        Promise.all(subsA.map(a=>_fetchAddon(_addonUrl(a,'subtitles',tipoA,vid)).then(d=>(d&&d.subtitles||[]).some(x=>/^(spa|es|esp|es-es|es-419)$/i.test(x.lang||''))).catch(()=>false)))
+          .then(r=>{ if(window._fte===ctx && r.some(Boolean)){ window._fteSubsEs = true; if(typeof window._ftePintar==='function') window._ftePintar(); } }); }
+      if(!cands.length){ body.replaceChildren(...[intro].filter(Boolean), _fEl('p',{class:'fte-msg',text:'Ninguno de tus addons da fuentes de vídeo para '+(ctx.tipo==='tv'?'series':'películas')+'. Revisa «Mis addons».'})); return; }
+
+      const resultados = [], estados = new Map(cands.map(a=>[a, {txt:'buscando…', ok:null}]));
+      let pend = cands.length, mostrar = FTE_PAGINA, tmBuscar = null;
+      const filtros = {..._fteFiltrosGuardados(), subtitulos:'todos', proveedor:'todos', buscar:'', aqui:'todo'};
+
+      // Controles: chips rápidos de idioma y calidad, orden, búsqueda y «Más filtros»
+      const chips = (clave, titulo, opciones) => {
+        const fila = _fEl('div',{class:'fte-chips',role:'group','aria-label':titulo});
+        const pintarChips = ()=>fila.replaceChildren(...opciones.map(([v,t])=>_fEl('button',{type:'button',class:'fte-chip'+(filtros[clave]===v?' on':''),'aria-pressed':filtros[clave]===v?'true':'false',
+          onclick:()=>{ filtros[clave]=v; _fteGuardarFiltros(filtros); mostrar=FTE_PAGINA; pintarChips(); pintar(); }},t)));
+        pintarChips();
+        return _fEl('div',{class:'fte-chips-fila'}, _fEl('span',{class:'fte-chips-tit',text:titulo}), fila);
+      };
+      const selOrden = _fEl('select',{'aria-label':'Ordenar',onchange:e=>{ filtros.orden=e.target.value; _fteGuardarFiltros(filtros); mostrar=FTE_PAGINA; pintar(); }},
+        [['recomendado','Recomendado'],['calidad','Mejor calidad'],['semillas','Más semillas'],['tamano','Más ligero'],['original','Orden del addon']].map(([v,t])=>_fEl('option',{value:v,text:t,selected:filtros.orden===v})));
+      const buscar = _fEl('input',{type:'search',placeholder:'Buscar en los nombres','aria-label':'Buscar en los resultados',
+        oninput:e=>{ clearTimeout(tmBuscar); tmBuscar=setTimeout(()=>{ filtros.buscar=e.target.value.toLowerCase().trim(); mostrar=FTE_PAGINA; pintar(); },150); }});
+      const sel = (clave, titulo, opciones) => _fEl('label',{},titulo,_fEl('select',{'aria-label':titulo,onchange:e=>{ filtros[clave]=e.target.value; mostrar=FTE_PAGINA; pintar(); }},opciones.map(([v,t])=>_fEl('option',{value:v,text:t}))));
+      const mas = _fEl('details',{class:'fte-mas-filtros'}, _fEl('summary',{text:'Más filtros'}),
+        _fEl('div',{class:'fte-filtros'},
+          sel('subtitulos','Subtítulos',[['todos','Sin filtrar'],['es','En español'],['en','En inglés'],['indicados','Con alguno'],['desconocidos','Sin información']]),
+          cands.length>1 ? sel('proveedor','Addon',[['todos','Todos'],...cands.map((a,i)=>[String(i),a.nombre])]) : null));
+      const controles = _fEl('div',{class:'fte-controles'},
+        chips('idioma','Idioma',[['todos','Todos'],['es','Español'],['cast','Castellano'],['lat','Latino'],['en','Inglés']].concat(ctx.nas ? [] : [['ensub','Inglés + subtítulos ES']])),
+        chips('resolucion','Calidad',[['todas','Todas'],['2160','4K'],['1080','1080p'],['720','720p']]),
+        ctx.nas ? null : chips('aqui','Ver',[['todo','Todo'],['aqui','▶ Se ve aquí']]),
+        _fEl('div',{class:'fte-fila-orden'}, buscar, selOrden), mas);
+      const resumen = _fEl('div',{class:'fte-resumen',role:'status','aria-live':'polite'});
+      const listaUI = _fEl('div',{class:'fte-lista'});
+      const pie = _fEl('div',{class:'fte-pie'});
+      body.replaceChildren(...[intro, controles, resumen, listaUI, pie].filter(Boolean));
+
+      const quitarFiltros = ()=>{ Object.assign(filtros,{idioma:'todos',resolucion:'todas',subtitulos:'todos',proveedor:'todos',buscar:'',aqui:'todo'}); buscar.value=''; mas.querySelectorAll('select').forEach(s=>s.selectedIndex=0); _fteGuardarFiltros(filtros); mostrar=FTE_PAGINA; controles.querySelectorAll('.fte-chips').forEach(c=>c.querySelectorAll('.fte-chip').forEach((b,i)=>{ b.classList.toggle('on',i===0); b.setAttribute('aria-pressed',i===0?'true':'false'); })); pintar(); };
+
+      function pasa(r){
+        const m=r.meta,f=filtros;
+        if(!_fteEntra(r, ctx)) return false;
+        if(rotas.has(_fteClaveRota(r.s))) return false;
+        if(f.proveedor!=='todos'&&String(r.proveedor)!==f.proveedor)return false;
+        if(f.buscar&&!m.texto.toLowerCase().includes(f.buscar))return false;
+        if(f.idioma==='es'&&!m.es)return false;
+        if(f.idioma==='cast'&&!m.cast)return false;
+        if(f.idioma==='lat'&&!m.lat)return false;
+        if(f.idioma==='en'&&!m.en)return false;
+        if(f.idioma==='ensub'&&!(m.en&&!m.es&&(m.subEs||window._fteSubsEs)))return false;   // en inglés, con subtítulos en español (del archivo o de tus addons)
+        if(f.idioma==='multi'&&!m.multi)return false;
+        if(f.idioma==='desconocido'&&m.idiomaConocido)return false;
+        if(/^\d+$/.test(f.resolucion)&&m.calidad!==Number(f.resolucion))return false;
+        if(f.subtitulos==='indicados'&&!m.subs)return false;
+        if(f.subtitulos==='es'&&!m.subEs)return false;
+        if(f.subtitulos==='en'&&!m.subEn)return false;
+        if(f.subtitulos==='desconocidos'&&m.subs)return false;
+        if(f.aqui==='aqui'&&!(r.compat&&(r.compat.nivel==='si'||r.compat.nivel==='quizas')))return false;
+        return true;
+      }
+      // «Recomendado»: en «Ver», primero lo que se reproduce en este navegador; luego lo que se puede ver al momento, luego en español (castellano antes que latino),
+      // luego 1080p/4K y más semillas
+      const calidadRec = q => ({1080:5, 2160:4, 1440:4, 720:3}[q] || (q ? 1 : 2));
+      function ordenar(lista){
+        const o = filtros.orden;
+        lista.sort((a,b)=>{
+          if(o==='original') return a.proveedor-b.proveedor||a.pos-b.pos;
+          let d = 0;
+          if(o==='recomendado') d = (ctx.nas ? 0 : _fteRangoCompat(b)-_fteRangoCompat(a)) || (b.meta.alInstante-a.meta.alInstante) || (b.meta.es-a.meta.es) || (b.meta.cast-a.meta.cast) || (calidadRec(b.meta.calidad)-calidadRec(a.meta.calidad)) || (b.meta.semillas-a.meta.semillas);
+          else if(o==='calidad') d = (b.meta.calidad-a.meta.calidad) || (b.meta.semillas-a.meta.semillas);
+          else if(o==='semillas') d = (b.meta.semillas-a.meta.semillas) || (b.meta.calidad-a.meta.calidad);
+          else if(o==='tamano') d = ((a.meta.tamano||Infinity)-(b.meta.tamano||Infinity)) || (b.meta.semillas-a.meta.semillas);
+          return d || a.proveedor-b.proveedor || a.pos-b.pos;
+        });
+        return lista;
+      }
+      window._ftePintar = ()=>{ if(window._fte===ctx) pintar(); };
+      let rotas = _fteRotas();
+      window._fteAlRomper = ()=>{ rotas = _fteRotas(); pintar(); };
+      function pintar(){
+        if(!vivo()) return;
+        const entran = resultados.filter(r=>_fteEntra(r, ctx));
+        const lista = ordenar(resultados.filter(pasa));
+        const hayFiltro = filtros.idioma!=='todos'||filtros.resolucion!=='todas'||filtros.subtitulos!=='todos'||filtros.proveedor!=='todos'||!!filtros.buscar||filtros.aqui!=='todo';
+        // Resumen: cuántos hay y cómo ha ido cada addon, en una línea
+        const estadoAddons = [...estados.entries()].map(([a,e])=>_fEl('span',{class:'fte-addon-est'+(e.ok===false?' mal':e.ok?' ok':''),title:e.txt}, a.nombre+' · '+e.txt));
+        resumen.replaceChildren(...[
+          _fEl('span',{class:'fte-cuenta'}, pend && !lista.length ? 'Buscando…' : `${lista.length} ${lista.length===1?'resultado':'resultados'}`+(hayFiltro&&lista.length!==entran.length?` de ${entran.length}`:'')),
+          hayFiltro ? _fEl('button',{type:'button',class:'fte-link',onclick:quitarFiltros},'Quitar filtros') : null,
+          rotas.size && !ctx.nas ? _fEl('button',{type:'button',class:'fte-link',onclick:()=>{ _fteRestaurarRotas(); rotas = new Set(); pintar(); }},`Restaurar rotas (${rotas.size})`) : null,
+          _fEl('div',{class:'fte-addons'}, ...estadoAddons)].filter(Boolean));
+        const vistos = lista.slice(0, mostrar);
+        if(!ctx.nas) window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no').map(r=>({s:r.s, a:r.a}));
+        listaUI.replaceChildren(...vistos.map(r=>_fteTarjeta(r, ctx)));
+        if(!lista.length) listaUI.append(_fEl('p',{class:'fte-msg fte-vacio'},
+          pend ? 'Esperando a los addons…' :
+          !entran.length ? (ctx.serieNas ? _nasSerieSinResultados(ctx) : ctx.nas ? 'Tus addons no han devuelto ningún torrent para este título.' : 'No se han encontrado fuentes.') :
+          'Ningún resultado con estos filtros.'));
+        // Una sola explicación para los torrents que no se pueden ver aquí (en vez de repetirla en cada tarjeta)
+        const torrentsSolo = !ctx.nas && vistos.some(r=>r.clase.tipo==='no' && _hashDeFuente(r.s));
+        pie.replaceChildren(...[
+          lista.length>mostrar ? _fEl('button',{type:'button',class:'fte-btn fte-mostrar-mas',onclick:()=>{ mostrar+=FTE_PAGINA; pintar(); }},`Mostrar ${Math.min(FTE_PAGINA,lista.length-mostrar)} más · quedan ${lista.length-mostrar}`) : null,
+          torrentsSolo ? _fEl('p',{class:'fte-nota-corta',text:'«Torrent» significa que no se puede ver aquí sin un servicio como AllDebrid configurado en el addon' + (_conNas() ? ', pero sí puedes enviarlo al NAS.' : '.')}) : null].filter(Boolean));
+      }
+      pintar();
+      cands.forEach((a,proveedor)=>{
+        _fetchAddon(_addonUrl(a,'stream',tipoA,vid)).then(d=>{
+          if(!vivo())return;
+          const raw=Array.isArray(d&&d.streams)?d.streams:[];
+          raw.slice(0,500).forEach((original,pos)=>{
+            const s=_fuenteLimpia(original); if(!s) return;
+            const meta=_fteMetadatos(original);
+            resultados.push({s,a,proveedor,pos,meta,tipoT:ctx.tipo==='tv'?_fteTipoTorrent(s):{clase:'pelicula'},clase:_clasificarFuente(s),compat:_fteCompat(s,meta)});
+          });
+          estados.set(a, {txt: raw.length ? raw.length+(raw.length>500?'+':'')+' resultados' : 'sin resultados', ok: raw.length>0});
+        }).catch(e=>{ if(vivo()) estados.set(a, {txt: e.message.replace(/\.$/,''), ok:false}); })
+          .finally(()=>{ if(vivo()){ pend--; pintar(); } });
+      });
+    }
+    const _fteRangoCompat = r => ({si:3, quizas:2, no:1, tor:0})[r.compat ? r.compat.nivel : 'tor'] ?? 0;
+    // Lista de lo que se puede reproducir aquí, en el orden en que se ve: el reproductor la usa para «Probar otra»
+    window._fteReproducibles = [];
+    function _fteCargando(txt){ return _fEl('div',{class:'fte-cargando',role:'status'}, _fEl('span',{class:'fte-spin','aria-hidden':'true'}), _fEl('span',{text:txt})); }
+
+    // ── Tarjeta de un resultado ──
+    // Etiquetas con lo importante, el nombre del torrent o archivo, un botón principal y el resto en «⋯».
+    function _fteEtiquetas(r, ctx){
+      const m = r.meta, t = [];
+      const add = (txt, cls) => t.push(_fEl('span',{class:'fte-tag'+(cls?' '+cls:''),text:txt}));
+      if(!ctx.nas && r.compat && r.compat.nivel==='si') add('▶ Se ve aquí','ok');
+      if(!ctx.nas && r.compat && r.compat.nivel==='no' && r.s.url) t.push(_fEl('span',{class:'fte-tag vlc',text:'Mejor en VLC',title:'No se puede ver en este navegador: '+r.compat.motivo}));
+      if(m.alInstante) add('⚡ Al instante','ok');
+      if(m.calidad) add(m.calidad>=2160?'4K':m.calidad+'p','q');
+      if(m.dv) add('Dolby Vision'); else if(m.hdr) add('HDR');
+      if(r.tipoT && r.tipoT.clase==='temporada') add('Temporada'+(r.tipoT.temporada?' '+r.tipoT.temporada:'')+' completa','pack');
+      if(r.tipoT && r.tipoT.clase==='serie') add('Serie completa','pack');
+      // En los packs, el tamaño que indica el addon suele ser el de un solo capítulo: mejor no mostrarlo
+      if(m.tamano && !(r.tipoT && (r.tipoT.clase==='temporada'||r.tipoT.clase==='serie'))) add(_nasBytes(m.tamano));
+      if(m.semillas>=0) add('👤 '+m.semillas.toLocaleString('es-ES'));
+      const idioma = m.cast ? 'Castellano' : m.lat ? 'Latino' : m.es ? 'Español' : m.multi ? 'Multi' : m.en ? 'Inglés' : '';
+      if(idioma) add(idioma, m.es ? 'es' : '');
+      if(m.subEs) add('Subs ES');
+      if(r.clase && r.clase.tipo==='no' && _hashDeFuente(r.s) && !ctx.nas) add('Torrent','tor');
+      if(r.clase && r.clase.debrid && !ctx.nas) add('AllDebrid','tor');
+      return _fEl('div',{class:'fte-tags'}, ...t);
+    }
+    function _fteTarjeta(r, ctx){
+      const s = r.s, a = r.a;
+      const nombre = _fteNombreTorrent(s), archivo = _fteArchivo(s);
+      const sitio = (String(s.description||'').match(/⚙️?\s*([^\n👤💾]+)/u)||[])[1];
+      const origen = [a.nombre, sitio && sitio.trim()].filter(Boolean).join(' · ');
+      const estado = _fEl('p',{class:'fte-estado',role:'status','aria-live':'polite'});
+      const tarjeta = _fEl('article',{class:'fte-card'},
+        _fteEtiquetas(r, ctx),
+        _fEl('h4',{class:'fte-card-tit',text:nombre, title:nombre}),
+        archivo ? _fEl('p',{class:'fte-card-sub',text:'Archivo: '+archivo, title:archivo}) : null,
+        _fEl('p',{class:'fte-card-origen',text:origen}));
+      const acciones = ctx.nas ? _nasAccionTarjeta(r, ctx, estado) : _fteAcciones(r, ctx, estado);
+      tarjeta.append(acciones, estado);
+      return tarjeta;
+    }
+    // Acciones en «Ver»: la principal visible y las demás en un menú «⋯»
+    function _fteAcciones(r, ctx, estado){
+      const s = r.s, c = r.clase || _clasificarFuente(s), nombre = s.name || r.a.nombre;
+      const fila = _fEl('div',{class:'fte-card-acc'}), menu = _fEl('div',{class:'fte-menu',hidden:true});
+      const itemMenu = (txt, ico, props) => _fEl(props && props.href ? 'a' : 'button', {class:'fte-menu-item', type: props && props.href ? null : 'button', ...props}, _fEl('span',{class:'fte-menu-ico','aria-hidden':'true',text:ico}), txt);
+      let principal = null;
+      const noAqui = r.compat && r.compat.nivel==='no';
+      const reproducir = ()=>reproducirFuente(s,{...ctx,fuente:nombre});
+      if(c.tipo==='play' && !noAqui) principal = _fEl('button',{type:'button',class:'fte-btn fte-btn-prim',onclick:reproducir},'▶ Reproducir');
+      else if(c.tipo==='externa') principal = _fEl('a',{class:'fte-btn fte-btn-prim',href:c.href,target:'_blank',rel:'noopener noreferrer'},'Abrir ↗');
+      const nas = _nasBotonEnVer(s, r.a, ctx, estado, r.tipoT);
+      if(!principal && nas){ nas.className = 'fte-btn fte-btn-prim'; principal = nas; }
+      else if(nas) menu.append(itemMenu(nas.textContent, '⇣', {onclick:()=>nas.click()}));
+      // VLC, copiar y descargar (solo si hay un enlace directo)
+      const vlc = !s.proxyHeaders && s.url && _vlcHref(s.url, 'stream', ctx.titulo);
+      if(vlc){
+        const movil = _esVLCiOS() || _esAndroid();
+        const abrirVLC = ()=>{ if(movil){ _pausarParaVLC(); estado.textContent='Abriendo VLC… Si no se abre, comprueba que esté instalado o copia el enlace.'; } else _guardarListaVLC(s.url,ctx.titulo,estado); };
+        if(noAqui && !principal){
+          // No se puede ver en el navegador: la acción principal es VLC (y se avisa del motivo)
+          principal = movil ? _fEl('a',{class:'fte-btn fte-btn-prim',href:vlc,onclick:abrirVLC},'Abrir en VLC') : _fEl('button',{type:'button',class:'fte-btn fte-btn-prim',onclick:abrirVLC},'Abrir en VLC');
+          menu.append(_fEl('p',{class:'fte-menu-nota',text:'No se puede ver en este navegador ('+r.compat.motivo+'). En VLC sí.'}));
+        }else if(movil) menu.append(itemMenu('Abrir en VLC','◉',{href:vlc,onclick:abrirVLC}));
+        else menu.append(itemMenu('Abrir en VLC (.m3u)','◉',{onclick:abrirVLC}));
+      }
+      if(c.tipo==='play' && noAqui) menu.append(itemMenu('Intentar reproducir aquí','▶',{onclick:reproducir}));
+      if(s.url && _urlStreamValida(s.url)){
+        menu.append(itemMenu('Copiar enlace','⧉',{onclick:()=>_copiarFuenteVLC(s.url,estado)}));
+        if(_esArchivoDescargable(s.url)){
+          const vlcIOS = _esVLCiOS(), txt = 'Descargar'+(vlcIOS?' en VLC':' el archivo');
+          const disparar = ()=>{
+            if(vlcIOS){ _pausarParaVLC(); estado.textContent='Descarga enviada a VLC. Mira allí el progreso y que haya espacio.'; location.href=_vlcHref(s.url,'download'); }
+            else{
+              estado.textContent='Se abrirá el archivo original. Si el navegador lo reproduce, usa su opción de descargar.';
+              const a=_fEl('a',{href:_urlSegura(s.url),download:'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer'});
+              document.body.append(a); a.click(); a.remove();
+            }
+          };
+          menu.append(itemMenu(txt,'⤓', vlcIOS ? {href:_vlcHref(s.url,'download'),onclick:()=>{ _pausarParaVLC(); estado.textContent='Descarga enviada a VLC. Mira allí el progreso y que haya espacio.'; }}
+                                               : {href:_urlSegura(s.url),download:'',target:'_blank',rel:'noopener noreferrer',referrerpolicy:'no-referrer',onclick:()=>{ estado.textContent='Se abrirá el archivo original. Si el navegador lo reproduce, usa su opción de descargar.'; }}));
+        }
+      }
+      if(c.tipo==='play' && c.aviso) menu.append(_fEl('p',{class:'fte-menu-nota',text:c.aviso}));
+      menu.append(itemMenu('Marcar como rota','✕',{onclick:()=>{ _fteMarcarRota(s); if(typeof window._fteAlRomper==='function') window._fteAlRomper(); }}));
+      if(principal) fila.append(principal);
+      else fila.append(_fEl('span',{class:'fte-no-compat',title:c.motivo||''},'No compatible: '+(c.motivo||'formato desconocido')));
+      if(menu.childNodes.length){
+        const btnMas = _fEl('button',{type:'button',class:'fte-btn fte-btn-mas','aria-expanded':'false','aria-label':'Más opciones',
+          onclick:()=>{ const abrir = menu.hidden; menu.hidden = !abrir; btnMas.setAttribute('aria-expanded', String(abrir)); btnMas.classList.toggle('on', abrir); }},'⋯');
+        fila.append(btnMas);
+      }
+      return _fEl('div',{}, fila, menu);
+    }
+
+    // Acciones stream y download de VLC para iOS y Android:
+    // https://wiki.videolan.org/Documentation:IOS/
+    function _esVLCiOS(){
+      return /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    }
+    function _esAndroid(){
+      return /Android/i.test(navigator.userAgent) || _tieneExoNativo();
+    }
+    // En Android (también la app de la tele) el vídeo se pasa a VLC con un «intent»
+    function _vlcIntentAndroid(u, titulo){
+      try{
+        const x = new URL(u);
+        const extra = titulo ? `S.title=${encodeURIComponent(String(titulo).slice(0,140))};` : '';
+        return `intent://${x.host}${x.pathname}${x.search}#Intent;scheme=${x.protocol.replace(':','')};action=android.intent.action.VIEW;type=video/*;package=org.videolan.vlc;${extra}end`;
+      }catch(e){ return null; }
+    }
+    function _vlcHref(enlace, accion='stream', titulo=''){
+      const u = _urlStreamValida(enlace);
+      if(!u || (accion!=='stream' && accion!=='download')) return null;
+      if(_esAndroid() && accion==='stream') return _vlcIntentAndroid(u, titulo);
+      return 'vlc-x-callback://x-callback-url/'+accion+'?url='+encodeURIComponent(u);
+    }
+    function _guardarListaVLC(enlace, titulo, estado){
+      const u=_urlSegura(enlace); if(!u) return;
+      _pausarParaVLC();
+      const nombre=String(titulo||'CineMood').replace(/[\r\n\u0000-\u001f]/g,' ').slice(0,180);
+      const lista='#EXTM3U\n#EXTINF:-1,'+nombre+'\n'+u+'\n';
+      const blob=new Blob([lista],{type:'audio/x-mpegurl;charset=utf-8'});
+      const blobUrl=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=blobUrl;
+      a.download=(nombre.replace(/[^a-z0-9áéíóúüñ _-]/gi,'').trim().slice(0,80)||'CineMood')+'.m3u';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);
+      if(estado) estado.textContent='Se ha generado una lista .m3u. En Descargas: clic derecho → Abrir con → VLC. Es solo un acceso al vídeo, no una copia offline. No compartas la lista.';
+    }
+    function _abrirVLCVisor(ev){
+      const srcActual = window._visorSrcActual || document.getElementById('visor-video').currentSrc || document.getElementById('visor-video').src;
+      const tituloActual = document.getElementById('visor-titulo').textContent;
+      if(_esAndroid()){
+        ev.preventDefault();
+        const u = _urlStreamValida(srcActual), it = u && _vlcIntentAndroid(u, tituloActual);
+        if(it){ _pausarParaVLC(); location.href = it; }
+        return;
+      }
+      if(!_esVLCiOS()){
+        ev.preventDefault();
+        _guardarListaVLC(srcActual, tituloActual);
+      }else _pausarParaVLC();
+    }
+    function _esArchivoDescargable(enlace){
+      const u=_urlSegura(enlace); if(!u) return false;
+      // Una lista HLS/DASH no es el archivo completo para uso sin conexión.
+      return !/\.(m3u8|mpd)(?:$)/i.test(new URL(u).pathname);
+    }
+    function _pausarParaVLC(){
+      const v=document.getElementById('visor-video');
+      if(v && !v.paused) v.pause();
+    }
+    async function _copiarFuenteVLC(enlace, estado){
+      const u=_urlStreamValida(enlace); if(!u) return;
+      try{
+        if(window.CineMoodTV && typeof window.CineMoodTV.copiar === 'function'){
+          window.CineMoodTV.copiar(u);
+          estado.textContent='Enlace copiado al portapapeles del dispositivo. No compartas este enlace: puede incluir acceso privado.';
+          return;
+        }
+        await navigator.clipboard.writeText(u);
+        estado.textContent=_esVLCiOS() ? 'Enlace copiado. En VLC: Red → Abrir flujo de red. No compartas este enlace: puede incluir acceso privado.' : (_esAndroid() ? 'Enlace copiado. En VLC: Más → Nuevo flujo, pega el enlace y abre. No compartas este enlace.' : 'Enlace copiado. En VLC del Mac/PC: Archivo → Abrir red, pega el enlace y abre. No compartas este enlace: puede incluir acceso privado.');
+      }catch(e){
+        const input=_fEl('input',{type:'text',value:u,readonly:true,'aria-label':'Enlace privado para copiar',style:'width:100%;min-width:0;padding:10px;font-size:16px;margin-top:8px'});
+        estado.replaceChildren(document.createTextNode('Mantén pulsado el enlace para copiarlo. No lo compartas.'),input);
+        input.focus(); input.select();
+      }
+    }
+
+    // ══ «Ver» directo (modo tele): como en la app de la tele, se pregunta a todos tus addons a la vez y empieza sola
+    //    la mejor fuente que se puede ver en ESTE aparato (en el iPhone, nada de MKV ni audio DTS/TrueHD).
+    //    Si ninguna se ve aquí, se abre la lista de fuentes (con VLC) para que elijas tú. «Fuentes» sigue abriendo la lista.
+    //    estado(texto) recibe cómo va la búsqueda; devuelve 'play', 'lista' o 'cancelado'.
+    async function verDirecto(ctx, estado){
+      const turno = (window._vdTurno = (window._vdTurno||0) + 1);
+      const vivo = ()=>turno===window._vdTurno;
+      const decir = t=>{ if(vivo() && typeof estado==='function') estado(t); };
+      let addons = addonsLeer();
+      if(!addons.length && sesionActual && typeof addonsSync==='function'){ decir('Trayendo tus addons…'); await addonsSync(); if(!vivo()) return 'cancelado'; addons = addonsLeer(); }
+      if(!addons.length){ abrirFuentes(ctx); return 'lista'; }
+      decir('Buscando la mejor fuente…');
+      let imdb;
+      try{ imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId); }catch(e){ if(!vivo()) return 'cancelado'; _aviso(e.message, true); return 'lista'; }
+      if(!vivo()) return 'cancelado';
+      const tipoA = ctx.tipo==='tv' ? 'series' : 'movie';
+      const vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
+      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid));
+      if(!cands.length){ abrirFuentes(ctx); return 'lista'; }
+      const resultados = [];
+      let pend = cands.length;
+      const rotas = _fteRotas();
+      const buenas = ()=>resultados.filter(r=>r.clase.tipo==='play' && r.compat && (r.compat.nivel==='si' || r.compat.nivel==='quizas') && !rotas.has(_fteClaveRota(r.s)));
+      await new Promise(listo=>{
+        const t0 = Date.now();
+        // Se espera a todos los addons, pero no más de 9 s si ya hay alguna buena (ni más de 20 s en total)
+        const vigia = setInterval(()=>{
+          if(!vivo()){ clearInterval(vigia); listo(); return; }
+          const seg = (Date.now()-t0)/1000;
+          if(pend<=0 || (seg>9 && buenas().length) || seg>20){ clearInterval(vigia); listo(); return; }
+          decir(`Buscando la mejor fuente… ${resultados.length} encontradas`);
+        }, 400);
+        cands.forEach(a=>{
+          _fetchAddon(_addonUrl(a,'stream',tipoA,vid)).then(d=>{
+            const raw = Array.isArray(d&&d.streams) ? d.streams : [];
+            raw.slice(0,500).forEach(original=>{
+              const s = _fuenteLimpia(original); if(!s) return;
+              const meta = _fteMetadatos(original);
+              resultados.push({s, a, meta, clase:_clasificarFuente(s), compat:_fteCompat(s,meta), tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}});
+            });
+          }).catch(()=>{}).finally(()=>{ pend--; });
+        });
+      });
+      if(!vivo()) return 'cancelado';
+      // En el móvil, 1080p es lo ideal (4K pesa mucho y no se aprecia); en pantallas grandes, 4K delante
+      const grande = Math.max(screen.width||0, screen.height||0) >= 1800 && !_esVLCiOS() && !_esAndroid();
+      const nivelCal = q => grande ? ({2160:6, 1080:5, 1440:5, 720:3}[q] || (q ? 1 : 2)) : ({1080:6, 720:5, 1440:4, 2160:3}[q] || (q ? 1 : 2));
+      const lista = buenas().sort((x,y)=>
+        ((y.compat.nivel==='si')-(x.compat.nivel==='si')) || (y.meta.alInstante-x.meta.alInstante) ||
+        (y.meta.cast-x.meta.cast) || (y.meta.es-x.meta.es) ||
+        ((y.tipoT.clase!=='serie')-(x.tipoT.clase!=='serie')) ||
+        (nivelCal(y.meta.calidad)-nivelCal(x.meta.calidad)) || (y.meta.semillas-x.meta.semillas));
+      if(!lista.length){
+        abrirFuentes(ctx);
+        _aviso(resultados.length ? 'Ninguna fuente se puede ver directamente en este aparato: elige una de la lista (o ábrela en VLC).' : 'Tus addons no han encontrado fuentes para esto.', !resultados.length);
+        return 'lista';
+      }
+      // El reproductor usa esta lista para pasar solo a la siguiente si una no arranca (como en la tele)
+      window._fteReproducibles = lista.map(r=>({s:r.s, a:r.a}));
+      window._visorAuto = null;
+      let r = lista[0];
+      decir('Empezando…');
+      reproducirFuente(r.s, {...ctx, fuente: r.s.name || r.a.nombre});
+      return 'play';
+    }
+    function cancelarVerDirecto(){ window._vdTurno = (window._vdTurno||0) + 1; }

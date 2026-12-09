@@ -1,0 +1,122 @@
+# CineMood · Guía técnica (web)
+
+Qué ver según tu estado de ánimo: recomendaciones, tu lista, especiales y tráilers. Además, permite ver
+las fuentes de vídeo de tus addons en el reproductor integrado o en VLC.
+
+Web: https://ferrerasdorado.github.io/cinemood/
+
+Es una aplicación web (PWA) sin paso de compilación: HTML, CSS y JavaScript que el navegador carga tal cual.
+Funciona en el móvil (se puede instalar en la pantalla de inicio) y en el ordenador.
+
+## Estructura
+
+```
+index.html            Pantallas de la app (solo HTML) y dos scripts mínimos de arranque (tema y modo TV,
+                      en línea para que no se vea un parpadeo de colores al abrir)
+css/                  Estilos, en el orden en que se aplican
+  app.css             Base de toda la app
+  editorial.css       Rediseño editorial, cabecera fija, menú inferior y modo oscuro
+  fuentes-nas.css     Hoja «Ver», addons y vídeos
+  acceso.css          Pantalla de entrada
+  componentes.css     Avisos, diálogos, foco con teclado y ajustes comunes (ficha, Mi lista, Tú, Acerca de)
+js/                   Lógica, un archivo por apartado (nucleo, dialogos, accesibilidad, navegacion,
+                      descubre, ficha, fuentes, reproductor, subtitulos, cuenta…). Se cargan
+                      como scripts clásicos y comparten el ámbito global.
+  app.js              Lo único que se ejecuta al cargar, en orden. Se carga después de los demás,
+                      así todas las funciones ya existen cuando arranca.
+sw.js                 Service worker: abre la app al instante y avisa cuando hay versión nueva
+supabase/             SQL de las tablas (ejecutar en el SQL Editor de Supabase)
+pruebas/e2e.js        Prueba automática de «Ver» y el reproductor en móvil y escritorio
+herramientas/         versionar.py: actualiza el ?v= de css/ y js/ en index.html
+```
+
+Después de cambiar cualquier archivo de `css/` o `js/`, ejecuta `python3 herramientas/versionar.py`
+antes de subirlo. Así los móviles descargan la versión nueva en lugar de usar la guardada.
+
+## Ver y elegir fuente
+
+En la ficha de una película o serie:
+
+- **▶ Ver** pregunta a tus addons por fuentes de ese título:
+  - Filtros rápidos de **idioma** y **calidad**, búsqueda por nombre, orden (**Recomendado**: primero lo que
+    el debrid tiene listo, luego en español —castellano antes que latino— y buena calidad) y «Más filtros».
+  - Se muestran **20 resultados** y «Mostrar más». Cada tarjeta lleva etiquetas (⚡ Al instante, 1080p, HDR,
+    tamaño, semillas, idioma, «Temporada completa»…), el nombre del torrent y **un botón principal**:
+    **Reproducir** (reproductor integrado, con hls.js y mpegts.js).
+  - El resto de acciones va en **«⋯»**: Abrir en VLC, Copiar enlace y Descargar.
+  - **¿Se ve aquí?** Un navegador no reproduce cualquier archivo (Safari no abre MKV; ninguno descodifica audio
+    DTS ni TrueHD; HEVC y AC-3 dependen del equipo). Del nombre del archivo se sacan contenedor y códecs y se
+    pregunta al navegador (`canPlayType`): las compatibles llevan «▶ Se ve aquí» y van primero; las demás,
+    «Mejor en VLC», con VLC como botón principal. Hay un chip para ver solo las que se ven aquí.
+  - Si una fuente no arranca en 12 s, o se ve sin sonido, el reproductor lo dice y ofrece **«Probar otra que se
+    ve aquí»**, «Abrir en VLC» o seguir esperando.
+
+El reproductor integrado tiene **Subtítulos** (de tus addons de subtítulos, primero en español) y
+**Abrir en VLC** debajo del vídeo.
+
+### Cómo se distingue un capítulo de un pack
+
+Los addons ponen el nombre del torrent en la primera línea y, si es un pack, el archivo del capítulo en la
+segunda. Con eso se clasifica cada torrent (`_fteTipoTorrent` en `js/fuentes.js`):
+
+| Nombre del torrent | Tipo |
+|---|---|
+| `Breaking.Bad.S01E01.Pilot.1080p…`, `…1x01…` | un capítulo |
+| `Breaking.Bad.S01.1080p…`, `Season 1`, `1ª Temporada Completa`, `S01E01-07` | temporada entera |
+| `Breaking Bad Complete S01-S05…`, `Seasons 1-5`, `1ª a 5ª Temporada` | serie entera |
+
+### Accesibilidad y detalles de interfaz
+
+- Se puede hacer zoom; en iPhone los campos de texto van a 16 px para que Safari no amplíe solo.
+- Todo lo que se pulsa funciona con teclado y lector de pantalla (`js/accesibilidad.js`); foco visible.
+- Sin ventanas del navegador: avisos, confirmaciones y campos propios de la app (`js/dialogos.js`).
+- Géneros de series que TMDB no traduce («Action & Adventure»…) se traducen al recibirlos (`js/app.js`).
+- Contraste mínimo de 4,5 en textos, en modo claro y oscuro.
+
+## App para Android TV (`android-tv/`)
+
+La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.
+La anterior cargaba la web entera (más de 1 MB de JavaScript) en un navegador interno e iba lenta en descodificadores modestos;
+ahora cada pantalla se dibuja de forma nativa y solo se descargan los datos. Usa **la misma cuenta, Mi lista y addons**
+que la web y el móvil (Supabase), así que lo que se hace en un sitio aparece en los demás.
+
+- **Pantallas:** Inicio (portada que cambia sola, «Seguir viendo», Mi lista, estados de ánimo, tendencias…), Descubre
+  (por plataforma, joyas poco vistas, clásicos…), Series, Películas, Buscar, Mi lista y Tú (addons y ajustes).
+- **Ficha** a pantalla completa con logo, datos, temporadas y capítulos, reparto y recomendaciones. Botones: Ver, Mi lista,
+  Marcar vista y Tráiler.
+- **Elegir fuente:** panel lateral con tus addons y las mismas etiquetas que la web (⚡ Al instante, 4K, HDR, Castellano,
+  packs…). Se reproduce en el reproductor nativo (Media3), con subtítulos de tus addons y VLC como alternativa.
+- **Reproductor propio:** «Reproducir» busca en tus addons y elige la fuente (al instante, en español, 1080p o 4K ligero);
+  si una falla pasa sola a la siguiente y si se corta a mitad reintenta en el mismo punto. Audio con FFmpeg cuando la tele
+  no puede (MP3, AC-3, DTS, TrueHD), panel de audio y subtítulos (del archivo y de tus addons; con audio en inglés pone
+  solos los subtítulos en español), avanzar/retroceder con miniaturas y «Siguiente capítulo» en los créditos.
+- **Capítulos vistos** sincronizados con la web (ticks, marcar capítulo o temporada; se marcan solos al terminar).
+- **Inicio:** Top 10 de hoy, «Sorpréndeme», saga de cada película en su ficha y «Seguir viendo» en la pantalla de
+  inicio de Android TV (si el lanzador de la tele lo admite).
+- **Rápida en teles modestas:** perfil de arranque (*baseline profile*) para que Android la precompile, R8, imágenes en
+  RGB565, copia en disco de Inicio para abrir al instante y precarga de la ficha al pasar el foco por un cartel.
+
+Código: `android-tv/src/es/cinemood/tv/` (`datos/` = Supabase, TMDB, addons y lista; `ui/` = pantallas).
+Compilar: `android-tv/compilar.sh` · instalar en la tele por ADB y precompilar: `android-tv/instalar.sh [IP:PUERTO]`.
+
+### «Seguir viendo» compartido entre aparatos
+
+Por dónde vas en cada película o capítulo se guarda en tu cuenta (tabla `mi_progreso`): empiezas en la tele y sigues en
+el móvil en el mismo minuto, y al revés. Hay que ejecutar una vez `supabase/progreso.sql` en Supabase → SQL Editor;
+mientras no exista la tabla, cada aparato recuerda solo lo suyo, como antes.
+
+## Pruebas
+
+```
+npm install --no-save playwright && npx playwright install chromium
+node pruebas/e2e.js                      # como un iPhone 13
+DISP="Desktop Chrome" node pruebas/e2e.js
+node pruebas/e2e-modo-tele.js            # el «Modo tele» en un iPhone en horizontal
+```
+
+Recorre el flujo completo sin tocar ninguna cuenta real: la sesión y la base de datos se simulan
+dentro del navegador.
+
+## Mejoras futuras
+
+- Pasar los archivos de `js/` a módulos ES con `import`/`export` para que cada uno declare lo que usa.

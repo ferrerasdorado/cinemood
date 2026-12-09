@@ -1,0 +1,274 @@
+/* CineMood · Componentes comunes: avisos, diálogos y foco visible con teclado */
+
+/* Aviso flotante (js/dialogos.js · _aviso) */
+.cm-aviso{align-items:flex-start}
+.cm-aviso span{white-space:normal;line-height:1.4}
+.cm-aviso.error{background:#5c1a16}
+.cm-aviso button{flex-shrink:0;background:none;border:0;color:inherit;font-size:15px;cursor:pointer;padding:0 2px;opacity:.8}
+
+/* Diálogo modal (confirmar, pedir un texto, mostrar algo para copiar) */
+.cm-dlg-fondo{position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.cm-dlg{width:100%;max-width:400px;background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.cm-dlg-tit{margin:0 0 8px;font-size:17px;font-weight:800}
+.cm-dlg-txt{margin:0 0 16px;font-size:15px;line-height:1.45;color:var(--ink)}
+.cm-dlg-campo{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:16px;resize:vertical}
+.cm-dlg-botones{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.cm-dlg-btn{min-height:42px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.cm-dlg-btn.prim{background:var(--accent);border-color:var(--accent);color:#fff}
+.cm-dlg-btn.prim.peligro{background:#b3261e;border-color:#b3261e}
+
+/* Foco visible al moverse con el teclado (sin marcar al tocar con el dedo o el ratón) */
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[role="button"]{cursor:pointer}
+
+/* En iPhone, un campo con letra de menos de 16 px hace que Safari amplíe la página al tocarlo.
+   Ahora que se permite el zoom, los campos van a 16 px solo allí. */
+@supports (-webkit-touch-callout: none){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea{font-size:16px !important}
+}
+
+/* Pantalla «Tú» */
+.tu-email{margin-bottom:16px;font-size:14px;color:var(--ink);word-break:break-all}
+.tu-pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.tu-pie .ml-secundario{flex:1 1 160px}
+
+/* Pantalla «Acerca de» */
+.acerca{font-size:14px;line-height:1.55;color:var(--ink)}
+.acerca p{margin:0 0 14px}
+.acerca ul{margin:0 0 16px;padding-left:18px}
+.acerca li{margin-bottom:6px}
+.acerca .section-label{margin-top:18px}
+.acerca-marca{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
+.acerca-marca img{border-radius:14px}
+.acerca-marca b{display:block;font-size:20px;font-weight:800}
+.acerca-marca span{font-size:13px;color:var(--muted)}
+.acerca-tmdb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+
+/* Ficha: las 6 acciones en dos filas de 3 en el móvil (antes, 6 en una fila con los textos cortados) */
+@media (max-width:520px){
+  #d-acciones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #d-acciones .d-accion-btn{padding:10px 4px;font-size:12px}
+  #d-acciones .d-accion-btn span:last-child{white-space:normal;overflow:visible}
+}
+/* Ficha: «Tu nota» con los 10 números siempre a la vista */
+#d-puntuacion-row{overflow:visible;padding:0;margin-bottom:16px}
+.d-punt-tit{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.d-punt-escala{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-width:440px}
+.d-punt-escala .d-punto{width:auto;height:auto;aspect-ratio:1;max-width:40px;padding:0;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;justify-self:center;width:100%}
+
+/* Mi lista: filtros plegados, atajos en una fila y botones pequeños en cada título */
+.ml-mas{margin:0 0 10px}
+.ml-mas>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent-texto);padding:6px 0;width:max-content}
+.ml-mas>summary span{color:var(--muted);font-weight:600}
+.ml-mas[open]>summary{margin-bottom:8px}
+.ml-atajos{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.ml-atajos .cta-btn{margin:0;flex:1 1 100%;min-height:44px;padding:10px 14px}
+.ml-atajos .ml-secundario{flex:1 1 150px;margin:0}
+.ml-fila-acciones{gap:6px}
+.ml-fila-acciones .ml-mini{min-height:34px;padding:6px 12px;font-size:13px;font-weight:700;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;cursor:pointer}
+.ml-fila-acciones .ml-mini.ok{border-color:var(--accent);color:var(--accent-texto)}
+
+/* Ficha sin póster: hueco con el icono de la app en lugar de una imagen rota */
+.d-poster-wrap.sin-poster{position:relative;background:var(--surface-2);border-radius:8px}
+.d-poster-wrap.sin-poster img{visibility:hidden}
+.d-poster-wrap.sin-poster::after{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='18' height='18' rx='2' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3Cpath d='M3 8h18M8 3l2 5M14 3l2 5' fill='none' stroke='%23888' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:34px;opacity:.6}
+
+/* Enlaces de texto sin estilo propio: color de la app en lugar del azul por defecto del navegador */
+.wrap a:not([class]){color:var(--accent-texto);text-decoration-thickness:1px;text-underline-offset:2px}
+
+/* Utilidades que antes iban escritas a mano en el HTML */
+.txt-suave{color:var(--k-767973);font-size:13px}
+.txt-suave-peq{color:var(--k-767973);font-size:10px;font-weight:400}
+.mb-0{margin-bottom:0}
+.mb-10{margin-bottom:10px}
+.mb-12{margin-bottom:12px}
+
+/* Ficha: logo del título oscuro (pensado para fondo blanco) → en blanco para que se lea sobre la tarjeta oscura */
+.detalle-logo.logo-oscuro{filter:brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0,0,0,.85))}
+
+/* Ficha: mientras llegan sus datos, solo se ve lo esencial (póster, título y año); el resto aparece de una vez
+   con un fundido, para que nada salte hacia abajo mientras se carga (js/ficha.js · _fichaAsentar) */
+#p-detalle .detalle-info>*,#p-detalle>.wrap>*{transition:opacity .35s ease,transform .35s cubic-bezier(.2,.7,.2,1)}
+#p-detalle.ficha-cargando>.wrap>:not(.pantalla-header):not(.detalle-poster-row){transform:translateY(8px)}
+#p-detalle.ficha-cargando .detalle-info>:not(#d-titulo):not(#d-meta),
+#p-detalle.ficha-cargando>.wrap>:not(.pantalla-header):not(.detalle-poster-row){opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#p-detalle .detalle-info>*,#p-detalle>.wrap>*{transition:none}}
+/* El título en texto y el logo ocupan el mismo alto: al llegar el logo no se mueve nada */
+#p-detalle #d-titulo{min-height:46px;display:flex;align-items:center}
+#p-detalle #d-titulo[style*="display: none"],#p-detalle #d-titulo[style*="display:none"]{display:none}
+#p-detalle #d-logo.detalle-logo{height:46px;max-height:46px;width:auto;max-width:100%}
+/* Fila de IMDb/Metacritic: hueco reservado (invisible) hasta saber si hay notas */
+#p-detalle .notas-ext.reservado{display:flex !important;visibility:hidden;min-height:25px}
+/* Recuadro bajo la nota con «Basada en…» y crítica frente a público (fuera de la tarjeta oscura) */
+.ficha-extra[hidden]{display:none}
+.ficha-extra .detalle-basada{color:var(--ink);margin-top:0;font-size:13.5px}
+.ficha-extra .detalle-basada b{color:var(--ink)}
+.ficha-extra .nota-gap{color:var(--ink);font-size:13.5px;margin-top:0}
+.ficha-extra .detalle-basada:not([style*="none"])+.nota-gap:not([hidden]){margin-top:8px}
+
+/* Lo que aparece en la tarjeta o en el recuadro bajo la nota después de mostrarse la ficha: entra con un fundido */
+@keyframes fichaAparece{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#p-detalle .ficha-aparece{animation:fichaAparece .4s ease both}
+#p-detalle #d-logo{animation:fichaAparece .4s ease both}
+@media (prefers-reduced-motion:reduce){#p-detalle .ficha-aparece,#p-detalle #d-logo{animation:none}#p-detalle.ficha-cargando>.wrap>*{transform:none}}
+
+/* Barra superior del ordenador: se adapta al ancho de la ventana (y al zoom del navegador) en vez de salirse por la derecha.
+   Primero se quita el saludo, luego los botones se quedan solo con su icono (el nombre sigue en el título y para el lector de pantalla). */
+.pc-nav-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;line-height:1.2}
+.pc-ico-solo{display:none}
+.pc-nav-logo,.pc-nav-actions{flex:none}
+.pc-nav-busqueda{min-width:0}
+.pc-nav-busqueda input{min-width:0;width:100%}
+@media (max-width:1240px){
+  .pc-nav{padding:12px 24px;gap:14px}
+  .pc-nav-logo .saludo{display:none}
+}
+@media (max-width:1080px){
+  .pc-nav-btn .pc-txt{display:none}
+  .pc-ico-solo{display:inline}
+  .pc-nav-btn{padding:8px 10px;font-size:17px;justify-content:center;min-width:40px;min-height:40px}
+  .pc-nav-actions{gap:6px}
+}
+@media (max-width:860px){
+  .pc-nav{padding:10px 14px;gap:10px}
+  .pc-nav-busqueda button{padding:10px 12px}
+}
+
+/* «Seguir viendo» compartido entre aparatos */
+.sv-nota{font-weight:500;text-transform:none;letter-spacing:0;opacity:.8;margin-left:6px}
+.sv-scroll .sv-card{flex:0 0 220px;cursor:pointer}
+.sv-img{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--surface-2)}
+.sv-img img{width:100%;height:100%;object-fit:cover;display:block}
+.sv-barra{position:absolute;left:8px;right:8px;bottom:8px;height:4px;border-radius:2px;background:rgba(255,255,255,.35)}
+.sv-barra i{display:block;height:100%;border-radius:2px;background:var(--acento)}
+.sv-quitar{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;cursor:pointer;opacity:0;transition:opacity .15s}
+.sv-card:hover .sv-quitar,.sv-card:focus-within .sv-quitar{opacity:1}
+@media (hover:none){.sv-quitar{opacity:1}}
+
+/* Las series llevan una cinta roja discreta (como en la tele) */
+.desc-poster{position:relative}
+.cinta-serie{position:absolute;left:6px;bottom:6px;background:var(--acento);color:#fff;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;padding:2px 5px;border-radius:3px;pointer-events:none}
+
+/* «Ver en la tele»: solo aparece cuando la app de Android TV está abierta con tu cuenta */
+.btn-tele{display:flex;align-items:stretch;gap:0;width:100%;margin:-4px 0 16px;border-radius:12px;overflow:hidden;color:#fff;
+  background:linear-gradient(120deg,#1b1d1c 0%,#2a2d2b 55%,color-mix(in srgb,var(--acento-detalle,var(--acento)) 55%,#1b1d1c) 100%);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.btn-tele[hidden]{display:none}
+.btn-tele button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.btn-tele-ver{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:12px 16px;text-align:left;transition:transform .15s}
+.btn-tele-ver:active{transform:scale(.98)}
+.btn-tele-ficha{padding:0 16px;font-size:13px;font-weight:700;border-left:1px solid rgba(255,255,255,.15)!important;opacity:.85}
+.btn-tele-ico{font-size:24px;line-height:1}
+.btn-tele-txt{display:flex;flex-direction:column;flex:1;min-width:0}
+.btn-tele-txt b{font-size:15px}
+.btn-tele-sub{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-tele-punto{width:9px;height:9px;border-radius:50%;background:#4cd964;box-shadow:0 0 0 0 rgba(76,217,100,.6);animation:telePulso 2s infinite}
+.btn-tele.enviando .btn-tele-punto{background:#ffd60a;animation-duration:.6s}
+@keyframes telePulso{0%{box-shadow:0 0 0 0 rgba(76,217,100,.55)}70%{box-shadow:0 0 0 9px rgba(76,217,100,0)}100%{box-shadow:0 0 0 0 rgba(76,217,100,0)}}
+@media (prefers-reduced-motion: reduce){.btn-tele-punto{animation:none}}
+
+/* Transición póster → ficha */
+::view-transition-group(cm-poster){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(cm-poster),::view-transition-new(cm-poster){height:100%;object-fit:cover;border-radius:10px;overflow:hidden}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+
+/* Luz ambiente en la ficha: un resplandor del color del póster detrás de la cabecera */
+#p-detalle::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s;mix-blend-mode:multiply;
+  background:
+    radial-gradient(90% 900px at 50% 200px,color-mix(in srgb,var(--acento-detalle,transparent) 55%,transparent) 0%,color-mix(in srgb,var(--acento-detalle,transparent) 18%,transparent) 55%,transparent 80%) no-repeat,
+    linear-gradient(to bottom,color-mix(in srgb,var(--acento-detalle,transparent) 16%,transparent) 0%,color-mix(in srgb,var(--acento-detalle,transparent) 10%,transparent) 40%,color-mix(in srgb,var(--acento-detalle,transparent) 7%,transparent) 100%)}
+#p-detalle[style*="--acento-detalle"]::after{opacity:1}
+:root[data-theme="dark"] #p-detalle::after{mix-blend-mode:screen;opacity:.0}
+:root[data-theme="dark"] #p-detalle[style*="--acento-detalle"]::after{opacity:.7}
+
+/* Esqueleto de «Te propongo» mientras se calcula: la forma de la tarjeta, sin texto */
+.noche-esqueleto{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:22px}
+.noche-esqueleto i{display:block;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.10) 25%,rgba(255,255,255,.24) 37%,rgba(255,255,255,.10) 63%);background-size:400% 100%;animation:shimmer 1.6s ease-in-out infinite}
+.noche-esqueleto .ne-botones{display:flex;gap:10px;margin-top:6px}
+@media (prefers-reduced-motion: reduce){.noche-esqueleto i{animation:none}}
+.noche-hero.noche-esqueleto{background:linear-gradient(160deg,#2a2d2b,#1b1d1c);animation:none}
+
+/* Mapa de capítulos (series): temporadas en columnas, capítulos en filas, color según la nota */
+.calor{margin:4px 0 16px}
+.calor-wrap{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.calor-col,.calor-ejes{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.calor-s,.calor-n{height:28px;min-width:20px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:var(--k-767973)}
+.calor-s{height:18px}
+.calor-c{width:38px;height:28px;border:0;border-radius:6px;padding:0;cursor:pointer;font:700 10.5px/1 inherit;color:#fff;background:var(--c,var(--k-ece9e2));text-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .12s}
+.calor-c:hover{transform:scale(1.12);position:relative;z-index:1}
+.calor-c.sin{color:transparent;text-shadow:none}
+.calor-c.vacia{background:none;cursor:default}
+.calor-c.visto{box-shadow:inset 0 0 0 2px rgba(255,255,255,.95),0 0 0 1.5px var(--ink,#1b1d1c)}
+.calor-leyenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11px;color:var(--k-767973)}
+.calor-leyenda span{display:flex;align-items:center;gap:5px}
+.calor-leyenda i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.calor-leyenda i.visto-i{background:var(--k-ece9e2);box-shadow:inset 0 0 0 2px #fff,0 0 0 1.5px var(--ink,#1b1d1c)}
+.episodio-row.destello{animation:destelloEp 1.6s ease-out}
+@keyframes destelloEp{0%,30%{background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 28%,transparent)}100%{background:transparent}}
+
+/* Póster 3D */
+.d-poster-wrap.poster-3d{position:relative;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s;border-radius:8px;will-change:transform}
+.d-poster-wrap.poster-3d.activo{transition:transform .08s linear}
+.d-poster-wrap.poster-3d img{border-radius:8px;display:block}
+@media (prefers-reduced-motion: reduce){.d-poster-wrap.poster-3d{transform:none}}
+
+/* Cuenta atrás de estreno */
+.cuenta-atras{margin:2px 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 14%,transparent);border:1px solid color-mix(in srgb,var(--acento-detalle,var(--acento)) 35%,transparent)}
+.ca-t{font-size:12px;font-weight:700;margin-bottom:6px}
+.ca-n{display:flex;gap:5px}
+.ca-c{display:flex;flex-direction:column;align-items:center;flex:1 1 0;min-width:0;max-width:58px;padding:5px 2px;border-radius:8px;background:rgba(0,0,0,.28);color:#fff}
+.ca-c b{font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
+.ca-c small{font-size:9.5px;opacity:.75;margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+
+/* Póster de la ficha centrado en vertical respecto a los datos (sin hueco debajo) */
+.detalle-poster-row > .d-poster-wrap{align-self:center}
+
+/* Índice de secciones de la ficha (pegado bajo la cabecera al bajar) */
+.d-indice{position:sticky;top:calc(var(--nav-h,0px) + var(--cab-h,0px));z-index:110;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 14px;padding:8px 20px;transition:background-color .25s,box-shadow .25s}
+.d-indice::-webkit-scrollbar{display:none}
+.d-indice[hidden]{display:none}
+.d-indice.pegado{background:color-mix(in srgb,var(--k-f5f3ef) 92%,transparent);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);box-shadow:0 8px 18px -14px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .d-indice.pegado{background:color-mix(in srgb,var(--bg,#121413) 90%,transparent)}
+.d-indice-b{flex:0 0 auto;border:1px solid var(--line,var(--k-dedfd8));background:var(--k-fffefb);color:var(--ink,#1b1d1c);border-radius:999px;padding:6px 13px;font:600 12.5px/1 inherit;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.d-indice-b.on{background:var(--acento-detalle,var(--acento));border-color:var(--acento-detalle,var(--acento));color:#fff}
+.d-indice-b.on{background:color-mix(in srgb,var(--acento-detalle,var(--acento)) 72%,#000);border-color:transparent;color:#fff}
+
+/* «Si empiezas ya, acaba a las…» */
+.d-acaba{margin:4px 0 2px;font-size:12.5px;color:rgba(255,255,255,.72)}
+.d-acaba b{color:#fff}
+.d-acaba span{opacity:.7}
+/* Índice sin desplazamiento: todas las pestañas a la vista, repartidas a lo ancho (como la fila del 1 al 10) */
+.d-indice{flex-wrap:wrap;overflow:visible}
+.d-indice-b{flex:1 1 calc(25% - 6px);min-width:0;padding:7px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:700px){.d-indice{flex-wrap:nowrap}.d-indice-b{flex:1 1 0}}
+
+/* Listas de TV: mensaje de éxito */
+.auth-error.ok{color:#2f7d4f}
+[data-theme="dark"] .auth-error.ok{color:#7fcf9a}
+
+/* En directo (js/directo.js) */
+.dir-grupo{margin:18px 0}
+.dir-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.dir-card{min-width:0}
+.dir-card-btn{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
+.dir-placa{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--surface-2,#26211f);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;border:1px solid var(--line,#333)}
+.dir-placa img{max-width:100%;max-height:100%;object-fit:contain}
+.dir-logo-txt{font:800 18px 'Cabinet Grotesk',sans-serif;color:var(--ink);text-align:center;line-height:1.1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dir-card-btn:hover .dir-placa,.dir-card-btn:focus-visible .dir-placa{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.dir-fav{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:15px;cursor:pointer;line-height:1}
+.dir-fav.on{color:#ffd23f}
+.dir-card-tit{font:700 14px/1.3 'Satoshi',sans-serif;color:var(--ink);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-card-sub{font-size:12px;color:var(--muted)}
+
+/* En directo · barra de vista y lista compacta */
+.dir-barra{display:flex;gap:8px;margin-bottom:10px}
+.dir-vista{font:600 13px 'Satoshi',sans-serif;border:1px solid var(--line,#333);border-radius:20px;background:var(--surface,#1c1f1d);color:var(--muted);padding:7px 14px;cursor:pointer}
+.dir-vista.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dir-lista{display:flex;flex-direction:column;gap:8px}
+.dir-row{display:flex;align-items:center;gap:8px;background:var(--surface,#1c1f1d);border:1px solid var(--line,#333);border-radius:10px;padding:8px 10px}
+.dir-row-btn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;cursor:pointer;text-align:left;padding:0}
+.dir-placa-mini{width:76px;height:44px;flex-shrink:0;padding:7px;border-radius:7px}
+.dir-row-txt{min-width:0}
+.dir-row .dir-card-tit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dir-row-btn:hover .dir-placa,.dir-row-btn:focus-visible .dir-placa{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.dir-fav-row{position:static;width:40px;height:40px;background:none;font-size:18px;flex-shrink:0}
+.dir-fav-row.on{color:#ffd23f}

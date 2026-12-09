@@ -1,0 +1,17 @@
+.DS_Store
+.claude*
+index.backup-*.html
+prueba-webs.html
+subir-a-netlify/
+supabase/privado/
+android-tv/build/
+android-tv/.gradle/
+android-tv/local.properties
+android-tv/firma/
+android-tv/*.apk
+android-tv/*.idsig
+backups/
+nas/.env
+.env
+node_modules/
+supabase/.temp/
