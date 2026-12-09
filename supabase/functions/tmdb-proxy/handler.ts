@@ -23,6 +23,34 @@ function reply(status: number, error: string): Response {
 }
 // Cuentas ya comprobadas en cm_permitidos (se recuerdan 5 minutos para no consultar en cada petición)
 const permitidosCache = new Map<string, number>();
+// Sesiones ya verificadas en Auth: se recuerdan unos minutos (por la huella SHA-256 del token, nunca el token)
+// para no preguntar a Auth en cada cartel. Una sesión cerrada en otro sitio deja de valer en, como mucho, 5 min.
+const SESION_TTL = 5 * 60_000;
+const sesionesCache = new Map<string, { id: string; hasta: number }>();
+async function huellaToken(authorization: string): Promise<string> {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(authorization));
+  return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function caducidadToken(authorization: string): number {
+  try {
+    const b64 = authorization.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const exp = Number(JSON.parse(atob(b64 + "===".slice((b64.length + 3) % 4))).exp);
+    return Number.isFinite(exp) ? exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+function sesionRecordar(huella: string, id: string, authorization: string) {
+  const ahora = Date.now(), hasta = Math.min(ahora + SESION_TTL, caducidadToken(authorization));
+  if (hasta <= ahora) return;
+  if (sesionesCache.size >= 2000) {
+    for (const [k, v] of sesionesCache) if (v.hasta <= ahora) sesionesCache.delete(k);
+    if (sesionesCache.size >= 2000) sesionesCache.clear();
+  }
+  sesionesCache.set(huella, { id, hasta });
+}
+// Las respuestas del catálogo son datos públicos de TMDB: el navegador puede guardarlas una hora.
+const CACHE_CATALOGO = "private, max-age=3600";
 export function createHandler(deps: {
   env: (key: string) => string | undefined;
   fetch: typeof fetch;
@@ -58,8 +86,11 @@ export function createHandler(deps: {
     const supabaseURL = deps.env("SUPABASE_URL");
     const authKey = deps.env("SUPABASE_ANON_KEY");
     if (!supabaseURL || !authKey) return reply(503, "Servicio de autenticación no disponible.");
+    const huella = await huellaToken(authorization);
+    const recordada = sesionesCache.get(huella);
     let user;
-    try {
+    if (recordada && recordada.hasta > Date.now()) user = { id: recordada.id };
+    else try {
       // Auth verifica la firma, validez y usuario del token. No se confía en decodificarlo.
       const check = await deps.fetch(`${supabaseURL}/auth/v1/user`, {
         headers: { authorization, apikey: authKey },
@@ -76,6 +107,7 @@ export function createHandler(deps: {
     if (!user?.id || user.is_anonymous === true || !(await estaPermitido(supabaseURL, authKey, authorization, user.id))) {
       return reply(403, "Esta cuenta no tiene acceso a CineMood.");
     }
+    if (!recordada || recordada.hasta <= Date.now()) sesionRecordar(huella, user.id, authorization);
     const url = new URL(req.url);
     const path = url.searchParams.get("path") || "";
     if (url.search.length > 8192 ||
@@ -101,7 +133,7 @@ export function createHandler(deps: {
       // No se reenvía el token de Supabase a TMDB.
       return new Response(JSON.stringify(await upstream.json()), {
         status: upstream.status,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders, "Content-Type": "application/json", ...(upstream.ok ? { "Cache-Control": CACHE_CATALOGO } : {}) },
       });
     } catch {
       return reply(502, "No se pudo contactar con el catálogo.");

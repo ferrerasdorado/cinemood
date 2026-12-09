@@ -36,7 +36,8 @@
       // en el móvil, al abrir listas largas, algunas peticiones fallaban y la ficha se quedaba vacía.
       for(let intento=0;;intento++){
         try{
-          const r = await _cmFetchOriginal(input,{...init,headers,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+          // Sin «no-store»: el proxy marca las respuestas del catálogo como guardables una hora en este navegador
+          const r = await _cmFetchOriginal(input,{...init,headers,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
           if((r.status===429 || r.status>=500) && intento<3){ await new Promise(res=>setTimeout(res, 700*2**intento + Math.random()*300)); continue; }
           return _cmTraducirGeneros(r);
         }catch(e){

@@ -9,13 +9,38 @@
     }
     function _nocheMomento(){ const h = new Date().getHours(); return h<6 ? 'Esta noche' : h<14 ? 'Hoy' : h<20 ? 'Esta tarde' : 'Esta noche'; }
     const _nocheHora = min => { const d = new Date(Date.now()+min*60e3); return d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); };
+    // El último mazo se guarda también en el dispositivo: al abrir la app, Inicio lo pinta al momento
+    // y el nuevo se calcula detrás (calcularlo son decenas de consultas al catálogo)
+    const _NOCHE_FRESCO = 30*60e3, _NOCHE_GUARDADO = 24*3600e3;
+    function _nocheClave(){ const uid = sesionActual?.user.id; return uid ? `cm:nocheMazo:${uid}:${perfilActivo||''}:${JSON.stringify(_nocheOpts())}` : null; }
+    function _nocheLeerGuardado(clave){
+      try{
+        const c = JSON.parse(localStorage.getItem(clave)||'null');
+        if(!c || !Array.isArray(c.mazo) || Date.now()-c.t > _NOCHE_GUARDADO) return null;
+        const vistos = window.idsVistosSet || new Set();
+        c.mazo = c.mazo.filter(x=>!vistos.has(`${x.id}-${x._tipo}`) && !esOculta(x.id, x._tipo));
+        return c;
+      }catch(e){ return null; }
+    }
+    function _nocheGuardar(res){
+      try{
+        Object.keys(localStorage).filter(k=>k.startsWith('cm:nocheMazo:') && k!==res.clave).forEach(k=>localStorage.removeItem(k));
+        localStorage.setItem(res.clave, JSON.stringify(res));
+      }catch(e){}
+    }
     async function _nocheMazo(forzar){
       const o = _nocheOpts(), uid = sesionActual?.user.id; if(!uid) return null;
-      const clave = `cm:nocheMazo:${uid}:${JSON.stringify(o)}`;
+      const clave = _nocheClave();
       if(!forzar){
-        if(window._noche && window._noche.clave===clave && Date.now()-window._noche.t < 30*60e3) return window._noche;
-        try{ const c = JSON.parse(sessionStorage.getItem(clave)||'null'); if(c && Date.now()-c.t < 30*60e3){ window._noche = c; return c; } }catch(e){}
+        if(window._noche && window._noche.clave===clave && Date.now()-window._noche.t < _NOCHE_FRESCO) return window._noche;
+        const c = _nocheLeerGuardado(clave); if(c && Date.now()-c.t < _NOCHE_FRESCO){ window._noche = c; return c; }
       }
+      if(window._nocheCalculando && window._nocheCalculando.clave===clave) return window._nocheCalculando.p;
+      const p = _nocheCalcular(o, uid, clave).finally(()=>{ if(window._nocheCalculando && window._nocheCalculando.p===p) window._nocheCalculando = null; });
+      window._nocheCalculando = {clave, p};
+      return p;
+    }
+    async function _nocheCalcular(o, uid, clave){
       const m = await _modeloNotaObtener().catch(()=>null);
       if(!m || !m.fit) return {clave, t:Date.now(), mazo:[], sinModelo:true, notas: m ? m.muestras.length : 0}; // (con menos de 8 notas)
       const plats = o.plats.length ? o.plats : DESC_PLATAFORMAS.map(x=>x[0]).filter(Boolean);
@@ -74,7 +99,7 @@
         }catch(e){ return null; }
       }, 5)).filter(Boolean).sort((a,b)=>b.score-a.score);
       const res = {clave, t:Date.now(), mazo, i:0};
-      window._noche = res; try{ sessionStorage.setItem(clave, JSON.stringify(res)); }catch(e){}
+      if(clave===_nocheClave()){ window._noche = res; if(mazo.length) _nocheGuardar(res); }
       return res;
     }
     function _nocheTarjeta(x, enInicio){
@@ -187,14 +212,32 @@
       const box = document.getElementById('inicio-noche'); if(!box) return;
       if(!sesionActual){ box.innerHTML = ''; return; }
       if(!box.innerHTML) box.innerHTML = '<div class="noche-hero skeleton noche-esqueleto" aria-busy="true" aria-label="Preparando tus recomendaciones"><i style="width:38%;height:11px"></i><i style="width:78%;height:30px"></i><i style="width:46%;height:26px;border-radius:13px"></i><i style="width:64%;height:12px"></i><span class="ne-botones"><i style="width:84px;height:38px;border-radius:19px"></i><i style="width:110px;height:38px;border-radius:19px"></i></span></div>';
-      try{
-        const r = await _nocheMazo(false);
-        if(!r) { box.innerHTML = ''; return; }
+      const pintar = r=>{
         window._nocheInicioOrden = _nocheOrdenInicio(r.mazo); window._nocheInicioI = 0;
         const x = r.mazo[window._nocheInicioOrden[0]] || null;
         window._nocheActual = x; window._nocheDesdeInicio = true;
         box.innerHTML = x ? _nocheTarjeta(x, true) : _nocheVacia(r);
         if(x){ _nocheLogoInicio(x); _nocheMarcarPropuesta(x); }   // sin tráiler: en vertical quedaba mal y YouTube metía sus controles
+      };
+      // Lo guardado (aunque tenga horas) sale al instante; si no es reciente, el mazo nuevo se prepara detrás
+      // y la portada no salta: «Más ideas» ya tira de él
+      const clave = _nocheClave(), guardado = window._noche && window._noche.clave===clave ? window._noche : _nocheLeerGuardado(clave);
+      if(guardado && guardado.mazo.length){
+        window._noche = guardado; pintar(guardado);
+        if(Date.now()-guardado.t >= _NOCHE_FRESCO){
+          _nocheMazo(true).then(r=>{
+            if(!r || !r.mazo.length || window._noche!==r) return;
+            const actual = window._nocheActual, orden = _nocheOrdenInicio(r.mazo);
+            const k = actual ? orden.findIndex(i=>r.mazo[i].id===actual.id && r.mazo[i]._tipo===actual._tipo) : -1;
+            window._nocheInicioOrden = orden; window._nocheInicioI = k;   // con -1, «Más ideas» empieza por la primera nueva
+          }).catch(()=>{});
+        }
+        return;
+      }
+      try{
+        const r = await _nocheMazo(false);
+        if(!r) { box.innerHTML = ''; return; }
+        pintar(r);
       }catch(e){ box.innerHTML = ''; }
     }
     function _nochePintarOpts(){
