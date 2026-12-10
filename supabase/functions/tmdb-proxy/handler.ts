@@ -111,7 +111,7 @@ export function createHandler(deps: {
     const url = new URL(req.url);
     const path = url.searchParams.get("path") || "";
     if (url.search.length > 8192 ||
-        !/^\/(?:movie|tv|person|collection|search|discover|genre|trending)\/[a-zA-Z0-9_/-]+$/.test(path)) {
+        !/^\/(?:movie|tv|person|collection|company|search|discover|genre|trending)\/[a-zA-Z0-9_/-]+$/.test(path)) {
       return reply(400, "Ruta de catálogo no permitida.");
     }
     const tmdbKey = deps.env("TMDB_API_KEY");
