@@ -624,7 +624,14 @@
     //  · lo que llega más tarde no empuja la tarjeta: el título y el logo ocupan lo mismo, la fila de
     //    IMDb/Metacritic tiene su hueco reservado, y «Basada en…» y la frase de crítica frente a público
     //    van en un recuadro bajo la nota (#d-extra).
-    const _ficha = {tope:0, calma:0, ro:null, mo:null, alto:0};
+    const _ficha = {tope:0, calma:0, ro:null, mo:null, alto:0, avisar:[]};
+    // Lo secundario (temas de las parecidas, filmografías del reparto, Wikidata, banda sonora…) espera a que la ficha
+    // esté en pantalla: así no le quita conexión a lo que hace falta para enseñarla (sobre todo en el móvil).
+    function _fichaTrasMostrar(){
+      const pag = document.getElementById('p-detalle');
+      if(!pag || !pag.classList.contains('ficha-cargando') || !pag.classList.contains('activa')) return Promise.resolve();
+      return new Promise(ok=>_ficha.avisar.push(ok));
+    }
     const _fichaSinMovimiento = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     function _fichaMostrar(){
       clearTimeout(_ficha.tope); clearTimeout(_ficha.calma);
@@ -632,6 +639,7 @@
       if(!pag.classList.contains('ficha-cargando')) return;
       pag.classList.remove('ficha-cargando');
       _fichaSuavizar(pag);
+      _ficha.avisar.splice(0).forEach(ok=>ok());
     }
     // Si después de mostrarse algo llega tarde y la tarjeta de arriba crece, lo de debajo baja deslizándose en vez de
     // saltar: el aviso de cambio de tamaño llega antes de pintar, así que se coloca donde estaba y se anima a su sitio.

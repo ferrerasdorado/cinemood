@@ -50,8 +50,31 @@
         {k:`joyas-s-${prov}`, t:`Joyas ocultas${n ? ' en '+n : ''} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.6&vote_count.gte=${prov?40:80}&vote_count.lte=900&first_air_date.lte=${hoy}&without_genres=10763,10764,10767,99,16&page=${pg}`},
       ];
     }
+    // Lo ya comprobado (fecha de estreno en España, plataformas de cada título) se guarda un día en este navegador:
+    // así no se repiten cientos de peticiones cada vez que se entra en Descubre.
+    function _descMemo(clave, ttl){
+      let datos = {}; try{ datos = JSON.parse(localStorage.getItem(clave) || '{}') || {}; }catch(e){}
+      const ahora = Date.now(); Object.keys(datos).forEach(k=>{ if(!(ahora - (datos[k]?.t||0) < ttl)) delete datos[k]; });
+      let t = null;
+      const guardar = ()=>{
+        try{ localStorage.setItem(clave, JSON.stringify(datos)); }
+        catch(e){ try{ const ks = Object.keys(datos).sort((a,b)=>datos[a].t-datos[b].t); ks.slice(0, Math.ceil(ks.length/2)).forEach(k=>delete datos[k]); localStorage.setItem(clave, JSON.stringify(datos)); }catch(e2){} }
+      };
+      return {
+        has: k => k in datos,
+        get: k => datos[k]?.v,
+        set(k, v){ datos[k] = {t:Date.now(), v}; clearTimeout(t); t = setTimeout(guardar, 1500); },
+      };
+    }
+    // Como mucho unas pocas comprobaciones a la vez, para que no tapen las peticiones de lo que se está viendo
+    function _descLimitar(max){
+      let activas = 0; const cola = [];
+      const siguiente = ()=>{ if(activas>=max || !cola.length) return; activas++; const [fn, ok, ko] = cola.shift(); Promise.resolve().then(fn).then(ok, ko).finally(()=>{ activas--; siguiente(); }); };
+      return fn => new Promise((ok, ko)=>{ cola.push([fn, ok, ko]); siguiente(); });
+    }
+    const _descComprobar = _descLimitar(8);
     // Estreno en España: las listas sin región traen la fecha mundial y no cuadraba entre filas
-    const _descFechaESMapa = new Map();
+    const _descFechaESMapa = _descMemo('cm:descFechasES', 24*3600e3);
     async function _descFechasES(lista){
       if(!Array.isArray(lista)) return;
       const hoy = new Date(Date.now()-7*864e5).toISOString().slice(0,10);
@@ -59,7 +82,7 @@
       await Promise.all(pend.map(async x=>{
         if(!_descFechaESMapa.has(x.id)){
           try{
-            const d = await _tmdbJson(`/movie/${x.id}/release_dates`);
+            const d = await _descComprobar(()=>_tmdbJson(`/movie/${x.id}/release_dates`));
             const es = ((d.results||[]).find(r=>r.iso_3166_1==='ES')||{}).release_dates||[];
             const f = (es.filter(r=>r.type===3||r.type===2).sort((a,b)=>a.release_date.localeCompare(b.release_date))[0] || es.find(r=>r.type===4) || {}).release_date;
             _descFechaESMapa.set(x.id, f ? f.slice(0,10) : null);
@@ -70,25 +93,28 @@
     }
     // El buscador por plataforma de TMDB a veces mete títulos que su ficha no tiene en esa plataforma en España (Iron Man en Movistar…).
     // Se comprueba cada uno con su ficha de plataformas; lo que está en casi todas va al final, para que cada plataforma enseñe lo suyo.
-    const _provMapa = new Map();
+    const _provMapa = new Map(), _provGuardado = _descMemo('cm:descPlataformas', 24*3600e3);
     const _PROV_VARIANTE = /\s*(?:Standard with Ads|with Ads|Amazon Channel|Apple TV Channel|Ficción Total|Basic|Premium)\s*$/i;
     async function _provDe(id, tipo){
       const k = `${tipo}-${id}`; if(_provMapa.has(k)) return _provMapa.get(k);
+      if(_provGuardado.has(k)){ const g = _provGuardado.get(k); const v = {ids:new Set(g.i||[]), n:g.n||0}; _provMapa.set(k, v); return v; }
       try{
-        const d = await _tmdbJson(`/${tipo}/${id}/watch/providers`);
+        const d = await _descComprobar(()=>_tmdbJson(`/${tipo}/${id}/watch/providers`));
         const l = (d.results?.ES?.flatrate||[]);
         const v = {ids:new Set(l.map(p=>String(p.provider_id))), n:new Set(l.map(p=>String(p.provider_name||'').replace(_PROV_VARIANTE,'').trim().toLowerCase())).size};
-        _provMapa.set(k, v); return v;
+        _provMapa.set(k, v); _provGuardado.set(k, {i:[...v.ids], n:v.n}); return v;
       }catch(e){ return null; }
     }
     async function _provVerificar(lista, prov){
       if(!prov || !Array.isArray(lista) || !lista.length) return lista;
       const datos = new Map();
-      await _fetchEnLotes(lista, async x=>{ datos.set(x, await _provDe(x.id, x._tipo || (x.title ? 'movie' : 'tv'))); }, 8);
+      await Promise.all(lista.map(async x=>{ datos.set(x, await _provDe(x.id, x._tipo || (x.title ? 'movie' : 'tv'))); }));
       const ok = lista.filter(x=>{ const d = datos.get(x); return !d || d.ids.has(String(prov)); });
       return ok.filter(x=>(datos.get(x)?.n||0) < 4).concat(ok.filter(x=>(datos.get(x)?.n||0) >= 4));
     }
-    async function _descDatos(fila, pg){
+    // Con «alRefinar», la fila sale en cuanto llega la lista de TMDB y las comprobaciones (plataforma, estreno en España)
+    // se hacen detrás: al terminar se llama a alRefinar con la lista ya comprobada. Sin él, se espera a tenerlo todo.
+    async function _descDatos(fila, pg, alRefinar){
       if(fila.custom){
         const ck = `custom:${fila.k}:${pg}`, cc = window._descCache[ck];
         if(cc && Date.now()-cc.t < 30*60e3) return cc.d;
@@ -97,15 +123,24 @@
       const ruta = fila.r(pg), c = window._descCache[ruta];
       if(c && Date.now()-c.t < 30*60e3) return c.d;
       const d = await _tmdbJson(ruta);
-      let lista = (d.results||[]).filter(x=>x.poster_path && !esOculta(x.id, fila.tipo) && !(fila.tipo==='tv' && (x.genre_ids||[]).some(g=>GENEROS_NO_FICCION_TV.has(g))))
+      const base = (d.results||[]).filter(x=>x.poster_path && !esOculta(x.id, fila.tipo) && !(fila.tipo==='tv' && (x.genre_ids||[]).some(g=>GENEROS_NO_FICCION_TV.has(g))))
         .map(x=>({...x, _tipo:fila.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date}));
       const provRuta = (ruta.match(/with_watch_providers=(\d+)(?:&|$)/)||[])[1];
-      if(provRuta) lista = await _provVerificar(lista, provRuta);
-      const res = {lista, paginas:d.total_pages||1};
-      if(/region=ES/.test(ruta)) lista.forEach(x=>{ if(x._tipo==='movie' && x.release_date) _descFechaESMapa.set(x.id, x.release_date); });
-      else await _descFechasES(lista);
-      window._descCache[ruta] = {t:Date.now(), d:res};
-      return res;
+      const completo = (async ()=>{
+        let lista = base;
+        if(provRuta) lista = await _provVerificar(lista, provRuta);
+        if(/region=ES/.test(ruta)) lista.forEach(x=>{ if(x._tipo==='movie' && x.release_date) _descFechaESMapa.set(x.id, x.release_date); });
+        else await _descFechasES(lista);
+        const res = {lista, paginas:d.total_pages||1};
+        window._descCache[ruta] = {t:Date.now(), d:res};
+        return res;
+      })();
+      if(!alRefinar) return completo;
+      // Si ya estaba casi todo comprobado (guardado de otras visitas), sale ya comprobada
+      const pronto = await Promise.race([completo, new Promise(r=>setTimeout(()=>r(null), 120))]);
+      if(pronto) return pronto;
+      completo.then(alRefinar).catch(()=>{});
+      return {lista: base, paginas:d.total_pages||1};
     }
     // «Para ti en Netflix»: lo de esa plataforma que encaja con tus géneros favoritos, ordenado por tu gusto (sin lo que ya has visto)
     const _GEN_A_TV = {28:10759, 12:10759, 878:10765, 14:10765, 10752:10768, 27:9648, 53:80};
@@ -537,18 +572,30 @@
       if(!hero.innerHTML) hero.innerHTML = '<div class="desc-hero skeleton"></div>';
       _descCargarPendientes();
       await _fetchEnLotes(filas.map((f,fi)=>({f,fi})), async ({f,fi})=>{
-        let lista = [];
-        try{ lista = (await _descDatos(f,1)).lista.slice(0,20); }catch(e){}
-        if(turno!==window._descTurno) return;
-        if(ordenMi && !f.calendario) lista = lista.map((x,i)=>({x, i, v:_notaRapida(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(o=>o.x);
-        // «Solo lo bueno»: fuera lo que le pondrías menos de un 7 (lo que aún no se puede calcular, se queda)
-        if(soloBueno && !f.calendario) lista = lista.filter(x=>{ const v = _notaRapida(x); return v==null || v >= 7; });
-        window._descListas[fi] = lista;
-        const el = document.getElementById(`desc-f-${fi}`); if(!el) return;
-        if(!lista.length){ _descQuitarFila(el.closest('.desc-fila')); return; }
-        el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
-        if(fi===0) _descPintarHero(lista, prov, f);
-      }, 3);
+        // La fila se pinta con lo que trae TMDB y se vuelve a pintar cuando se ha comprobado (plataforma, estreno en España)
+        let yaRefinada = false;
+        const pintar = (lista, refinada)=>{
+          if(turno!==window._descTurno || (!refinada && yaRefinada)) return;
+          if(refinada) yaRefinada = true;
+          lista = (lista||[]).slice(0,20);
+          if(ordenMi && !f.calendario) lista = lista.map((x,i)=>({x, i, v:_notaRapida(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(o=>o.x);
+          // «Solo lo bueno»: fuera lo que le pondrías menos de un 7 (lo que aún no se puede calcular, se queda)
+          if(soloBueno && !f.calendario) lista = lista.filter(x=>{ const v = _notaRapida(x); return v==null || v >= 7; });
+          const el = document.getElementById(`desc-f-${fi}`); if(!el) return;
+          const firma = lista.map(x=>x.id+':'+(x.release_date||'')).join(',');
+          if(el.dataset.firma===firma) return;   // la comprobación no ha cambiado nada: no se vuelve a pintar
+          el.dataset.firma = firma;
+          window._descListas[fi] = lista;
+          if(!lista.length){ _descQuitarFila(el.closest('.desc-fila')); return; }
+          const x0 = el.scrollLeft;
+          el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
+          if(refinada) el.scrollLeft = x0;
+          if(fi===0 && (!refinada || !window._descHero || !lista.some(x=>x.id===window._descHero.id))) _descPintarHero(lista, prov, f);
+        };
+        let res = null;
+        try{ res = await _descDatos(f, 1, r=>pintar(r.lista, true)); }catch(e){}
+        pintar(res && res.lista, false);
+      }, 6);
     }
     // Portada: una de las primeras de la primera fila; se desliza (o se tocan los puntos) para ver otra
     function _descPintarHero(lista, prov, fila){

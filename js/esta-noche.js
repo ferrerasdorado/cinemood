@@ -28,7 +28,7 @@
         localStorage.setItem(res.clave, JSON.stringify(res));
       }catch(e){}
     }
-    async function _nocheMazo(forzar){
+    async function _nocheMazo(forzar, alAdelanto){
       const o = _nocheOpts(), uid = sesionActual?.user.id; if(!uid) return null;
       const clave = _nocheClave();
       if(!forzar){
@@ -36,11 +36,11 @@
         const c = _nocheLeerGuardado(clave); if(c && Date.now()-c.t < _NOCHE_FRESCO){ window._noche = c; return c; }
       }
       if(window._nocheCalculando && window._nocheCalculando.clave===clave) return window._nocheCalculando.p;
-      const p = _nocheCalcular(o, uid, clave).finally(()=>{ if(window._nocheCalculando && window._nocheCalculando.p===p) window._nocheCalculando = null; });
+      const p = _nocheCalcular(o, uid, clave, alAdelanto).finally(()=>{ if(window._nocheCalculando && window._nocheCalculando.p===p) window._nocheCalculando = null; });
       window._nocheCalculando = {clave, p};
       return p;
     }
-    async function _nocheCalcular(o, uid, clave){
+    async function _nocheCalcular(o, uid, clave, alAdelanto){
       const m = await _modeloNotaObtener().catch(()=>null);
       if(!m || !m.fit) return {clave, t:Date.now(), mazo:[], sinModelo:true, notas: m ? m.muestras.length : 0}; // (con menos de 8 notas)
       const plats = o.plats.length ? o.plats : DESC_PLATAFORMAS.map(x=>x[0]).filter(Boolean);
@@ -75,7 +75,10 @@
       resto.filter(x=>x._nuevo).slice(0,4).forEach(x=>top.push(x));
       resto.filter(x=>x._paraTi && !top.includes(x)).slice(0,12).forEach(x=>top.push(x));
       const nombresPlat = {}; DESC_PLATAFORMAS.forEach(([id,n])=>{ if(id) nombresPlat[id] = n; });
-      const mazo = (await _fetchEnLotes(top, async x=>{
+      // Con «alAdelanto», en cuanto están las primeras candidatas (las que mejor pintan) se enseña ya la mejor de ellas
+      const listas5 = [], nPrimeras = Math.min(5, top.length); let hechas = 0;
+      const adelantar = v=>{ if(v) listas5.push(v); if(++hechas===nPrimeras && alAdelanto && listas5.length && clave===_nocheClave()) try{ alAdelanto({clave, t:Date.now(), mazo:listas5.slice().sort((a,b)=>b.score-a.score), i:0}); }catch(e){} return v; };
+      const mazo = (await _fetchEnLotes(top, async x=>adelantar(await (async ()=>{
         try{
           // Una sola petición por título: detalle + créditos + plataformas (append_to_response).
           const d = await _tmdbJson(`/${x._tipo}/${x.id}&language=es-ES&append_to_response=credits,watch/providers`).catch(()=>null);
@@ -97,7 +100,7 @@
             vote_average:d.vote_average, nota:pr.nota, score:pr.nota+(x._pend?0.35:0), pend:!!x._pend, dur, temps:d.number_of_seasons||0,
             generos:(d.genres||[]).slice(0,2).map(g=>g.name), donde: donde.slice(0,2).map(pv=>({n: nombresPlat[String(pv.provider_id)] || pv.provider_name, logo: pv.logo_path})), porque, porqueDe: x._porque||''};
         }catch(e){ return null; }
-      }, 5)).filter(Boolean).sort((a,b)=>b.score-a.score);
+      })()), 5)).filter(Boolean).sort((a,b)=>b.score-a.score);
       const res = {clave, t:Date.now(), mazo, i:0};
       if(clave===_nocheClave()){ window._noche = res; if(mazo.length) _nocheGuardar(res); }
       return res;
@@ -235,10 +238,15 @@
         return;
       }
       try{
-        const r = await _nocheMazo(false);
+        let adelanto = null;
+        const r = await _nocheMazo(false, a=>{ adelanto = a; pintar(a); });
         if(!r) { box.innerHTML = ''; return; }
-        pintar(r);
-      }catch(e){ box.innerHTML = ''; }
+        if(adelanto && window._nocheActual && r.mazo.length){
+          // ya se enseña una: la portada no salta y «Más ideas» sigue con el mazo completo
+          const actual = window._nocheActual, orden = _nocheOrdenInicio(r.mazo);
+          window._nocheInicioOrden = orden; window._nocheInicioI = orden.findIndex(i=>r.mazo[i].id===actual.id && r.mazo[i]._tipo===actual._tipo);
+        } else pintar(r);
+      }catch(e){ if(!window._nocheActual) box.innerHTML = ''; }
     }
     function _nochePintarOpts(){
       const o = _nocheOpts();

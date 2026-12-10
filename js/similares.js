@@ -377,6 +377,7 @@
       return t;
     }
     async function _wdSparql(q){
+      if(typeof _fichaTrasMostrar==='function') await _fichaTrasMostrar();
       const ctrl = new AbortController(), tm = setTimeout(()=>ctrl.abort(), 15000);
       try{
         const r = await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q), {signal:ctrl.signal, credentials:'omit'});
@@ -617,6 +618,8 @@
       el.innerHTML = `<div class="bso-row"><span class="bso-btn bso-cargando">${_SVG_NOTA_MUSICAL} Buscando en Apple Music…</span><a class="bso-btn" href="https://open.spotify.com/search/${encodeURIComponent(q)}" onclick="return abrirSpotifyBSO(event)">${_SVG_AURICULARES} Spotify</a></div>`;
       let album = null;
       try{
+        if(typeof _fichaTrasMostrar==='function') await _fichaTrasMostrar();
+        if(peliculaActual!==p) return;
         const r = await (await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=album&country=es&limit=15`, {credentials:'omit'})).json();
         const norm = normalizarTitulo(titulo);
         const puntos = a => {
@@ -694,6 +697,8 @@
     }
     async function _pintarDeQueMeSuena(cast, p){
       const vistos = window.idsVistosSet; if(!vistos || !vistos.size || !cast.length) return;
+      if(typeof _fichaTrasMostrar==='function') await _fichaTrasMostrar();
+      if(peliculaActual!==p) return;
       window._suenaVistas = {};
       await _fetchEnLotes(cast, async a=>{
         try{
@@ -752,17 +757,20 @@
         box.style.display = 'block';
         if(typeof _fadnVisibilidad==='function') _fadnVisibilidad();
         if(yaPesos || todos.length<2) return;
-        // Lo que más define al título: los temas que también tienen sus parecidas van primero
-        const pesos = await _temasPesar(id, tipo);
-        if(!pesos || peliculaActual!==p || el.querySelector('[aria-expanded="true"]')) return;
-        window._temasPesos.set(ck, pesos);
-        pintar(_temasOrdenar(todos, pesos).slice(0,10), pesos);
-        el.classList.remove('reordena'); void el.offsetWidth; el.classList.add('reordena');
+        // Lo que más define al título: los temas que también tienen sus parecidas van primero.
+        // Va aparte: la ficha no espera a esto para enseñarse (son una docena de peticiones más).
+        _temasPesar(id, tipo).then(pesos=>{
+          if(!pesos || peliculaActual!==p || el.querySelector('[aria-expanded="true"]')) return;
+          window._temasPesos.set(ck, pesos);
+          pintar(_temasOrdenar(todos, pesos).slice(0,10), pesos);
+          el.classList.remove('reordena'); void el.offsetWidth; el.classList.add('reordena');
+        }).catch(()=>{});
       }catch(e){}
     }
     function _temasOrdenar(l, pesos){ return l.map((k,i)=>({k, i, w:pesos[k.id]||0})).sort((a,b)=>b.w-a.w || a.i-b.i).map(o=>o.k); }
     async function _temasPesar(id, tipo){
       try{
+        if(typeof _fichaTrasMostrar==='function') await _fichaTrasMostrar();
         const r = await _tmdbJson(`/${tipo}/${id}/recommendations&language=es-ES&page=1`);
         const recs = (r.results||[]).slice(0,15); if(recs.length<5) return null;
         const cuenta = {}; let n = 0;
