@@ -71,6 +71,8 @@
     function mtActivar(desdeBoton){
       if(!sesionActual){ _aviso('Entra con tu cuenta para usar el modo TV.'); return; }
       _mtConstruir();
+      _mtVivoConstruir();
+      _mtKidsAplicar();
       MT.on = true;
       try{ localStorage.setItem(MT_LS, '1'); }catch(e){}
       document.documentElement.classList.add('mt-on');
@@ -89,10 +91,13 @@
       if(typeof _modeloNotaObtener==='function') _modeloNotaObtener().then(()=>_mtPonerBadges()).catch(()=>{});
       if(typeof refrescarIdsVistos==='function' && !window.idsVistosSet) refrescarIdsVistos().catch(()=>{});
       mtIr('inicio');
+      _mtCortinilla();
       _mtEstrenosCargar().catch(()=>{});
     }
-    function mtSalir(){
+    function mtSalir(conPin){
       if(!MT.on) return;
+      // Del perfil infantil solo se sale con el PIN
+      if(conPin!==true && _mtInfantil()){ _mtPedirPin(()=>{ MT.kidsLibre = true; mtSalir(true); }); return; }
       // Quitar la interfaz de TV SIEMPRE y lo primero: aunque algo falle después, la app normal vuelve
       // y nunca queda una capa negra tapándola.
       document.documentElement.classList.remove('mt-on', 'mt-vertical');
@@ -110,7 +115,9 @@
     const _mtArranque = setInterval(()=>{
       let quiere = false; try{ quiere = localStorage.getItem(MT_LS)==='1'; }catch(e){}
       if(!quiere){ clearInterval(_mtArranque); return; }
-      if(sesionActual && !MT.on && !MT.autoHecho){ MT.autoHecho = true; clearInterval(_mtArranque); mtActivar(false); }
+      // Espera a saber el perfil: si no, Seguir viendo sale vacío y el perfil infantil vería lo de todos
+      const perfilListo = typeof perfilesListo==='undefined' || perfilesListo;
+      if(sesionActual && perfilListo && !MT.on && !MT.autoHecho){ MT.autoHecho = true; clearInterval(_mtArranque); mtActivar(false); }
     }, 500);
 
     function _mtConstruir(){
@@ -145,7 +152,7 @@
       // Al volver del reproductor, se pone al día por dónde vas
       const cv = window.cerrarVisor;
       if(typeof cv==='function' && !cv._mt){
-        window.cerrarVisor = function(){ const r = cv.apply(this, arguments); if(MT.on) setTimeout(_mtTrasVer, 900); return r; };
+        window.cerrarVisor = function(){ const r = cv.apply(this, arguments); if(MT.on){ try{ _mtVisorCerrado(); }catch(e){} setTimeout(_mtTrasVer, 900); } return r; };
         window.cerrarVisor._mt = true;
       }
     }
@@ -162,13 +169,15 @@
       if(!document.getElementById('mt-cargando').hidden) return {el:mt, cerrar:()=>{ cancelarVerDirecto(); _mtCargando(false); }};
       if(MT.ficha) return {el:document.getElementById('mt-ficha'), cerrar:()=>mtCerrarFicha()};
       if(MT.vista!=='inicio') return {el:mt, cerrar:()=>mtIr('inicio')};
-      return {el:mt, cerrar:()=>mtSalir()};   // en el inicio, «atrás» sale del modo TV (nunca lo deja a medias)
+      return {el:mt, cerrar:()=>mtSalir()};   // en el inicio, «atrás» sale del modo TV (nunca lo deja a medias; en KIDS pide el PIN)
     }
 
     // ── Vistas ──
     // Un paso en el historial del navegador para que «atrás» (botón de Android, gesto) cierre lo abierto y no salga de la app
     function _mtPasoHistorial(){ try{ const n = window._nav, cur = n && n.pila[n.i]; if(cur) history.pushState({cm:1, p:cur.p, f:cur.f, i:n.i}, ''); }catch(e){} }
     function mtIr(v){
+      if(v==='descubre' && _mtInfantil()) v = 'inicio';
+      _mtKidsAplicar();
       if(v!=='inicio' && MT.vista==='inicio' && MT.on) _mtPasoHistorial();
       const turno = ++MT.turno;
       MT.vista = v;
@@ -177,22 +186,20 @@
       document.querySelectorAll('#mt .mt-nav-b').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
       const vista = document.getElementById('mt-vista');
       vista.replaceChildren(); vista.scrollTop = 0; document.getElementById('mt').scrollTop = 0;
+      vista.classList.remove('mt-vista-escena', 'mt-funde'); void vista.offsetWidth; vista.classList.add('mt-funde');
+      document.getElementById('mt').classList.remove('mt-modo-escena', 'mt-barra-oculta');
       const vivo = ()=>turno===MT.turno && MT.on;
-      if(v==='inicio') _mtVistaInicio(vista, vivo);
+      if(_mtInfantil() && (v==='inicio' || v==='tv' || v==='movie')) _mtVistaKids(vista, vivo, v);
+      else if(v==='inicio') _mtVistaInicio(vista, vivo);
       else if(v==='tv' || v==='movie') _mtVistaTipo(vista, vivo, v);
       else if(v==='descubre') _mtVistaDescubre(vista, vivo);
       else if(v==='lista') _mtVistaLista(vista, vivo);
       else if(v==='buscar') _mtVistaBuscar(vista, vivo);
     }
 
-    function _mtVistaInicio(vista, vivo){
-      const hero = _mtE('div',{class:'mt-hero-hueco'});
-      vista.append(hero);
-      _mtJ('/trending/all/week&language=es-ES').then(d=>{
-        if(!vivo()) return;
-        const items = _mtLista(d).filter(x=>x.fondo).slice(0,6);
-        hero.replaceWith(_mtHero(items, i=>i===0 ? 'Nº 1 esta semana' : `Top ${i+1} esta semana`));
-      }).catch(()=>hero.remove());
+    function _mtVistaInicio(vistaRaiz, vivo){
+      const vista = _mtVistaEscena(vistaRaiz, vivo, _mtJ('/trending/all/week&language=es-ES').then(d=>_mtLista(d)),
+        i=>i===0 ? 'Nº 1 esta semana' : `Top ${i+1} esta semana`);
       const seguir = _mtE('section',{class:'mt-fila',id:'mt-fila-seguir',hidden:true});
       vista.append(seguir); _mtRellenarSeguir(seguir);
       // Especial de temporada (Navidad, Halloween…), solo mientras dura (js/temporadas.js)
@@ -217,8 +224,7 @@
         _mtE('button',{type:'button',class:'mt-chip mt-chip-prim',onclick:ev=>{
           chips.querySelectorAll('.mt-chip').forEach(c=>c.classList.toggle('on', c===ev.currentTarget));
           // Las mismas propuestas que «¿Qué vemos esta noche?» de la web: tus plataformas, tu tiempo y tu nota prevista
-          const prom = typeof _nocheMazo==='function' ? _nocheMazo(false).then(r=>((r && r.mazo) || []).slice(0,20).map(x=>_mtItem(x, x._tipo)).filter(Boolean)) : Promise.resolve([]);
-          filaRes.replaceChildren(_mtFilaAsync('Para esta noche, ordenadas por la nota que le pondrías', prom, {prevista:true}));
+          if(typeof _nocheMazo==='function') _mtNocheCartas(filaRes);
         }},_mtIc('luna'), '¿Qué vemos esta noche?'),
         _mtE('button',{type:'button',class:'mt-chip',onclick:_mtSorprendeme}, _mtIc('azar'), 'Sorpréndeme'),
         _MT_ANIMOS.map(([n,g])=>_mtE('button',{type:'button',class:'mt-chip',onclick:ev=>{
@@ -253,14 +259,10 @@
       return _mtOrdenarPorGusto(listas.flat()).filter(x=>_mtPrevista(x)!=null).slice(0, 20);
     }
 
-    function _mtVistaTipo(vista, vivo, t){
+    function _mtVistaTipo(vistaRaiz, vivo, t){
       const n = t==='tv' ? 'series' : 'películas';
-      const hero = _mtE('div',{class:'mt-hero-hueco'});
-      vista.append(hero);
-      _mtJ(`/trending/${t}/week&language=es-ES`).then(d=>{
-        if(!vivo()) return;
-        hero.replaceWith(_mtHero(_mtLista(d, t).filter(x=>x.fondo).slice(0,6), i=>i===0 ? 'Nº 1 esta semana' : `Top ${i+1} esta semana`));
-      }).catch(()=>hero.remove());
+      const vista = _mtVistaEscena(vistaRaiz, vivo, _mtJ(`/trending/${t}/week&language=es-ES`).then(d=>_mtLista(d, t)),
+        i=>i===0 ? 'Nº 1 esta semana' : `Top ${i+1} esta semana`);
       const F = (tit, ruta, o)=>vista.append(_mtFilaAsync(tit, _mtJ(ruta).then(d=>_mtLista(d, t)), o));
       F(`Tendencias en ${n}`, `/trending/${t}/week&language=es-ES&page=2`);
       F(t==='tv' ? 'En emisión' : 'En cines ahora', t==='tv' ? '/tv/on_the_air&language=es-ES' : '/movie/now_playing&language=es-ES&region=ES');
@@ -382,8 +384,9 @@
       const tit = _mtE('h2',{class:'mt-fila-tit'},'Lo más visto hoy');
       const rejilla = _mtE('div',{class:'mt-rejilla'});
       vista.append(_mtE('section',{class:'mt-fila mt-cab-vista'}, _mtE('div',{class:'mt-buscar'}, input), tit), rejilla);
-      const pintar = items=>rejilla.replaceChildren(...items.map(it=>_mtTarjeta(it)));
-      const inicial = ()=>_mtJ('/trending/all/day&language=es-ES').then(d=>{ if(vivo() && !input.value.trim()){ tit.textContent = 'Lo más visto hoy'; pintar(_mtLista(d).filter(x=>x.poster)); } }).catch(()=>{});
+      const pintar = items=>rejilla.replaceChildren(...(_mtInfantil() ? items.filter(_mtKidsApto) : items).map(it=>_mtTarjeta(it)));
+      const inicial = ()=>(_mtInfantil() ? _MT_K_FILAS.pixar[1]().then(a=>_MT_K_FILAS.series[1]().then(b=>_mtIntercalar(a,b))) : _mtJ('/trending/all/day&language=es-ES').then(d=>_mtLista(d)))
+        .then(l=>{ if(vivo() && !input.value.trim()){ tit.textContent = 'Lo más visto hoy'; pintar(l.filter(x=>x.poster)); } }).catch(()=>{});
       let tm = null, n = 0;
       input.addEventListener('input', ()=>{
         clearTimeout(tm);
@@ -394,7 +397,7 @@
           try{
             const d = await _tmdbJson(`/search/multi&language=es-ES&include_adult=false&query=${encodeURIComponent(q)}`);
             if(mi!==n || !vivo()) return;
-            const items = _mtLista(d).filter(x=>x.poster).sort((a,b)=>(b.raw.popularity||0)-(a.raw.popularity||0));
+            const items = _mtLista(d).filter(x=>x.poster && (!_mtInfantil() || _mtKidsApto(x))).sort((a,b)=>(b.raw.popularity||0)-(a.raw.popularity||0));
             tit.textContent = items.length ? `Resultados para «${q}»` : `Sin resultados para «${q}»`;
             pintar(items);
           }catch(e){ if(mi===n) tit.textContent = 'No se pudo buscar. Revisa la conexión.'; }
@@ -405,7 +408,7 @@
     }
 
     // ── Portada grande (carrusel con tráiler mudo) ──
-    function _mtParaHero(){ if(MT.hero){ MT.hero.parar(); MT.hero = null; } }
+    function _mtParaHero(){ if(MT.hero){ MT.hero.parar(); MT.hero = null; } if(MT.dest){ _mtDestParar(MT.dest); MT.dest = null; } }
     function _mtHero(items, etiqueta){
       if(!items.length) return _mtE('div',{});
       let i = 0, tmPasar = null, tmTrailer = null, x0 = null;
@@ -505,7 +508,7 @@
         it.voto>0 ? _mtE('span',{class:'mt-t-nota'}, _mtIc('estrella'), _notaFmt(it.voto)) : null);
       _mtPonerPrevista(sub, it);
       const info = _mtE('span',{class:'mt-t-info'}, _mtE('span',{class:'mt-t-tit'}, it.titulo), sub);
-      return _mtE('button',{type:'button',class:'mt-tarjeta','data-k':`${it.id}-${it.tipo}`,onclick:()=>mtAbrirFicha(it)},
+      return _mtE('button',{type:'button',class:'mt-tarjeta','data-k':`${it.id}-${it.tipo}`,onclick:e=>{ MT.origen = e.currentTarget.querySelector('.mt-poster') || e.currentTarget; mtAbrirFicha(it); }},
         opc.top ? _mtE('span',{class:'mt-num'+(opc.n<=3?' mt-num-podio':''),'aria-hidden':'true'}, String(opc.n)) : null,
         opc.top ? _mtE('span',{class:'mt-top-col'}, poster, info) : poster,
         opc.top ? null : info);
@@ -532,7 +535,7 @@
         const quedan = r.dur_seg>0 ? Math.max(1, Math.round((r.dur_seg-r.pos_seg)/60)) : null;
         const img = r.fondo ? _MT_IMG+'w500'+r.fondo : r.poster ? _MT_IMG+'w342'+r.poster : '';
         const it = _mtItem({id:r.tmdb_id, title:r.titulo, poster_path:r.poster, backdrop_path:r.fondo}, r.tipo);
-        return _mtE('button',{type:'button',class:'mt-ancha',onclick:()=>mtAbrirFicha(it)},
+        return _mtE('button',{type:'button',class:'mt-ancha','data-k':`${it.id}-${it.tipo}`,onclick:e=>{ MT.origen = e.currentTarget.querySelector('.mt-ancha-img') || e.currentTarget; mtAbrirFicha(it); }},
           _mtE('div',{class:'mt-ancha-img'}, img ? _mtE('img',{loading:'lazy',src:img,alt:''}) : null, _mtE('div',{class:'mt-barra-prog'}, _mtE('i',{style:`width:${pct}%`}))),
           _mtE('span',{class:'mt-t-tit'}, r.titulo||''),
           _mtE('span',{class:'mt-t-sub'}, [r.tipo==='tv' ? `T${r.temporada} · E${r.episodio}` : 'Película', quedan ? `quedan ${quedan} min` : ''].filter(Boolean).join(' · ')));
@@ -549,7 +552,10 @@
       if(!MT.ficha){ MT.scrollAntes = document.getElementById('mt').scrollTop; _mtPasoHistorial(); }
       MT.ficha = {it, d:null};
       if(MT.hero) MT.hero.parar();
-      box.hidden = false; box.scrollTop = 0;
+      if(MT.dest) _mtDestParar(MT.dest);
+      const nueva = box.hidden;
+      box.hidden = false; box.scrollTop = 0; box.classList.remove('mt-f-abajo');
+      if(nueva) _mtCrecerDesde(box); else MT.origen = null;
       document.documentElement.classList.add('mt-con-ficha');
       box.replaceChildren(
         it.fondo ? _mtE('div',{class:'mt-f-fondo'}, _mtE('img',{src:_MT_IMG+_mtFondoTam()+it.fondo,alt:''})) : _mtE('div',{class:'mt-f-fondo'}),
@@ -561,6 +567,7 @@
         d = await _mtJ(`/${it.tipo}/${it.id}&language=es-ES&append_to_response=credits,recommendations,${it.tipo==='tv'?'content_ratings':'release_dates'}`);
       }catch(e){ if(turno===MT.fichaTurno){ _aviso('No se pudo abrir la ficha.', true); mtCerrarFicha(); } return; }
       if(turno!==MT.fichaTurno || !MT.ficha) return;
+      if(_mtInfantil() && !_mtKidsAptoFicha(d, it.tipo)){ _aviso('No disponible en este perfil.'); mtCerrarFicha(); return; }
       MT.ficha.d = d;
       const f = MT.ficha;
       f.titulo = d.title || d.name || it.titulo;
@@ -572,6 +579,7 @@
     function mtCerrarFicha(sinScroll){
       if(!MT.ficha) return;
       MT.fichaTurno++;
+      try{ MT.ficha.pararVideo && MT.ficha.pararVideo(); }catch(e){}
       MT.ficha = null;
       const box = document.getElementById('mt-ficha');
       box.hidden = true; box.replaceChildren();
@@ -617,17 +625,18 @@
       if(poster && typeof _extraerColorPoster==='function') _extraerColorPoster(_MT_IMG+'w92'+poster).then(c=>{ if(c && MT.ficha===f) box.style.setProperty('--mt-tinte', `${c.r},${c.g},${c.b}`); });
       _mtPintarProgresoFicha(f);
       _mtNotasFicha(f);
+      _mtFichaVivo(f, box);
       const mas = document.getElementById('mt-f-mas');
       if(tv && f.temporadas && f.temporadas.length) mas.append(_mtTemporadas(f));
       const reparto = (d.credits && d.credits.cast || []).filter(p=>p.profile_path).slice(0,16);
-      if(reparto.length) mas.append(_mtE('section',{class:'mt-fila'}, _mtE('h2',{class:'mt-fila-tit'},'Reparto'),
+      if(reparto.length && !_mtInfantil()) mas.append(_mtE('section',{class:'mt-fila'}, _mtE('h2',{class:'mt-fila-tit'},'Reparto'),
         _mtScrollConFlechas(_mtE('div',{class:'mt-scroller mt-reparto'}, reparto.map(p=>_mtE('div',{class:'mt-persona'},
           _mtE('img',{loading:'lazy',src:_MT_IMG+'w185'+p.profile_path,alt:''}), _mtE('span',{class:'mt-t-tit'}, p.name), _mtE('span',{class:'mt-t-sub'}, p.character||'')))))));
       if(!tv && d.belongs_to_collection){
         const col = d.belongs_to_collection;
-        mas.append(_mtFilaAsync(col.name, _mtJ(`/collection/${col.id}&language=es-ES`).then(c=>(c.parts||[]).sort((a,b)=>(a.release_date||'9').localeCompare(b.release_date||'9')).map(r=>_mtItem(r,'movie')))));
+        mas.append(_mtFilaAsync(col.name, _mtJ(`/collection/${col.id}&language=es-ES`).then(c=>(c.parts||[]).sort((a,b)=>(a.release_date||'9').localeCompare(b.release_date||'9')).map(r=>_mtItem(r,'movie')).filter(x=>!_mtInfantil() || _mtKidsApto(x)))));
       }
-      const recs = _mtLista(d.recommendations);
+      const recs = _mtLista(d.recommendations).filter(x=>!_mtInfantil() || _mtKidsApto(x));
       if(recs.length) mas.append(_mtFilaAsync(tv ? 'Más series como esta' : 'Más como esta', Promise.resolve(recs), {prevista:true}));
     }
     function _mtEdad(d, tv){
@@ -645,6 +654,7 @@
       try{ const {data} = await sb.from('mi_biblioteca').select('visto,pendiente,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', it.id).eq('tipo', it.tipo).maybeSingle(); fila = data; }catch(e){}
       if(MT.ficha!==f) return;
       f.enLista = !!(fila && fila.pendiente);
+      f.visto = !!(fila && fila.visto);
       f.miNota = fila && fila.puntuacion;
       if(f.miNota) f.nota.replaceChildren(_mtE('span',{class:'mt-f-minota'}, 'Tu nota ', _mtE('b',{}, String(f.miNota))));
       else {
@@ -695,23 +705,52 @@
     function _mtBotonesFicha(f){
       if(MT.ficha!==f || !f.botones || f.pos==null) return;
       const tv = f.it.tipo==='tv', empezado = f.pos>60 && !(f.dur && f.pos/f.dur>0.95);
-      const lbl = tv ? `${empezado ? 'Reanudar' : 'Ver'} T${f.season} · E${f.episode}` : (empezado ? 'Reanudar' : 'Ver');
+      const cap = tv ? ` T${f.season} · E${f.episode}` : '';
+      const d = f.d, o = {id:f.it.id, tipo:f.it.tipo, t:f.titulo, poster:d.poster_path, f:d.release_date||d.first_air_date};
       const lista = _mtE('button',{type:'button',class:'mt-btn'+(f.enLista?' on':''),onclick:async ev=>{
         const b = ev.currentTarget; b.disabled = true;
-        const d = f.d, o = {id:f.it.id, tipo:f.it.tipo, t:f.titulo, poster:d.poster_path, f:d.release_date||d.first_air_date};
         const ok = await _lpGuardar(o, {pendiente:!f.enLista}, null);
         b.disabled = false;
-        if(ok){ f.enLista = !f.enLista; _aviso(f.enLista ? `＋ «${f.titulo}» en tu lista` : `«${f.titulo}» fuera de tu lista`); _mtBotonesFicha(f); }
-      }}, _mtIc(f.enLista ? 'ok' : 'mas'), 'Mi lista');
-      f.botones.replaceChildren(
-        _mtE('button',{type:'button',class:'mt-btn mt-btn-prim mt-btn-ver',onclick:()=>mtVer(_mtCtx(f))}, _mtIc('play'), lbl),
-        _mtE('button',{type:'button',class:'mt-btn',onclick:()=>abrirFuentes(_mtCtx(f))},'Fuentes'),
-        lista,
-        empezado ? _mtE('button',{type:'button',class:'mt-btn',onclick:()=>mtVer({..._mtCtx(f), desdeCero:true})}, _mtIc('reinicio'), 'Desde el principio') : null,
-        _mtE('button',{type:'button',class:'mt-btn mt-btn-ico',title:'Tráiler','aria-label':'Ver el tráiler',onclick:()=>_mtVerTrailer(f)}, _mtIc('video'), _mtE('span',{class:'mt-btn-ico-t'},'Tráiler')));
-      [...f.botones.childNodes].forEach(n=>{ if(n.nodeType===3) n.remove(); });
-      if(!_mtMovil() && !f.enfocado){ f.enfocado = true; f.botones.firstChild.focus({preventScroll:true}); }
+        if(ok){ f.enLista = !f.enLista; _aviso(f.enLista ? `«${f.titulo}» en tu lista` : `«${f.titulo}» fuera de tu lista`); _mtBotonesFicha(f); _mtFocoBoton(f, 'lista'); }
+      },'data-b':'lista'}, _mtIc(f.enLista ? 'ok' : 'mas'), 'Mi lista');
+      // Marcar vista y, una vez vista, tu nota
+      const prevista = ()=>_mtPrevista({...f.it, generos:(d.genres||[]).map(g=>g.id), voto:d.vote_average, fecha:d.release_date||d.first_air_date||'', raw:d});
+      const nota = ()=>_mtPanelNota(f.titulo, f.miNota ? null : prevista(), async n=>{
+        const ok = await _mtGuardarNota(o, n);
+        if(ok && MT.ficha===f){ f.miNota = n; f.visto = true; f.nota.replaceChildren(_mtE('span',{class:'mt-f-minota'}, 'Tu nota ', _mtE('b',{}, String(n)))); _mtBotonesFicha(f); }
+        return ok;
+      }, f.miNota || null);
+      const vista = f.visto
+        ? _mtE('button',{type:'button',class:'mt-btn','data-b':'vista',onclick:nota}, _mtIc('estrella'), f.miNota ? `Tu nota ${f.miNota}` : 'Tu nota')
+        : _mtE('button',{type:'button',class:'mt-btn','data-b':'vista',onclick:async ev=>{
+            const b = ev.currentTarget; b.disabled = true;
+            const ok = await _lpGuardar(o, {visto:true}, null);
+            b.disabled = false;
+            if(ok && MT.ficha===f){ f.visto = true; f.enLista = false; _mtBotonesFicha(f); _mtFocoBoton(f, 'vista'); if(!tv) nota(); }
+          }}, _mtIc('ok'), 'Marcar vista');
+      const fuentes = _mtE('button',{type:'button',class:'mt-btn','data-b':'fuentes',onclick:()=>abrirFuentes(_mtCtx(f))},'Fuentes');
+      const trailer = _mtE('button',{type:'button',class:'mt-btn mt-btn-ico',title:'Tráiler','aria-label':'Ver el tráiler','data-b':'trailer',onclick:()=>_mtVerTrailer(f)}, _mtIc('video'), _mtE('span',{class:'mt-btn-ico-t'},'Tráiler'));
+      f.prog.hidden = true;
+      if(empezado){
+        const pct = f.dur>0 ? Math.min(100, Math.max(2, f.pos/f.dur*100)) : 0;
+        const quedan = f.dur ? Math.max(1, Math.round((f.dur-f.pos)/60)) : null;
+        f.botones.replaceChildren(
+          _mtE('div',{class:'mt-f-fila1'},
+            _mtE('button',{type:'button',class:'mt-btn mt-btn-prim mt-btn-ver mt-btn-ancho','data-b':'ver',onclick:()=>mtVer(_mtCtx(f))}, _mtIc('play'), 'Reanudar'+cap),
+            _mtE('div',{class:'mt-f-reanudar'},
+              pct ? _mtE('div',{class:'mt-barra-prog'}, _mtE('i',{style:`width:${pct}%`})) : null,
+              _mtE('span',{}, quedan ? `Quedan ${_mtDur(quedan)}` : 'Empezada'))),
+          _mtE('div',{class:'mt-f-fila2'},
+            _mtE('button',{type:'button',class:'mt-btn','data-b':'cero',onclick:()=>mtVer({..._mtCtx(f), desdeCero:true})}, _mtIc('reinicio'), 'Desde el principio'),
+            fuentes, lista, vista, trailer));
+      }else{
+        f.botones.replaceChildren(_mtE('div',{class:'mt-f-fila2'},
+          _mtE('button',{type:'button',class:'mt-btn mt-btn-prim mt-btn-ver','data-b':'ver',onclick:()=>mtVer(_mtCtx(f))}, _mtIc('play'), 'Ver'+cap),
+          fuentes, lista, vista, trailer));
+      }
+      if(!_mtMovil() && !f.enfocado){ f.enfocado = true; f.botones.querySelector('.mt-btn').focus({preventScroll:true}); }
     }
+    function _mtFocoBoton(f, b){ if(!_mtMovil()) f.botones.querySelector(`[data-b="${b}"]`)?.focus({preventScroll:true}); }
     async function _mtVerTrailer(f){
       const key = await _mtTrailer(f.it);
       if(!key){ _aviso('No hay tráiler para este título.'); return; }
@@ -753,9 +792,10 @@
 
     // ── Ver: busca la mejor fuente que se ve en este aparato y empieza ──
     function mtVer(ctx){
-      document.getElementById('mt-cargando-tit').textContent = ctx.titulo + (ctx.tipo==='tv' ? ` · T${ctx.season} · E${ctx.episode}` : '');
+      _mtVisorPreparar();
+      const alAddon = _mtCargaCine(ctx);
       _mtCargando(true, 'Buscando la mejor fuente…');
-      verDirecto(ctx, t=>{ document.getElementById('mt-cargando-txt').textContent = t; })
+      verDirecto(ctx, t=>{ const x = document.getElementById('mt-cargando-txt'); if(x) x.textContent = t; }, alAddon)
         .then(()=>_mtCargando(false)).catch(e=>{ _mtCargando(false); _aviso('No se pudo empezar: '+(e && e.message || 'error'), true); });
     }
     // Desde la portada: hace falta la ficha (temporadas, por dónde vas) antes de elegir capítulo

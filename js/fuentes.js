@@ -504,7 +504,7 @@
     //    la mejor fuente que se puede ver en ESTE aparato (en el iPhone, nada de MKV ni audio DTS/TrueHD).
     //    Si ninguna se ve aquí, se abre la lista de fuentes (con VLC) para que elijas tú. «Fuentes» sigue abriendo la lista.
     //    estado(texto) recibe cómo va la búsqueda; devuelve 'play', 'lista' o 'cancelado'.
-    async function verDirecto(ctx, estado){
+    async function verDirecto(ctx, estado, alAddon){
       const turno = (window._vdTurno = (window._vdTurno||0) + 1);
       const vivo = ()=>turno===window._vdTurno;
       const decir = t=>{ if(vivo() && typeof estado==='function') estado(t); };
@@ -532,15 +532,21 @@
           if(pend<=0 || (seg>9 && buenas().length) || seg>20){ clearInterval(vigia); listo(); return; }
           decir(`Buscando la mejor fuente… ${resultados.length} encontradas`);
         }, 400);
+        // alAddon (opcional): el modo TV enseña cada addon buscando y cuántas fuentes trae
+        const avisar = (a, estado, n)=>{ if(vivo() && typeof alAddon==='function') try{ alAddon(a, estado, n); }catch(e){} };
         cands.forEach(a=>{
+          avisar(a, 'busca');
           (a.streams ? a.streams(ctx, imdb, ctx.season, ctx.episode) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid))).then(d=>{
             const raw = Array.isArray(d&&d.streams) ? d.streams : [];
+            let n = 0;
             raw.slice(0,500).forEach(original=>{
               const s = _fuenteLimpia(original); if(!s) return;
               const meta = _fteMetadatos(original);
               resultados.push({s, a, meta, clase:_clasificarFuente(s), compat:_fteCompat(s,meta), tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}});
+              n++;
             });
-          }).catch(()=>{}).finally(()=>{ pend--; });
+            avisar(a, n ? 'ok' : 'nada', n);
+          }).catch(()=>avisar(a, 'nada', 0)).finally(()=>{ pend--; });
         });
       });
       if(!vivo()) return 'cancelado';
