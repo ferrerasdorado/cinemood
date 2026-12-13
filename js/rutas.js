@@ -570,7 +570,7 @@
       return async ()=>{
         const uid = sesionActual.user.id;
         let error;
-        if(antes) ({ error } = await sb.from('mi_biblioteca').update({visto:antes.visto, pendiente:antes.pendiente, puntuacion:antes.puntuacion, episodios_vistos:antes.episodios_vistos}).eq('id', antes.id).eq('user_id', uid).eq('perfil_id', perfilActivo));
+        if(antes) ({ error } = await sb.from('mi_biblioteca').update({visto:antes.visto, pendiente:antes.pendiente, puntuacion:antes.puntuacion, episodios_vistos:antes.episodios_vistos, ...('historial' in antes ? {historial:antes.historial} : {})}).eq('id', antes.id).eq('user_id', uid).eq('perfil_id', perfilActivo));
         else{
           ({ error } = await sb.from('mi_biblioteca').delete().eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo));
           if(error) ({ error } = await sb.from('mi_biblioteca').update({visto:false, pendiente:false, puntuacion:null}).eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo));

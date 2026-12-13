@@ -1,6 +1,8 @@
 // CineMood · Ficha de película o serie: reparto, mis series, sagas, top 10 y estudios
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
+    // Notas siempre con coma decimal («8,4»), igual que la predicción «Para ti»
+    const _dec1 = v => (Number(v)||0).toFixed(1).replace('.', ',');
     // ══ REPARTO Y EQUIPO COMPLETOS (en series, de todas las temporadas, con episodios) ══
     const _DEPTOS = {Directing:'Dirección', Writing:'Guion', Production:'Producción', Sound:'Música y sonido', Camera:'Fotografía', Editing:'Montaje', Art:'Dirección artística', 'Costume & Make-Up':'Vestuario y maquillaje', 'Visual Effects':'Efectos visuales', Lighting:'Iluminación', Crew:'Equipo técnico', Creator:'Creación'};
     const _OFICIOS = {Director:'Dirección', Screenplay:'Guion', Writer:'Guion', Story:'Historia', Novel:'Novela', Characters:'Personajes', Producer:'Producción', 'Executive Producer':'Producción ejecutiva', 'Original Music Composer':'Música', 'Music Supervisor':'Supervisión musical', 'Director of Photography':'Dirección de fotografía', Editor:'Montaje', 'Production Design':'Diseño de producción', 'Art Direction':'Dirección artística', 'Costume Design':'Diseño de vestuario', 'Makeup Artist':'Maquillaje', Casting:'Casting', 'Visual Effects Supervisor':'Supervisión de efectos visuales', 'Sound Designer':'Diseño de sonido', 'Stunt Coordinator':'Coordinación de especialistas'};
@@ -125,7 +127,7 @@
               <span class="saga-n">${i+1}</span>
               <img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt="">
               <div class="fm-info"><div class="fm-t">${_escHtml(x.title)}</div>
-                <div class="fm-m">${x.release_date ? x.release_date.slice(0,4) : 'Sin fecha'}${x._r ? ' · '+formatDuracion(x._r) : ''}${x.vote_average ? ` · ★ ${x.vote_average.toFixed(1)}` : ''}</div></div>
+                <div class="fm-m">${x.release_date ? x.release_date.slice(0,4) : 'Sin fecha'}${x._r ? ' · '+formatDuracion(x._r) : ''}${x.vote_average ? ` · ★ ${_dec1(x.vote_average)}` : ''}</div></div>
               <span class="saga-e ${x._visto?'v':x._fut?'f':x._pend?'p':''}">${x._visto ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Vista' : x._fut ? (x.release_date ? new Date(x.release_date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}) : 'Próximamente') : x._pend ? '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg> Para ver' : '○ Sin ver'}</span>
             </div>`).join('')}</div>`;
       }catch(e){ if(turno===window._sagaTurno) cont.innerHTML = '<p class="rk-ayuda">No se pudo cargar la saga. Comprueba tu conexión.</p>'; }
@@ -220,7 +222,7 @@
           window._sug = r;
           el.innerHTML = r.map((x,i)=>{
             const per = x.media_type==='person', f = (x.release_date||x.first_air_date||'').slice(0,4);
-            const sub = per ? `${x.known_for_department==='Directing' ? 'Dirección' : 'Interpretación'}${x.known_for?.[0] ? ` · ${_escHtml(x.known_for[0].title||x.known_for[0].name||'')}` : ''}` : `${x.media_type==='tv'?'Serie':'Película'}${f ? ' · '+f : ''}${x.vote_average ? ` · ★ ${x.vote_average.toFixed(1)}` : ''}`;
+            const sub = per ? `${x.known_for_department==='Directing' ? 'Dirección' : 'Interpretación'}${x.known_for?.[0] ? ` · ${_escHtml(x.known_for[0].title||x.known_for[0].name||'')}` : ''}` : `${x.media_type==='tv'?'Serie':'Película'}${f ? ' · '+f : ''}${x.vote_average ? ` · ★ ${_dec1(x.vote_average)}` : ''}`;
             return `<button type="button" class="sug${per?' per':''}" onclick="abrirSugerencia(${i})"><img loading="lazy" src="https://image.tmdb.org/t/p/w92${per ? x.profile_path : x.poster_path}" alt=""><span class="sug-t"><b>${_escHtml(x.title||x.name||'')}</b><span>${sub}</span></span></button>`;
           }).join('');
         }catch(e){}
@@ -508,7 +510,7 @@
       setTimeout(colActualizarBotonFicha, 0);
       _pintarBotonAbandonada();
       _pintarBotonOcultar(false);
-      document.getElementById('d-antes').style.display='none';
+      _antesReiniciar();
       document.getElementById('d-siguiente').style.display='none'; window._sagaFicha=null;
       document.getElementById('d-titulo-header').textContent=p.title;
       const posterUrl = p.poster_path?'https://image.tmdb.org/t/p/w300'+p.poster_path:'';
@@ -521,7 +523,7 @@
       document.getElementById('d-titulo').textContent=p.title;
       { const a = document.getElementById('d-acaba'); a.hidden = true; a.textContent = ''; a.dataset.min = ''; }
       document.getElementById('d-meta').textContent=(p.release_date?p.release_date.substring(0,4):'')+(p._tipo==='tv'?' · Serie':' · Película');
-      document.getElementById('d-score').textContent=p.vote_average?p.vote_average.toFixed(1):'-';
+      document.getElementById('d-score').textContent=p.vote_average?_dec1(p.vote_average):'-';
       document.getElementById('d-votos').textContent='';
       document.getElementById('d-hero-backdrop-img').style.backgroundImage='linear-gradient(to bottom, #1b1d1c 0%, #1b1d1c 42%, var(--k-f5f3ef) 100%)';
       document.getElementById('d-hero-backdrop').style.transform='';
@@ -784,7 +786,7 @@
         const fondo = col.backdrop_path || (partes.find(x=>x.backdrop_path)||{}).backdrop_path;
         document.getElementById('d-coleccion-label').innerHTML = `<div class="saga-ban" style="${fondo ? `background-image:url(https://image.tmdb.org/t/p/w780${fondo})` : ''}" onclick="abrirSaga(${Number(d.belongs_to_collection.id)})">
             <div class="saga-ban-in">
-              <div class="saga-ban-k">Saga · ${pos}ª de ${partes.length}</div>
+              <div class="saga-ban-k">Saga · ${pos}.ª de ${partes.length}</div>
               <div class="saga-ban-t">${_escHtml(nombre)}</div>
               <div class="saga-ban-barra"><i style="width:${pct}%"></i></div>
               <div class="saga-ban-m">${vistas===partes.length ? '¡Las has visto todas!' : `${vistas} de ${partes.length} vistas`}${falta ? ` · te falta <b>${_escHtml(falta.title||falta.name)}</b>` : ''}</div>
@@ -794,7 +796,7 @@
         document.getElementById('d-coleccion').innerHTML = window.coleccionActual.map((p,i)=>{
           const visto = vistosSet.has(`${p.id}-movie`);
           const aqui = p.id===peliculaActual?.id;
-          return `<div class="similar-card saga-card${aqui?' aqui':''}" onclick="abrirDetalle(coleccionActual[${i}])"><div style="position:relative"><img loading="lazy" src="https://image.tmdb.org/t/p/w200${p.poster_path}" alt="${_escHtml(p.title)}"><span class="saga-num">${i+1}</span>${aqui?'<span class="saga-aqui">Estás aquí</span>':''}${visto?'<div style="position:absolute;top:6px;right:6px;background:rgba(61,102,81,0.95);color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.4)"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12l5 5L19 7"/></svg></div>':''}</div><div class="similar-titulo">${_escHtml(p.title)}</div><div class="similar-meta">${p.release_date?p.release_date.substring(0,4):''} · ★${p.vote_average?p.vote_average.toFixed(1):'-'}</div></div>`;
+          return `<div class="similar-card saga-card${aqui?' aqui':''}" onclick="abrirDetalle(coleccionActual[${i}])"><div style="position:relative"><img loading="lazy" src="https://image.tmdb.org/t/p/w200${p.poster_path}" alt="${_escHtml(p.title)}"><span class="saga-num">${i+1}</span>${aqui?'<span class="saga-aqui">Estás aquí</span>':''}${visto?'<div style="position:absolute;top:6px;right:6px;background:rgba(61,102,81,0.95);color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.4)"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12l5 5L19 7"/></svg></div>':''}</div><div class="similar-titulo">${_escHtml(p.title)}</div><div class="similar-meta">${[p.release_date?p.release_date.substring(0,4):'', p.vote_average?'★ '+_dec1(p.vote_average):''].filter(Boolean).join(' · ')}</div></div>`;
         }).join('');
         box.style.display='block';
       }catch(e){ /* se queda oculta: no rompe el resto de la ficha */ }
@@ -822,33 +824,24 @@
       if(await _lpGuardar({id:x.id, tipo:'movie', t:x.title, poster:x.poster_path, f:x.release_date}, {pendiente:true}, `＋ «${x.title}» añadida a «Para ver»`)){ (window._descPend = window._descPend || new Set()).add(`${x.id}-movie`); btn.outerHTML = '<span class="d-sig-ya"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg> Añadida a «Para ver»</span>'; }
       else btn.disabled = false;
     }
-    // Orden de la saga en la ficha: avisa si te faltan anteriores y, aunque no falte nada, deja consultar el orden
+    // «Antes de verla»: cuántas anteriores tiene y si ya las has visto (el orden y el progreso, en la tarjeta de la saga)
     function _pintarAntesVe(d, col, partes, vistosSet){
-      const el = document.getElementById('d-antes'); if(!el) return;
-      el.style.display = 'none'; el.classList.remove('ok');
+      const el = document.getElementById('d-antes-saga'); if(!el) return;
+      el.hidden = true; el.className = 'd-antes-saga';
       const hoy = new Date().toISOString().slice(0,10), idx = partes.findIndex(x=>x.id===d.id);
-      if(idx<0 || partes.length<2) return;
-      const saga = String(col.name||'').replace(/\s*[-–:]\s*Colecci[oó]n$/i,'').replace(/^Colecci[oó]n\s+(de\s+)?/i,'').trim();
-      const deSaga = saga ? ` de <b>${_escHtml(saga)}</b>` : ' de su saga';
+      if(idx<1) return _antesVis();
       const anteriores = partes.slice(0,idx).filter(x=>x.release_date && x.release_date<=hoy);
-      const faltan = vistosSet.has(`${d.id}-movie`) ? [] : anteriores.filter(x=>!vistosSet.has(`${x.id}-movie`));
-      window._antesFaltan = partes.map(x=>({...x, _tipo:'movie', title:x.title||x.name}));
-      const fila = (x,i) => {
-        const esta = i===idx, vista = vistosSet.has(`${x.id}-movie`), futura = !x.release_date || x.release_date>hoy;
-        return `<button type="button" class="d-antes-f${esta?' esta':''}${vista?' vista':''}" ${esta ? 'disabled' : `onclick="abrirDetalle(_antesFaltan[${i}])"`}>
-          <span class="d-antes-n">${i+1}</span><span class="d-antes-tt">${_escHtml(x.title)}${x.release_date ? ` <span>(${x.release_date.slice(0,4)})</span>` : ''}</span>
-          <span class="d-antes-e">${esta ? 'Esta' : vista ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Vista' : futura ? 'Próximamente' : '○ Sin ver'}</span></button>`;
-      };
-      let cab;
-      if(faltan.length) cab = `Es la ${idx+1}.ª película${deSaga}. ${anteriores.length>1 ? `Te ${faltan.length===1?'falta':'faltan'} <b>${faltan.length} de ${anteriores.length}</b> anteriores${faltan.length===1 ? `: ${_escHtml(faltan[0].title||faltan[0].name)}` : ''}.` : `Antes te falta <b>${_escHtml(faltan[0].title||faltan[0].name)}</b>.`}`;
+      if(!anteriores.length) return _antesVis();
+      const n = anteriores.length, faltan = anteriores.filter(x=>!vistosSet.has(`${x.id}-movie`));
+      const cuantas = n===1 ? 'la anterior' : `las ${n} anteriores`;
+      window._antesFaltan = faltan.map(x=>({...x, _tipo:'movie', title:x.title||x.name}));
+      if(!sesionActual) el.innerHTML = `${_icoAntes('saga')}<span>Mejor después de ver ${cuantas}</span>`;
+      else if(!faltan.length) el.innerHTML = `${_icoAntes('ok')}<span>Mejor después de ver ${cuantas} · <b>ya ${n===1?'la has visto':'las has visto'}</b></span>`;
       else{
-        el.classList.add('ok');
-        cab = `Es la ${idx+1}.ª de ${partes.length} películas${deSaga}.${anteriores.length ? ` Has visto ${anteriores.length===1 ? 'la anterior' : `las ${anteriores.length} anteriores`}.` : ''}`;
+        el.classList.add('aviso');
+        el.innerHTML = `${_icoAntes('aviso')}<span>Mejor después de ver ${cuantas} · te ${faltan.length===1?'falta':'faltan'} ${faltan.slice(0,2).map((x,i)=>`<button type="button" class="d-antes-ir" onclick="abrirDetalle(_antesFaltan[${i}])">${_escHtml(x.title)}</button>`).join(faltan.length===2?' y ':', ')}${faltan.length>2 ? ` y ${faltan.length-2} más` : ''}</span>`;
       }
-      el.innerHTML = `<div class="d-antes-t">${cab}</div>
-        <button type="button" class="d-antes-toggle" onclick="const l=this.nextElementSibling;l.hidden=!l.hidden;this.textContent=l.hidden?'Ver el orden de la saga ▾':'Ocultar el orden ▴'">Ver el orden de la saga ▾</button>
-        <div class="d-antes-lista" hidden>${window._antesFaltan.map(fila).join('')}</div>`;
-      el.style.display = 'block';
+      el.hidden = false; _antesVis();
     }
     async function cargarDetallesCompletos(id,tipo){
       // Si mientras tanto se abre otra ficha, estos datos ya no se pintan (evita mezclar títulos)
@@ -881,7 +874,7 @@
         document.getElementById('d-sinopsis').innerHTML=_sinopsisEnfasis(sinopsis, d);
         _sinopsisRecortar();
         // la nota de TMDB llega aquí aunque la ficha se abriera desde un sitio que no la traía (Mi lista, enlaces…)
-        if(d.vote_average){ p.vote_average=d.vote_average; document.getElementById('d-score').textContent=d.vote_average.toFixed(1); }
+        if(d.vote_average){ p.vote_average=d.vote_average; document.getElementById('d-score').textContent=_dec1(d.vote_average); }
         if(d.vote_count){const v=d.vote_count>=1000?(d.vote_count/1000).toFixed(1)+'K':d.vote_count;document.getElementById('d-votos').textContent=`· ${v} votos`;}
         const items=[];
         if(tipo==='movie'){
@@ -948,6 +941,7 @@
         window.serieDetalleActual = d;
         window.tvIdActual = id;
         window.episodiosCache = {};
+        _epProgCargar(p);
         if(typeof _completarVistaSinCapitulos==='function') _completarVistaSinCapitulos();
         renderProgresoTemporadas();
         if(!seasons.length)return;
@@ -960,7 +954,7 @@
             <img loading="lazy" class="temporada-poster" src="${s.poster_path?'https://image.tmdb.org/t/p/w92'+s.poster_path:''}" alt="${_escHtml(s.name)}">
             <div class="temporada-info">
               <div class="temporada-nombre">${_escHtml(s.name)}</div>
-              <div class="temporada-meta">${s.air_date?s.air_date.substring(0,4):''} · ${s.episode_count} episodios</div>
+              <div class="temporada-meta">${[s.air_date?s.air_date.substring(0,4):'', `${s.episode_count} ${s.episode_count===1?'episodio':'episodios'}`].filter(Boolean).join(' · ')}</div>
               ${sesionActual && (!s.air_date || s.air_date<=new Date().toISOString().slice(0,10)) ? `<label class="temp-nota">Tu nota <select onchange="guardarNotaTemporada(${id},${s.season_number},this.value)"><option value="">—</option>${Array.from({length:10},(_,k)=>10-k).map(n=>`<option value="${n}"${(_notasTempLeer()[id]||{})[s.season_number]==n?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}
               ${s.overview?`<div class="temporada-sinopsis" role="button" tabindex="0" aria-expanded="false" onclick="this.classList.toggle('abierta');this.setAttribute('aria-expanded',this.classList.contains('abierta'))">${_escHtml(s.overview)}</div>`:''}
               <div class="link-sutil" id="toggle-temp-${s.season_number}" data-abierto="0" onclick="toggleEpisodiosSeason(${s.season_number})">▸ Ver episodios (${vistos}/${s.episode_count} vistos)</div>
@@ -1100,25 +1094,38 @@
       const cont = document.getElementById(`episodios-temp-${seasonNumber}`);
       if(!cont) return;
       const episodios = window.episodiosCache?.[seasonNumber] || [];
-      const vistos = window.episodiosVistosGuardado?.[seasonNumber] || [];
       if(window._calorTemps) _pintarCalor(window._calorTemps);   // el mapa marca los vistos al día
       if(!episodios.length){ cont.innerHTML = '<span style="color:var(--k-767973);font-size:12px">Todavía no hay episodios listados para esta temporada.</span>'; return; }
       const hoyISO = new Date().toISOString().slice(0,10);
       const mejores = _mejoresEpisodios(episodios, episodios.length > 12 ? 3 : 2);
+      const ico = {
+        visto:'<svg class="ep-on" viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>',
+        siguiente:'<svg class="ep-sig" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" stroke="none"/></svg>',
+        medias:'<svg class="ep-med" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>',
+        saltado:'<svg class="ep-salt" viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor" stroke="none"/></svg>',
+        sinemitir:'<svg class="ep-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+        pendiente:'<svg class="ep-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>'};
       cont.innerHTML = episodios.map(ep=>{
+        const e = ep.episode_number, est = _epEstado(seasonNumber, ep), oculto = _spoilerOculta(seasonNumber, est.k);
         const fecha = ep.air_date ? new Date(ep.air_date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric', month:'short', year:'numeric'}) : '';
-        const nota = _notaFiable(ep) ? `★ ${ep.vote_average.toFixed(1)}` : '';
+        const nota = _notaFiable(ep) ? `★ ${_dec1(ep.vote_average)}` : '';
         const meta = [fecha && (ep.air_date>hoyISO ? 'Se emite el '+fecha : fecha), ep.runtime ? ep.runtime+' min' : '', nota].filter(Boolean).join(' · ');
+        const nombre = _escHtml(ep.name||'Episodio '+e);
+        const tag = est.k==='siguiente' ? '<span class="ep-tag sig">Siguiente</span>' : est.k==='medias' ? `<span class="ep-tag med">${est.pct} %</span>` : est.k==='saltado' ? '<span class="ep-tag salt">Saltado</span>' : est.k==='sinemitir' ? '<span class="ep-tag lock">Sin emitir</span>' : '';
+        const tit = oculto ? `<button type="button" class="spoiler" aria-label="Título oculto: mostrar" onclick="event.stopPropagation();_spoilerVer(this)"><span aria-hidden="true">${nombre}</span></button>` : nombre;
+        const marcar = est.k==='sinemitir' ? '' : `onclick="toggleEpisodioVisto(${seasonNumber},${e})"`;
         return `
-        <div class="episodio-row${mejores.has(ep.episode_number)?' mejor':''}" onclick="toggleEpisodioVisto(${seasonNumber},${ep.episode_number})">
-          <span class="episodio-check">${vistos.includes(ep.episode_number)?'<svg class="ep-on" viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>':'<svg class="ep-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>'}</span>
+        <div class="episodio-row est-${est.k}${mejores.has(e)?' mejor':''}" data-s="${seasonNumber}" data-e="${e}" ${marcar}>
+          <span class="episodio-check">${ico[est.k]}</span>
           <div class="episodio-info">
-            <span class="episodio-nombre">${ep.episode_number}. ${_escHtml(ep.name||'Episodio '+ep.episode_number)}${mejores.has(ep.episode_number)?' <span class="episodio-top" title="De los mejor valorados de la temporada">Top</span>':''}</span>
+            <span class="episodio-nombre">${e}. ${tit}${mejores.has(e)?' <span class="episodio-top" title="De los mejor valorados de la temporada">Top</span>':''}${tag}</span>
             ${meta ? `<span class="episodio-meta">${meta}</span>` : ''}
+            ${est.k==='medias' ? `<span class="ep-barra"><i style="width:${est.pct}%"></i></span>` : ''}
             ${ep.overview ? `<button type="button" class="episodio-ver" onclick="event.stopPropagation();verSinopsisEpisodio(this)">Ver de qué va ▾</button>
               <p class="episodio-sinopsis" hidden onclick="event.stopPropagation()">${_escHtml(ep.overview)}${ep._sinopsisEn ? ' <em>(en inglés: no está traducida en TMDB)</em>' : ''}</p>` : ''}
           </div>
-          <span class="episodio-play" role="button" aria-label="Ver fuentes del episodio ${ep.episode_number}" onclick="event.stopPropagation();abrirFuentesEpisodio(${seasonNumber},${ep.episode_number})">▶</span>
+          ${sesionActual ? `<button type="button" class="episodio-mas" aria-label="Opciones del episodio ${e}" onclick="event.stopPropagation();abrirMenuEpisodio(${seasonNumber},${e})"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>` : ''}
+          ${est.k==='sinemitir' ? '' : `<span class="episodio-play" role="button" aria-label="Ver fuentes del episodio ${e}" onclick="event.stopPropagation();abrirFuentesEpisodio(${seasonNumber},${e})">▶</span>`}
         </div>`;
       }).join('');
     }
@@ -1147,7 +1154,7 @@
       const todos = temps.filter(Boolean).flatMap(t=>(t.episodes||[]).map(e=>({...e, season_number:t.season_number})));
       const top = todos.filter(e=>_notaFiable(e) && e.vote_count>=10).sort((a,b)=>b.vote_average-a.vote_average || b.vote_count-a.vote_count).slice(0,3);
       if(!top.length || top[0].vote_average < 7.5) return;
-      el.innerHTML = `<div class="mejor-ep-t">Los episodios mejor valorados</div>` + top.map(e=>`<div class="mejor-ep-f"><b>T${e.season_number} · E${e.episode_number}</b> ${_escHtml(e.name||'')} <span>★ ${e.vote_average.toFixed(1)}</span></div>`).join('');
+      el.innerHTML = `<div class="mejor-ep-t">Los episodios mejor valorados</div>` + top.map(e=>`<div class="mejor-ep-f"><b>T${e.season_number} · E${e.episode_number}</b> ${_spoilerOculta(e.season_number, _epEstado(e.season_number, e).k) ? `<button type="button" class="spoiler" aria-label="Título oculto: mostrar" onclick="_spoilerVer(this)"><span aria-hidden="true">${_escHtml(e.name||'')}</span></button>` : _escHtml(e.name||'')} <span>★ ${_dec1(e.vote_average)}</span></div>`).join('');
       el.style.display = 'block';
     }
     // Mapa de calor: cada capítulo es una casilla del color de su nota (temporadas en columnas)
@@ -1159,19 +1166,30 @@
       window._calorTemps = temps;
       const ts = temps.filter(t=>t.season_number>0 && (t.episodes||[]).length).sort((a,b)=>a.season_number-b.season_number);
       const conNota = ts.reduce((n,t)=>n+t.episodes.filter(_notaFiable).length, 0);
-      if(!ts.length || conNota < 6){ el.hidden = true; return; }
+      const puedeProg = !!sesionActual;
+      let modo = puedeProg ? _calorModo() : 'notas';
+      if(!ts.length || (conNota < 6 && !puedeProg)){ el.hidden = true; return; }
+      if(modo==='notas' && conNota < 6) modo = 'progreso';   // sin notas suficientes, solo tu progreso
       const filas = Math.min(40, Math.max(...ts.map(t=>t.episodes.length)));
-      const vistos = window.episodiosVistosGuardado || {};
-      const f = v => v.toFixed(1).replace('.', ',');
+      const f = v => _dec1(v);
+      const marca = {visto:'✓', siguiente:'▶', saltado:'⏭', sinemitir:'<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8.5a3 3 0 0 1 6 0V11"/></svg>', pendiente:''};
       const col = t => `<div class="calor-col"><div class="calor-s">T${t.season_number}</div>` + Array.from({length:filas}, (_,i)=>{
         const e = t.episodes[i]; if(!e) return '<div class="calor-c vacia"></div>';
-        const visto = (vistos[t.season_number]||[]).includes(e.episode_number);
-        const ok = _notaFiable(e), tit = `T${t.season_number} · E${e.episode_number} ${e.name||''}${ok ? ' · ★ '+f(e.vote_average) : ' · sin nota todavía'}${visto ? ' · visto' : ''}`;
-        return `<button type="button" class="calor-c${ok?'':' sin'}${visto?' visto':''}" style="${ok?`--c:${_calorColor(e.vote_average)}`:''}" title="${_escHtml(tit)}" aria-label="${_escHtml(tit)}" data-s="${t.season_number}" data-e="${e.episode_number}" onclick="calorIr(${t.season_number},${e.episode_number})">${ok ? f(e.vote_average) : ''}</button>`;
+        const est = _epEstado(t.season_number, e), visto = est.k==='visto';
+        const ok = _notaFiable(e), oculto = _spoilerOculta(t.season_number, est.k);
+        const estTxt = {visto:'visto', medias:`a medias (${est.pct} %)`, siguiente:'el siguiente', saltado:'saltado', sinemitir:'sin emitir', pendiente:'pendiente'}[est.k];
+        const tit = `T${t.season_number} · E${e.episode_number}${oculto ? '' : ' '+(e.name||'')}${ok ? ' · ★ '+f(e.vote_average) : ''}${puedeProg ? ' · '+estTxt : ''}`;
+        const cont = modo==='progreso' ? (est.k==='medias' ? est.pct : marca[est.k]) : (ok ? f(e.vote_average) : '');
+        const cls = modo==='progreso' ? ` prog est-${est.k}` : `${ok?'':' sin'}${visto?' visto':''}`;
+        return `<button type="button" class="calor-c${cls}" style="${modo==='notas' && ok ? `--c:${_calorColor(e.vote_average)}` : modo==='progreso' && est.k==='medias' ? `--p:${est.pct}%` : ''}" title="${_escHtml(tit)}" aria-label="${_escHtml(tit)}" data-s="${t.season_number}" data-e="${e.episode_number}" onclick="calorIr(${t.season_number},${e.episode_number})">${cont}</button>`;
       }).join('') + '</div>';
-      el.innerHTML = `<div class="curva-t">Mapa de capítulos</div>
+      const leyenda = modo==='progreso'
+        ? `<span><i class="est-visto"></i>Visto</span><span><i class="est-medias"></i>A medias</span><span><i class="est-siguiente"></i>Siguiente</span><span><i class="est-pendiente"></i>Pendiente</span><span><i class="est-sinemitir"></i>Sin emitir</span><span><i class="est-saltado"></i>Saltado</span>`
+        : `<span><i style="--c:#c43d36"></i>flojo</span><span><i style="--c:#e2c547"></i>normal</span><span><i style="--c:#4aa860"></i>bueno</span><span><i style="--c:#17693b"></i>top</span>${puedeProg ? '<span><i class="visto-i"></i>visto</span>' : ''}`;
+      const selector = puedeProg ? `<span class="calor-modo" role="group" aria-label="Qué enseña el mapa">${conNota>=6 ? `<button type="button" class="${modo==='notas'?'on':''}" aria-pressed="${modo==='notas'}" onclick="_calorModo('notas')">Notas</button>` : ''}<button type="button" class="${modo==='progreso'?'on':''}" aria-pressed="${modo==='progreso'}" onclick="_calorModo('progreso')">Tu progreso</button></span>` : '';
+      el.innerHTML = `<div class="curva-t calor-cab">Mapa de capítulos${selector}</div>
         <div class="calor-wrap"><div class="calor-ejes"><div class="calor-s"></div>${Array.from({length:filas},(_,i)=>`<div class="calor-n">${i+1}</div>`).join('')}</div>${ts.map(col).join('')}</div>
-        <div class="calor-leyenda"><span><i style="--c:#c43d36"></i>flojo</span><span><i style="--c:#e2c547"></i>normal</span><span><i style="--c:#4aa860"></i>bueno</span><span><i style="--c:#17693b"></i>top</span><span><i class="visto-i"></i>visto</span></div>`;
+        <div class="calor-leyenda">${leyenda}</div>`;
       el.hidden = false;
     }
     // Desde el mapa: abre esa temporada y lleva al capítulo, resaltándolo un momento
@@ -1243,8 +1261,9 @@
       }
     }
 
-    async function toggleEpisodioVisto(seasonNumber, episodeNumber){
+    async function toggleEpisodioVisto(seasonNumber, episodeNumber, sinPreguntar){
       if(!sesionActual){ mostrarCuenta(); return; }
+      const fichaInicial = peliculaActual;
       const guardado = { ...(window.episodiosVistosGuardado||{}) };
       const actuales = guardado[seasonNumber] ? [...guardado[seasonNumber]] : [];
       const idx = actuales.indexOf(episodeNumber);
@@ -1255,6 +1274,7 @@
         // ¿y lo anterior? Útil si empiezas a apuntar una serie a medias
         const faltanAqui = Array.from({length:episodeNumber-1},(_,i)=>i+1).filter(n=>!actuales.includes(n));
         tempsAnteriores = (window.temporadasSeriesActual||[]).filter(se=>se.season_number<seasonNumber && (guardado[se.season_number]||[]).length < (se.episode_count||0));
+        if(sinPreguntar){ faltanAqui.length = 0; tempsAnteriores = []; }
         if(faltanAqui.length || tempsAnteriores.length){
           const partes = [];
           if(tempsAnteriores.length) partes.push(tempsAnteriores.length===1 ? `la temporada ${tempsAnteriores[0].season_number} entera` : `las temporadas ${tempsAnteriores.map(t=>t.season_number).join(', ').replace(/, (\d+)$/,' y $1')} enteras`);
@@ -1469,6 +1489,7 @@
         h.addEventListener('touchmove', e=>{ if(y0!==null && e.touches[0].clientY - y0 > 60){ y0 = null; cerrarMasAcciones(); } }, {passive:true});
       }
       window._masFoco = document.activeElement;
+      _hojaAbierta('d-mas-hoja', ()=>cerrarMasAcciones());
       f.hidden = false; h.hidden = false;
       requestAnimationFrame(()=>{ f.classList.add('abierta'); h.classList.add('abierta'); });
       const primero = [...h.querySelectorAll('.d-accion-btn, button')].find(x=>x.offsetParent!==null);
@@ -1477,11 +1498,11 @@
     function cerrarMasAcciones(sinAnimar){
       const h = document.getElementById('d-mas-hoja'), f = document.getElementById('d-mas-fondo'); if(!h || !f || h.hidden) return;
       h.classList.remove('abierta'); f.classList.remove('abierta');
+      _hojaCerrada('d-mas-hoja');
       const fin = ()=>{ h.hidden = true; f.hidden = true; };
       if(sinAnimar || matchMedia('(prefers-reduced-motion: reduce)').matches) fin(); else setTimeout(fin, 220);
       if(!sinAnimar && window._masFoco && window._masFoco.focus) window._masFoco.focus({preventScroll:true});
     }
-    document.addEventListener('keydown', e=>{ if(e.key==='Escape') cerrarMasAcciones(); });
 
     // ── «Su ADN»: qué tiene de cada ánimo (en %) y sus temas; al tocar uno, títulos parecidos debajo ──
     // El % sale de sus géneros (pesa más el principal), de sus palabras clave de TMDB y de su nota. Es una estimación.
@@ -1595,7 +1616,7 @@
           .map(r=>({...r, _tipo:t, title:r.title||r.name, release_date:r.release_date||r.first_air_date}));
         window._fadnLista = lista;
         const cont = fila.querySelector('.similares-scroll');
-        cont.innerHTML = lista.length ? lista.map((r,i)=>`<div class="similar-card fadn-card" style="animation-delay:${i*40}ms" onclick="abrirDetalle(_fadnLista[${i}])" ${_lp({id:r.id,tipo:r._tipo,t:r.title,poster:r.poster_path,f:r.release_date})}><img loading="lazy" src="https://image.tmdb.org/t/p/w200${r.poster_path}" alt="${_escHtml(r.title)}">${vistos.has(`${r.id}-${t}`)?'<span class="fadn-vista">Vista</span>':''}<div class="similar-titulo">${_escHtml(r.title)}</div><div class="similar-meta">${r.release_date?r.release_date.substring(0,4):''} · ★${r.vote_average?r.vote_average.toFixed(1):'-'}</div></div>`).join('')
+        cont.innerHTML = lista.length ? lista.map((r,i)=>`<div class="similar-card fadn-card" style="animation-delay:${i*40}ms" onclick="abrirDetalle(_fadnLista[${i}])" ${_lp({id:r.id,tipo:r._tipo,t:r.title,poster:r.poster_path,f:r.release_date})}><img loading="lazy" src="https://image.tmdb.org/t/p/w200${r.poster_path}" alt="${_escHtml(r.title)}">${vistos.has(`${r.id}-${t}`)?'<span class="fadn-vista">Vista</span>':''}<div class="similar-titulo">${_escHtml(r.title)}</div><div class="similar-meta">${[r.release_date?r.release_date.substring(0,4):'', r.vote_average?'★ '+_dec1(r.vote_average):''].filter(Boolean).join(' · ')}</div></div>`).join('')
           : '<span class="txt-suave">No hemos encontrado títulos parecidos.</span>';
       }catch(e){ if(peliculaActual===p && window._fadnAbierto===clave){ const c = fila.querySelector('.similares-scroll'); if(c) c.innerHTML = '<span class="txt-suave">No se ha podido cargar. Vuelve a tocarlo para reintentar.</span>'; window._fadnAbierto = null; } }
     }
@@ -1603,7 +1624,7 @@
     // ── Bloques plegables: cada bloque con título se abre y se cierra con su flecha; por defecto, cerrados ──
     // Se hace por clase en la caja (no se mueve nada de sitio), así sirve también para los bloques que se repintan solos.
     // Abiertos de serie (con su flecha para cerrarlos): sinopsis, «Su ADN», reparto y, en series, tu progreso
-    const PLEG_ABIERTOS = '#d-sinopsis-box, #d-adn-box, #d-reparto-box, #d-progreso-temporadas-box';
+    const PLEG_ABIERTOS = '#d-sinopsis-box, #d-adn-box, #d-reparto-box, #d-progreso-temporadas-box, #d-historial';
     function _plegPreparar(){
       document.querySelectorAll('#p-detalle .detalle-box').forEach(b=>{
         const l = b.firstElementChild; if(!l || !l.classList.contains('detalle-box-label')) return;
@@ -1697,7 +1718,7 @@
       for(const se of seasons){
         if(se.season_number < ult.temporada) continue;
         const desde = se.season_number===ult.temporada ? ult.episodio + 1 : 1;
-        for(let e = desde; e <= se.episode_count; e++){ if(!(guardado[se.season_number]||[]).includes(e)){ sig = {s: se.season_number, e}; break; } }
+        for(let e = desde; e <= se.episode_count; e++){ if(!(guardado[se.season_number]||[]).includes(e) && !_epSaltado(se.season_number, e)){ sig = {s: se.season_number, e}; break; } }
         if(sig) break;
       }
       if(sig && emitido(sig.s, sig.e)){
@@ -1754,10 +1775,10 @@
         let y0 = null;
         h.addEventListener('touchstart', e=>{ y0 = h.scrollTop<=0 ? e.touches[0].clientY : null; }, {passive:true});
         h.addEventListener('touchmove', e=>{ if(y0!==null && e.touches[0].clientY - y0 > 60){ y0 = null; _fhCerrar(id); } }, {passive:true});
-        document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !h.hidden) _fhCerrar(id); });
       }
       h.innerHTML = '<div class="d-hoja-asa" aria-hidden="true"></div>' + html;
       h._foco = document.activeElement;
+      _hojaAbierta(id, ()=>_fhCerrar(id));
       f.hidden = false; h.hidden = false; h.scrollTop = 0;
       requestAnimationFrame(()=>{ f.classList.add('abierta'); h.classList.add('abierta'); });
       return h;
@@ -1765,6 +1786,7 @@
     function _fhCerrar(id){
       const f = document.getElementById(id+'-fondo'), h = document.getElementById(id); if(!h || h.hidden) return;
       h.classList.remove('abierta'); f.classList.remove('abierta');
+      _hojaCerrada(id);
       setTimeout(()=>{ h.hidden = true; f.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
       if(h._foco && h._foco.focus && h._foco.isConnected) h._foco.focus({preventScroll:true});
     }
@@ -1772,33 +1794,9 @@
     // ══ Mapa de capítulos: toque largo (o clic derecho) sobre una casilla = tarjeta del episodio ══
     function _epBuscar(s, e){
       const t = (window._calorTemps||[]).find(x=>x.season_number===s);
-      return t && (t.episodes||[]).find(x=>x.episode_number===e);
+      return (t && (t.episodes||[]).find(x=>x.episode_number===e)) || (window.episodiosCache?.[s]||[]).find(x=>x.episode_number===e);
     }
-    function abrirTarjetaEpisodio(s, e){
-      const ep = _epBuscar(s, e); if(!ep) return;
-      const visto = ((window.episodiosVistosGuardado||{})[s]||[]).includes(e);
-      const nota = _notaFiable(ep) ? `<span class="ept-nota" style="--c:${_calorColor(ep.vote_average)}">★ ${ep.vote_average.toFixed(1).replace('.', ',')}</span>` : '';
-      let fecha = '';
-      if(ep.air_date){ try{ fecha = new Date(ep.air_date+'T12:00').toLocaleDateString('es-ES', {day:'numeric', month:'short', year:'numeric'}); }catch(err){} }
-      const meta = [nota, ep.runtime ? `${ep.runtime} min` : '', fecha].filter(Boolean).join('<i>·</i>');
-      _fhAbrir('ept-hoja', `
-        ${ep.still_path ? `<div class="ept-img"><img src="https://image.tmdb.org/t/p/w500${ep.still_path}" alt=""></div>` : ''}
-        <div class="ept-te">T${s} · E${e}</div>
-        <div class="ept-tit">${_escHtml(ep.name || `Episodio ${e}`)}</div>
-        ${meta ? `<div class="ept-meta">${meta}</div>` : ''}
-        ${ep.overview ? `<div class="ept-sin">${_escHtml(ep.overview)}</div>` : ''}
-        <div class="ept-acc">
-          <button type="button" class="ept-b${visto ? ' hecho' : ''}" id="ept-visto" onclick="tarjetaEpisodioVisto(${s},${e})">${visto ? '✓ Visto' : 'Marcar visto'}</button>
-          <button type="button" class="ept-b principal" onclick="_fhCerrar('ept-hoja'); calorIr(${s},${e})">Ir al capítulo</button>
-        </div>`, 'ept-hoja');
-    }
-    async function tarjetaEpisodioVisto(s, e){
-      const b = document.getElementById('ept-visto'); if(b) b.disabled = true;
-      try{ await toggleEpisodioVisto(s, e); }catch(err){}
-      const visto = ((window.episodiosVistosGuardado||{})[s]||[]).includes(e);
-      if(b){ b.disabled = false; b.classList.toggle('hecho', visto); b.textContent = visto ? '✓ Visto' : 'Marcar visto'; }
-      if(window._calorTemps) _pintarCalor(window._calorTemps);
-    }
+    function abrirTarjetaEpisodio(s, e){ abrirMenuEpisodio(s, e, true); }
     (function(){
       let tm = null, x0 = 0, y0 = 0;
       const cancelar = ()=>{ clearTimeout(tm); tm = null; };

@@ -1,0 +1,100 @@
+/* CineMood · Ficha: «Antes de verla», historial, estados de episodio, antiespóiler y razones de las parecidas */
+
+/* Textos secundarios de la ficha con contraste suficiente (WCAG AA sobre el fondo oscuro) */
+:root[data-theme="dark"] #p-detalle{ --faint:#93959c; --k-767973:#9a9ca3; }
+#p-detalle .detalle-titulo-original, #p-detalle .detalle-votos{ color:#a3a5ab; }
+
+/* ── Antes de verla ── */
+#p-detalle .d-antes{ margin:12px 0 0; padding:12px 14px; border-radius:14px; background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13px; }
+#p-detalle .d-antes[hidden]{ display:none; }
+.d-antes-k{ font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+.d-antes-l{ display:flex; flex-direction:column; gap:7px; }
+.d-antes-l > div{ margin:0 !important; line-height:1.4; }
+#p-detalle .d-antes .d-acaba{ color:var(--ink); font-size:13px; }
+#p-detalle .d-antes .d-acaba span{ opacity:.75; }
+#p-detalle .d-antes .detalle-poscreditos{ color:#ffd27a; font-size:13px; }
+.d-antes-saga{ display:flex; align-items:flex-start; gap:7px; }
+.d-antes-saga[hidden]{ display:none; }
+.d-antes-ico{ flex:none; width:15px; height:15px; margin-top:1px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:.8; }
+.d-antes-saga.aviso{ color:#ffb4a8; }
+.d-antes-saga.aviso .d-antes-ico{ stroke:#ff8a7a; opacity:1; }
+.d-antes-ir{ background:none; border:0; padding:0; color:#fff; font:inherit; font-weight:700; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+
+/* ── «Para ti»: frase corta ── */
+#p-detalle .nota-prevista-por.npa-frase{ margin:2px 0 12px; padding:0; background:none; border:0; }
+.npa-frase-b{ display:flex; align-items:center; gap:6px; width:100%; text-align:left; background:none; border:0; padding:2px 0; color:var(--muted); font:500 13.5px/1.4 'Satoshi',-apple-system,sans-serif; cursor:pointer; }
+.npa-frase-b b{ color:var(--ink); font-weight:700; }
+.npa-frase-mas{ margin-left:auto; color:var(--muted); font-size:16px; }
+
+/* ── Historial ── */
+.hist-lista{ display:flex; flex-direction:column; }
+.hist-f{ display:flex; align-items:baseline; gap:14px; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:9px 0; color:var(--ink); font:500 13.5px 'Satoshi',-apple-system,sans-serif; cursor:pointer; }
+.hist-f:last-child{ border-bottom:0; }
+.hist-fecha{ flex:none; width:86px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.hist-act b{ font-weight:800; }
+.hist-rev{ cursor:default; color:#8fc0ff; }
+.hist-b{ margin-top:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); border-radius:999px; padding:8px 14px; font:700 13px 'Satoshi',-apple-system,sans-serif; cursor:pointer; }
+.rev-cab{ font-size:12.5px; font-weight:700; color:#8fc0ff; margin-bottom:8px; }
+
+/* ── Estados de episodio (lista) ── */
+.temp-herr{ display:flex; gap:8px; margin:-2px 0 10px; }
+.temp-herr:empty{ display:none; }
+.temp-herr .noche-chip{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:6px 11px; }
+.temp-herr .noche-chip svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.temp-herr .noche-chip.activo{ border-color:#5b8def; background:rgba(91,141,239,.16); color:#cfe0ff; }
+.episodio-check svg.ep-sig{ stroke:#5b8def; color:#5b8def; }
+.episodio-check svg.ep-med{ stroke:#f0a23b; color:#f0a23b; }
+.episodio-check svg.ep-salt{ color:#a3a5ab; }
+.episodio-check svg.ep-lock{ stroke:#6f7178; }
+.episodio-row.est-siguiente{ background:linear-gradient(90deg, rgba(91,141,239,.14), transparent 70%); border-radius:8px; }
+.episodio-row.est-sinemitir{ cursor:default; opacity:.62; }
+.episodio-row.est-saltado .episodio-nombre{ text-decoration:line-through; text-decoration-color:rgba(255,255,255,.35); }
+.ep-tag{ display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; vertical-align:1px; }
+.ep-tag.sig{ background:rgba(91,141,239,.2); color:#a9c6ff; }
+.ep-tag.med{ background:rgba(240,162,59,.18); color:#ffc67a; }
+.ep-tag.salt{ background:rgba(255,255,255,.08); color:#c4c5c9; }
+.ep-tag.lock{ background:rgba(255,255,255,.06); color:#a3a5ab; }
+.ep-barra{ display:block; height:3px; border-radius:2px; background:rgba(255,255,255,.1); margin:5px 0 2px; max-width:180px; overflow:hidden; }
+.ep-barra i{ display:block; height:100%; background:#f0a23b; }
+.episodio-mas{ flex:none; width:30px; height:28px; border:0; border-radius:8px; background:none; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.episodio-mas svg{ width:18px; height:18px; fill:currentColor; }
+.episodio-mas:hover, .episodio-mas:focus-visible{ background:rgba(255,255,255,.08); color:var(--ink); }
+
+/* ── Antiespóiler ── */
+.spoiler{ display:inline; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; cursor:pointer; text-align:inherit; }
+.spoiler > span{ filter:blur(5px); user-select:none; transition:filter .2s; }
+.spoiler:hover > span, .spoiler:focus-visible > span{ filter:blur(3.5px); }
+.spoiler.bloque{ display:block; width:100%; }
+.ept-img{ position:relative; }
+.ept-img.tapada img{ filter:blur(22px) brightness(.7); transform:scale(1.1); }
+.ept-img-ver{ position:absolute; inset:auto 0 0 0; margin:auto; top:0; width:max-content; height:max-content; padding:8px 14px; border-radius:999px; border:0; background:rgba(0,0,0,.6); color:#fff; font:700 13px 'Satoshi',-apple-system,sans-serif; cursor:pointer; }
+.ept-inv{ margin-top:10px; font-size:13px; color:#d6d6d2; line-height:1.45; }
+.ept-inv > span{ font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-right:4px; }
+
+/* ── Menú del episodio ── */
+.epm-lista{ display:flex; flex-direction:column; gap:2px; margin-top:16px; }
+.d-hoja .epm-f{ width:100%; text-align:left; }
+.d-hoja .epm-f.principal{ color:#ffc67a; }
+
+/* ── Mapa de capítulos: notas o tu progreso ── */
+.calor-cab{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.calor-modo{ display:inline-flex; margin-left:auto; border:1px solid var(--line); border-radius:999px; padding:2px; text-transform:none; letter-spacing:0; }
+.calor-modo button{ border:0; background:none; color:var(--muted); font:700 12px 'Satoshi',-apple-system,sans-serif; padding:4px 10px; border-radius:999px; cursor:pointer; }
+.calor-modo button.on{ background:var(--surface-2); color:var(--ink); }
+.calor-c.prog{ color:#fff; text-shadow:none; display:flex; align-items:center; justify-content:center; font-size:11px; }
+.calor-c.prog svg{ width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2; }
+.calor-c.est-visto{ background:#2f8f5b; }
+.calor-c.est-medias{ background:linear-gradient(90deg, #f0a23b var(--p,50%), rgba(240,162,59,.28) var(--p,50%)); color:#1b1206; font-weight:800; }
+.calor-c.est-siguiente{ background:#3d6fd6; box-shadow:0 0 0 2px #a9c6ff; }
+.calor-c.est-pendiente{ background:rgba(255,255,255,.07); }
+.calor-c.est-sinemitir{ background:repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 4px, transparent 4px 8px); color:#7c7e85; cursor:default; }
+.calor-c.est-saltado{ background:rgba(255,255,255,.14); color:#c4c5c9; }
+.calor-leyenda i.est-visto{ background:#2f8f5b; }
+.calor-leyenda i.est-medias{ background:#f0a23b; }
+.calor-leyenda i.est-siguiente{ background:#3d6fd6; box-shadow:0 0 0 1.5px #a9c6ff; }
+.calor-leyenda i.est-pendiente{ background:rgba(255,255,255,.12); }
+.calor-leyenda i.est-sinemitir{ background:repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 2px, transparent 2px 4px); }
+.calor-leyenda i.est-saltado{ background:rgba(255,255,255,.3); }
+
+/* ── «También te puede gustar»: el porqué ── */
+.sim-razon{ font-size:10.5px; font-weight:700; line-height:1.3; color:#ffb4a8; margin:2px 0 1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }

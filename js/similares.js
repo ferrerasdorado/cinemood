@@ -855,22 +855,23 @@
       const cineES = fechas('ES',[3])[0] || fechas('ES',[2])[0];
       const cineRef = cineES || fechas('US',[3])[0] || paises.flatMap(r=>(r.release_dates||[]).filter(x=>x.type===3).map(x=>x.release_date.slice(0,10))).sort()[0];
       let casa = fechas('ES',[4])[0], casaPais = '';
-      if(!casa){ casa = fechas('US',[4])[0]; if(casa) casaPais = ' (EE. UU.)'; }
+      const casaUS = !casa ? fechas('US',[4])[0] : '';   // solo de referencia: manda lo que haya en España (ver _estrenoCasa)
       // Películas que salen directamente en plataforma (sin cines): la fecha "digital" es su estreno
-      if(!cineRef && !casa) return;
+      if(!cineRef && !casa && !casaUS) return;
       const reciente = f => f && dias(f) > -240;
-      if(!reciente(cineRef) && !reciente(casa)) return;
+      if(!reciente(cineRef) && !reciente(casa) && !reciente(casaUS)) return;
       const larga = f => new Date(f+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',...(f.slice(0,4)!==hoy.slice(0,4)?{year:'numeric'}:{})});
       const lineas = [];
       if(cineES) lineas.push(dias(cineES)>0 ? `<b>En cines el ${larga(cineES)}</b>` : dias(cineES)===0 ? '<b>Se estrena hoy en cines</b>' : `En cines desde el ${larga(cineES)}`);
       else if(cineRef && dias(cineRef)>-60) lineas.push('Sin fecha de estreno en cines de España');
-      if(casa) lineas.push(dias(casa)>0 ? `<b>En casa (alquiler o compra digital) el ${larga(casa)}${casaPais}</b>` : `Ya se puede ver en casa desde el ${larga(casa)}${casaPais}`);
-      else if(cineRef && dias(cineRef)>-240) lineas.push('Aún sin fecha para verla en casa');
+      if(casa) lineas.push(dias(casa)>0 ? `<b>En casa (alquiler o compra digital) el ${larga(casa)}</b>` : `Ya se puede ver en casa desde el ${larga(casa)}`);
+      else if(cineRef && dias(cineRef)>-240 || casaUS) lineas.push('<span id="d-estreno-casa">Aún sin fecha para verla en casa en España</span>');
       if(!lineas.length) return;
       // Cuenta atrás viva para lo que está por llegar (primero el cine; si ya está en cines, la llegada a casa)
       const cuenta = cineES && dias(cineES)>0 ? _cuentaAtrasHTML(cineES, 'Se estrena en cines en') : casa && dias(casa)>0 && !casaPais ? _cuentaAtrasHTML(casa, 'Llega a casa en') : '';
       el.innerHTML = cuenta + lineas.map(l=>`<div>${l}</div>`).join('');
       el.style.display = 'block';
+      _estrenoCasa();
     }
     function _idiomaMayus(c){ const n = _idioma(c) || c; return n.charAt(0).toUpperCase()+n.slice(1); }
     async function cargarPlataformas(id,tipo){
@@ -880,6 +881,7 @@
         const data=await(await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/watch/providers`)).json();
         if(peliculaActual!==p)return;
         const es=data.results?.ES;
+        window._provES = {p, es: es || null}; _estrenoCasa();
         const grupos=[['Incluida en',[...(es?.flatrate||[]),...(es?.free||[]),...(es?.ads||[])]],['Alquiler',es?.rent||[]],['Compra',es?.buy||[]]];
         const vistos=new Set();
         const html=grupos.map(([label,lista])=>{

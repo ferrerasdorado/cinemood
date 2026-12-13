@@ -259,6 +259,7 @@
         if(peliculaActual!==p) return;
         const filas = _npaRepartir(crudas, _npaDecimas(pr.nota) - _npaDecimas(m.fit.media)).filter(x=>x.a!==0).sort((a,b)=>Math.abs(b.a)-Math.abs(a.a));
         window._npaDatos = {p, nota: pr.nota, media: m.fit.media, filas, pie: `Aprendido de tus ${m.fit.n} notas.`};
+        _npaFraseCorta(filas, pr.nota);
         setTimeout(()=>{ // la puntería tarda un poco más: se calcula aparte, sin frenar la ficha
           if(peliculaActual!==p) return;
           const pt = _notaPunteria(m);
@@ -290,6 +291,9 @@
         if(_npaDecimas(tu)===_npaDecimas(media) || (tu>media)!==sube) return '';
         return `${xs.length} vistas · tu media en ellas ${_notaFmt(tu)}`;
       };
+      // los títulos tuyos mejor puntuados que comparten ese rasgo (para la frase corta bajo «Para ti»)
+      const titulos = claves => muestras.filter((x,i)=>Number(x.puntuacion)>=8 && Object.values(rasgosM[i]).some(ks=>ks.some(k=>claves.includes(k))))
+        .sort((a,b)=>b.puntuacion-a.puntuacion).slice(0,2).map(x=>({t:x.titulo||'', n:Number(x.puntuacion)})).filter(x=>x.t);
       const grupos = {};
       pr.partes.forEach(x=>{ const g = x.k[0], c = `${g}${x.a>0?'+':'-'}`; (grupos[c] = grupos[c] || {g, a:0, v:[], k:[]}); grupos[c].a += x.a; grupos[c].v.push(x.k.slice(1)); grupos[c].k.push(x.k); });
       const out = [];
@@ -307,7 +311,7 @@
         else if(g==='p'){ let ps = v; try{ const dn = new Intl.DisplayNames(['es'], {type:'region'}); ps = v.map(c=>dn.of(c)); }catch(e){} n = sube ? `Te gusta lo de ${y(ps)}` : `Lo de ${y(ps)} te gusta ${menos}`; }
         else if(g==='t'){ const q = v[0]==='tv' ? 'las series' : 'las películas'; n = sube ? `Te gustan ${q}` : `${may(q)} te gustan ${menos}`; }
         else if(g==='r'){ const q = v[0]==='corta' ? 'las pelis cortas' : v[0]==='larga' ? 'las pelis largas' : 'las pelis de duración normal'; n = sube ? `Te van ${q}` : `${may(q)} te gustan ${menos}`; }
-        if(n) out.push({n, a, p: prueba(k, sube)});
+        if(n) out.push({n, a, p: prueba(k, sube), ts: sube ? titulos(k) : []});
       });
       if(pr.publico){
         const va = _notaFmt(info.va);
@@ -346,7 +350,6 @@
         let y0 = null;
         h.addEventListener('touchstart', e=>{ y0 = e.touches[0].clientY; }, {passive:true});
         h.addEventListener('touchmove', e=>{ if(y0!==null && e.touches[0].clientY - y0 > 60){ y0 = null; _npaCerrar(); } }, {passive:true});
-        document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !h.hidden) _npaCerrar(); });
       }
       const max = Math.max(0.01, ...d.filas.map(x=>Math.abs(x.a)));
       h.innerHTML = `<div class="d-hoja-asa" aria-hidden="true"></div>
@@ -356,6 +359,7 @@
             ${x.p ? `<span class="npa-ev">${_escHtml(x.p)}</span>` : ''}<span class="npa-pista"><i class="${c}" style="--w:${Math.round(Math.abs(x.a)/max*100)}%;transition-delay:${120+i*60}ms"></i></span></div>`).join('')}</div></div>` : ''; }).join('')}
         <button type="button" class="npa-ok" onclick="_npaCerrar()">Entendido</button>`;
       window._npaFoco = document.activeElement;
+      _hojaAbierta('npa-hoja', _npaCerrar);
       f.hidden = false; h.hidden = false;
       requestAnimationFrame(()=>{ f.classList.add('abierta'); h.classList.add('abierta'); requestAnimationFrame(()=>h.classList.add('llena')); });
       h.querySelector('.npa-ok').focus({preventScroll:true});
@@ -364,6 +368,7 @@
     function _npaCerrar(){
       const f = document.getElementById('npa-fondo'), h = document.getElementById('npa-hoja'); if(!h || h.hidden) return;
       h.classList.remove('abierta','llena'); f.classList.remove('abierta');
+      _hojaCerrada('npa-hoja');
       setTimeout(()=>{ h.hidden = true; f.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
       document.getElementById('d-prevista')?.setAttribute('aria-expanded','false');
       if(window._npaFoco && window._npaFoco.focus) window._npaFoco.focus({preventScroll:true});
