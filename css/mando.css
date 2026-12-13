@@ -1,0 +1,125 @@
+/* CineMood Remote · botón flotante, mando del móvil y «¿Continuamos en la tele?» (js/tele.js) */
+
+.tele-flotante{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:880;
+  display:flex;align-items:center;gap:10px;height:52px;min-width:52px;padding:0 14px;border:1px solid rgba(255,255,255,.12);border-radius:26px;
+  background:rgba(20,20,23,.92);color:#fff;font:inherit;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .15s}
+.tele-flotante[hidden]{display:none}
+.tele-flotante:active{transform:scale(.95)}
+.tele-flotante svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tele-flotante svg .relleno,.mando svg .relleno,.continuar-tele svg .relleno{fill:currentColor;stroke:none}
+.tele-flotante .tf-ico{display:flex}
+.tele-flotante .tf-punto{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:#4cd964;box-shadow:0 0 0 2px rgba(20,20,23,.92)}
+.tele-flotante.con-titulo{max-width:min(78vw,340px);padding:0 16px 0 14px;overflow:hidden}
+.tele-flotante .tf-txt{display:flex;flex-direction:column;min-width:0;text-align:left;line-height:1.15}
+.tele-flotante .tf-txt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tele-flotante .tf-txt small{font-size:11.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tele-flotante .tf-barra{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.12)}
+.tele-flotante .tf-barra i{display:block;height:100%;background:var(--acento,#ff3b30)}
+@media (min-width:900px){.tele-flotante{bottom:24px;right:24px}}
+
+/* Hoja del mando */
+.mando{position:fixed;inset:0;z-index:2400;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.mando.activo{opacity:1;pointer-events:auto}
+.mando-hoja{width:100%;max-width:480px;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;
+  background:#121214;color:#f4f4f5;border-radius:22px 22px 0 0;border:1px solid rgba(255,255,255,.08);border-bottom:0;
+  padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateY(30px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.mando.activo .mando-hoja{transform:none}
+@media (min-width:700px){.mando{align-items:center}.mando-hoja{border-radius:22px;border-bottom:1px solid rgba(255,255,255,.08)}}
+.mando svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mando button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+.mando-cab{display:flex;align-items:center;gap:10px;padding:4px 0 12px}
+.mando-punto{width:9px;height:9px;border-radius:50%;background:#4cd964;flex:none}
+.mando-nombre{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mando-teles{font:inherit;font-size:16px;font-weight:700;color:#fff;background:#1d1d21;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 10px;max-width:55%}
+.mando-hueco{flex:1}
+.mando-cab-btn{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:0;background:#1d1d21}
+.mando-cab-btn svg{width:19px;height:19px}
+.mando-apagar{color:#ff6b61}
+
+.mando-pestanas{display:flex;gap:4px;padding:4px;background:#1b1b1e;border-radius:12px;margin-bottom:14px}
+.mando-pest{flex:1;border:0;background:none;padding:9px 0;border-radius:9px;font-size:14px;font-weight:700;opacity:.6}
+.mando-pest.on{background:#2b2b30;opacity:1}
+
+/* Lo que se ve en la tele */
+.mando-ahora{position:relative;border-radius:16px;background:#1b1b1e;overflow:hidden;margin-bottom:16px;isolation:isolate}
+.mando-ahora.con-titulo{padding:16px 16px 14px}
+.mando-ahora.con-titulo::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--mando-fondo) center/cover;opacity:.32}
+.mando-ahora.con-titulo::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,18,20,.35),rgba(18,18,20,.92))}
+.mando-pantalla{display:flex;flex-direction:column;gap:2px;padding:14px 16px}
+.mando-pantalla span{font-size:12px;opacity:.55;text-transform:uppercase;letter-spacing:.08em}
+.mando-pantalla b{font-size:16px}
+.mando-tit{display:flex;flex-direction:column;gap:2px}
+.mando-tit b{font-size:19px;line-height:1.2}
+.mando-tit span{font-size:14px;opacity:.8}
+.mando-tit small{font-size:12px;opacity:.55}
+.mando-barra{position:relative;height:22px;margin:10px 0 0;cursor:pointer;touch-action:manipulation}
+.mando-barra::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+.mando-barra i{position:absolute;left:0;top:9px;height:4px;border-radius:2px;background:var(--acento,#ff3b30)}
+.mando-tiempos{display:flex;justify-content:space-between;font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}
+.mando-rep{display:flex;justify-content:center;align-items:center;gap:22px;margin:10px 0 6px}
+.mando-r{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.08)}
+.mando-r small{position:absolute;font-size:9px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-38%)}
+.mando .mando-r-play{width:64px;height:64px;background:#fff;color:#111}
+.mando-r-play svg{width:28px;height:28px}
+.mando-r:active{transform:scale(.93)}
+.mando-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mando-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);border-radius:20px;padding:8px 13px;font-size:13px;font-weight:700}
+.mando-chip svg{width:16px;height:16px}
+.mando .mando-chip.on{background:#fff;color:#111}
+
+/* Cruceta */
+.mando-control{display:flex;flex-direction:column;align-items:center;gap:18px;margin:6px 0 16px}
+.mando-cruceta{position:relative;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2a2a2f,#19191c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.4);touch-action:none}
+.mc{position:absolute;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#fff}
+.mc svg{width:30px;height:30px;opacity:.85}
+.mc-arr{top:0;left:70px;width:90px;height:70px}
+.mc-aba{bottom:0;left:70px;width:90px;height:70px}
+.mc-izq{left:0;top:70px;width:70px;height:90px}
+.mc-der{right:0;top:70px;width:70px;height:90px}
+.mc:active svg{opacity:1;transform:scale(.88)}
+.mc-ok{top:70px;left:70px;width:90px;height:90px;border-radius:50%;background:#2f2f35;font-size:17px;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.mc-ok:active{background:#3a3a41;transform:scale(.96)}
+.mando-fila{display:flex;gap:28px}
+
+/* Teclado */
+.mando-teclado{margin-top:4px}
+.mando-buscar{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:#fff;background:#1b1b1e;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:13px 14px}
+.mando-buscar:focus{outline:none;border-color:var(--acento,#ff3b30)}
+
+/* Pistas, ajustes y addons */
+.mando-pistas,.mando-lista{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
+.mando-sec{display:flex;flex-direction:column;gap:6px}
+.mando-sec h4{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.55}
+.mando-op{text-align:left;border:0;background:#1b1b1e;border-radius:10px;padding:11px 13px;font-size:14px}
+.mando-op.on{background:rgba(76,217,100,.14);color:#6ee38a;font-weight:700}
+.mando-op.on::before{content:"✓  "}
+.mando-chips{display:flex;gap:6px}
+.mando-chips .mando-op{flex:1;text-align:center;padding:10px 0}
+.mando-chips .mando-op.on::before{content:none}
+.mando-vacio,.mando-cargando{font-size:14px;opacity:.55}
+.mando-cargando{padding:30px 0;text-align:center}
+.mando-ajuste{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1b1b1e;border-radius:10px;padding:8px 8px 8px 13px;font-size:14px}
+.mando-ajuste select{font:inherit;font-size:14px;color:#fff;background:#26262b;border:0;border-radius:8px;padding:7px 8px;max-width:55%}
+.mando-addon{display:flex;flex-direction:column;gap:1px;background:#1b1b1e;border-radius:10px;padding:10px 13px}
+.mando-addon b{font-size:14px}
+.mando-addon span{font-size:12px;opacity:.55}
+
+/* ¿Continuamos en la tele? (sobre el reproductor del móvil) */
+.continuar-tele{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:30;
+  width:min(92vw,380px);box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:16px;
+  background:rgba(18,18,20,.94);color:#fff;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:ctEntra .35s cubic-bezier(.2,.8,.2,1)}
+.continuar-tele[hidden]{display:none}
+@keyframes ctEntra{from{opacity:0;transform:translate(-50%,-10px)}}
+.continuar-tele svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.continuar-tele button{font:inherit;cursor:pointer}
+.ct-x{position:absolute;top:10px;right:10px;display:flex;border:0;background:none;color:#fff;opacity:.6;padding:4px}
+.ct-pre{font-size:13px;opacity:.7;padding-right:26px}
+.ct-tit{font-size:17px}
+.ct-min{font-size:13px;opacity:.7;font-variant-numeric:tabular-nums}
+.ct-ir{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;border:0;border-radius:11px;padding:12px;background:#fff;color:#111;font-weight:800;font-size:15px}
+@media (prefers-reduced-motion: reduce){.continuar-tele{animation:none}.mando,.mando-hoja{transition:none}}

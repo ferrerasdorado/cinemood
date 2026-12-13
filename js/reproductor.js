@@ -129,6 +129,7 @@
       v.onended = ()=>{ try{ localStorage.removeItem(key); }catch(e){} progresoTerminado(ctx);
         if(window._visorTemp && window._visorTemp.alTerminar){ window._visorTemp.alTerminar = false; _temporizadorRender(); setTimeout(cerrarVisor, 400); } };
       window._visorGuardar = ()=>guardar(true);
+      window._visorCtx = ctx;   // «¿Continuamos en el salón?» (tele.js) sabe qué se ve y lo pasa a la tele
       ov.classList.add('activo');
       _temporizadorRender();
       document.body.style.overflow = 'hidden';
@@ -293,5 +294,6 @@
       _subtitulosCerrar();
       if(typeof _visorExtraCerrar==='function') _visorExtraCerrar();
       ov.classList.remove('activo');
+      window._visorCtx = null;
       if(!document.getElementById('fuentes-modal').classList.contains('activo')) document.body.style.overflow = '';
     }
