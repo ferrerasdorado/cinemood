@@ -61,22 +61,94 @@
         <div class="especiales-scroll">${lista.map(tile).join('')}<div class="especial-tile col-nueva-tile" onclick="abrirColOverlay('crear')"><span class="especial-tile-emoji">＋</span><div class="especial-tile-titulo">Nueva colección</div><div class="especial-tile-sub">Tu propia lista</div></div></div>`;
       _resolverImagenesHeroEspeciales();
     }
-    // Inicio: tu maratón en pequeño, para seguir por donde ibas
+    // Inicio: tu maratón como tarjeta grande (la siguiente, el progreso, lo que te queda y cuándo acabarías)
     function cargarMaratonInicio(){
       const box = document.getElementById('inicio-maraton'); if(!box) return;
       if(!sesionActual){ box.innerHTML = ''; return; }
       // solo un maratón que de verdad llevas empezado (con 0 vistas no es «tu» maratón)
-      const e = calcularEnCurso(window._espContarVistos || (()=>0)).find(x=>_espItemsRuta(x).some(_espItemVisto));
-      if(!e){ box.innerHTML = ''; return; }
+      const e0 = calcularEnCurso(window._espContarVistos || (()=>0)).find(x=>_espItemsRuta(x).some(_espItemVisto));
+      if(!e0){ box.innerHTML = ''; return; }
+      // en el orden que elegiste en el especial (cronológico o de estreno)
+      const orden = e0.cronologico ? ((_espVistaLeer()[e0.id]||{}).orden==='estreno' ? 'estreno' : 'cronologico') : null;
+      const e = orden==='estreno' ? _espEnOrdenEstreno(e0) : e0;
       const items = _espItemsRuta(e), vistas = items.filter(_espItemVisto).length, sig = _espSiguiente(e);
       if(!sig){ box.innerHTML = ''; return; }
-      const it = sig.it, r = it.tmdb_id ? {id:it.tmdb_id, tipo:it.tipo} : (window.especialIdsResueltos||{})[_claveIdResuelto(it)];
+      const it = sig.it, r = _espResolver(it), total = items.length, pct = Math.round(vistas/total*100), quedan = total - vistas;
+      const ruta = _espRuta(e);
       window._espMaraton = {e, it, r};
-      box.innerHTML = `<div class="maraton-mini" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')">
-          <span class="maraton-mini-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></svg></span>
-          <div class="maraton-mini-t"><span>Tu maratón · ${_escHtml(e.titulo.replace(/\s*\(.*?\)\s*/g,' ').replace(/^Universo\s+/i,'').trim())} · ${vistas} de ${items.length}</span><b>Te toca: ${_escHtml(it.t)}</b><i style="--p:${Math.round(vistas/items.length*100)}%"></i></div>
-          <button type="button" class="maraton-mini-play" onclick="event.stopPropagation();espVerSiguiente()" aria-label="Ver la siguiente">▶</button>
+      const nombre = e.titulo.replace(/\s*\(.*?\)\s*/g,' ').trim();
+      box.innerHTML = `<div class="mt-card" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')">
+          <button type="button" class="mt-pausa" style="position:absolute;top:14px;right:14px" onclick="event.stopPropagation();maratonPausar('${e.id}')" aria-label="Pausar maratón" title="Pausar maratón"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+          <div class="mt-in">
+            <div class="mt-k">Maratón · ${_escHtml(nombre)}</div>
+            <div class="mt-t">${_escHtml(it.t)}</div>
+            <div class="mt-barra"><i style="width:${pct}%"></i></div>
+            <div class="mt-cuenta"><span><b>${vistas}</b> de ${total} completadas</span><b>${pct} %</b></div>
+            <div class="mt-datos" id="mt-datos"><span id="mt-quedan">${quedan===1 ? 'Queda 1' : `Quedan ${quedan}`}</span>${(orden || ruta!=='todo') ? `<span>${[orden==='estreno' ? 'Orden de estreno' : orden ? 'Cronológico' : '', ruta==='esencial' ? 'sin opcionales' : ruta==='clave' ? 'solo claves' : ''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase())}</span>` : ''}</div>
+            <div class="mt-b"><button type="button" class="noche-btn principal" onclick="event.stopPropagation();espVerSiguiente()">▶ Continuar maratón</button><button type="button" class="noche-btn" onclick="event.stopPropagation();abrirEspecial('${e.id}')">Ver recorrido</button></div>
+          </div>
         </div>`;
+      _maratonFondo(box, e, r);
+      _maratonDatos(e, items.filter(x=>!_espItemVisto(x)), items.filter(_espItemVisto), quedan);
+    }
+    function _espResolver(it){ return it.tmdb_id ? {id:it.tmdb_id, tipo:it.tipo} : (window.especialIdsResueltos||{})[_claveIdResuelto(it)] || null; }
+    async function _maratonFondo(box, e, r){
+      try{
+        let ruta = null;
+        if(r){ const d = await _tmdbJson(`/${r.tipo}/${r.id}&language=es-ES`); ruta = d.backdrop_path; }
+        if(!ruta) ruta = await _resolverImagenHeroEspecial(e);
+        const m = box.querySelector('.mt-card'); if(ruta && m) m.style.backgroundImage = `url(https://image.tmdb.org/t/p/w1280${ruta})`;
+      }catch(err){}
+    }
+    // Duración de lo que queda (se guarda en el dispositivo) y fecha estimada de fin según tu ritmo reciente
+    const MT_DUR_LS = 'cm:espDur';
+    async function _maratonDuracion(r){
+      let m = {}; try{ m = JSON.parse(localStorage.getItem(MT_DUR_LS)||'{}') || {}; }catch(e){}
+      const k = `${r.tipo}:${r.id}`; if(m[k]!=null) return m[k];
+      const d = await _tmdbJson(`/${r.tipo}/${r.id}&language=es-ES`);
+      const min = r.tipo==='movie' ? (d.runtime||0) : (d.number_of_episodes||0) * ((d.episode_run_time||[])[0] || (d.last_episode_to_air||{}).runtime || 45);
+      if(min){ try{ const n = JSON.parse(localStorage.getItem(MT_DUR_LS)||'{}') || {}; n[k] = min; localStorage.setItem(MT_DUR_LS, JSON.stringify(n)); }catch(e){} }
+      return min;
+    }
+    async function _maratonDatos(e, pendientes, vistos, quedan){
+      const caja = () => document.getElementById('mt-datos');
+      // tiempo pendiente
+      const pend = pendientes.slice(0, 60).map(_espResolver).filter(Boolean);
+      const mins = await Promise.all(pend.map(r=>_maratonDuracion(r).catch(()=>0)));
+      const totalMin = mins.reduce((a,b)=>a+b, 0), faltan = pendientes.length - mins.filter(Boolean).length;
+      // ritmo: títulos del maratón marcados como vistos en los últimos 90 días (sin los días en que marcaste muchos de golpe)
+      let fin = null;
+      try{
+        const ids = vistos.map(_espResolver).filter(Boolean);
+        if(ids.length && sesionActual){
+          const { data } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,creado_en').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true).in('tmdb_id', ids.map(x=>x.id));
+          const set = new Set(ids.map(x=>`${x.id}-${x.tipo}`));
+          const dias = (data||[]).filter(x=>set.has(`${x.tmdb_id}-${x.tipo}`) && x.creado_en).map(x=>x.creado_en.slice(0,10));
+          const porDia = {}; dias.forEach(d=>porDia[d] = (porDia[d]||0)+1);
+          const hace90 = new Date(Date.now() - 90*864e5).toISOString().slice(0,10);
+          const recientes = dias.filter(d=>d>=hace90 && porDia[d]<=4).sort();
+          if(recientes.length>=2){
+            const span = Math.max(14, (Date.now() - new Date(recientes[0]+'T12:00:00').getTime())/864e5);
+            const porDiaRitmo = recientes.length / span;
+            fin = new Date(Date.now() + quedan/porDiaRitmo*864e5);
+          }
+        }
+      }catch(err){}
+      const el = caja(); if(!el) return;
+      const q = document.getElementById('mt-quedan');
+      if(totalMin && q){ const h = Math.floor(totalMin/60), m = totalMin%60; q.textContent += ` · ${faltan ? 'más de ' : ''}${h ? `${h} h` : ''}${h && m ? ' ' : ''}${m ? `${m} min` : ''}`; }
+      if(fin){
+        const mismoAno = fin.getFullYear()===new Date().getFullYear();
+        const sp = document.createElement('span');
+        sp.textContent = 'Fin aprox. ' + fin.toLocaleDateString('es-ES', mismoAno ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'}).replace('.', '');
+        (q || el.firstElementChild) ? (q || el.firstElementChild).after(sp) : el.append(sp);
+      }
+    }
+    // Pausar: sale de «En curso» (y de Inicio) hasta que lo vuelvas a añadir desde el especial
+    function maratonPausar(id){
+      enCursoQuitar(id);
+      cargarMaratonInicio();
+      _avisoDeshacer('Maratón en pausa', ()=>{ enCursoAnadir(id); cargarMaratonInicio(); });
     }
     // ══ ESTADO DE LA SERIE: renovada, terminada (con final) o cancelada (puede quedarse sin final) ══
     function _pintarEstadoSerie(d, tipo, p){

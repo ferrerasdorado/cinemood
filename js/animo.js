@@ -13,7 +13,12 @@
         contento:  {con:[35,12,14,10402],      sin:[27,10752]},             // seguir arriba
         estresado: {con:[35,10751,12],         sin:[27,53,80,10752]},       // desconectar
         romantico: {con:[10749],               sin:[27,10752]},             // romance obligatorio
-        pensativo: {con:[18,878,9648,36,99],   sin:[28,12,16,10751,35], voto:7}   // para pensar, bien valoradas
+        pensativo: {con:[18,878,9648,36,99],   sin:[28,12,16,10751,35], voto:7},  // para pensar, bien valoradas
+        miedo:     {con:[27],                  sin:[35,10751,10749]},       // terror obligatorio
+        emocion:   {con:[18],                  sin:[27,35,28,53], voto:7.2},  // drama que llega
+        adrenalina:{con:[28,53],               sin:[10749,10751,99,10402]},
+        otromundo: {con:[14,878],              sin:[27,10749,99]},
+        nostalgia: {con:[12,35,10751,14,878,28], sin:[27,99,10752], desde:1978, hasta:2005}
       },
       tv: {   // TMDB no tiene «terror», «thriller» ni «romance» para series: se usan sus equivalentes
         aburrido:  {con:[10759,10765,80,9648], sin:[99]},
@@ -21,9 +26,43 @@
         contento:  {con:[35,10759,10765],      sin:[10768,80]},
         estresado: {con:[35,10751],            sin:[80,9648,10768]},
         romantico: {con:[18,35],               sin:[80,10768], palabra:'romance', voto:7},
-        pensativo: {con:[18,10765,9648,99],    sin:[35,16,10751,10759], voto:7.5}
+        pensativo: {con:[18,10765,9648,99],    sin:[35,16,10751,10759], voto:7.5},
+        miedo:     {con:[9648,10765,18],       sin:[35,10751], palabra:'horror'},
+        emocion:   {con:[18],                  sin:[35,10759,80], voto:7.5},
+        adrenalina:{con:[10759,80],            sin:[35,10751]},
+        otromundo: {con:[10765],               sin:[99]},
+        nostalgia: {con:[35,10751,10759,10765], sin:[99], desde:1980, hasta:2008}
       }
     };
+    // «¿Qué te apetece sentir?»: la experiencia que buscas (la clave es la del ánimo de antes, para no perder nada guardado)
+    const _EXP_IC = {
+      aburrido:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+      contento:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+      miedo:'<path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6z"/><path d="M10 10.5h.01M14 10.5h.01"/>',
+      emocion:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.5 6-11z"/>',
+      adrenalina:'<path d="M12 3c.8 3.4 5 5.4 5 10.2A5 5 0 0 1 7 13c0-2.4 1.3-3.9 2.4-5 .2 1.9 1.2 2.9 2.4 2.9 0-2.9-.9-5.2.2-7.9z"/>',
+      romantico:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+      otromundo:'<circle cx="12" cy="12" r="5.5"/><path d="M4.2 15.6c-1.6 2-1.9 3.5-.9 4.1 1.8 1 7-1.5 11.6-5.6s7-8.5 5.8-9.9c-.7-.8-2.4-.4-4.6.9"/>',
+      estresado:'<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l7-7"/>',
+      triste:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+      pensativo:'<path d="M12 12.5a1.5 1.5 0 1 1 1.5-1.5c0 2.2-1.8 4-4 4a4 4 0 0 1-4-4c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5c0 5-4 9-9 9"/>',
+      nostalgia:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="15.5" cy="12" r="2"/><path d="M10.5 12h3M7 18l1.5-2.5h7L17 18"/>',
+      dado:'<rect x="4" y="4" width="16" height="16" rx="3.4"/><circle cx="8.8" cy="8.8" r="1.2"/><circle cx="15.2" cy="15.2" r="1.2"/><circle cx="15.2" cy="8.8" r="1.2"/><circle cx="8.8" cy="15.2" r="1.2"/><circle cx="12" cy="12" r="1.2"/>'
+    };
+    const EXPERIENCIAS = [
+      ['aburrido','Algo que enganche','#ff9f0a'], ['contento','Reírme','#ffd60a'], ['miedo','Pasar miedo','#8e8e93'],
+      ['emocion','Emocionarme','#64d2ff'], ['adrenalina','Sentir adrenalina','#ff453a'], ['romantico','Enamorarme','#ff375f'],
+      ['otromundo','Viajar a otro mundo','#bf5af2'], ['estresado','Desconectar','#30d158'], ['triste','Sentirme mejor','#ffcc66'],
+      ['pensativo','Darle vueltas','#5e9cff'], ['nostalgia','Tirar de nostalgia','#d4a373']
+    ];
+    (function(){
+      const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${_EXP_IC[k]}</svg>`;
+      const fila = document.getElementById('ia-cartas');
+      if(fila) fila.innerHTML = EXPERIENCIAS.map(([k,t,c])=>`<button type="button" class="ia-chip ia-carta" data-mood="${k}" style="--c:${c}" onclick="animoAbrir('${k}')">${ic(k)}<span>${t}</span></button>`).join('')
+        + `<button type="button" class="ia-chip ia-carta ia-dado" style="--c:#f2f2f7" onclick="sorprendeme()">${ic('dado')}<span>Sorpréndeme</span></button>`;
+      const grid = document.getElementById('mood-grid');
+      if(grid) grid.innerHTML = EXPERIENCIAS.map(([k,t])=>`<div class="mood-btn" data-mood="${k}" onclick="selectMood(this)"><span class="mood-text">${t}</span></div>`).join('');
+    })();
     // «Quiero algo…»: cada uno es un grupo obligatorio (cualquiera de sus géneros)
     const TONOS = {
       movie: {'divertido':[35], 'de llorar':[18], 'de acción':[28], 'dramático':[18], 'que me haga pensar':[9648,878], 'romántico':[10749]},
@@ -61,9 +100,11 @@
         .filter(g=>!con.includes(g) && !grupos.flat().includes(g));
       const palabras = [...new Set([...moods.map(m=>ANIMOS[t][m]?.palabra), ...tonos.map(x=>(TONO_PALABRA[t]||{})[x])].filter(Boolean))];
       const voto = Math.max(0, ...defs.map(d=>d.voto||0));
+      const conAnos = defs.filter(d=>d.desde);   // «Tirar de nostalgia»: su época, salvo que se elija el año a mano
+      const anos = conAnos.length===defs.length && conAnos.length ? {desde:Math.min(...conAnos.map(d=>d.desde)), hasta:Math.max(...conAnos.map(d=>d.hasta))} : null;
       const vacio = !con.length && !grupos.length;
       return {manual:false, con: vacio ? (t==='tv' ? [18,35,80] : [18,35,28]) : con, grupos, sin, voto, palabras,
-              animacion: false};   // dibujos animados solo si se eligen a mano en los géneros
+              anos, animacion: false};   // dibujos animados solo si se eligen a mano en los géneros
     }
     // ¿Cumple el plan un título ya descargado? (se usa para afinar lo que TMDB no permite expresar en una sola consulta)
     function _cumplePlan(item, plan, nivel){
@@ -101,7 +142,8 @@
           else generos = plan.con.join('|');
           const fuera=[...(nivel<1 ? plan.sin : []), ...(plan.animacion ? [] : [16]), ...(t==='tv' ? TV_FUERA : [10770])]; // 10770: telefilmes
           let base=`/discover/${t}&language=es-ES&sort_by=popularity.desc&vote_count.gte=${nivel<3?100:40}&with_genres=${generos}`;
-          if(nivel<3) base+=`&${campo}.gte=${desde}-01-01&${campo}.lte=${hasta}-12-31`;
+          const ad = (!yearActivo && plan.anos) ? plan.anos.desde : desde, ah = (!yearActivo && plan.anos) ? plan.anos.hasta : hasta;
+          if(nivel<3) base+=`&${campo}.gte=${ad}-01-01&${campo}.lte=${ah}-12-31`;
           if(t==='movie') base+='&with_runtime.gte=60'; // fuera cortos y conciertos
           const minimo=Math.max(punt.min, nivel<3 ? plan.voto : 0);
           if(minimo>0) base+=`&vote_average.gte=${minimo}`;
@@ -243,13 +285,13 @@
     }
 
 
-    // ══ Buscar según cómo estás: chips bajo la portada de Inicio → hoja inferior con resultados al momento ══
+    // ══ ¿Qué te apetece sentir?: tarjetas bajo la portada de Inicio → hoja inferior con resultados al momento ══
     // El buscador de siempre (#inicio-animo, con sus filtros y su «Buscar») vive dentro de la hoja; así no se duplica nada.
     (function(){
       const bloque = document.getElementById('inicio-animo'); if(!bloque) return;
       const f = document.createElement('div'); f.id = 'animo-hoja-fondo'; f.className = 'd-hoja-fondo'; f.hidden = true; f.onclick = ()=>animoCerrar();
       const h = document.createElement('div'); h.id = 'animo-hoja'; h.className = 'd-hoja animo-hoja'; h.hidden = true;
-      h.setAttribute('role','dialog'); h.setAttribute('aria-modal','true'); h.setAttribute('aria-label','Buscar según cómo estás');
+      h.setAttribute('role','dialog'); h.setAttribute('aria-modal','true'); h.setAttribute('aria-label','¿Qué te apetece sentir?');
       h.innerHTML = '<div class="d-hoja-asa" aria-hidden="true"></div>';
       h.appendChild(bloque);
       document.body.append(f, h);
@@ -283,7 +325,8 @@
       }
       window._animoFoco = document.activeElement;
       f.hidden = false; h.hidden = false; h.scrollTop = 0;
-      requestAnimationFrame(()=>{ f.classList.add('abierta'); h.classList.add('abierta'); });
+      requestAnimationFrame(()=>{ f.classList.add('abierta'); h.classList.add('abierta');
+        const act = h.querySelector('.mood-btn.active'), g = act && act.parentElement; if(g) g.scrollLeft = Math.max(0, act.offsetLeft - g.offsetLeft - 20); });
       _animoBuscar();
     }
     function animoCerrar(){

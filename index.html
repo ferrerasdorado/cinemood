@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="css/modo-tele-vivo.css?v=a0ee7d7e">
   <link rel="stylesheet" href="css/noir.css?v=448695a1">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
+  <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/ficha-plus.css?v=90ba6600">
 </head>
 <body class="sin-sesion">
@@ -124,8 +125,8 @@
       <div id="inicio-noche"></div>
       <div id="inicio-temporada"></div>
       <div class="inicio-animo-fila" id="inicio-animo-fila">
-        <div class="ia-t">¿Cómo estás hoy?</div>
-        <div class="ia-chips"><button type="button" class="ia-chip" data-mood="aburrido" onclick="animoAbrir('aburrido')">Aburrido</button><button type="button" class="ia-chip" data-mood="triste" onclick="animoAbrir('triste')">Triste</button><button type="button" class="ia-chip" data-mood="contento" onclick="animoAbrir('contento')">Contento</button><button type="button" class="ia-chip" data-mood="estresado" onclick="animoAbrir('estresado')">Estresado</button><button type="button" class="ia-chip" data-mood="romantico" onclick="animoAbrir('romantico')">Romántico</button><button type="button" class="ia-chip" data-mood="pensativo" onclick="animoAbrir('pensativo')">Pensativo</button><button type="button" class="ia-chip ia-dado" onclick="sorprendeme()" aria-label="Sorpréndeme"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.4"/><circle cx="8.8" cy="8.8" r="1.2"/><circle cx="15.2" cy="15.2" r="1.2"/><circle cx="15.2" cy="8.8" r="1.2"/><circle cx="8.8" cy="15.2" r="1.2"/></svg></button></div>
+        <div class="ia-t">¿Qué te apetece sentir?</div>
+        <div class="ia-chips ia-cartas" id="ia-cartas"></div>
       </div>
       <div id="avisos-series" style="display:none"></div>
       <div id="seguir-viendo-wrap" style="display:none;margin-top:28px">
@@ -181,22 +182,15 @@
         
       </div>
       <div class="inicio-sec" id="inicio-animo">
-        <div class="inicio-sec-t">Busca según cómo estás</div>
+        <div class="inicio-sec-t">¿Qué te apetece sentir?</div>
         <div class="section-label">¿Qué quieres ver?</div>
       <div class="tipo-row">
         <div class="tipo-btn active" data-tipo="ambos" onclick="selectTipo(this)"><span class="tipo-text">Me da igual</span></div>
         <div class="tipo-btn" data-tipo="pelicula" onclick="selectTipo(this)"><span class="tipo-text">Película</span></div>
         <div class="tipo-btn" data-tipo="serie" onclick="selectTipo(this)"><span class="tipo-text">Serie</span></div>
       </div>
-      <div class="section-label">¿Cómo estás?</div>
-      <div class="mood-grid">
-        <div class="mood-btn" data-mood="aburrido" onclick="selectMood(this)"><span class="mood-text">Aburrido</span></div>
-        <div class="mood-btn" data-mood="triste" onclick="selectMood(this)"><span class="mood-text">Triste</span></div>
-        <div class="mood-btn" data-mood="contento" onclick="selectMood(this)"><span class="mood-text">Contento</span></div>
-        <div class="mood-btn" data-mood="estresado" onclick="selectMood(this)"><span class="mood-text">Estresado</span></div>
-        <div class="mood-btn" data-mood="romantico" onclick="selectMood(this)"><span class="mood-text">Romántico</span></div>
-        <div class="mood-btn" data-mood="pensativo" onclick="selectMood(this)"><span class="mood-text">Pensativo</span></div>
-      </div>
+      <div class="section-label">¿Qué te apetece sentir?</div>
+      <div class="mood-grid" id="mood-grid"></div>
       <button type="button" class="inicio-mas-filtros-btn" id="inicio-mas-filtros-btn" onclick="alternarMasFiltros()" aria-expanded="false">Más filtros: tono, género, nota, año ▾</button>
       <div class="inicio-mas-filtros" id="inicio-mas-filtros" hidden>
       <div class="section-label">Quiero algo...</div>
@@ -247,9 +241,9 @@
       <div class="inicio-sec">
         <div class="inicio-sec-t">Más formas de elegir</div>
         <div class="inicio-atajos">
-          <button type="button" class="inicio-atajo" onclick="abrirQueVemos()"><span><svg viewBox="0 0 24 24"><rect x="8.5" y="4.5" width="11" height="15" rx="2"/><rect x="4" y="6.5" width="9" height="13" rx="2" transform="rotate(-9 8.5 13)"/></svg></span><b>¿Qué vemos?</b><small>Desliza para decidir</small></button>
-          <button type="button" class="inicio-atajo" onclick="irA('p-comparador')"><span><svg viewBox="0 0 24 24"><path d="M12 4v16M6 8l-2 5a2.5 2.5 0 0 0 5 0zM18 8l-2 5a2.5 2.5 0 0 0 5 0zM7 7h10"/></svg></span><b>¿Cuál veo?</b><small>Compara dos o tres</small></button>
-          <button type="button" class="inicio-atajo" onclick="abrirFeedTrailers()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></span><b>Tráilers</b><small>Uno tras otro</small></button>
+          <button type="button" class="inicio-atajo" onclick="abrirQueVemos()"><span><svg viewBox="0 0 24 24"><rect x="8.5" y="4.5" width="11" height="15" rx="2"/><rect x="4" y="6.5" width="9" height="13" rx="2" transform="rotate(-9 8.5 13)"/></svg></span><b>Descubrimiento rápido</b><small>Desliza para decidir</small></button>
+          <button type="button" class="inicio-atajo" onclick="irA('p-comparador')"><span><svg viewBox="0 0 24 24"><path d="M12 4v16M6 8l-2 5a2.5 2.5 0 0 0 5 0zM18 8l-2 5a2.5 2.5 0 0 0 5 0zM7 7h10"/></svg></span><b>Comparar títulos</b><small>Compara dos o tres</small></button>
+          <button type="button" class="inicio-atajo" onclick="abrirFeedTrailers()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></span><b>Explorar tráilers</b><small>Uno tras otro</small></button>
         </div>
       </div>
       <div id="hoy-cine" style="display:none"></div>
@@ -373,7 +367,7 @@
     <div class="wrap">
       <div class="pantalla-header">
         <span class="btn-atras" onclick="irA('p-inicio', true)">‹ Atrás</span>
-        <h2>¿Cuál veo?</h2>
+        <h2>Comparar títulos</h2>
         <span></span>
       </div>
       <div class="comparador-slots">
@@ -435,7 +429,7 @@
       <div class="desc-herr" id="desc-tools">
         <button type="button" class="desc-h star" onclick="descSorprendeme()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg><span>Sorpréndeme</span></button>
         <button type="button" class="desc-h prin" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><span>Explorador</span></button>
-        <button type="button" class="desc-h" onclick="abrirQueVemos()"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Una a una</span></button>
+        <button type="button" class="desc-h" onclick="abrirQueVemos()" aria-label="Descubrimiento rápido" title="Descubrimiento rápido"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Modo rápido</span></button>
         <button type="button" class="desc-h" onclick="abrirPremios('oscar')"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5v2a3 3 0 003 3M16 5h3v2a3 3 0 01-3 3"/><path d="M10 13.5h4M9 20h6M12 13.5V16"/></svg><span>Premios</span></button>
       </div>
       <div id="desc-filas-a" class="desc-filas-c"></div>
@@ -472,10 +466,11 @@
     <div class="wrap">
       <div class="pantalla-header">
         <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
-        <h2>Una a una</h2>
+        <h2>Descubrimiento rápido</h2>
         <span></span>
       </div>
       <div class="qv-barra"><div class="fm-tipos" id="qv-tipos"></div><span class="qv-cont" id="qv-cont"></span></div>
+      <div class="qv-exp" id="qv-exp" role="group" aria-label="¿Qué te apetece sentir?"></div>
       <div class="qv-mesa" id="qv-mesa"></div>
       <div class="qv-botones">
         <button type="button" class="qv-b no" onclick="qvAccion('no')" aria-label="No me interesa" title="No me interesa"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></button>
@@ -1279,17 +1274,17 @@
   <script src="js/dialogos.js?v=585f2700"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=00a7d0b7"></script>
-  <script src="js/animo.js?v=d7444ed3"></script>
-  <script src="js/descubre.js?v=6d845de2"></script>
+  <script src="js/animo.js?v=8088efa7"></script>
+  <script src="js/descubre.js?v=4910c210"></script>
   <script src="js/ficha.js?v=5b0c2c06"></script>
   <script src="js/similares.js?v=66d461d8"></script>
   <script src="js/especiales.js?v=d817ee08"></script>
   <script src="js/colecciones.js?v=c1f8c7e7"></script>
   <script src="js/rutas.js?v=0ba3a7d3"></script>
-  <script src="js/mi-actividad.js?v=653f2589"></script>
+  <script src="js/mi-actividad.js?v=2f496ebe"></script>
   <script src="js/juegos.js?v=7f640c15"></script>
   <script src="js/estadisticas.js?v=0788c249"></script>
-  <script src="js/extras-ficha.js?v=37e3e74d"></script>
+  <script src="js/extras-ficha.js?v=818e5c35"></script>
   <script src="js/herramientas.js?v=1cc8d424"></script>
   <script src="js/cuenta.js?v=851988f1"></script>
   <script src="js/premios.js?v=3f5044c1"></script>

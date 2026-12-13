@@ -455,7 +455,7 @@
       if(await _lpGuardar({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date}, {visto:true}, `«${x.title}» marcada como vista`)) _impPintar();
       else btn.disabled = false;
     }
-    // ══ ¿QUÉ VEMOS?: baraja de recomendaciones; → «Para ver», ← «No me interesa», ↑ ficha ══
+    // ══ DESCUBRIMIENTO RÁPIDO (antes «¿Qué vemos?»): baraja de recomendaciones; → «Para ver», ← «No me interesa», ↑ ficha ══
     async function abrirQueVemos(){
       if(!sesionActual){ mostrarCuenta(); return; }
       irA('p-quevemos');
@@ -468,6 +468,25 @@
       const t = window._qv.tipo, prov = _descPlataforma(), n = _descProvNombre(prov);
       document.getElementById('qv-tipos').innerHTML = [['todo','Todo'],['movie','Películas'],['tv','Series']].map(([k,l])=>`<button type="button" class="fm-tipo${k===t?' activo':''}" onclick="qvTipo('${k}')">${l}</button>`).join('') + (prov ? `<span class="qv-prov">${_escHtml(_descEnProv(prov))}</span>` : '');
       document.getElementById('qv-cont').textContent = window._qv.anadidas ? `＋ ${window._qv.anadidas} a Mi lista` : '';
+      const ex = document.getElementById('qv-exp');
+      if(ex && typeof EXPERIENCIAS!=='undefined') ex.innerHTML = [['','Cualquiera'], ...EXPERIENCIAS].map(([k,l])=>`<button type="button" class="qv-exp-b${(window._qv.exp||'')===k?' activo':''}" onclick="qvExperiencia('${k}')">${l}</button>`).join('');
+      const a = ex && ex.querySelector('.activo'); if(a && window._qv.exp) ex.scrollLeft = Math.max(0, a.offsetLeft - ex.offsetLeft - 20);
+    }
+    async function qvExperiencia(k){ window._qv.exp = k || null; window._qv.mazo = []; window._qv.pagExp = 0; _qvPintarTipos(); document.getElementById('qv-mesa').innerHTML = '<p class="rk-ayuda">Barajando…</p>'; await _qvCargar(); _qvPintar(); }
+    // Con una experiencia elegida: lo bien valorado que encaja con ella (y con tu plataforma, si tienes una elegida)
+    async function _qvCandidatosExperiencia(q, prov, tipos){
+      q.pagExp = (q.pagExp||0) + 1;
+      const etq = (EXPERIENCIAS.find(e=>e[0]===q.exp)||[])[1] || '';
+      const res = await Promise.all(tipos.map(t=>{
+        const a = ANIMOS[t][q.exp]; if(!a) return [];
+        const campo = t==='movie' ? 'primary_release_date' : 'first_air_date';
+        const sin = [...new Set([...a.sin, 16, ...(t==='tv' ? TV_FUERA : [10770])])];
+        const url = `/discover/${t}&language=es-ES&sort_by=popularity.desc&vote_count.gte=${prov?60:200}&vote_average.gte=${Math.max(6.5, a.voto||0)}&with_genres=${a.con.join('|')}&without_genres=${sin.join(',')}`
+          + (a.desde ? `&${campo}.gte=${a.desde}-01-01&${campo}.lte=${a.hasta}-12-31` : '') + (prov ? _descProvQ(prov) : '')
+          + `&page=${q.pagExp + Math.floor(Math.random()*3)}`;
+        return _tmdbJson(url).then(d=>(d.results||[]).map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _motivo:etq}))).catch(()=>[]);
+      }));
+      return res.flat();
     }
     async function qvTipo(t){ window._qv.tipo = t; window._qv.mazo = []; _qvPintarTipos(); document.getElementById('qv-mesa').innerHTML = '<p class="rk-ayuda">Barajando…</p>'; await _qvCargar(); _qvPintar(); }
     // Recomendaciones según lo que te gustó; si en Descubre tienes una plataforma elegida, solo de esa plataforma
@@ -477,7 +496,8 @@
         const prov = _descPlataforma(), tipos = q.tipo==='todo' ? ['movie','tv'] : [q.tipo];
         await _descCargarPendientes();
         let cands = [];
-        if(prov){
+        if(q.exp) cands = await _qvCandidatosExperiencia(q, prov, tipos);
+        else if(prov){
           q.pag = (q.pag||0)+1;
           try{ cands = (await _descParaTi(prov, q.pag)).lista.map(x=>({...x, _motivo:'Encaja con tu gusto'})); }catch(e){}
           if(!cands.length){ // sin perfil de gusto todavía: lo más visto en esa plataforma

@@ -141,17 +141,52 @@
       window._hoyCine = lista;
       const n = hoy.getFullYear() - Number(prin.f.slice(0,4));
       const fecha = new Date(prin.f+'T12:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'long', year:'numeric'});
-      box.innerHTML = `<div class="hoy-cine-card" onclick="abrirHoyCine(0)" style="background-image:linear-gradient(180deg,rgba(0,0,0,0.1),rgba(0,0,0,0.85)),url(https://image.tmdb.org/t/p/w780${prin.fondo||prin.poster})">
-          <div class="hoy-cine-k">Tal día como hoy · hace ${n} ${n===1?'año':'años'}</div>
-          <div class="hoy-cine-t">${_escHtml(prin.t)}</div>
-          <div class="hoy-cine-s">Se estrenó el ${fecha}${visto(prin)?' · La has visto':''}</div>
+      const otrasMini = resto.filter(x=>x.poster).slice(0,10);
+      box.innerHTML = `<div class="hc-card" onclick="abrirHoyCine(0)" style="background-image:url(https://image.tmdb.org/t/p/w1280${prin.fondo||prin.poster})">
+          <div class="hc-in">
+            <div class="hc-k">Tal día como hoy · hace ${n} ${n===1?'año':'años'}</div>
+            <div class="hc-t">${_escHtml(prin.t)}</div>
+            <div class="hc-s" id="hc-s">El ${fecha} se estrenaba en cines.</div>
+            <div class="hc-tu" id="hc-tu">${visto(prin) ? '<span>La has visto</span>' : ''}</div>
+            <div class="hc-b"><button type="button" class="noche-btn principal" onclick="event.stopPropagation();abrirHoyCine(0)">Ver ficha</button>${otrasMini.length ? `<button type="button" class="noche-btn" id="hc-mas" aria-expanded="false" onclick="event.stopPropagation();hoyCineMas()">Más aniversarios</button>` : ''}</div>
+          </div>
         </div>
-        ${resto.length ? `<div class="hoy-cine-mas">También un ${hoy.toLocaleDateString('es-ES',{day:'numeric', month:'long'})}</div>
-          <div class="hoy-cine-fila">${resto.slice(0,8).filter(x=>x.poster).map(x=>`<button type="button" class="hoy-cine-mini" onclick="abrirHoyCine(${lista.indexOf(x)})" ${_lp({id:x.id,tipo:'movie',t:x.t,poster:x.poster,f:x.f})}>
+        ${otrasMini.length ? `<div class="hoy-cine-fila" id="hc-fila" hidden>${otrasMini.map(x=>`<button type="button" class="hoy-cine-mini" onclick="abrirHoyCine(${lista.indexOf(x)})" ${_lp({id:x.id,tipo:'movie',t:x.t,poster:x.poster,f:x.f})}>
             <img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster}" alt="${_escHtml(x.t)}">
-            <span class="hoy-cine-mini-t">${_escHtml(x.t)}</span><span class="hoy-cine-mini-a">${x.f.slice(0,4)} (hace ${hoy.getFullYear()-Number(x.f.slice(0,4))} ${hoy.getFullYear()-Number(x.f.slice(0,4))===1?'año':'años'})${visto(x)?' · Vista':''}</span></button>`).join('')}</div>` : ''}`;
+            <span class="hoy-cine-mini-t">${_escHtml(x.t)}</span><span class="hoy-cine-mini-a">${x.f.slice(0,4)} · hace ${hoy.getFullYear()-Number(x.f.slice(0,4))} ${hoy.getFullYear()-Number(x.f.slice(0,4))===1?'año':'años'}${visto(x)?' · Vista':''}</span></button>`).join('')}</div>` : ''}`;
       box.style.display = 'block';
-      const fila = box.querySelector('.hoy-cine-fila'); if(fila) requestAnimationFrame(()=>{ fila.scrollLeft = 0; }); // la fila empieza por la más antigua
+      _hoyCineDetalle(prin, fecha, visto(prin));
+    }
+    function hoyCineMas(){
+      const f = document.getElementById('hc-fila'), b = document.getElementById('hc-mas'); if(!f) return;
+      f.hidden = !f.hidden; if(b){ b.setAttribute('aria-expanded', String(!f.hidden)); b.textContent = f.hidden ? 'Más aniversarios' : 'Ocultar'; }
+      if(!f.hidden) f.scrollLeft = 0;
+    }
+    // La frase (género y director, de TMDB), tu nota si la has visto y, si no, la que le pondrías
+    const _HC_GEN = {35:'la comedia',18:'el drama',27:'la película de terror',878:'la película de ciencia ficción',28:'la película de acción',53:'el thriller',
+      10749:'la historia de amor',16:'la película de animación',12:'la aventura',14:'la fantasía',80:'el thriller policiaco',10402:'el musical',37:'el wéstern',
+      10752:'la película bélica',36:'el drama histórico',9648:'la película de misterio',10751:'la película familiar',99:'el documental'};
+    const _HC_DE = {878:'ciencia ficción',27:'terror',28:'acción',12:'aventuras',14:'fantasía',10749:'amor',80:'gánsteres',10752:'guerra',36:'época',9648:'misterio',37:'vaqueros'};
+    async function _hoyCineDetalle(p, fecha, visto){
+      try{
+        const pak = await _fetchDetalleYCreditos('movie', p.id); const d = pak && pak.detalle; if(!d) return;
+        const g = (d.genres||[]).map(x=>x.id);
+        let que = _HC_GEN[g[0]] || 'la película';
+        if(['la comedia','el drama','la aventura','el thriller','el musical'].includes(que)){ const seg = [878,27,10749,28,14,12,80,10752,36,9648,37].find(x=>g.slice(1).includes(x)); if(seg) que += ' de ' + _HC_DE[seg]; }
+        const dir = ((pak.creditos||{}).crew||[]).filter(c=>c.job==='Director').map(c=>c.name).slice(0,2);
+        const s = document.getElementById('hc-s');
+        if(s) s.textContent = `El ${fecha} se estrenaba ${que}${dir.length ? ' de ' + dir.join(' y ') : ''}.`;
+        const tu = document.getElementById('hc-tu'); if(!tu || !sesionActual) return;
+        if(visto){
+          const { data } = await sb.from('mi_biblioteca').select('puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', p.id).eq('tipo','movie').maybeSingle();
+          if(data && data.puntuacion) tu.insertAdjacentHTML('beforeend', `<span>Tu nota: ${_notaFmt(data.puntuacion)}</span>`);
+        } else {
+          const info = _infoDesdePak('movie', pak); if(info) _piGuardar('movie', p.id, info);
+          if(!window._modeloNota) await _modeloNotaObtener().catch(()=>{});
+          const v = _notaExacta({id:p.id, _tipo:'movie'});
+          if(v!=null) tu.insertAdjacentHTML('beforeend', `<span class="para">${_notaFmt(v)} para ti</span>`);
+        }
+      }catch(e){}
     }
     function abrirHoyCine(i){
       const x = (window._hoyCine||[])[i];
