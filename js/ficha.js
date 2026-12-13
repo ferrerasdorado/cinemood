@@ -1507,22 +1507,30 @@
 
     // ── «Su ADN»: qué tiene de cada ánimo (en %) y sus temas; al tocar uno, títulos parecidos debajo ──
     // El % sale de sus géneros (pesa más el principal), de sus palabras clave de TMDB y de su nota. Es una estimación.
-    const FADN_ETIQUETA = { aburrido:'Te engancha', pensativo:'Te hace pensar', contento:'Buen rollo', triste:'Te levanta el ánimo', estresado:'Para desconectar', romantico:'Romántica' };
+    const FADN_ETIQUETA = { aburrido:'Te engancha', pensativo:'Te hace pensar', contento:'Buen rollo', triste:'Te levanta el ánimo', estresado:'Para desconectar', romantico:'Romántica',
+      miedo:'Da miedo', emocion:'Te emociona', adrenalina:'Pura adrenalina', otromundo:'Otro mundo', nostalgia:'Nostálgica' };
     const FADN_PISTAS = {
       aburrido:['heist','chase','twist','suspense','murder','conspiracy','escape','mission','assassin','revenge','kidnapping','race against time','cat and mouse','drug'],
       pensativo:['dream','philosoph','memory','identity','existential','reality','subconscious','mind','grief','moral','dystopia','time travel','artificial intelligence','loneliness','meaning of life'],
       contento:['friendship','road trip','musical','party','buddy','fun','summer','dance'],
       triste:['feel-good','feel good','underdog','hope','inspirational','coming of age','second chance','friendship'],
       estresado:['feel-good','feel good','family','christmas','cooking','slice of life','animal','cozy','small town'],
-      romantico:['romance','love','wedding','relationship','dating','love triangle','lovers']
+      romantico:['romance','love','wedding','relationship','dating','love triangle','lovers'],
+      miedo:['horror','haunted','ghost','demon','possession','slasher','supernatural','creepy','killer','monster'],
+      emocion:['tearjerker','grief','loss','terminal illness','tragedy','sacrifice','redemption','family relationships','emotional'],
+      adrenalina:['chase','shootout','explosion','fight','martial arts','car chase','heist','race against time','survival','assassin'],
+      otromundo:['fantasy world','magic','dragon','space','alien','parallel world','multiverse','another world','wizard','planet'],
+      nostalgia:['1980s','1990s','nostalgia','childhood','coming of age','retro']
     };
     function _fadnCalcular(d, tipo, kws){
       const t = tipo==='tv' ? 'tv' : 'movie', g = (d.genres||[]).map(x=>Number(x.id)), voto = d.vote_average||0;
       const nombres = (kws||[]).map(k=>String(k.en||k.name||'').toLowerCase());
       const pesos = [3, 2, 1.5, 1];
-      const filas = Object.entries(ANIMOS[t]).map(([m,a])=>{
+      const ano = Number(String(d.release_date||d.first_air_date||'').slice(0,4)) || 0;
+      const filas = Object.entries(ANIMOS[t]).filter(([m])=>FADN_ETIQUETA[m]).map(([m,a])=>{
+        if(a.desde && !(ano >= a.desde && ano <= a.hasta)) return {m, s:0};   // «Nostálgica»: solo si es de su época
         let gen = g.reduce((acc,x,i)=>acc + (a.con.includes(x) ? (pesos[i]||0.8) : 0), 0);
-        const pistas = Math.min(3, nombres.filter(n=>FADN_PISTAS[m].some(x=>n.includes(x))).length) * 0.8;
+        const pistas = Math.min(3, nombres.filter(n=>(FADN_PISTAS[m]||[]).some(x=>n.includes(x))).length) * 0.8;
         if(m==='romantico'){ if(t==='tv' || !g.includes(10749)) gen = 0; }   // en series, «drama» no basta para ser romántica
         if(a.sin.some(x=>g.includes(x))) gen *= 0.3;
         if(a.voto && voto < a.voto) gen *= 0.6;
