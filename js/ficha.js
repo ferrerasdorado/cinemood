@@ -165,6 +165,7 @@
         }}, 1);
         window._top10 = r.lista;
         if(r.lista.length<5) return;
+        if(window._descYaSale) r.lista.forEach(x=>{ window._descYaSale.set(`${x.id}-${x._tipo}`, -1); });
         el.innerHTML = `<div class="desc-fila-cab"><h3>Top 10 de hoy<span class="desc-seg">${[['all','Todo'],['movie','Películas'],['tv','Series']].map(([k,l])=>`<button type="button" class="${k===ver?'on':''}" onclick="descTopVer('${k}')">${l}</button>`).join('')}</span></h3></div>
           <div class="desc-scroll top10">${r.lista.map((p,i)=>`<div class="top10-c" data-k="${p.id}-${p._tipo}" onclick="abrirDetalle(_top10[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
             <span class="top10-n">${i+1}</span>

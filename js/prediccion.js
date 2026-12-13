@@ -198,7 +198,7 @@
         const pos = c.classList.contains('desc-rk') ? c : c.querySelector('.desc-poster');
         if(!pos || pos.querySelector('.prev-badge')) return;
         // «Solo lo bueno» en Descubre: si con la nota exacta baja de 7, la tarjeta se quita
-        if(c.closest('#desc-filas') && _descSoloBueno()){ const v = _notaExacta(p); if(v!=null && v < 7){ c.remove(); return; } }
+        if(c.closest('.desc-filas-c') && _descSoloBueno()){ const v = _notaExacta(p); if(v!=null && v < 7){ c.remove(); return; } }
         const b = _prevBadge(p); if(b) pos.insertAdjacentHTML('beforeend', b);
       });
     }

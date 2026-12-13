@@ -2,53 +2,158 @@
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
     // ══ DESCUBRE: lo popular, lo que es tendencia, lo que hay en cines y en cada plataforma (datos de TMDB) ══
-    const DESC_PLATAFORMAS = [['','Todo'],['8','Netflix'],['119','Prime Video'],['337','Disney+'],['1899','Max'],['149','Movistar+'],['350','Apple TV+'],['76','SkyShowtime'],['63','Filmin']];
-    function _descPlataforma(){ try{ return localStorage.getItem(_lsPerfil('descPlataforma')) || ''; }catch(e){ return ''; } }
-    // Cada fila: título, tipo y la ruta de TMDB para una página concreta
-    function _descFilas(prov){
-      const hoy = new Date().toISOString().slice(0,10);
-      if(!prov) return [
-        {k:'tend-m', t:'Tendencia esta semana · Películas', tipo:'movie', r:pg=>`/trending/movie/week&language=es-ES&page=${pg}`},
-        {k:'tend-s', t:'Tendencia esta semana · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
-        {k:'pop-m', t:'Populares · Películas', tipo:'movie', r:pg=>`/movie/popular&language=es-ES&region=ES&page=${pg}`},
-        {k:'pop-s', t:'Populares · Series', tipo:'tv', r:pg=>`/tv/popular&language=es-ES&page=${pg}`},
+    const DESC_PLATAFORMAS = [['','Todo'],['8','Netflix'],['119','Prime Video'],['337','Disney+'],['1899','Max'],['149','Movistar+'],['350','Apple TV+'],['1773','SkyShowtime'],['63','Filmin']];
+    // Logotipos de TMDB de cada plataforma (los mismos que salen en las fichas)
+    const DESC_LOGOS = {'8':'/rK1KljqmbvO9HQa1PBFLILWah72.png','119':'/gMZdpavHmxFNnLpMHwVxfqeux2g.png','337':'/5eZ872CghnHFLB1j8grszbrx0dx.png','1899':'/skypuy7SXuugIQeYg0IglmzoKaS.png','149':'/7OEtlOKTmjTXh40eHUES11Oc1i7.png','350':'/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png','1773':'/ube1pVpP3FklRkeyQjlDkkC3tL2.png','63':'/pQ3G3Ts5SWjy3Ds4Y6QZWoZFAKJ.png'};
+    // Lo elegido en Descubre: '' (todo), 'mis' (tus plataformas), 'gratis' o el id de una plataforma
+    function _descPlatSel(){ try{ return localStorage.getItem(_lsPerfil('descPlataforma')) || ''; }catch(e){ return ''; } }
+    function _descMisPlats(){ try{ const l = JSON.parse(localStorage.getItem(_lsPerfil('misPlataformas'))||'[]'); return Array.isArray(l) ? l.filter(id=>DESC_PLATAFORMAS.some(([x])=>x===id && x)) : []; }catch(e){ return []; } }
+    // Lo que usan las filas: '' · 'gratis' · '8' · '8|149' (varias)
+    function _descPlataforma(){ const s = _descPlatSel(); if(s==='mis'){ const l = _descMisPlats(); return l.length ? l.join('|') : ''; } return s; }
+    function _descProvNombre(prov){ if(!prov) return ''; if(prov==='gratis') return 'gratis'; if(prov.includes('|')) return 'tus plataformas'; return (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] || 'la plataforma'; }
+    const _descEnProv = prov => !prov ? '' : prov==='gratis' ? 'gratis' : `en ${_descProvNombre(prov)}`;
+    function _descProvQ(prov){ if(!prov) return ''; if(prov==='gratis') return '&watch_region=ES&with_watch_monetization_types=free|ads'; return `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate`; }
+    // Cada fila: título, tipo y la ruta de TMDB para una página concreta.
+    // Dos modos: «Para ti» (filas que salen de tu historial y todo ordenado por tu nota) y «Explorar» (el catálogo general).
+    // slot: 'a' va antes del Top 10, 'b' entre el Top 10 y los géneros; sin slot, debajo de los géneros.
+    function _descFilas(prov, modo){
+      const hoy = new Date().toISOString().slice(0,10), en = _descEnProv(prov), pq = _descProvQ(prov);
+      const fecha = t => t==='movie' ? 'primary_release_date' : 'first_air_date';
+      const cola = t => en ? ` ${en}` : '';
+      const tend = prov ? [
+        {k:`p${prov}-pop-m`, t:`Lo más visto${cola()} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=popularity.desc&page=${pg}`},
+        {k:`p${prov}-pop-s`, t:`Lo más visto${cola()} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=popularity.desc&page=${pg}`},
+      ] : [
+        {k:'tend-m', t:'Tendencias de la semana · Películas', tipo:'movie', r:pg=>`/trending/movie/week&language=es-ES&page=${pg}`},
+        {k:'tend-s', t:'Tendencias de la semana · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
+      ];
+      const novedades = prov ? [
+        {k:`p${prov}-new-m`, t:`Novedades${cola()} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=${fecha('movie')}.desc&${fecha('movie')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
+        {k:`p${prov}-new-s`, t:`Novedades${cola()} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=${fecha('tv')}.desc&${fecha('tv')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
+      ] : [];
+      const cines = prov ? [] : [
         {k:'cines', t:'En cines', tipo:'movie', r:pg=>`/movie/now_playing&language=es-ES&region=ES&page=${pg}`},
         {k:'prox', t:'Próximamente en cines', tipo:'movie', calendario:true, custom:pg=>_descProximos(pg)},
         {k:'emision', t:'Series en emisión', tipo:'tv', r:pg=>`/tv/on_the_air&language=es-ES&page=${pg}`},
-        {k:'top-m', t:'Las mejor valoradas · Películas', tipo:'movie', r:pg=>`/movie/top_rated&language=es-ES&page=${pg}`},
-        {k:'top-s', t:'Las mejor valoradas · Series', tipo:'tv', r:pg=>`/tv/top_rated&language=es-ES&page=${pg}`},
-        ..._descEncantariaFilas(''),
-        ..._descJoyas(''),
-        {k:'publico-critica', t:'Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)},
-      ].reduce((acc,f)=>{ acc.push(f); if(f.k==='tend-s') acc.push(..._descMezclasFilas('')); return acc; }, []);
-      const n = (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] || 'la plataforma';
-      const base = t => `/discover/${t}&language=es-ES&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate`;
-      const fecha = t => t==='movie' ? 'primary_release_date' : 'first_air_date';
-      const paraTi = sesionActual && _cargarPerfilGustoCache()?.generosPeso ? [{k:`p${prov}-parati`, t:`Para ti en ${n}`, tipo:'mix', custom:pg=>_descParaTi(prov, pg)}] : [];
-      return [...paraTi,
-        {k:`p${prov}-pop-m`, t:`Lo más visto en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=popularity.desc&page=${pg}`},
-        {k:`p${prov}-pop-s`, t:`Lo más visto en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=popularity.desc&page=${pg}`},
-        {k:`p${prov}-new-m`, t:`Estrenos recientes en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=${fecha('movie')}.desc&${fecha('movie')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
-        {k:`p${prov}-new-s`, t:`Estrenos recientes en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=${fecha('tv')}.desc&${fecha('tv')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
-        {k:`p${prov}-top-m`, t:`Las mejor valoradas en ${n} · Películas`, tipo:'movie', r:pg=>`${base('movie')}&sort_by=vote_average.desc&vote_count.gte=500&page=${pg}`},
-        {k:`p${prov}-top-s`, t:`Las mejor valoradas en ${n} · Series`, tipo:'tv', r:pg=>`${base('tv')}&sort_by=vote_average.desc&vote_count.gte=300&page=${pg}`},
-        ..._descEncantariaFilas(prov),
-        ..._descJoyas(prov),
-      ].reduce((acc,f)=>{ acc.push(f); if(f.k===`p${prov}-pop-s`) acc.push(..._descMezclasFilas(prov)); return acc; }, []); // tras la pareja «Lo más visto» (con «Para ti» delante, por índice caían en medio de la pareja)
+      ];
+      const topN = prov ? [
+        {k:`p${prov}-top-m`, t:`Mejor nota del público${cola()} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_count.gte=500&page=${pg}`},
+        {k:`p${prov}-top-s`, t:`Mejor nota del público${cola()} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_count.gte=300&page=${pg}`},
+      ] : [
+        {k:'top-m', t:'Mejor nota del público · Películas', tipo:'movie', r:pg=>`/movie/top_rated&language=es-ES&page=${pg}`},
+        {k:'top-s', t:'Mejor nota del público · Series', tipo:'tv', r:pg=>`/tv/top_rated&language=es-ES&page=${pg}`},
+      ];
+      const series = [_descSeriesTiempo(prov)];
+      if(modo==='parati'){
+        const porque = _descPorqueFilas(prov);
+        return [
+          ..._descEncantariaFilas(prov).map(f=>({...f, slot:'a'})),
+          ...porque.slice(0,2).map(f=>({...f, slot:'b'})),
+          ...novedades, ...tend,
+          ..._descMezclasFilas(prov),
+          ..._descJoyas(prov),
+          _descDiferente(prov),
+          ...porque.slice(2),
+          ...series, ...cines,
+        ];
+      }
+      return [
+        ...tend.map(f=>({...f, slot:'b'})),
+        ...novedades, ...cines, ...topN,
+        ..._descJoyas(prov), ...series,
+        ...(prov ? [] : [{k:'publico-critica', t:'Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)}]),
+      ];
     }
-    // Joyas ocultas: nota muy alta pero pocos votos (lo que no sale en ninguna lista de populares)
+    // «Hechas para ti»: poco conocidas y con tu nota prevista muy alta
     function _descEncantariaFilas(prov){
       if(!sesionActual) return [];
-      const n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
-      return [['movie','Películas'],['tv','Series']].map(([t,l])=>({k:`encanta-${t}-${prov}`, t:`Te encantaría y casi nadie la ha visto${n ? ' · '+n : ''} · ${l}`, tipo:t, custom:pg=>_descEncantaria(prov, t, pg)}));
+      return [['movie','Películas'],['tv','Series']].map(([t,l])=>({k:`encanta-${t}-${prov}`, t:`Hechas para ti · ${l}`, tipo:t, custom:pg=>_descEncantaria(prov, t, pg)}));
     }
     function _descJoyas(prov){
-      const hoy = new Date().toISOString().slice(0,10), n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
-      const pq = prov ? `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate` : '';
+      const hoy = new Date().toISOString().slice(0,10), en = _descEnProv(prov), pq = _descProvQ(prov);
       return [
-        {k:`joyas-m-${prov}`, t:`Joyas ocultas${n ? ' en '+n : ''} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.4&vote_count.gte=${prov?60:150}&vote_count.lte=1800&primary_release_date.lte=${hoy}&without_genres=99,10770&with_runtime.gte=70&page=${pg}`},
-        {k:`joyas-s-${prov}`, t:`Joyas ocultas${n ? ' en '+n : ''} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.6&vote_count.gte=${prov?40:80}&vote_count.lte=900&first_air_date.lte=${hoy}&without_genres=10763,10764,10767,99,16&page=${pg}`},
+        {k:`joyas-m-${prov}`, t:`Joyas ocultas${en ? ' '+en : ''} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.4&vote_count.gte=${prov?60:150}&vote_count.lte=1800&primary_release_date.lte=${hoy}&without_genres=99,10770&with_runtime.gte=70&page=${pg}`},
+        {k:`joyas-s-${prov}`, t:`Joyas ocultas${en ? ' '+en : ''} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.6&vote_count.gte=${prov?40:80}&vote_count.lte=900&first_air_date.lte=${hoy}&without_genres=10763,10764,10767,99,16&page=${pg}`},
       ];
+    }
+    // Filas con variantes (selector en la cabecera): la elegida se recuerda
+    const _descVarLeer = () => { try{ return JSON.parse(localStorage.getItem(_lsPerfil('descVar')) || '{}') || {}; }catch(e){ return {}; } };
+    function _descConVariante(base, vars){
+      const v = _descVarLeer()[base.vk], el = vars.find(x=>x.v===v) || vars[0];
+      return {...base, ...el, k:`${base.k}-${el.v}`, vars, vSel:el.v};
+    }
+    // Series según el tiempo que piden: miniseries, terminadas (con final) o de capítulos cortos
+    function _descSeriesTiempo(prov){
+      const pq = _descProvQ(prov), hoy = new Date().toISOString().slice(0,10);
+      const q = extra => pg => `/discover/tv&language=es-ES${pq}&${extra}&first_air_date.lte=${hoy}&vote_average.gte=7&vote_count.gte=${prov?40:120}&without_genres=10763,10764,10767,10762,99,16&sort_by=popularity.desc&page=${pg}`;
+      return _descConVariante({k:`series-tiempo-${prov}`, vk:'series', t:'Series para tu tiempo', tipo:'tv'}, [
+        {v:'mini', l:'Miniseries', r:q('with_type=2')},
+        {v:'final', l:'Con final', r:q('with_status=3')},
+        {v:'cortas', l:'Capítulos cortos', r:q('with_runtime.lte=30&with_runtime.gte=10')},
+      ]);
+    }
+    // «Algo diferente para ti»: lejos de lo que sueles ver, pero con opciones de gustarte (tres niveles)
+    function _descDiferente(prov){
+      return _descConVariante({k:`diferente-${prov}`, vk:'diferente', t:'Algo diferente para ti', tipo:'mix'}, [
+        {v:'segura', l:'Segura', custom:pg=>_descDiferenteDatos(prov, 'segura', pg)},
+        {v:'diferente', l:'Diferente', custom:pg=>_descDiferenteDatos(prov, 'diferente', pg)},
+        {v:'loca', l:'Sorpréndeme', custom:pg=>_descDiferenteDatos(prov, 'loca', pg)},
+      ]);
+    }
+    const _DIF_GEN = {movie:[28,12,16,35,80,18,14,36,27,9648,10749,878,53,10752,37,10402], tv:[10759,16,35,80,18,9648,10765,10768,37]};
+    const _DIF_IDIOMAS = ['ko','ja','fr','it','de','da','sv','no','fa','tr','pt','zh','hi','pl','is','fi','nl'];
+    async function _descDiferenteDatos(prov, nivel, pg){
+      const m = await _modeloNotaObtener().catch(()=>null); if(!m || !m.fit) return {lista:[], paginas:1};
+      const f = m.fit, peso = g => (f.ef['g'+g]||0)*(_NOTA_W.g||1), visto = k => (f.cuenta[k]||0);
+      const pq = _descProvQ(prov), hoy = new Date().toISOString().slice(0,10), vistos = window.idsVistosSet || new Set();
+      const lotes = await Promise.all(['movie','tv'].map(async t=>{
+        const gens = _DIF_GEN[t].slice().sort((a,b)=>peso(b)-peso(a));
+        const fecha = t==='movie' ? 'primary_release_date' : 'first_air_date', sin = t==='movie' ? '99,10770' : '10763,10764,10767,99,10762';
+        let q;
+        if(nivel==='segura') q = `with_genres=${gens.slice(0,3).join('|')}&sort_by=vote_average.desc&vote_count.gte=${t==='movie'?800:300}`;
+        else if(nivel==='diferente'){
+          const poco = gens.filter(g=>visto('g'+g)<=Math.max(2, (m.muestras.length||0)*0.06)).slice(0,5);
+          q = `with_genres=${(poco.length ? poco : gens.slice(-4)).join('|')}&without_genres=${sin},${gens.slice(0,2).join(',')}&sort_by=vote_average.desc&vote_count.gte=${t==='movie'?300:120}`;
+        } else {
+          const idi = _DIF_IDIOMAS.filter(l=>visto('l'+l)<=2), dia = Math.floor(Date.now()/864e5);
+          const elegidos = idi.length ? [0,1,2].map(i=>idi[(dia+i*5)%idi.length]) : ['ko','fr','da'];
+          q = `with_original_language=${[...new Set(elegidos)].join('|')}&without_genres=${sin},${gens.slice(0,1).join(',')}&sort_by=vote_average.desc&vote_count.gte=${t==='movie'?150:60}`;
+        }
+        const pags = await Promise.all([1,2].map(n=>_tmdbJson(`/discover/${t}&language=es-ES${pq}&${q}${q.includes('without_genres') ? '' : `&without_genres=${sin}`}&${fecha}.lte=${hoy}&page=${(pg-1)*2+n}`).catch(()=>({}))));
+        return pags.flatMap(d=>d.results||[]).map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date}));
+      }));
+      const minimo = f.media + (nivel==='segura' ? 0.9 : nivel==='diferente' ? 0.35 : 0);
+      const lista = lotes.flat().filter(x=>x.poster_path && !vistos.has(`${x.id}-${x._tipo}`) && !esOculta(x.id, x._tipo))
+        .map(x=>({x, v:_notaRapida(x)})).filter(o=>o.v!=null && o.v>=minimo).sort((a,b)=>b.v-a.v).map(o=>o.x);
+      const ok = prov && prov!=='gratis' ? await _provVerificar(lista, prov) : lista;
+      return {lista: ok, paginas:3};
+    }
+    // «Porque te encantó…»: recomendaciones de los títulos a los que más nota has puesto (se eligen al entrar)
+    async function _descSemillasCargar(){
+      const c = window._descSemillas;
+      if(!sesionActual){ window._descSemillas = null; return; }
+      if(c && c.uid===sesionActual.user.id && c.perfil===perfilActivo && Date.now()-c.t < 30*60e3) return;
+      try{
+        const { data } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true).gte('puntuacion', 8.5).order('puntuacion', {ascending:false}).limit(60);
+        const bolsa = barajar((data||[]).filter(x=>x.titulo && (x.tipo==='movie' || x.tipo==='tv')));
+        // una película y una serie primero, si las hay; luego el resto
+        const orden = [bolsa.find(x=>x.tipo==='movie'), bolsa.find(x=>x.tipo==='tv'), ...bolsa].filter(Boolean);
+        const ya = new Set(), sel = orden.filter(x=>!ya.has(`${x.tmdb_id}-${x.tipo}`) && ya.add(`${x.tmdb_id}-${x.tipo}`)).slice(0,3);
+        window._descSemillas = {uid:sesionActual.user.id, perfil:perfilActivo, t:Date.now(), l:sel};
+      }catch(e){ window._descSemillas = null; }
+    }
+    function _descPorqueFilas(prov){
+      const s = window._descSemillas; if(!s || !s.l) return [];
+      return s.l.map(x=>({k:`porque-${x.tipo}-${x.tmdb_id}-${prov}`, t:`Porque te encantó ${x.titulo}`, tipo:x.tipo, custom:pg=>_descPorque(x, prov, pg)}));
+    }
+    async function _descPorque(sem, prov, pg){
+      const t = sem.tipo, vistos = window.idsVistosSet || new Set();
+      const pags = await Promise.all([1,2].map(n=>_tmdbJson(`/${t}/${sem.tmdb_id}/recommendations&language=es-ES&page=${(pg-1)*2+n}`).catch(()=>({}))));
+      const lista = pags.flatMap(d=>d.results||[]).filter(x=>x.poster_path && (x.vote_count||0)>=80 && !vistos.has(`${x.id}-${t}`) && !esOculta(x.id, t))
+        .map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date}))
+        .map((x,i)=>({x, i, v:_notaRapida(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(o=>o.x);
+      const ok = prov && prov!=='gratis' ? await _provVerificar(lista, prov) : lista;
+      return {lista: ok, paginas: Math.min(2, Math.ceil(((pags[0]||{}).total_pages||1)/2))};
     }
     // Lo ya comprobado (fecha de estreno en España, plataformas de cada título) se guarda un día en este navegador:
     // así no se repiten cientos de peticiones cada vez que se entra en Descubre.
@@ -106,10 +211,10 @@
       }catch(e){ return null; }
     }
     async function _provVerificar(lista, prov){
-      if(!prov || !Array.isArray(lista) || !lista.length) return lista;
-      const datos = new Map();
+      if(!prov || prov==='gratis' || !Array.isArray(lista) || !lista.length) return lista;
+      const datos = new Map(), quiero = String(prov).split('|');
       await Promise.all(lista.map(async x=>{ datos.set(x, await _provDe(x.id, x._tipo || (x.title ? 'movie' : 'tv'))); }));
-      const ok = lista.filter(x=>{ const d = datos.get(x); return !d || d.ids.has(String(prov)); });
+      const ok = lista.filter(x=>{ const d = datos.get(x); return !d || quiero.some(id=>d.ids.has(id)); });
       return ok.filter(x=>(datos.get(x)?.n||0) < 4).concat(ok.filter(x=>(datos.get(x)?.n||0) >= 4));
     }
     // Con «alRefinar», la fila sale en cuanto llega la lista de TMDB y las comprobaciones (plataforma, estreno en España)
@@ -125,7 +230,7 @@
       const d = await _tmdbJson(ruta);
       const base = (d.results||[]).filter(x=>x.poster_path && !esOculta(x.id, fila.tipo) && !(fila.tipo==='tv' && (x.genre_ids||[]).some(g=>GENEROS_NO_FICCION_TV.has(g))))
         .map(x=>({...x, _tipo:fila.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date}));
-      const provRuta = (ruta.match(/with_watch_providers=(\d+)(?:&|$)/)||[])[1];
+      const provRuta = (ruta.match(/with_watch_providers=([\d|]+)(?:&|$)/)||[])[1];
       const completo = (async ()=>{
         let lista = base;
         if(provRuta) lista = await _provVerificar(lista, provRuta);
@@ -148,7 +253,7 @@
       const perfil = _cargarPerfilGustoCache(); if(!perfil?.generosPeso) return {lista:[], paginas:1};
       const top = Object.entries(perfil.generosPeso).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([g])=>Number(g));
       const gTv = [...new Set(top.map(g=>_GEN_A_TV[g]||g))];
-      const q = (t,g) => `/discover/${t}&language=es-ES&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate&with_genres=${g.join('|')}&sort_by=popularity.desc&vote_average.gte=6.5&vote_count.gte=100&page=${pg}`;
+      const q = (t,g) => `/discover/${t}&language=es-ES${_descProvQ(prov)}&with_genres=${g.join('|')}&sort_by=popularity.desc&vote_average.gte=6.5&vote_count.gte=100&page=${pg}`;
       const [m, t] = await Promise.all([_tmdbJson(q('movie',top)).catch(()=>({})), _tmdbJson(q('tv',gTv)).catch(()=>({}))]);
       const vistos = window.idsVistosSet || new Set();
       const lista = [...(m.results||[]).map(x=>({...x,_tipo:'movie'})), ...(t.results||[]).map(x=>({...x,_tipo:'tv'}))]
@@ -158,7 +263,9 @@
       const ids = new Set((await _provVerificar(lista, prov)).map(x=>x)); // quita lo que no está de verdad en la plataforma (sin reordenar: aquí manda tu gusto)
       return {lista: lista.filter(x=>ids.has(x)), paginas:Math.min(m.total_pages||1, t.total_pages||1)};
     }
-    // Explorar por género: tarjetas que abren una rejilla con orden y tipo (y la plataforma elegida, si hay)
+    // Explorar por género: tarjetas que abren una rejilla con orden y tipo (y la plataforma elegida, si hay).
+    // Tres grupos: géneros, procedencia y colecciones (microgéneros por palabras clave de TMDB: kw se busca por nombre la primera vez).
+    const DESC_GEN_CATS = [['gen','Géneros'],['origen','Procedencia'],['col','Colecciones']];
     const DESC_GENEROS = [
       {k:'accion', n:'Acción', c:'#b52c29', movie:'with_genres=28', tv:'with_genres=10759'},
       {k:'comedia', n:'Comedia', c:'#d4861c', movie:'with_genres=35&without_genres=16', tv:'with_genres=35&without_genres=16'},
@@ -170,28 +277,79 @@
       {k:'crimen', n:'Crimen', c:'#6a4330', movie:'with_genres=80', tv:'with_genres=80'},
       {k:'romance', n:'Romance', c:'#c2456b', movie:'with_genres=10749'},
       {k:'animacion', n:'Animación', c:'#e0703a', movie:'with_genres=16', tv:'with_genres=16'},
-      {k:'anime', n:'Anime', c:'#d4497f', movie:'with_genres=16&with_original_language=ja', tv:'with_genres=16&with_original_language=ja'},
       {k:'docu', n:'Documentales', c:'#4f7a3a', movie:'with_genres=99', tv:'with_genres=99'},
-      {k:'familia', n:'En familia', c:'#3a8fb7', movie:'with_genres=10751', tv:'with_genres=10751'},
       {k:'belicas', n:'Bélicas', c:'#5c5a3a', movie:'with_genres=10752', tv:'with_genres=10768'},
       {k:'western', n:'Western', c:'#9a6a34', movie:'with_genres=37', tv:'with_genres=37'},
-      {k:'espanol', n:'Cine español', c:'#c4302b', movie:'with_origin_country=ES&with_original_language=es', tv:'with_origin_country=ES&with_original_language=es'},
-      {k:'corea', n:'Coreanas', c:'#2f4f8f', movie:'with_original_language=ko', tv:'with_original_language=ko&with_genres=18'},
-      {k:'clasicos', n:'Clásicos', c:'#6b5b4a', movie:'primary_release_date.lte=1979-12-31', clasico:true},
+      {k:'espanol', cat:'origen', n:'Cine español', c:'#c4302b', movie:'with_origin_country=ES&with_original_language=es', tv:'with_origin_country=ES&with_original_language=es'},
+      {k:'latino', cat:'origen', n:'Latinoamérica', c:'#b8652b', movie:'with_origin_country=MX|AR|CO|CL|PE|UY&with_original_language=es', tv:'with_origin_country=MX|AR|CO|CL|PE|UY&with_original_language=es'},
+      {k:'corea', cat:'origen', n:'Coreanas', c:'#2f4f8f', movie:'with_original_language=ko', tv:'with_original_language=ko&with_genres=18'},
+      {k:'anime', cat:'origen', n:'Anime', c:'#d4497f', movie:'with_genres=16&with_original_language=ja', tv:'with_genres=16&with_original_language=ja'},
+      {k:'japon', cat:'origen', n:'Japonesas', c:'#9b2d3a', movie:'with_original_language=ja&without_genres=16', tv:'with_original_language=ja&without_genres=16'},
+      {k:'francia', cat:'origen', n:'Francesas', c:'#33508a', movie:'with_original_language=fr', tv:'with_original_language=fr'},
+      {k:'reinounido', cat:'origen', n:'Británicas', c:'#4a3f6b', movie:'with_origin_country=GB', tv:'with_origin_country=GB'},
+      {k:'nordico', cat:'origen', n:'Nórdicas', c:'#3b6b78', movie:'with_original_language=da|sv|no|fi|is', tv:'with_original_language=da|sv|no|fi|is'},
+      {k:'italia', cat:'origen', n:'Italianas', c:'#3f7a4a', movie:'with_original_language=it', tv:'with_original_language=it'},
+      {k:'familia', cat:'col', n:'En familia', c:'#3a8fb7', movie:'with_genres=10751', tv:'with_genres=10751'},
+      {k:'clasicos', cat:'col', n:'Clásicos', c:'#6b5b4a', movie:'primary_release_date.lte=1979-12-31', clasico:true},
+      {k:'giros', cat:'col', n:'Con giros inesperados', c:'#4b3a6b', kw:['twist ending','plot twist','surprise ending'], tipos:['movie','tv']},
+      {k:'pensar', cat:'col', n:'Ciencia ficción que hace pensar', c:'#1f4f7b', kw:['philosophy','existentialism','artificial intelligence (a.i.)'], movie:'with_genres=878', tv:'with_genres=10765'},
+      {k:'tiempo', cat:'col', n:'Viajes en el tiempo', c:'#28607a', kw:['time travel'], tipos:['movie','tv']},
+      {k:'paralelos', cat:'col', n:'Universos paralelos', c:'#3f3a7a', kw:['parallel world','multiverse'], tipos:['movie','tv']},
+      {k:'distopia', cat:'col', n:'Distopías', c:'#5a4a3a', kw:['dystopia'], tipos:['movie','tv']},
+      {k:'atracos', cat:'col', n:'Grandes atracos', c:'#7a5a1f', kw:['heist'], tipos:['movie','tv']},
+      {k:'venganza', cat:'col', n:'Historias de venganza', c:'#7a1f2b', kw:['revenge'], tipos:['movie','tv']},
+      {k:'espias', cat:'col', n:'Espionaje', c:'#2f3f4f', kw:['spy','espionage'], tipos:['movie','tv']},
+      {k:'superviv', cat:'col', n:'Supervivencia extrema', c:'#4a5f2f', kw:['survival'], tipos:['movie','tv']},
+      {k:'pueblo', cat:'col', n:'Misterios de pueblo', c:'#3a4a3f', kw:['small town'], movie:'with_genres=9648|53', tv:'with_genres=9648|80'},
+      {k:'habitacion', cat:'col', n:'En un solo lugar', c:'#4f3a2f', kw:['single location'], tipos:['movie']},
+      {k:'sinresolver', cat:'col', n:'Crímenes reales', c:'#3f2f2f', kw:['true crime','unsolved murder'], tipos:['movie','tv']},
+      {k:'falsodocu', cat:'col', n:'Falsos documentales', c:'#5f5a3a', kw:['mockumentary'], tipos:['movie','tv']},
+      {k:'comedianegra', cat:'col', n:'Comedias negras', c:'#2f2f3f', kw:['dark comedy','black comedy'], tipos:['movie','tv']},
+      {k:'psicologico', cat:'col', n:'Terror psicológico', c:'#3a2f3f', kw:['psychological horror'], tipos:['movie','tv']},
+      {k:'finalabierto', cat:'col', n:'Finales abiertos', c:'#2f4a4f', kw:['open ended','no ending'], tipos:['movie']},
+      {k:'miniseries', cat:'col', n:'Miniseries para un fin de semana', c:'#5a3f2f', tv:'with_type=2'},
     ];
-    function _descPintarGeneros(prov){
-      const n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
-      document.getElementById('desc-generos').innerHTML = `<div class="desc-fila-cab"><h3>Explora por género${n ? `<span class="desc-tipo">En ${_escHtml(n)}</span>` : ''}</h3></div>
-        <div class="desc-gen-scroll">${DESC_GENEROS.map(g=>`<button type="button" class="desc-gen" data-g="${g.k}" style="--c:${g.c}" onclick="descAbrirGenero('${g.k}')"><span class="desc-gen-n">${g.n}</span></button>`).join('')}</div>`;
+    const _descGenCat = () => { try{ return localStorage.getItem(_lsPerfil('descGenCat')) || 'gen'; }catch(e){ return 'gen'; } };
+    function descGenCat(c){
+      try{ localStorage.setItem(_lsPerfil('descGenCat'), c); }catch(e){}
+      _descPintarGeneros(_descPlataforma()); _descImagenesGeneros(_descPlataforma());
     }
+    function _descPintarGeneros(prov){
+      const en = _descEnProv(prov), cat = _descGenCat();
+      document.getElementById('desc-generos').innerHTML = `<div class="desc-fila-cab"><h3>Explora por género${en ? `<span class="desc-tipo">${_escHtml(en.replace(/^./, c=>c.toUpperCase()))}</span>` : ''}<span class="desc-seg">${DESC_GEN_CATS.map(([k,l])=>`<button type="button" class="${k===cat?'on':''}" onclick="descGenCat('${k}')">${l}</button>`).join('')}</span></h3></div>
+        <div class="desc-gen-scroll">${DESC_GENEROS.filter(g=>(g.cat||'gen')===cat).map(g=>`<button type="button" class="desc-gen" data-g="${g.k}" style="--c:${g.c}" onclick="descAbrirGenero('${g.k}')"><span class="desc-gen-n">${g.n}</span></button>`).join('')}</div>`;
+    }
+    // Palabras clave de TMDB de cada colección: se buscan por nombre una vez y se guardan un mes
+    async function _descKw(g){
+      if(!g.kw) return '';
+      let mapa = {}; try{ mapa = JSON.parse(localStorage.getItem('cm:descKw')||'{}') || {}; }catch(e){}
+      const ids = await Promise.all(g.kw.map(async n=>{
+        const c = mapa[n]; if(c && Date.now()-c.t < 30*864e5) return c.id;
+        try{
+          const d = await _tmdbJson(`/search/keyword&query=${encodeURIComponent(n)}&page=1`);
+          const x = (d.results||[]).find(r=>String(r.name).toLowerCase()===n.toLowerCase()); const id = x ? x.id : null;
+          mapa[n] = {t:Date.now(), id}; return id;
+        }catch(e){ return c ? c.id : null; }
+      }));
+      try{ localStorage.setItem('cm:descKw', JSON.stringify(mapa)); }catch(e){}
+      const ok = ids.filter(Boolean); return ok.length ? `with_keywords=${ok.join('|')}` : '';
+    }
+    // La consulta de una tarjeta para un tipo: sus filtros de género y, si es una colección, sus palabras clave
+    async function _descGenQ(g, tipo){
+      const tieneTipo = g[tipo]!==undefined || (g.tipos||[]).includes(tipo); if(!tieneTipo) return null;
+      const kw = await _descKw(g); if(g.kw && !kw) return null;
+      return [g[tipo]||'', kw].filter(Boolean).join('&');
+    }
+    const _descGenTipos = g => ['movie','tv'].filter(t=>g[t]!==undefined || (g.tipos||[]).includes(t));
     // Fondo de cada tarjeta de género: la imagen del título más popular de ese género (y de la plataforma elegida)
     async function _descImagenesGeneros(prov){
-      const provQ = prov ? `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate` : '';
+      const provQ = _descProvQ(prov), cat = _descGenCat();
       const turno = (window._genTurno = (window._genTurno||0)+1), usadas = new Set();
-      await _fetchEnLotes(DESC_GENEROS, async g=>{
-        const tipo = g.movie ? 'movie' : 'tv';
+      await _fetchEnLotes(DESC_GENEROS.filter(g=>(g.cat||'gen')===cat), async g=>{
+        const tipo = _descGenTipos(g)[0];
         try{
-          const r = await _descDatos({k:`genimg-${g.k}-${prov}`, tipo, r:()=>`/discover/${tipo}&language=es-ES${provQ}&${g[tipo]}&sort_by=popularity.desc&vote_count.gte=${g.clasico?1000:200}&page=1`}, 1);
+          const q = await _descGenQ(g, tipo); if(q===null) return;
+          const r = await _descDatos({k:`genimg-${g.k}-${prov}`, tipo, r:()=>`/discover/${tipo}&language=es-ES${provQ}${q ? '&'+q : ''}&sort_by=popularity.desc&vote_count.gte=${g.clasico?1000:g.kw?60:200}&page=1`}, 1);
           if(turno!==window._genTurno) return;
           const x = r.lista.find(y=>y.backdrop_path && !usadas.has(y.id)) || r.lista.find(y=>y.backdrop_path); if(!x) return;
           usadas.add(x.id);
@@ -228,24 +386,27 @@
       if(pool.length<2){ _avisoDeshacer('No hay suficientes títulos para elegir al azar', null); return; }
       lanzarRuleta(pool);
     }
-    function descAbrirGenero(k, tipo, orden){
+    async function descAbrirGenero(k, tipo, orden){
       const g = DESC_GENEROS.find(x=>x.k===k) || (window._descExtra||{})[k]; if(!g) return;
       if(window._descFKey!==k){ window._descF = {ep:'', nota:''}; window._descFKey = k; }
-      tipo = tipo && g[tipo] ? tipo : (g.movie ? 'movie' : 'tv');
+      const tipos = _descGenTipos(g);
+      tipo = tipo && tipos.includes(tipo) ? tipo : tipos[0];
       orden = orden || (g.clasico ? 'nota' : 'pop');
       const prov = _descPlataforma(), hoy = new Date().toISOString().slice(0,10), fecha = tipo==='movie' ? 'primary_release_date' : 'first_air_date';
-      const provQ = prov ? `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate` : '';
+      const provQ = _descProvQ(prov);
       const sort = {pop:'popularity.desc', nota:'vote_average.desc', nuevas:`${fecha}.desc`}[orden];
       const F = window._descF, ep = DESC_EPOCAS.find(x=>x[0]===F.ep) || DESC_EPOCAS[0];
-      const votos = Math.max(F.nota ? 100 : 0, orden==='nota' ? (g.clasico ? 1000 : 300) : g.clasico ? 300 : orden==='nuevas' ? 20 : 50); // en clásicos, solo títulos conocidos
+      const gq = await _descGenQ(g, tipo);
+      if(gq===null){ _aviso('No se ha podido cargar esta colección. Inténtalo más tarde.', true); return; }
+      const votos = Math.max(F.nota ? 100 : 0, orden==='nota' ? (g.clasico ? 1000 : g.kw ? 150 : 300) : g.clasico ? 300 : orden==='nuevas' ? 20 : g.kw ? 30 : 50); // en clásicos, solo títulos conocidos
       // un mismo filtro dos veces hace que TMDB rechace la petición: la fecha límite se calcula una sola vez
-      const tope = g[tipo].includes(`${fecha}.lte`) ? '' : (ep[3] && ep[3]<hoy ? ep[3] : hoy);
+      const tope = gq.includes(`${fecha}.lte`) ? '' : (ep[3] && ep[3]<hoy ? ep[3] : hoy);
       const extra = `${tope ? `&${fecha}.lte=${tope}` : ''}${ep[2] ? `&${fecha}.gte=${ep[2]}` : ''}${F.nota ? `&vote_average.gte=${F.nota}` : ''}`;
-      const f = {k:`gen-${k}-${tipo}-${orden}-${prov}-${F.ep}-${F.nota}`, tipo, t:g.n, genero:{k, tipo, orden}, r:pg=>`/discover/${tipo}&language=es-ES${provQ}&${g[tipo]}&sort_by=${sort}&vote_count.gte=${votos}${extra}&page=${pg}`};
-      const n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
-      const ctl = `${g.movie && g.tv ? `<div class="fm-tipos">${[['movie','Películas'],['tv','Series']].map(([t,l])=>`<button type="button" class="fm-tipo${t===tipo?' activo':''}" onclick="descAbrirGenero('${k}','${t}','${orden}')">${l}</button>`).join('')}</div>` : '<span></span>'}
-        <select onchange="descAbrirGenero('${k}','${tipo}',this.value)" aria-label="Ordenar">${[['pop','Más populares'],['nota','Mejor valoradas'],['nuevas','Más nuevas']].map(([o,l])=>`<option value="${o}"${o===orden?' selected':''}>${l}</option>`).join('')}</select>`;
-      _descTodoIniciar(f, `${g.n}${n ? ` en ${n}` : ''}`, ctl);
+      const f = {k:`gen-${k}-${tipo}-${orden}-${prov}-${F.ep}-${F.nota}`, tipo, t:g.n, genero:{k, tipo, orden}, r:pg=>`/discover/${tipo}&language=es-ES${provQ}${gq ? '&'+gq : ''}&sort_by=${sort}&vote_count.gte=${votos}${extra}&page=${pg}`};
+      const en = _descEnProv(prov);
+      const ctl = `${tipos.length>1 ? `<div class="fm-tipos">${[['movie','Películas'],['tv','Series']].map(([t,l])=>`<button type="button" class="fm-tipo${t===tipo?' activo':''}" onclick="descAbrirGenero('${k}','${t}','${orden}')">${l}</button>`).join('')}</div>` : '<span></span>'}
+        <select onchange="descAbrirGenero('${k}','${tipo}',this.value)" aria-label="Ordenar">${[['pop','Popularidad'],['nota','Nota del público'],['nuevas','Más recientes']].map(([o,l])=>`<option value="${o}"${o===orden?' selected':''}>${l}</option>`).join('')}</select>`;
+      _descTodoIniciar(f, `${g.n}${en ? ` ${en}` : ''}`, ctl);
     }
     // ══ LAS 100 IMPRESCINDIBLES: lo mejor valorado de la historia (TMDB) y cuántas te faltan ══
     async function abrirImprescindibles(tipo){
@@ -304,9 +465,9 @@
       _qvPintar();
     }
     function _qvPintarTipos(){
-      const t = window._qv.tipo, prov = _descPlataforma(), n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
-      document.getElementById('qv-tipos').innerHTML = [['todo','Todo'],['movie','Películas'],['tv','Series']].map(([k,l])=>`<button type="button" class="fm-tipo${k===t?' activo':''}" onclick="qvTipo('${k}')">${l}</button>`).join('') + (n ? `<span class="qv-prov">en ${_escHtml(n)}</span>` : '');
-      document.getElementById('qv-cont').textContent = window._qv.anadidas ? `＋ ${window._qv.anadidas} para ver` : '';
+      const t = window._qv.tipo, prov = _descPlataforma(), n = _descProvNombre(prov);
+      document.getElementById('qv-tipos').innerHTML = [['todo','Todo'],['movie','Películas'],['tv','Series']].map(([k,l])=>`<button type="button" class="fm-tipo${k===t?' activo':''}" onclick="qvTipo('${k}')">${l}</button>`).join('') + (prov ? `<span class="qv-prov">${_escHtml(_descEnProv(prov))}</span>` : '');
+      document.getElementById('qv-cont').textContent = window._qv.anadidas ? `＋ ${window._qv.anadidas} a Mi lista` : '';
     }
     async function qvTipo(t){ window._qv.tipo = t; window._qv.mazo = []; _qvPintarTipos(); document.getElementById('qv-mesa').innerHTML = '<p class="rk-ayuda">Barajando…</p>'; await _qvCargar(); _qvPintar(); }
     // Recomendaciones según lo que te gustó; si en Descubre tienes una plataforma elegida, solo de esa plataforma
@@ -320,8 +481,8 @@
           q.pag = (q.pag||0)+1;
           try{ cands = (await _descParaTi(prov, q.pag)).lista.map(x=>({...x, _motivo:'Encaja con tu gusto'})); }catch(e){}
           if(!cands.length){ // sin perfil de gusto todavía: lo más visto en esa plataforma
-            const n = (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] || '';
-            const res = await Promise.all(tipos.map(t=>_tmdbJson(`/discover/${t}&language=es-ES&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate&sort_by=popularity.desc&page=${q.pag}`).then(d=>(d.results||[]).map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _motivo:`Popular en ${n}`}))).catch(()=>[])));
+            const n = _descEnProv(prov);
+            const res = await Promise.all(tipos.map(t=>_tmdbJson(`/discover/${t}&language=es-ES${_descProvQ(prov)}&sort_by=popularity.desc&page=${q.pag}`).then(d=>(d.results||[]).map(x=>({...x, _tipo:t, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _motivo:`Popular ${n}`}))).catch(()=>[])));
             cands = res.flat();
           }
         } else {
@@ -331,7 +492,9 @@
         }
         const vistos = window.idsVistosSet || new Set(), pend = window._descPend || new Set();
         const nuevas = barajar(cands).filter(x=>x.poster_path && tipos.includes(x._tipo) && !vistos.has(`${x.id}-${x._tipo}`) && !pend.has(`${x.id}-${x._tipo}`) && !esOculta(x.id, x._tipo) && !q.vistos.has(`${x.id}-${x._tipo}`) && !q.mazo.some(y=>y.id===x.id));
-        q.mazo.push(...nuevas);
+        // con tu nota: fuera lo que le pondrías menos de un 7 y primero lo que más te gustaría (con algo de azar)
+        const m = window._modeloNota, conNota = m && m.fit ? nuevas.map(x=>({x, v:_notaRapida(x), r:Math.random()*0.8})).filter(o=>o.v==null || o.v>=7).sort((a,b)=>((b.v??7)+b.r)-((a.v??7)+a.r)).map(o=>o.x) : nuevas;
+        q.mazo.push(...conNota);
         q.cargando = null;
       })();
       return q.cargando;
@@ -339,8 +502,8 @@
     function _qvTarjeta(x, arriba){
       return `<div class="qv-carta${arriba?' arriba':''}" ${arriba?'id="qv-arriba"':''}>
         <img src="https://image.tmdb.org/t/p/w500${x.poster_path}" alt="" draggable="false">
-        <span class="qv-sello si">PARA VER</span><span class="qv-sello no">NO</span>
-        <div class="qv-info"><div class="qv-t">${_escHtml(x.title)}</div><div class="qv-m">${_descFecha(x)} · ${x._tipo==='tv'?'Serie':'Película'}${x.vote_average ? ` · ★ ${x.vote_average.toFixed(1)}` : ''}</div>${x._motivo ? `<div class="qv-motivo">${_escHtml(x._motivo)}</div>` : ''}</div></div>`;
+        <span class="qv-sello si">MI LISTA</span><span class="qv-sello no">HOY NO</span>
+        <div class="qv-info"><div class="qv-t">${_escHtml(x.title)}</div><div class="qv-m">${_descFecha(x)} · ${x._tipo==='tv'?'Serie':'Película'}${x.vote_average ? ` · ★ ${_notaFmt(x.vote_average)}` : ''}${_notaRapida(x)!=null ? ` · <b class="qv-para">${_notaFmt(_notaRapida(x))} para ti</b>` : ''}</div>${x._motivo ? `<div class="qv-motivo">${_escHtml(x._motivo)}</div>` : ''}</div></div>`;
     }
     function _qvPintar(){
       const q = window._qv, mesa = document.getElementById('qv-mesa');
@@ -356,7 +519,7 @@
       c.addEventListener('pointerdown', e=>{ activo = true; x0 = e.clientX; y0 = e.clientY; c.setPointerCapture(e.pointerId); c.style.transition = 'none'; });
       c.addEventListener('pointermove', e=>{ if(!activo) return; dx = e.clientX-x0; dy = e.clientY-y0; c.style.transform = `translate(${dx}px,${dy}px) rotate(${dx/18}deg)`; c.classList.toggle('a-si', dx>40); c.classList.toggle('a-no', dx<-40); });
       const fin = ()=>{ if(!activo) return; activo = false; c.style.transition = '';
-        if(dx>110) qvAccion('si'); else if(dx<-110) qvAccion('no'); else if(dy<-120 && Math.abs(dx)<80){ c.style.transform = ''; qvAccion('ficha'); }
+        if(dx>110) qvAccion('si'); else if(dx<-110) qvAccion('pasar'); else if(dy<-120 && Math.abs(dx)<80){ c.style.transform = ''; qvAccion('ficha'); }
         else{ c.style.transform = ''; c.classList.remove('a-si','a-no'); }
         dx = dy = 0; };
       c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
@@ -368,8 +531,9 @@
       if(c){ c.style.transition = 'transform 0.3s ease, opacity 0.3s ease'; c.style.transform = `translate(${a==='si'?'':'-'}140%, -20px) rotate(${a==='si'?'':'-'}24deg)`; c.style.opacity = '0'; }
       q.mazo.shift(); q.vistos.add(`${x.id}-${x._tipo}`);
       setTimeout(_qvPintar, 260);
+      if(a==='pasar') return; // hoy no: no se guarda nada, puede volver a salir otro día
       if(a==='no'){ ocultarTitulo({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date, g:x.genre_ids||[]}); return; }
-      if(await _lpGuardar({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date}, {pendiente:true}, `＋ «${x.title}» a «Para ver»`)){
+      if(await _lpGuardar({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date}, {pendiente:true}, `＋ «${x.title}» a Mi lista`)){
         q.anadidas++; (window._descPend = window._descPend || new Set()).add(`${x.id}-${x._tipo}`); _qvPintarTipos();
       }
     }
@@ -493,31 +657,84 @@
     }
     async function abrirDescubre(){
       irA('p-descubre', true);
-      const prov = _descPlataforma();
-      // ya cargada con la misma plataforma y hace menos de 30 minutos: se deja tal cual (misma portada, mismo sitio)
+      const prov = _descPlataforma(), modo = _descModo();
+      // ya cargada con la misma plataforma y el mismo modo hace menos de 30 minutos: se deja tal cual (misma portada, mismo sitio)
       const ya = window._descPintado;
-      if(ya && ya.prov===prov && Date.now()-ya.t < 30*60e3 && document.querySelector('#desc-filas .desc-card[data-k]')){ _descRefrescarMarcas(); _descHeroVideo(); return; }
-      document.getElementById('desc-plataformas').innerHTML = DESC_PLATAFORMAS.map(([id,n])=>`<button type="button" class="desc-plat${id===prov?' activo':''}" onclick="descElegirPlataforma('${id}')">${n}</button>`).join('');
+      if(ya && ya.prov===prov && ya.modo===modo && Date.now()-ya.t < 30*60e3 && document.querySelector('#p-descubre .desc-fila .desc-card[data-k]')){ _descRefrescarMarcas(); _descHeroVideo(); return; }
+      _descPintarPlataformas();
       await _descPintar(prov);
     }
-    const _descOrdenParaMi = () => { try{ return !!sesionActual && localStorage.getItem(_lsPerfil('descOrden'))==='parami'; }catch(e){ return false; } };
-    // «Para mí»: ordena por tu nota prevista y quita lo que le pondrías menos de un 7
-    const _descSoloBueno = () => _descOrdenParaMi();
-    function _descPintarOrden(){
-      const b = document.getElementById('desc-orden'); if(!b) return;
-      b.style.display = sesionActual ? '' : 'none';
-      const on = _descOrdenParaMi(); b.classList.toggle('activo', on); b.setAttribute('aria-pressed', String(on));
-      b.textContent = 'Para mí';
+    // ── Plataformas: logotipos, «Mis plataformas» (las que eliges una vez) y «Gratis» ──
+    function _descPintarPlataformas(){
+      const el = document.getElementById('desc-plataformas'); if(!el) return;
+      const sel = _descPlatSel(), mis = _descMisPlats();
+      const chip = (id, contenido, etiqueta, extra) => `<button type="button" class="desc-plat${extra||''}${id===sel?' activo':''}" data-p="${id}" onclick="descElegirPlataforma('${id}')"${etiqueta ? ` aria-label="${_escHtml(etiqueta)}" title="${_escHtml(etiqueta)}"` : ''} aria-pressed="${id===sel}">${contenido}</button>`;
+      const logo = id => DESC_LOGOS[id] ? `<img src="https://image.tmdb.org/t/p/w92${DESC_LOGOS[id]}" alt="" loading="lazy">` : '';
+      el.innerHTML = chip('', 'Todo')
+        + (sesionActual ? chip('mis', `${mis.length ? `<span class="desc-plat-mini">${mis.slice(0,3).map(logo).join('')}</span>` : ''}Mis plataformas`, '', ' txt') : '')
+        + DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>chip(id, logo(id) || _escHtml(n), n, DESC_LOGOS[id] ? ' logo' : '')).join('')
+        + chip('gratis', 'Gratis', '', ' txt');
+      _descPlatVisible();
     }
-    async function descAlternarOrden(){
-      try{ localStorage.setItem(_lsPerfil('descOrden'), _descOrdenParaMi() ? '' : 'parami'); }catch(e){}
-      _descPintarOrden(); window._descPintado = null;
+    // la elegida siempre a la vista (sin tener que desplazar la fila)
+    function _descPlatVisible(){
+      const el = document.getElementById('desc-plataformas'), b = el && el.querySelector('.desc-plat.activo'); if(!b) return;
+      const r = b.getBoundingClientRect(), c = el.getBoundingClientRect();
+      if(r.left < c.left || r.right > c.right) el.scrollLeft += (r.left - c.left) - (c.width - r.width)/2;
+    }
+    async function descElegirPlataforma(id){
+      if(id==='mis' && !_descMisPlats().length){ const ok = await descEditarMisPlats(); if(!ok) return; }
+      try{ localStorage.setItem(_lsPerfil('descPlataforma'), id); }catch(e){}
+      _descPintarPlataformas();
+      _descPintar(_descPlataforma());
+    }
+    // Elegir «Mis plataformas»: hoja con todas, se marcan las que tienes
+    function descEditarMisPlats(){
+      return new Promise(res=>{
+        const actual = new Set(_descMisPlats());
+        const fondo = document.createElement('div'); fondo.className = 'cm-dlg-fondo';
+        const pintar = () => `<div class="cm-dlg desc-mis" role="dialog" aria-modal="true" aria-labelledby="desc-mis-t"><h3 class="cm-dlg-tit" id="desc-mis-t">Mis plataformas</h3>
+          <div class="desc-mis-l">${DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>`<button type="button" class="desc-mis-p${actual.has(id)?' on':''}" data-id="${id}" aria-pressed="${actual.has(id)}">${DESC_LOGOS[id] ? `<img src="https://image.tmdb.org/t/p/w92${DESC_LOGOS[id]}" alt="">` : ''}<span>${_escHtml(n)}</span><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i></button>`).join('')}</div>
+          <div class="cm-dlg-botones"><button type="button" class="cm-dlg-btn" data-a="no">Cancelar</button><button type="button" class="cm-dlg-btn prim" data-a="si">Guardar</button></div></div>`;
+        fondo.innerHTML = pintar();
+        const cerrar = ok => { fondo.remove(); res(ok); };
+        fondo.addEventListener('click', e=>{
+          if(e.target===fondo) return cerrar(false);
+          const p = e.target.closest('.desc-mis-p'); if(p){ const id = p.dataset.id; actual.has(id) ? actual.delete(id) : actual.add(id); p.classList.toggle('on', actual.has(id)); p.setAttribute('aria-pressed', String(actual.has(id))); return; }
+          const a = e.target.closest('[data-a]'); if(!a) return;
+          if(a.dataset.a==='no') return cerrar(false);
+          const l = DESC_PLATAFORMAS.map(([id])=>id).filter(id=>actual.has(id));
+          try{ localStorage.setItem(_lsPerfil('misPlataformas'), JSON.stringify(l)); }catch(e){}
+          if(!l.length && _descPlatSel()==='mis'){ try{ localStorage.setItem(_lsPerfil('descPlataforma'), ''); }catch(e){} }
+          cerrar(l.length>0);
+          _descPintarPlataformas();
+          if(_descPlatSel()==='mis' || !l.length) _descPintar(_descPlataforma());
+        });
+        document.body.appendChild(fondo);
+        fondo.querySelector('.desc-mis-p')?.focus();
+      });
+    }
+    // ── Dos modos: «Para ti» (tu historial manda) y «Explorar» (el catálogo general) ──
+    function _descModo(){ if(!sesionActual) return 'explorar'; try{ return localStorage.getItem(_lsPerfil('descModo')) || 'parati'; }catch(e){ return 'parati'; } }
+    const _descOrdenParaMi = () => _descModo()==='parati';
+    // En «Para ti» se ordena por tu nota prevista y se quita lo que le pondrías menos de un 7
+    const _descSoloBueno = () => _descOrdenParaMi();
+    function _descPintarModo(){
+      const el = document.getElementById('desc-modo'); if(!el) return;
+      el.hidden = !sesionActual; if(!sesionActual) return;
+      const m = _descModo();
+      el.innerHTML = [['parati','Para ti'],['explorar','Explorar']].map(([k,l])=>`<button type="button" class="${k===m?'on':''}" aria-pressed="${k===m}" onclick="descCambiarModo('${k}')">${l}</button>`).join('');
+    }
+    async function descCambiarModo(m){
+      if(m===_descModo()) return;
+      try{ localStorage.setItem(_lsPerfil('descModo'), m); }catch(e){}
+      _descPintarModo(); window._descPintado = null;
       await _descPintar(_descPlataforma());
     }
-    // «Te encantaría y casi nadie la ha visto»: títulos con pocos votos que tu nota prevista pone muy arriba
+    // «Hechas para ti»: títulos con pocos votos que tu nota prevista pone muy arriba
     async function _descEncantaria(prov, tipo, pg){
       const m = await _modeloNotaObtener().catch(()=>null); if(!m || !m.fit) return {lista:[], paginas:1};
-      const hoy = new Date().toISOString().slice(0,10), pq = prov ? `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate` : '';
+      const hoy = new Date().toISOString().slice(0,10), pq = _descProvQ(prov);
       const fecha = tipo==='movie' ? 'primary_release_date' : 'first_air_date', sin = tipo==='movie' ? '99,10770' : '10763,10764,10767,99';
       const q = n => `/discover/${tipo}&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=6.6&vote_count.gte=${prov?30:60}&vote_count.lte=2500&${fecha}.lte=${hoy}&without_genres=${sin}&page=${n}`;
       const paginas = await Promise.all([1,2,3,4].map(n=>_tmdbJson(q((pg-1)*4+n)).catch(()=>({}))));
@@ -527,16 +744,11 @@
         .map(x=>({x, v:_notaRapida(x)})).filter(o=>o.v!=null && o.v>=m.fit.media+0.6).sort((a,b)=>b.v-a.v).map(o=>o.x);
       return {lista, paginas: Math.max(1, Math.min(5, Math.ceil((paginas[0].total_pages||1)/4)))};
     }
-    function descElegirPlataforma(id){
-      try{ localStorage.setItem(_lsPerfil('descPlataforma'), id); }catch(e){}
-      document.querySelectorAll('#desc-plataformas .desc-plat').forEach((b,i)=>b.classList.toggle('activo', DESC_PLATAFORMAS[i][0]===id));
-      _descPintar(id);
-    }
     const _descParBase = f => (f.t.match(/^(.*) · (Películas|Series)$/) || [])[1] || null;
     const _descVerLeer = () => { try{ return JSON.parse(localStorage.getItem(_lsPerfil('descVer')) || '{}') || {}; }catch(e){ return {}; } };
     function descVerPar(btn, t){
       const sec = btn.closest('.desc-fila'), par = sec && sec.dataset.par; if(!par) return;
-      document.querySelectorAll('#desc-filas .desc-fila[data-par]').forEach(x=>{ if(x.dataset.par===par) x.hidden = x.dataset.t!==t; });
+      document.querySelectorAll('#p-descubre .desc-fila[data-par]').forEach(x=>{ if(x.dataset.par===par) x.hidden = x.dataset.t!==t; });
       const v = _descVerLeer(), b = decodeURIComponent(par); if(t==='movie') delete v[b]; else v[b] = t;
       try{ localStorage.setItem(_lsPerfil('descVer'), JSON.stringify(v)); }catch(e){}
       if(typeof _prevProgramarObservar==='function') _prevProgramarObservar();
@@ -545,65 +757,106 @@
     function _descQuitarFila(sec){
       if(!sec) return;
       const par = sec.dataset.par; sec.remove(); if(!par) return;
-      document.querySelectorAll('#desc-filas .desc-fila[data-par]').forEach(x=>{ if(x.dataset.par!==par) return;
+      document.querySelectorAll('#p-descubre .desc-fila[data-par]').forEach(x=>{ if(x.dataset.par!==par) return;
         x.hidden = false; delete x.dataset.par;
         const seg = x.querySelector('.desc-seg'); if(seg) seg.outerHTML = `<span class="desc-tipo">${x.dataset.t==='tv'?'Series':'Películas'}</span>`; });
     }
+    // Filas con variantes: al cambiar, solo se recarga esa fila
+    function descVarElegir(fi, v){
+      const f = (window._descFilasAct||[])[fi]; if(!f || !f.vars) return;
+      const m = _descVarLeer(); m[f.vk] = v; try{ localStorage.setItem(_lsPerfil('descVar'), JSON.stringify(m)); }catch(e){}
+      const el = f.vars.find(x=>x.v===v) || f.vars[0], base = f.k.slice(0, f.k.length - f.vSel.length - 1);
+      const nf = {...f, r:undefined, custom:undefined, ...el, k:`${base}-${el.v}`, vSel:el.v};
+      window._descFilasAct[fi] = nf;
+      const sec = document.getElementById(`desc-f-${fi}`)?.closest('.desc-fila'); if(!sec) return;
+      sec.querySelectorAll('.desc-seg button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+      const sc = document.getElementById(`desc-f-${fi}`); sc.dataset.firma = ''; sc.scrollLeft = 0;
+      sc.innerHTML = Array(5).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join('');
+      _descCargarFila(nf, fi, window._descTurno);
+    }
+    // Dónde va cada fila: antes del Top 10, entre el Top 10 y los géneros, o debajo
+    const _descSlot = f => f.slot==='a' ? 'desc-filas-a' : f.slot==='b' ? 'desc-filas-b' : 'desc-filas';
+    function _descCabFila(f, fi, par){
+      const titulo = _escHtml(f.t.replace(/ · (Películas|Series)$/,''));
+      const seg = f.vars ? `<span class="desc-seg">${f.vars.map(x=>`<button type="button" data-v="${x.v}" class="${x.v===f.vSel?'on':''}" onclick="descVarElegir(${fi},'${x.v}')">${x.l}</button>`).join('')}</span>`
+        : par ? `<span class="desc-seg"><button type="button" class="${f.tipo==='movie'?'on':''}" onclick="descVerPar(this,'movie')">Películas</button><button type="button" class="${f.tipo==='tv'?'on':''}" onclick="descVerPar(this,'tv')">Series</button></span>`
+        : / · (Películas|Series)$/.test(f.t) ? `<span class="desc-tipo">${f.tipo==='tv'?'Series':'Películas'}</span>` : '';
+      return `<div class="desc-fila-cab"><h3>${titulo}${seg}</h3>${f.calendario ? `<button type="button" class="desc-todo desc-cal-btn" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg> Calendario</button>` : ''}<button type="button" class="desc-todo" onclick="descVerTodo(${fi})">Ver todo ›</button></div>`;
+    }
     async function _descPintar(prov){
-      const turno = (window._descTurno = (window._descTurno||0)+1);
-      window._descPintado = {prov, t:Date.now()};
+      const turno = (window._descTurno = (window._descTurno||0)+1), modo = _descModo();
+      window._descPintado = {prov, modo, t:Date.now()};
       document.getElementById('desc-hero').innerHTML = '';
-      _descPintarOrden();
-      const ordenMi = _descOrdenParaMi(), soloBueno = _descSoloBueno();
-      if(sesionActual) await _modeloNotaObtener().catch(()=>null); // así los pósters salen ya con tu nota
+      _descPintarModo();
+      if(sesionActual) await Promise.all([_modeloNotaObtener().catch(()=>null), modo==='parati' ? _descSemillasCargar() : null]); // así los pósters salen ya con tu nota
       if(turno!==window._descTurno) return;
-      const filas = _descFilas(prov), cont = document.getElementById('desc-filas'), hero = document.getElementById('desc-hero');
-      window._descFilasAct = filas; window._descListas = {};
+      const filas = _descFilas(prov, modo), hero = document.getElementById('desc-hero');
+      window._descFilasAct = filas; window._descListas = {}; window._descHeroFi = null; window._descYaSale = new Map();
       _descPintarGeneros(prov);
       _descImagenesGeneros(prov);
       _descPintarTop10(prov);
       _descPintarEstudios();
       // Las parejas «· Películas» / «· Series» van en una sola fila con selector
-      const pares = {}; filas.forEach((f,fi)=>{ const b = _descParBase(f); if(b) (pares[b] = pares[b] || []).push(fi); });
-      const verPar = _descVerLeer();
-      cont.innerHTML = filas.map((f,fi)=>{ const b = _descParBase(f), par = b && pares[b].length===2, vt = verPar[b] || 'movie';
-        return `<section class="desc-fila"${par ? ` data-par="${encodeURIComponent(b)}" data-t="${f.tipo}"${f.tipo!==vt ? ' hidden' : ''}` : ''}><div class="desc-fila-cab"><h3>${_escHtml(f.t.replace(/ · (Películas|Series)$/,''))}${par ? `<span class="desc-seg"><button type="button" class="${f.tipo==='movie'?'on':''}" onclick="descVerPar(this,'movie')">Películas</button><button type="button" class="${f.tipo==='tv'?'on':''}" onclick="descVerPar(this,'tv')">Series</button></span>` : / · (Películas|Series)$/.test(f.t) ? `<span class="desc-tipo">${f.tipo==='tv'?'Series':'Películas'}</span>` : ''}</h3>${f.calendario ? `<button type="button" class="desc-todo desc-cal-btn" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg> Calendario</button>` : ''}<button type="button" class="desc-todo" onclick="descVerTodo(${fi})">Ver todo ›</button></div>
-        <div class="desc-scroll" id="desc-f-${fi}">${Array(5).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join('')}</div></section>`; }).join('');
+      const pares = {}; filas.forEach((f,fi)=>{ const b = !f.vars && _descParBase(f); if(b) (pares[b] = pares[b] || []).push(fi); });
+      const verPar = _descVerLeer(), html = {'desc-filas-a':'', 'desc-filas-b':'', 'desc-filas':''};
+      filas.forEach((f,fi)=>{ const b = !f.vars && _descParBase(f), par = b && pares[b].length===2, vt = verPar[b] || 'movie';
+        html[_descSlot(f)] += `<section class="desc-fila"${par ? ` data-par="${encodeURIComponent(b)}" data-t="${f.tipo}"${f.tipo!==vt ? ' hidden' : ''}` : ''}>${_descCabFila(f, fi, par)}
+        <div class="desc-scroll" id="desc-f-${fi}">${Array(5).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join('')}</div></section>`; });
+      Object.entries(html).forEach(([id, h])=>{ const el = document.getElementById(id); if(el) el.innerHTML = h; });
       if(!hero.innerHTML) hero.innerHTML = '<div class="desc-hero skeleton"></div>';
       _descCargarPendientes();
-      await _fetchEnLotes(filas.map((f,fi)=>({f,fi})), async ({f,fi})=>{
-        // La fila se pinta con lo que trae TMDB y se vuelve a pintar cuando se ha comprobado (plataforma, estreno en España)
-        let yaRefinada = false;
-        const pintar = (lista, refinada)=>{
-          if(turno!==window._descTurno || (!refinada && yaRefinada)) return;
-          if(refinada) yaRefinada = true;
-          lista = (lista||[]).slice(0,20);
-          if(ordenMi && !f.calendario) lista = lista.map((x,i)=>({x, i, v:_notaRapida(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(o=>o.x);
-          // «Solo lo bueno»: fuera lo que le pondrías menos de un 7 (lo que aún no se puede calcular, se queda)
-          if(soloBueno && !f.calendario) lista = lista.filter(x=>{ const v = _notaRapida(x); return v==null || v >= 7; });
-          const el = document.getElementById(`desc-f-${fi}`); if(!el) return;
-          const firma = lista.map(x=>x.id+':'+(x.release_date||'')).join(',');
-          if(el.dataset.firma===firma) return;   // la comprobación no ha cambiado nada: no se vuelve a pintar
-          el.dataset.firma = firma;
-          window._descListas[fi] = lista;
-          if(!lista.length){ _descQuitarFila(el.closest('.desc-fila')); return; }
-          const x0 = el.scrollLeft;
-          el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
-          if(refinada) el.scrollLeft = x0;
-          if(fi===0 && (!refinada || !window._descHero || !lista.some(x=>x.id===window._descHero.id))) _descPintarHero(lista, prov, f);
-        };
-        let res = null;
-        try{ res = await _descDatos(f, 1, r=>pintar(r.lista, true)); }catch(e){}
-        pintar(res && res.lista, false);
-      }, 6);
+      await _fetchEnLotes(filas.map((f,fi)=>({f,fi})), ({f,fi})=>_descCargarFila(f, fi, turno), 6);
+      if(turno===window._descTurno && window._descHeroFi==null) hero.innerHTML = '';
+    }
+    // Carga una fila: se pinta con lo que trae TMDB y se vuelve a pintar cuando se ha comprobado (plataforma, estreno en España)
+    async function _descCargarFila(f, fi, turno){
+      const ordenMi = _descOrdenParaMi(), soloBueno = _descSoloBueno(), prov = _descPlataforma();
+      let yaRefinada = false, ultima = null;
+      const pintar = (lista, refinada)=>{
+        if(turno!==window._descTurno || window._descFilasAct[fi]!==f || (!refinada && yaRefinada)) return;
+        if(refinada) yaRefinada = true;
+        ultima = lista;
+        lista = (lista||[]).slice(0,20);
+        if(ordenMi && !f.calendario) lista = lista.map((x,i)=>({x, i, v:_notaRapida(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(o=>o.x);
+        // en «Para ti», fuera lo que le pondrías menos de un 7 (lo que aún no se puede calcular, se queda)
+        if(soloBueno && !f.calendario) lista = lista.filter(x=>{ const v = _notaRapida(x); return v==null || v >= 7; });
+        // lo que ya sale arriba en otra fila (o en el Top 10) pasa al final: así las primeras filas no repiten lo mismo
+        const ya = window._descYaSale, rep = x => { const o = ya.get(`${x.id}-${x._tipo}`); return o!=null && o!==fi; };
+        if(!f.calendario) lista = lista.filter(x=>!rep(x)).concat(lista.filter(rep));
+        const el = document.getElementById(`desc-f-${fi}`); if(!el) return;
+        const firma = lista.map(x=>x.id+':'+(x.release_date||'')).join(',');
+        if(el.dataset.firma===firma) return;   // la comprobación no ha cambiado nada: no se vuelve a pintar
+        el.dataset.firma = firma;
+        window._descListas[fi] = lista;
+        if(!lista.length){ _descQuitarFila(el.closest('.desc-fila')); return; }
+        lista.slice(0,8).forEach(x=>{ const k = `${x.id}-${x._tipo}`; if(!ya.has(k)) ya.set(k, fi); });
+        const x0 = el.scrollLeft;
+        el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
+        if(refinada) el.scrollLeft = x0;
+        // la portada sale de la primera fila que tenga algo (en la pareja, la que se ve)
+        const sec = el.closest('.desc-fila');
+        if(!f.calendario && (!sec || !sec.hidden) && (window._descHeroFi==null || fi<window._descHeroFi || (fi===window._descHeroFi && (!refinada || !window._descHero || !lista.some(x=>x.id===window._descHero.id))))){
+          window._descHeroFi = fi; _descPintarHero(lista, prov, f);
+        }
+      };
+      let res = null;
+      try{ res = await _descDatos(f, 1, r=>pintar(r.lista, true)); }catch(e){}
+      pintar(res && res.lista, false);
+      // en «Para ti», las primeras se ordenan con la nota completa (la misma del póster); solo si aún no has movido la fila
+      const vis = window._descListas[fi];
+      if(ordenMi && !f.calendario && vis && vis.length && typeof _expCompletar==='function'){
+        await _expCompletar(vis.slice(0,12));
+        const el = document.getElementById(`desc-f-${fi}`);
+        if(el && el.scrollLeft < 8 && ultima) pintar(ultima, true);
+      }
     }
     // Portada: una de las primeras de la primera fila; se desliza (o se tocan los puntos) para ver otra
     function _descPintarHero(lista, prov, fila){
-      const cands = lista.slice(0,6).filter(x=>x.backdrop_path);
+      const cands = lista.slice(0,8).filter(x=>x.backdrop_path).slice(0,6);
       const hero = document.getElementById('desc-hero');
-      if(!cands.length){ hero.innerHTML = ''; return; }
+      if(!cands.length){ hero.innerHTML = ''; window._descHeroFi = null; return; }
       window._descHeroCtx = {cands, prov, fila};
-      window._descHeroI = Math.floor(Math.random()*cands.length);
+      window._descHeroI = _descOrdenParaMi() ? 0 : Math.floor(Math.random()*cands.length);
       _descHeroRender(0);
     }
     function descHeroOtra(dir){
@@ -612,21 +865,41 @@
       _descHeroRender(dir>0 ? 1 : -1);
     }
     function descHeroFicha(){ if(Date.now() - (window._descDeslizado||0) < 500) return; if(window._descHero) abrirDetalle(window._descHero); }
+    const _descGenNombre = id => { const n = _NOTA_GEN[id]; return n ? n.charAt(0).toUpperCase()+n.slice(1) : ''; };
+    function _descHeroKicker(fila, prov){
+      const en = _descEnProv(prov);
+      if(fila && /^encanta-/.test(fila.k)) return 'Hecha para ti';
+      if(fila && /^porque-/.test(fila.k)) return fila.t;
+      if(fila && fila.custom) return `Para ti${en ? ' '+en : ''}`;
+      if(fila && /-new-/.test(fila.k)) return `Novedad${en ? ' '+en : ''}`;
+      return en ? `Lo más visto ${en}` : 'Lo más visto esta semana';
+    }
+    function _descHeroNota(p){
+      const v = _notaExacta(p);
+      return v!=null ? `<span class="desc-hero-para"><i></i>${_notaFmt(v)} para ti</span>` : '';
+    }
     function _descHeroRender(dir){
       const {cands, prov, fila} = window._descHeroCtx, i = window._descHeroI;
       const hero = document.getElementById('desc-hero');
       const p = window._descHero = cands[i];
-      const n = prov ? (DESC_PLATAFORMAS.find(([id])=>id===prov)||[])[1] : '';
+      const gens = (p.genre_ids||[]).map(_descGenNombre).filter(Boolean).slice(0,2);
+      const enLista = (window._descPend||new Set()).has(`${p.id}-${p._tipo}`);
       hero.innerHTML = `<div class="desc-hero${dir ? ` entra ${dir>0 ? 'desde-der' : 'desde-izq'}` : ''}" style="background-image:url('https://image.tmdb.org/t/p/w1280${p.backdrop_path}')" onclick="descHeroFicha()">
         <div class="desc-hero-velo"></div>
         <div class="desc-hero-info">
-          <div class="desc-hero-k">${fila && fila.custom ? `Para ti en ${_escHtml(n)}` : n ? `Lo más visto en ${_escHtml(n)}` : 'Lo más visto esta semana'}</div>
+          <div class="desc-hero-k">${_escHtml(_descHeroKicker(fila, prov))}</div>
           <div class="desc-hero-t">${_escHtml(p.title)}</div>
-          <div class="desc-hero-m">${p.release_date ? p.release_date.slice(0,4) : ''} · ${p._tipo==='tv' ? 'Serie' : 'Película'}${p.vote_average ? ` · ★ ${p.vote_average.toFixed(1)}` : ''}</div>
+          <div class="desc-hero-m">${[p.release_date ? p.release_date.slice(0,4) : '', p._tipo==='tv' ? 'Serie' : 'Película', ...gens].filter(Boolean).map(_escHtml).join(' · ')}</div>
+          <div class="desc-hero-notas">${p.vote_average ? `<span class="desc-hero-tmdb">★ ${_notaFmt(p.vote_average)}</span>` : ''}<span id="desc-hero-para">${_descHeroNota(p)}</span></div>
           ${p.overview ? `<div class="desc-hero-s">${_escHtml(p.overview)}</div>` : ''}
-          <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();descHeroPendiente(this)">＋ Para ver</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido">${_SVG_SONIDO_MUDO}</button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button></div>
+          <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();descHeroPendiente(this)"${enLista ? ' disabled' : ''}>${enLista ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En Mi lista' : '＋ Mi lista'}</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido">${_SVG_SONIDO_MUDO}</button></div>
         </div>${cands.length>1 ? `<div class="desc-hero-puntos">${cands.map((_,j)=>`<button type="button" class="${j===i?'on':''}" aria-label="Portada ${j+1}" onclick="event.stopPropagation();descHeroOtra(${j-i})"></button>`).join('')}</div>` : ''}</div>`;
       _descHeroVideo();
+      // tu nota para la portada: con los datos completos del título (la misma que en la ficha)
+      if(sesionActual && _notaExacta(p)==null){
+        _fetchDetalleYCreditos(p._tipo, p.id).then(pak=>{ const info = _infoDesdePak(p._tipo, pak); if(info) _piGuardar(p._tipo, p.id, info);
+          if(window._descHero===p){ const el = document.getElementById('desc-hero-para'); if(el) el.innerHTML = _descHeroNota(p); } }).catch(()=>{});
+      }
     }
     (function(){
       const box = document.getElementById('desc-hero'); if(!box) return;
@@ -669,8 +942,17 @@
     async function descHeroPendiente(btn){
       const p = window._descHero; if(!p) return;
       btn.disabled = true;
-      if(await _lpGuardar({id:p.id, tipo:p._tipo, t:p.title, poster:p.poster_path, f:p.release_date}, {pendiente:true}, `«${p.title}» añadida a «Para ver»`)){ btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En tu lista'; (window._descPend = window._descPend || new Set()).add(`${p.id}-${p._tipo}`); }
+      if(await _lpGuardar({id:p.id, tipo:p._tipo, t:p.title, poster:p.poster_path, f:p.release_date}, {pendiente:true}, `«${p.title}» añadida a Mi lista`)){ btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En Mi lista'; (window._descPend = window._descPend || new Set()).add(`${p.id}-${p._tipo}`); }
       else btn.disabled = false;
+    }
+    // Sorpréndeme en Descubre: al azar entre lo que tienes delante (respeta la plataforma y el modo), con más papeletas lo que más te gustaría
+    async function descSorprendeme(){
+      const vistos = window.idsVistosSet || new Set(), ya = new Set();
+      let pool = Object.values(window._descListas||{}).flat().filter(x=>x && x.poster_path && !vistos.has(`${x.id}-${x._tipo}`) && (x.release_date||'') <= new Date().toISOString().slice(0,10) && !ya.has(`${x.id}-${x._tipo}`) && ya.add(`${x.id}-${x._tipo}`));
+      if(pool.length<2){ if(typeof sorprendeme==='function') return sorprendeme(); return; }
+      const m = window._modeloNota;
+      if(m && m.fit) pool = pool.flatMap(x=>{ const v = _notaRapida(x); return Array(v==null ? 1 : Math.max(1, Math.min(6, Math.round((v - m.fit.media + 1)*2)))).fill(x); });
+      lanzarRuleta(pool);
     }
     // «Ver todo»: rejilla con todas las páginas, se cargan más al bajar
     async function descVerTodo(fi){

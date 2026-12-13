@@ -1,0 +1,119 @@
+/* ============================================================
+   Descubre y Explorador: modos «Para ti / Explorar», plataformas
+   con logotipo, herramientas, portada con tu nota, estudios en
+   oscuro y Explorador con filtros desplegables.
+   Se carga después de noir.css.
+   ============================================================ */
+
+/* ── Cabecera: título + selector de modo ── */
+#p-descubre .desc-cab{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+#p-descubre .desc-cab h2{ margin:0; }
+.desc-modo{ display:inline-flex; padding:3px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); }
+.desc-modo[hidden]{ display:none; }
+.desc-modo button{ border:0; background:none; color:var(--muted); font:700 13.5px var(--ui); padding:8px 16px; border-radius:999px; cursor:pointer; transition:background .18s, color .18s; }
+.desc-modo button.on{ background:var(--ink); color:var(--bg); }
+
+/* ── Plataformas: logotipos ── */
+#p-descubre .desc-plataformas{ align-items:center; gap:8px; padding-top:3px; padding-bottom:5px; scroll-behavior:smooth; }
+#p-descubre .desc-plat{ display:inline-flex; align-items:center; gap:7px; height:40px; padding:0 14px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); font:700 13px var(--ui); white-space:nowrap; }
+#p-descubre .desc-plat.activo{ background:var(--ink); border-color:var(--ink); color:var(--bg); }
+#p-descubre .desc-plat.logo{ width:40px; padding:0; justify-content:center; border-radius:12px; overflow:hidden; }
+#p-descubre .desc-plat.logo img{ width:100%; height:100%; object-fit:cover; display:block; opacity:.62; filter:saturate(.75); transition:opacity .18s, filter .18s; }
+#p-descubre .desc-plat.logo.activo{ background:var(--surface-2); box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--acento); }
+#p-descubre .desc-plat.logo.activo img, #p-descubre .desc-plat.logo:hover img{ opacity:1; filter:none; }
+.desc-plat-mini{ display:inline-flex; }
+.desc-plat-mini img{ width:20px; height:20px; border-radius:6px; border:2px solid var(--surface-2); margin-left:-7px; object-fit:cover; }
+.desc-plat-mini img:first-child{ margin-left:-4px; }
+#p-descubre .desc-plat.activo .desc-plat-mini img{ border-color:var(--ink); }
+
+/* Hoja «Mis plataformas» */
+.desc-mis{ width:min(420px, calc(100vw - 32px)); max-width:none; box-sizing:border-box; }
+.desc-mis-l{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin:6px 0 16px; }
+.desc-mis-p{ display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:700 13px var(--ui); cursor:pointer; text-align:left; }
+.desc-mis-p img{ width:30px; height:30px; border-radius:8px; flex:none; }
+.desc-mis-p span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.desc-mis-p i{ width:20px; height:20px; border-radius:50%; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; flex:none; }
+.desc-mis-p i svg{ width:13px; height:13px; stroke:transparent; fill:none; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.desc-mis-p.on{ border-color:var(--acento); }
+.desc-mis-p.on i{ background:var(--acento); border-color:var(--acento); }
+.desc-mis-p.on i svg{ stroke:#fff; }
+
+/* ── Portada: tu nota y «Ver ficha» como acción principal ── */
+.desc-hero-notas{ display:flex; align-items:center; gap:8px; margin-top:7px; flex-wrap:wrap; }
+.desc-hero-notas:empty{ display:none; }
+.desc-hero-tmdb{ font:700 12.5px var(--ui); color:#fff; padding:4px 9px; border-radius:999px; background:rgba(255,255,255,.14); backdrop-filter:blur(6px); }
+.desc-hero-para{ display:inline-flex; align-items:center; gap:6px; font:700 12.5px var(--ui); color:var(--noir-match,#5BE8A4); padding:4px 10px; border-radius:999px; background:rgba(91,232,164,.12); border:1px solid rgba(91,232,164,.32); }
+.desc-hero-para i{ width:6px; height:6px; border-radius:50%; background:var(--noir-match,#5BE8A4); box-shadow:0 0 8px rgba(91,232,164,.6); }
+#desc-hero .desc-hero-btn.principal{ background:#fff; color:#0b0b0d; }
+#desc-hero .desc-hero-btn[disabled]{ opacity:.85; cursor:default; }
+#desc-hero .desc-hero-btn svg{ width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; vertical-align:-2px; }
+
+/* ── Herramientas: cuatro accesos a la vista ── */
+.desc-herr{ display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; margin:0 0 26px; }
+.desc-h{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-width:0; padding:13px 2px 11px; border-radius:16px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); font:700 12px var(--ui); letter-spacing:-.01em; cursor:pointer; }
+.desc-h span{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.desc-h svg{ width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.desc-h.star{ background:#fff; border-color:#fff; color:#0b0b0d; box-shadow:0 8px 22px -12px rgba(255,255,255,.5); }
+.desc-h.prin{ background:linear-gradient(135deg, var(--acento), var(--noir-amber,#FF7A3D)); border-color:transparent; color:#fff; box-shadow:0 10px 24px -14px var(--acento); }
+@media (max-width:390px){ .desc-h{ font-size:11px; } }
+@media (min-width:768px){ .desc-h{ flex-direction:row; padding:14px 10px; font-size:13.5px; } }
+
+/* ── Estudios: tarjetas oscuras con el logotipo en blanco ── */
+#desc-estudios .desc-est{ position:relative; width:140px; height:78px; border-radius:14px; border:1px solid var(--line); overflow:hidden;
+  background:radial-gradient(120% 90% at 20% 0%, rgba(255,255,255,.07), transparent 60%), linear-gradient(160deg, #1d1f25, #121317); }
+#desc-estudios .desc-est img{ max-width:76%; max-height:46%; filter:brightness(0) invert(1); opacity:.86; }
+#desc-estudios .desc-est span{ color:#f2f1ee; }
+:root:not([data-theme="dark"]) #desc-estudios .desc-est{ background:linear-gradient(160deg, #24262c, #15161a); }
+
+/* ── Más formas de descubrir ── */
+.desc-exp{ margin:4px 0 30px; }
+.desc-exp-l{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.desc-exp-b{ display:flex; align-items:center; gap:10px; padding:14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); font:700 13px var(--ui); text-align:left; cursor:pointer; }
+.desc-exp-b svg{ width:22px; height:22px; flex:none; stroke:var(--acento); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Selectores de las filas (variantes): que quepan en móvil */
+#p-descubre .desc-seg{ max-width:100%; overflow-x:auto; scrollbar-width:none; }
+#p-descubre .desc-seg::-webkit-scrollbar{ display:none; }
+#p-descubre .desc-seg button{ white-space:nowrap; flex:none; }
+
+/* ── Una a una ── */
+.qv-b.pasar{ color:var(--muted); }
+.qv-b.no{ width:46px; height:46px; }
+.qv-b.no svg{ width:20px; height:20px; }
+.qv-para{ color:var(--noir-match,#5BE8A4); font-weight:700; }
+
+/* ── Explorador ── */
+#p-explorar .exp-guardadas{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -20px 12px; padding:0 20px 2px; }
+#p-explorar .exp-guardadas::-webkit-scrollbar{ display:none; }
+.exp-g{ flex:none; display:inline-flex; align-items:center; gap:8px; padding:9px 13px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:700 13px var(--ui); cursor:pointer; }
+.exp-g.activo{ border-color:var(--acento); }
+.exp-g b{ font-size:11px; font-weight:800; color:#fff; background:var(--acento); padding:2px 7px; border-radius:999px; }
+.exp-barra{ display:flex; flex-direction:column; gap:10px; margin-bottom:10px; }
+.exp-tipo{ align-self:flex-start; display:inline-flex; gap:2px; padding:2px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); }
+.exp-tipo button{ border:0; background:none; color:#a9aaa5; font:700 13px var(--ui); padding:7px 14px; border-radius:999px; cursor:pointer; }
+.exp-tipo button.on{ background:#fff; color:#0b0b0d; }
+.exp-rapidos{ display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; margin:0 -20px; padding:0 20px 2px; }
+.exp-rapidos::-webkit-scrollbar{ display:none; }
+@media (min-width:768px){ .exp-rapidos, #p-explorar .exp-guardadas{ margin:0; padding-left:0; padding-right:0; flex-wrap:wrap; } }
+.exp-r{ flex:none; display:inline-flex; align-items:center; gap:5px; padding:8px 11px 8px 13px; border-radius:999px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:700 13px var(--ui); cursor:pointer; white-space:nowrap; }
+.exp-r svg{ width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s; opacity:.7; }
+.exp-r.activo{ border-color:var(--acento); color:var(--acento); }
+.exp-r.abierto{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.exp-r.abierto svg{ transform:rotate(180deg); }
+.exp-panel{ margin:0 0 12px; padding:12px; border-radius:16px; background:var(--surface); border:1px solid var(--line); animation:expPanel .18s ease both; }
+@keyframes expPanel{ from{ opacity:0; transform:translateY(-4px); } }
+@media (prefers-reduced-motion: reduce){ .exp-panel{ animation:none; } }
+.exp-chips.wrap{ flex-wrap:wrap; overflow:visible; }
+.exp-chips .noche-chip.con-logo{ display:inline-flex; align-items:center; gap:6px; padding-left:5px; }
+.exp-chips .noche-chip.con-logo img{ width:20px; height:20px; border-radius:6px; }
+.exp-mas{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.exp-campo{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+.exp-campo span{ font:700 11px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.exp-campo select, .exp-campo input{ width:100%; min-width:0; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font:600 13px var(--ui); }
+.exp-acc{ display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
+.exp-acc button{ display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:none; color:var(--ink); font:700 12.5px var(--ui); cursor:pointer; }
+.exp-acc button svg{ width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#p-explorar #exp-estado{ margin:2px 0 10px; font-weight:700; color:var(--muted); }
+
+/* Nombres largos de colección: hasta dos líneas dentro de la tarjeta */
+#p-descubre .desc-gen-n{ right:12px; line-height:1.12; }

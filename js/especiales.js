@@ -1239,7 +1239,7 @@
     }
     // Principales plataformas de suscripción de cada país (ids de proveedor de TMDB)
     const _PLATAFORMAS_PAIS = {
-      ES:[8,119,337,1899,149,350,76,63],          // Netflix, Prime Video, Disney+, Max, Movistar Plus+, Apple TV+, SkyShowtime, Filmin
+      ES:[8,119,337,1899,149,350,1773,63],          // Netflix, Prime Video, Disney+, Max, Movistar Plus+, Apple TV+, SkyShowtime, Filmin
       US:[8,9,337,1899,15,350,531,386]            // Netflix, Prime Video, Disney+, Max, Hulu, Apple TV+, Paramount+, Peacock
     };
     // Popularidad de TMDB (mundial) limitada a lo que está incluido en esas plataformas en el país

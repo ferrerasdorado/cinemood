@@ -43,7 +43,7 @@
       return out.slice(0, 4);
     }
     async function _descMezcla(def, prov, pg){
-      const pq = prov ? `&watch_region=ES&with_watch_providers=${prov}&with_watch_monetization_types=flatrate` : '';
+      const pq = _descProvQ(prov);
       const pags = await Promise.all([1,2].map(n=>_tmdbJson(`/discover/movie&language=es-ES&${def.q}${pq}&without_genres=99,10770&page=${(pg-1)*2+n}`).catch(()=>({}))));
       const vistos = window.idsVistosSet || new Set();
       const hoy = new Date().toISOString().slice(0,10);
@@ -107,33 +107,107 @@
       }catch(e){ document.getElementById('mez-res').innerHTML = '<p class="rk-ayuda">No se pudo calcular. Inténtalo de nuevo.</p>'; }
     }
 
-    // ══ EXPLORADOR: todos los filtros juntos (plataformas, género, época, duración, idioma, nota) y orden «para ti» ══
+    // ══ EXPLORADOR: catálogo con filtros rápidos y un panel de «Más filtros»; búsquedas guardadas ══
     const EXP_GEN = {movie:[28,12,16,35,80,99,18,10751,14,36,27,10402,9648,10749,878,53,10752,37], tv:[10759,16,35,80,99,18,10751,9648,10765,10768,37]};
-    const EXP_IDIOMAS = [['','Cualquier idioma'],['es','Español'],['en','Inglés'],['ko','Coreano'],['ja','Japonés'],['fr','Francés'],['it','Italiano'],['de','Alemán'],['da','Danés'],['sv','Sueco'],['hi','Hindi'],['pt','Portugués']];
-    function _expEstado(){ let o = null; try{ o = JSON.parse(localStorage.getItem('cm:explorar')||'null'); }catch(e){} return Object.assign({tipo:'movie', plats:[], gens:[], dec:'', dur:'', idioma:'', nota:'', orden:'parati'}, o||{}); }
+    const EXP_IDIOMAS = [['','Cualquier idioma'],['es','Español'],['en','Inglés'],['ko','Coreano'],['ja','Japonés'],['fr','Francés'],['it','Italiano'],['de','Alemán'],['da','Danés'],['sv','Sueco'],['no','Noruego'],['hi','Hindi'],['pt','Portugués'],['zh','Chino'],['tr','Turco']];
+    const EXP_PAISES = [['','Cualquier país'],['ES','España'],['US','Estados Unidos'],['GB','Reino Unido'],['FR','Francia'],['KR','Corea del Sur'],['JP','Japón'],['IT','Italia'],['DE','Alemania'],['MX','México'],['AR','Argentina'],['DK','Dinamarca'],['SE','Suecia'],['NO','Noruega'],['IN','India'],['CA','Canadá'],['AU','Australia']];
+    const EXP_ORDEN = [['parati','Para ti'],['prevista','Nota prevista'],['pop','Popularidad'],['nota','Nota del público'],['nuevo','Más recientes']];
+    const EXP_BASE = {tipo:'movie', plats:[], gens:[], dur:'', orden:'parati', desde:'', hasta:'', nota:'', prevista:'', pop:'', idioma:'', pais:'', estado:'', mini:false, hist:'sinver'};
+    function _expEstado(){
+      let o = null; try{ o = JSON.parse(localStorage.getItem('cm:explorar')||'null'); }catch(e){}
+      o = Object.assign({}, EXP_BASE, o||{});
+      if(o.dec){ const d = Number(o.dec); if(d===1950){ o.hasta = '1959'; } else if(d){ o.desde = String(d); o.hasta = String(d+9); } delete o.dec; } // la época de antes pasa a «desde / hasta»
+      if(!EXP_ORDEN.some(([k])=>k===o.orden)) o.orden = 'parati';
+      if(!sesionActual && (o.orden==='parati' || o.orden==='prevista')) o.orden = 'pop';
+      return o;
+    }
     function _expGuardar(o){ try{ localStorage.setItem('cm:explorar', JSON.stringify(o)); }catch(e){} }
-    async function abrirExplorador(){
-      irA('p-explorar'); _expPintarFiltros(); explorar();
+    // lo que cuenta como filtro (para «Restablecer», «Guardar» y comparar con las guardadas)
+    const _expFiltros = o => { const c = {}; Object.keys(EXP_BASE).forEach(k=>{ c[k] = Array.isArray(o[k]) ? o[k].slice().sort() : o[k]; }); return JSON.stringify(c); };
+    const _expPorDefecto = o => _expFiltros({...o, tipo:EXP_BASE.tipo, orden:EXP_BASE.orden}) === _expFiltros(EXP_BASE);
+    async function abrirExplorador(desdeDescubre){
+      irA('p-explorar');
+      // si vienes de Descubre con una plataforma elegida, el Explorador empieza con ella (luego puedes cambiarla)
+      const o = _expEstado(), sel = typeof _descPlatSel==='function' ? _descPlatSel() : '';
+      if(desdeDescubre && o.provDesc!==sel){
+        o.plats = sel==='' ? [] : sel==='mis' ? _descMisPlats() : [sel];
+        o.provDesc = sel; _expGuardar(o);
+      }
+      window._expPanel = '';
+      _expPintarFiltros(); explorar();
+      _expComprobarGuardadas();
     }
+    function _expResumenPlats(o){
+      if(!o.plats.length) return 'Plataformas';
+      const n = o.plats.map(id=>id==='gratis' ? 'Gratis' : (DESC_PLATAFORMAS.find(([x])=>x===id)||[])[1]).filter(Boolean);
+      const mis = _descMisPlats(); if(mis.length && mis.length===o.plats.length && mis.every(id=>o.plats.includes(id))) return 'Mis plataformas';
+      return n.length===1 ? n[0] : `${n[0]} +${n.length-1}`;
+    }
+    const _expNomGen = g => (_NOTA_GEN[g]||'').replace(/^./,c=>c.toUpperCase());
+    function _expNMas(o){ return ['desde','hasta','nota','prevista','pop','idioma','pais','estado'].filter(k=>o[k]).length + (o.mini ? 1 : 0) + (o.hist!=='sinver' ? 1 : 0); }
     function _expPintarFiltros(){
-      const o = _expEstado(), chip = (on, txt, fn) => `<button type="button" class="noche-chip${on?' activo':''}" onclick="${fn}" aria-pressed="${on}">${txt}</button>`;
-      const decadas = [['','Cualquier época'],['2020','Años 2020'],['2010','Años 2010'],['2000','Años 2000'],['1990','Años 90'],['1980','Años 80'],['1970','Años 70'],['1960','Años 60'],['1950','Antes de 1960']];
-      const sel = (id, ops, val, k) => `<select aria-label="${id}" onchange="expCambiar('${k}', this.value)">${ops.map(([v,t])=>`<option value="${v}"${String(val)===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
+      const o = _expEstado(), panel = window._expPanel || '';
+      const chip = (on, txt, fn, extra) => `<button type="button" class="noche-chip${on?' activo':''}${extra||''}" onclick="${fn}" aria-pressed="${on}">${txt}</button>`;
+      const rapido = (k, txt, activo) => `<button type="button" class="exp-r${activo?' activo':''}${panel===k?' abierto':''}" onclick="expPanel('${k}')" aria-expanded="${panel===k}">${_escHtml(txt)}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`;
+      const durOps = o.tipo==='movie' ? [['','Cualquier duración'],['90','Menos de 1 h 30'],['120','De 1 h 30 a 2 h'],['999','Más de 2 h']] : [['','Cualquier duración'],['30','Capítulos de menos de 30 min'],['60','De 30 a 60 min'],['61','Más de 1 hora']];
+      const durTxt = o.dur ? (durOps.find(([v])=>v===o.dur)||[])[1] : 'Duración';
+      const nMas = _expNMas(o);
+      const ordenes = EXP_ORDEN.filter(([k])=>sesionActual || (k!=='parati' && k!=='prevista'));
+      const sel = (et, ops, val, k) => `<label class="exp-campo"><span>${et}</span><select onchange="expCambiar('${k}', this.value)">${ops.map(([v,t])=>`<option value="${v}"${String(val)===String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`;
+      const anio = new Date().getFullYear();
+      let cuerpo = '';
+      if(panel==='plat'){
+        const mis = _descMisPlats(), misOn = mis.length && mis.every(id=>o.plats.includes(id)) && mis.length===o.plats.filter(x=>x!=='gratis').length;
+        cuerpo = `<div class="exp-chips wrap">${mis.length ? chip(misOn, 'Mis plataformas', 'expMisPlats()') : ''}${chip(o.plats.includes('gratis'),'Gratis',"expPlat('gratis')")}${DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>chip(o.plats.includes(id), `${DESC_LOGOS[id] ? `<img src="https://image.tmdb.org/t/p/w92${DESC_LOGOS[id]}" alt="">` : ''}${_escHtml(n)}`, `expPlat('${id}')`, ' con-logo')).join('')}</div>`;
+      } else if(panel==='gen'){
+        cuerpo = `<div class="exp-chips wrap">${EXP_GEN[o.tipo].map(g=>chip(o.gens.includes(g), _escHtml(_expNomGen(g)), `expGen(${g})`)).join('')}</div>`;
+      } else if(panel==='dur'){
+        cuerpo = `<div class="exp-chips wrap">${durOps.map(([v,t])=>chip(o.dur===v, t, `expCambiar('dur','${v}')`)).join('')}</div>`;
+      } else if(panel==='orden'){
+        cuerpo = `<div class="exp-chips wrap">${ordenes.map(([k,t])=>chip(o.orden===k, t, `expCambiar('orden','${k}')`)).join('')}</div>`;
+      } else if(panel==='mas'){
+        cuerpo = `<div class="exp-mas">
+          <label class="exp-campo"><span>Desde</span><input type="number" inputmode="numeric" min="1900" max="${anio}" placeholder="1900" value="${o.desde}" onchange="expCambiar('desde', this.value)"></label>
+          <label class="exp-campo"><span>Hasta</span><input type="number" inputmode="numeric" min="1900" max="${anio+2}" placeholder="${anio}" value="${o.hasta}" onchange="expCambiar('hasta', this.value)"></label>
+          ${sel('Nota del público', [['','Cualquiera'],['6','6 o más'],['7','7 o más'],['7.5','7,5 o más'],['8','8 o más']], o.nota, 'nota')}
+          ${sesionActual ? sel('Nota prevista', [['','Cualquiera'],['7','7 o más'],['7.5','7,5 o más'],['8','8 o más'],['8.5','8,5 o más']], o.prevista, 'prevista') : ''}
+          ${sel('Popularidad', [['','Todas'],['conocidas','Muy conocidas'],['indie','Menos conocidas'],['ocultas','Casi ocultas']], o.pop, 'pop')}
+          ${sel('Idioma original', EXP_IDIOMAS, o.idioma, 'idioma')}
+          ${sel('País', EXP_PAISES, o.pais, 'pais')}
+          ${o.tipo==='tv' ? sel('Estado', [['','Cualquiera'],['sincancel','Sin las canceladas'],['final','Terminadas'],['emision','En emisión'],['cancel','Canceladas']], o.estado, 'estado') : ''}
+          ${o.tipo==='tv' ? sel('Formato', [['','Todas'],['1','Solo miniseries']], o.mini ? '1' : '', 'mini') : ''}
+          ${sesionActual ? sel('Historial', [['sinver','Sin ver'],['todo','Todo'],['pend','En Mi lista'],['vistas','Ya vistas']], o.hist, 'hist') : ''}
+        </div>`;
+      }
+      const guardadas = _expGuardadasLeer(), actual = guardadas.find(g=>_expFiltros(g.o)===_expFiltros(o));
       document.getElementById('exp-filtros').innerHTML = `
-        <div class="exp-grupo"><div class="exp-chips">${chip(o.tipo==='movie','Películas',"expCambiar('tipo','movie')")}${chip(o.tipo==='tv','Series',"expCambiar('tipo','tv')")}</div></div>
-        <div class="exp-grupo"><div class="section-label">Plataformas</div><div class="exp-chips">${chip(o.plats.includes('gratis'),'Gratis',"expPlat('gratis')")}${DESC_PLATAFORMAS.filter(([id])=>id).map(([id,n])=>chip(o.plats.includes(id), _escHtml(n), `expPlat('${id}')`)).join('')}</div></div>
-        <div class="exp-grupo"><div class="section-label">Géneros</div><div class="exp-chips">${EXP_GEN[o.tipo].map(g=>chip(o.gens.includes(g), _escHtml((_NOTA_GEN[g]||'').replace(/^./,c=>c.toUpperCase())), `expGen(${g})`)).join('')}</div></div>
-        <div class="exp-selects">
-          ${sel('Época', decadas, o.dec, 'dec')}
-          ${o.tipo==='movie' ? sel('Duración', [['','Cualquier duración'],['90','Menos de 1 h 30'],['120','De 1 h 30 a 2 h'],['999','Más de 2 h']], o.dur, 'dur') : sel('Duración', [['','Cualquier duración']], '', 'dur')}
-          ${sel('Idioma', EXP_IDIOMAS, o.idioma, 'idioma')}
-          ${sel('Nota', [['','Cualquier nota'],['6','Nota 6 o más'],['7','Nota 7 o más'],['8','Nota 8 o más']], o.nota, 'nota')}
+        ${guardadas.length ? `<div class="exp-guardadas">${guardadas.map(g=>`<button type="button" class="exp-g${g===actual?' activo':''}" onclick="expAbrirGuardada('${g.id}')"><span>${_escHtml(g.n)}</span>${g.nuevas ? `<b>${g.nuevas} ${g.nuevas===1?'nueva':'nuevas'}</b>` : ''}</button>`).join('')}</div>` : ''}
+        <div class="exp-barra">
+          <span class="desc-seg exp-tipo">${[['movie','Películas'],['tv','Series']].map(([t,l])=>`<button type="button" class="${o.tipo===t?'on':''}" onclick="expCambiar('tipo','${t}')">${l}</button>`).join('')}</span>
+          <div class="exp-rapidos">
+            ${rapido('plat', _expResumenPlats(o), o.plats.length)}
+            ${rapido('gen', o.gens.length ? (o.gens.length===1 ? _expNomGen(o.gens[0]) : `Géneros · ${o.gens.length}`) : 'Géneros', o.gens.length)}
+            ${rapido('dur', durTxt, !!o.dur)}
+            ${rapido('orden', (EXP_ORDEN.find(([k])=>k===o.orden)||[])[1], false)}
+            ${rapido('mas', nMas ? `Más filtros · ${nMas}` : 'Más filtros', nMas>0)}
+          </div>
         </div>
-        <div class="exp-grupo"><div class="section-label">Ordenar por</div><div class="exp-chips">${[['parati','Lo que más te gustará'],['pop','Populares'],['nota','Mejor valoradas'],['nuevo','Más recientes']].map(([k,t])=>chip(o.orden===k, t, `expCambiar('orden','${k}')`)).join('')}</div></div>`;
+        ${cuerpo ? `<div class="exp-panel">${cuerpo}</div>` : ''}
+        ${!_expPorDefecto(o) || actual ? `<div class="exp-acc">${actual ? `<button type="button" onclick="expBorrarGuardada('${actual.id}')">Borrar «${_escHtml(actual.n)}»</button>` : `<button type="button" onclick="expGuardarBusqueda()"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>Guardar búsqueda</button>`}${!_expPorDefecto(o) ? `<button type="button" onclick="expRestablecer()"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Restablecer</button>` : ''}</div>` : ''}`;
     }
-    function expCambiar(k, v){ const o = _expEstado(); o[k] = v; if(k==='tipo'){ o.gens = []; o.dur = ''; } _expGuardar(o); _expPintarFiltros(); explorar(); }
+    function expPanel(k){ window._expPanel = window._expPanel===k ? '' : k; _expPintarFiltros(); }
+    function expCambiar(k, v){
+      const o = _expEstado();
+      if(k==='mini') v = v==='1';
+      if(k==='desde' || k==='hasta'){ v = String(v||'').replace(/\D/g,'').slice(0,4); if(v && (Number(v)<1900 || Number(v)>2100)) v = ''; }
+      o[k] = v; if(k==='tipo'){ o.gens = []; o.dur = ''; o.estado = ''; o.mini = false; }
+      _expGuardar(o); _expPintarFiltros(); explorar();
+    }
     function expPlat(id){ const o = _expEstado(); o.plats = o.plats.includes(id) ? o.plats.filter(x=>x!==id) : [...o.plats, id]; _expGuardar(o); _expPintarFiltros(); explorar(); }
+    function expMisPlats(){ const o = _expEstado(), mis = _descMisPlats(), on = mis.every(id=>o.plats.includes(id)); o.plats = on ? o.plats.filter(x=>!mis.includes(x)) : [...new Set([...o.plats.filter(x=>x==='gratis'), ...mis])]; _expGuardar(o); _expPintarFiltros(); explorar(); }
     function expGen(g){ const o = _expEstado(); o.gens = o.gens.includes(g) ? o.gens.filter(x=>x!==g) : [...o.gens, g]; _expGuardar(o); _expPintarFiltros(); explorar(); }
+    function expRestablecer(){ const o = _expEstado(); _expGuardar({...EXP_BASE, tipo:o.tipo, orden:o.orden, provDesc:o.provDesc}); window._expPanel = ''; _expPintarFiltros(); explorar(); }
+    // La consulta a TMDB: los filtros y un orden (en «Para ti» y «Nota prevista» se parte de las más populares)
     function _expRuta(o, pg){
       const t = o.tipo, fecha = t==='movie' ? 'primary_release_date' : 'first_air_date', hoy = new Date().toISOString().slice(0,10), p = [];
       const pagadas = o.plats.filter(x=>x!=='gratis');
@@ -142,38 +216,150 @@
       // varios géneros = que tenga todos (acción Y aventura); la animación solo si la eliges
       if(o.gens.length) p.push(`with_genres=${o.gens.join(',')}`);
       const sinAnim = !o.gens.includes(16);
-      if(o.dec){ const d = Number(o.dec); p.push(d===1950 ? `${fecha}.lte=1959-12-31` : `${fecha}.gte=${d}-01-01&${fecha}.lte=${d+9}-12-31`); }
-      if(t==='movie' && o.dur){ p.push(o.dur==='90' ? 'with_runtime.lte=89' : o.dur==='120' ? 'with_runtime.gte=90&with_runtime.lte=120' : 'with_runtime.gte=121'); }
+      // fechas: un solo «desde» y un solo «hasta» (TMDB rechaza el mismo filtro dos veces)
+      let lte = o.hasta ? `${o.hasta}-12-31` : '';
+      if(o.orden==='nuevo' && (!lte || lte>hoy)) lte = hoy;
+      if(o.desde) p.push(`${fecha}.gte=${o.desde}-01-01`);
+      if(lte) p.push(`${fecha}.lte=${lte}`);
+      if(t==='movie' && o.dur) p.push(o.dur==='90' ? 'with_runtime.lte=89' : o.dur==='120' ? 'with_runtime.gte=90&with_runtime.lte=120' : 'with_runtime.gte=121');
+      if(t==='tv' && o.dur) p.push(o.dur==='30' ? 'with_runtime.lte=30' : o.dur==='60' ? 'with_runtime.gte=30&with_runtime.lte=60' : 'with_runtime.gte=61');
       if(o.idioma) p.push(`with_original_language=${o.idioma}`);
-      if(o.nota) p.push(`vote_average.gte=${o.nota}&vote_count.gte=${t==='movie'?150:60}`);
-      const orden = o.orden==='nota' ? `sort_by=vote_average.desc&vote_count.gte=${t==='movie'?300:120}` : o.orden==='nuevo' ? `sort_by=${fecha}.desc&${fecha}.lte=${hoy}&vote_count.gte=10` : 'sort_by=popularity.desc';
-      p.push(orden, t==='movie' ? `without_genres=10770${sinAnim ? ',16' : ''}` : `without_genres=10763,10764,10767${sinAnim ? ',16' : ''}`);
+      if(o.pais) p.push(`with_origin_country=${o.pais}`);
+      if(t==='tv' && o.estado) p.push(`with_status=${{sincancel:'0|2|3', final:'3', emision:'0', cancel:'4'}[o.estado]}`);
+      if(t==='tv' && o.mini) p.push('with_type=2');
+      // votos: el mínimo más alto y el máximo de «Popularidad»
+      let vmin = o.orden==='nota' ? (t==='movie'?300:120) : o.orden==='nuevo' ? 10 : 0, vmax = 0;
+      if(o.nota){ p.push(`vote_average.gte=${o.nota}`); vmin = Math.max(vmin, t==='movie'?150:60); }
+      if(o.pop==='conocidas') vmin = Math.max(vmin, t==='movie'?3000:800);
+      else if(o.pop==='indie'){ vmin = Math.max(vmin, t==='movie'?150:60); vmax = t==='movie'?3000:800; }
+      else if(o.pop==='ocultas'){ vmin = Math.max(vmin, t==='movie'?30:20); vmax = t==='movie'?400:150; }
+      if(vmin) p.push(`vote_count.gte=${vmin}`);
+      if(vmax) p.push(`vote_count.lte=${vmax}`);
+      p.push(`sort_by=${o.orden==='nota' ? 'vote_average.desc' : o.orden==='nuevo' ? `${fecha}.desc` : 'popularity.desc'}`);
+      p.push(t==='movie' ? `without_genres=10770${sinAnim ? ',16' : ''}` : `without_genres=10763,10764,10767${sinAnim ? ',16' : ''}`);
       return `/discover/${t}&language=es-ES&${p.join('&')}&page=${pg}`;
+    }
+    const _expPersonal = o => !!sesionActual && (o.orden==='parati' || o.orden==='prevista' || !!o.prevista);
+    // Historial: sin ver (lo normal), todo, solo lo de Mi lista o solo lo visto
+    function _expPasaHist(o, x){
+      const k = `${x.id}-${x._tipo}`, visto = (window.idsVistosSet||new Set()).has(k);
+      if(!sesionActual) return true;
+      if(o.hist==='todo') return true;
+      if(o.hist==='vistas') return visto;
+      if(o.hist==='pend') return (window._descPend||new Set()).has(k) && !visto;
+      return !visto;
+    }
+    async function _expTraer(X, n){
+      const desde = X.pg, hasta = Math.min(desde + n, X.paginas || desde + n, 40); if(hasta<=desde){ X.fin = true; return; }
+      const pags = await Promise.all(Array.from({length:hasta-desde}, (_,i)=>_tmdbJson(_expRuta(X.o, desde+i+1)).catch(()=>({}))));
+      X.pg = hasta;
+      if(pags[0] && pags[0].total_pages!=null){ X.paginas = pags[0].total_pages; X.total = pags[0].total_results || 0; }
+      pags.flatMap(d=>d.results||[]).forEach(x=>{
+        const k = `${x.id}-${X.o.tipo}`; if(X.ya.has(k) || !x.poster_path || esOculta(x.id, X.o.tipo)) return; X.ya.add(k);
+        const it = {...x, _tipo:X.o.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date, _i:X.cont++};
+        if(_expPasaHist(X.o, it)) X.pool.push(it);
+      });
+      if(X.pg >= Math.min(X.paginas||0, 40)) X.fin = true;
+    }
+    // Tus notas con los datos completos (las mismas que se ven en el póster y en la ficha)
+    async function _expCompletar(lista){
+      const falta = lista.filter(x=>!_infoCompleta(x._tipo, x.id));
+      await _fetchEnLotes(falta, async x=>{ try{ const info = _infoDesdePak(x._tipo, await _fetchDetalleYCreditos(x._tipo, x.id)); if(info) _piGuardar(x._tipo, x.id, info); }catch(e){} }, 6);
+    }
+    // Siguiente tanda: en los órdenes personales se completa la nota de las candidatas y se ordena con esa misma nota
+    async function _expTanda(X){
+      const N = 24, o = X.o;
+      if(!_expPersonal(o)){
+        let vueltas = 0;
+        while(X.pool.length < N && !X.fin && vueltas++ < 8) await _expTraer(X, 1);
+        return X.pool.splice(0, N);
+      }
+      let vueltas = 0;
+      while(X.pool.length < N + 20 && !X.fin && vueltas++ < 4) await _expTraer(X, X.pg ? 3 : 5);
+      const nota = x => _notaRapida(x);
+      let cands = X.pool.slice().sort((a,b)=>((nota(b)??-1)-(nota(a)??-1)) || a._i-b._i).slice(0, N + 14);
+      await _expCompletar(cands);
+      const min = o.prevista ? Number(o.prevista) : null;
+      // lo que no llega a la nota mínima sale de la bolsa
+      if(min!=null){ const fuera = new Set(cands.filter(x=>{ const v = nota(x); return v==null || v < min; })); X.pool = X.pool.filter(x=>!fuera.has(x)); cands = cands.filter(x=>!fuera.has(x)); }
+      let elegidas;
+      if(o.orden==='prevista' || (o.orden!=='parati' && min==null)) elegidas = cands.sort((a,b)=>((nota(b)??-1)-(nota(a)??-1)) || a._i-b._i).slice(0, N);
+      else if(o.orden!=='parati') elegidas = cands.sort((a,b)=>a._i-b._i).slice(0, N); // con nota mínima, pero en el orden elegido
+      else {
+        // «Para ti»: tu nota, un poco de popularidad y de descubrimiento, y variedad (no seis del mismo género seguidas)
+        const base = x => (nota(x)??5) + 0.12*Math.log10((x.popularity||0)+1) + ((x.vote_count||0)<1500 ? 0.08 : 0);
+        const resto = cands.slice(), recientes = [];
+        elegidas = [];
+        while(elegidas.length < N && resto.length){
+          let mejor = 0, mv = -Infinity;
+          resto.forEach((x,i)=>{ const g = (x.genre_ids||[])[0], rep = recientes.filter(y=>y===g).length; const v = base(x) - 0.22*rep; if(v>mv){ mv = v; mejor = i; } });
+          const x = resto.splice(mejor, 1)[0]; elegidas.push(x); recientes.push((x.genre_ids||[])[0]); if(recientes.length>5) recientes.shift();
+        }
+      }
+      const usadas = new Set(elegidas); X.pool = X.pool.filter(x=>!usadas.has(x));
+      return elegidas;
     }
     async function explorar(mas){
       const o = _expEstado(), res = document.getElementById('exp-res'), est = document.getElementById('exp-estado'), btn = document.getElementById('exp-mas');
-      const turno = mas ? window._expTurno : (window._expTurno = (window._expTurno||0)+1);
-      if(!mas){ window._expLista = []; window._expPg = 0; res.innerHTML = ''; est.textContent = 'Buscando…'; }
-      btn.style.display = 'none';
+      let X = window._expX;
+      if(!mas){
+        X = window._expX = {o, pool:[], ya:new Set(), pg:0, paginas:0, total:0, cont:0, fin:false, turno:(window._expTurno = (window._expTurno||0)+1)};
+        window._expLista = []; res.innerHTML = Array(8).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join(''); est.textContent = '';
+      }
+      if(!X || X.cargando) return;
+      X.cargando = true; btn.style.display = 'none';
       try{
-        if(o.orden==='parati') await _modeloNotaObtener().catch(()=>null);
-        // «para ti»: se miran 3 páginas de las más populares y se ordenan por tu nota
-        const n = o.orden==='parati' ? 3 : 1, desde = window._expPg;
-        const pags = await Promise.all(Array.from({length:n}, (_,i)=>_tmdbJson(_expRuta(o, desde+i+1)).catch(()=>({}))));
-        if(turno!==window._expTurno) return;
-        window._expPg = desde + n;
-        const vistos = window.idsVistosSet || new Set(), ya = new Set(window._expLista.map(x=>`${x.id}-${x._tipo}`));
-        let nuevos = pags.flatMap(d=>d.results||[]).filter(x=>x.poster_path && !esOculta(x.id, o.tipo) && !ya.has(`${x.id}-${o.tipo}`)).map(x=>({...x, _tipo:o.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date}));
-        if(o.orden==='parati') nuevos = nuevos.filter(x=>!vistos.has(`${x.id}-${o.tipo}`)).map((x,i)=>({x, i, v:_notaRapida(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(q=>q.x);
+        if(_expPersonal(o)) await _modeloNotaObtener().catch(()=>null);
+        if(o.hist==='pend') await _descCargarPendientes();
+        const nuevos = await _expTanda(X);
+        if(window._expX!==X) return;
+        if(!mas) res.innerHTML = '';
         window._expLista = window._expLista.concat(nuevos);
-        const total = (pags[0]||{}).total_results || 0;
-        est.textContent = window._expLista.length ? `${total.toLocaleString('es-ES')} títulos con estos filtros${o.orden==='parati' ? ' · los que ya has visto no salen' : ''}` : 'No hay nada con estos filtros. Prueba a quitar alguno.';
+        est.textContent = window._expLista.length ? `${X.total.toLocaleString('es-ES')} ${X.total===1 ? 'coincidencia' : 'coincidencias'}` : 'No hay nada con estos filtros.';
         res.insertAdjacentHTML('beforeend', nuevos.map((x,i)=>_descTarjeta(x, '_expLista', window._expLista.length - nuevos.length + i)).join(''));
-        btn.style.display = window._expPg < ((pags[0]||{}).total_pages||0) ? '' : 'none';
+        btn.style.display = X.pool.length || !X.fin ? '' : 'none';
         _prevRefrescar();
-      }catch(e){ if(turno===window._expTurno) est.textContent = 'No se pudo buscar. Comprueba tu conexión.'; }
+      }catch(e){ if(window._expX===X) est.textContent = 'No se pudo buscar. Comprueba tu conexión.'; }
+      finally{ X.cargando = false; }
     }
     function explorarMas(){ explorar(true); }
+    // ── Búsquedas guardadas: se recuerda qué salía y se avisa de lo nuevo al volver ──
+    function _expGuardadasLeer(){ try{ const l = JSON.parse(localStorage.getItem(_lsPerfil('expGuardadas'))||'[]'); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
+    function _expGuardadasEscribir(l){ try{ localStorage.setItem(_lsPerfil('expGuardadas'), JSON.stringify(l.slice(0,8))); }catch(e){} }
+    // lo que sale ahora en las dos primeras páginas por popularidad (sin lo que ya has visto)
+    async function _expHuella(o){
+      const q = {...o, orden:'pop'}, pags = await Promise.all([1,2].map(n=>_tmdbJson(_expRuta(q, n)).catch(()=>({}))));
+      const vistos = window.idsVistosSet || new Set();
+      return pags.flatMap(d=>d.results||[]).filter(x=>!vistos.has(`${x.id}-${o.tipo}`)).map(x=>x.id);
+    }
+    async function expGuardarBusqueda(){
+      const n = (await _pedirTexto('Ponle un nombre', {titulo:'Guardar búsqueda', placeholder:'Mis thrillers de los viernes', aceptar:'Guardar'})||'').trim().slice(0,40);
+      if(!n) return;
+      const o = _expEstado(), c = {...o}; delete c.provDesc;
+      const l = _expGuardadasLeer().filter(g=>g.n.toLowerCase()!==n.toLowerCase());
+      l.unshift({id:Date.now().toString(36), n, o:c, ids:await _expHuella(o).catch(()=>[]), nuevas:0});
+      _expGuardadasEscribir(l); _expPintarFiltros();
+      _aviso(`Búsqueda «${n}» guardada`);
+    }
+    function expBorrarGuardada(id){
+      const l = _expGuardadasLeer(), g = l.find(x=>x.id===id); if(!g) return;
+      _expGuardadasEscribir(l.filter(x=>x.id!==id)); _expPintarFiltros();
+      _avisoDeshacer(`Búsqueda «${g.n}» borrada`, async ()=>{ _expGuardadasEscribir([g, ..._expGuardadasLeer()]); _expPintarFiltros(); });
+    }
+    async function expAbrirGuardada(id){
+      const l = _expGuardadasLeer(), g = l.find(x=>x.id===id); if(!g) return;
+      const o = _expEstado(); _expGuardar({...EXP_BASE, ...g.o, provDesc:o.provDesc});
+      window._expPanel = ''; g.nuevas = 0; _expGuardadasEscribir(l);
+      _expPintarFiltros(); explorar();
+      try{ g.ids = await _expHuella(g.o); g.nuevas = 0; _expGuardadasEscribir(_expGuardadasLeer().map(x=>x.id===g.id ? g : x)); }catch(e){}
+    }
+    // al entrar: cuántas novedades tiene cada búsqueda guardada desde la última vez que la abriste
+    async function _expComprobarGuardadas(){
+      const l = _expGuardadasLeer(); if(!l.length) return;
+      await _fetchEnLotes(l, async g=>{ try{ const ids = await _expHuella(g.o), antes = new Set(g.ids||[]); g.nuevas = ids.filter(id=>!antes.has(id)).length; }catch(e){} }, 3);
+      const ahora = _expGuardadasLeer(); _expGuardadasEscribir(ahora.map(x=>{ const g = l.find(y=>y.id===x.id); return g ? {...x, nuevas:g.nuevas} : x; }));
+      if(document.getElementById('p-explorar').classList.contains('activa')) _expPintarFiltros();
+    }
     // ══ ESCÁNER «¿CUÁL DE ESTAS?»: lee los títulos de una captura (en el propio móvil) y los ordena por tu nota prevista ══
     function abrirEscaner(){
       if(!sesionActual){ mostrarCuenta(); return; }
