@@ -190,6 +190,8 @@
         const dentro = _colEnFicha(col);
         return `<button type="button" class="col-ov-fila${dentro?' dentro':''}" onclick="colToggleEnFicha('${col.id}')"><span class="col-ov-emoji">${col.emoji}</span><span class="col-ov-nombre">${_escHtml(col.nombre)}<small>${col.items.length} ${col.items.length===1?'título':'títulos'}</small></span><span class="col-ov-check">${dentro?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>':'+'}</span></button>`;
       }).join('') : `<div class="col-ov-vacio">Aún no tienes colecciones. Crea la primera aquí abajo.</div>`;
+      // colecciones inteligentes: incluir siempre · excluir · restablecer (js/colecciones-inteligentes.js)
+      if(typeof ciFilasFicha==='function') cont.insertAdjacentHTML('beforeend', ciFilasFicha());
     }
     function abrirColOverlay(modo, colId){
       _colModo = modo; _colEditando = colId ? _colPorId(colId) : null;

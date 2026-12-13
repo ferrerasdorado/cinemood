@@ -193,7 +193,7 @@
           </div>
         </div>
         ${cuerpo ? `<div class="exp-panel">${cuerpo}</div>` : ''}
-        ${!_expPorDefecto(o) || actual ? `<div class="exp-acc">${actual ? `<button type="button" onclick="expBorrarGuardada('${actual.id}')">Borrar «${_escHtml(actual.n)}»</button>` : `<button type="button" onclick="expGuardarBusqueda()"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>Guardar búsqueda</button>`}${!_expPorDefecto(o) ? `<button type="button" onclick="expRestablecer()"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Restablecer</button>` : ''}</div>` : ''}`;
+        ${!_expPorDefecto(o) || actual ? `<div class="exp-acc">${actual ? `<button type="button" class="exp-ci" onclick="ciCrearDesdeBusqueda('${actual.id}')"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Crear colección inteligente</button><button type="button" onclick="expBorrarGuardada('${actual.id}')">Borrar «${_escHtml(actual.n)}»</button>` : `<button type="button" onclick="expGuardarBusqueda()"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>Guardar búsqueda</button>`}${!_expPorDefecto(o) ? `<button type="button" onclick="expRestablecer()"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Restablecer</button>` : ''}</div>` : ''}`;
     }
     function expPanel(k){ window._expPanel = window._expPanel===k ? '' : k; _expPintarFiltros(); }
     function expCambiar(k, v){

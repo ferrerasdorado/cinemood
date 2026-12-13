@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
   <link rel="stylesheet" href="css/ficha-plus.css?v=90ba6600">
+  <link rel="stylesheet" href="css/colecciones-inteligentes.css?v=a5ab8797">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -146,6 +147,7 @@
           <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('continuar-viendo-scroll',1)">›</div>
         </div>
       </div>
+      <div id="inicio-ci-arriba" class="ci-ini-pos"></div>
       <div id="inicio-maraton"></div>
       <div id="inicio-oscar"></div>
       <div id="tu-semana" style="display:none"></div>
@@ -182,6 +184,7 @@
         </div>
         
       </div>
+      <div id="inicio-ci-medio" class="ci-ini-pos"></div>
       <div class="inicio-sec" id="inicio-animo">
         <div class="inicio-sec-t">¿Qué te apetece sentir?</div>
         <div class="section-label">¿Qué quieres ver?</div>
@@ -249,6 +252,7 @@
       </div>
       <div id="hoy-cine" style="display:none"></div>
       <div id="logro-destacado" style="display:none"></div>
+      <div id="inicio-ci-abajo" class="ci-ini-pos"></div>
 
       
       
@@ -433,6 +437,7 @@
         <button type="button" class="desc-h" onclick="abrirQueVemos()" aria-label="Descubrimiento rápido" title="Descubrimiento rápido"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Modo rápido</span></button>
         <button type="button" class="desc-h" onclick="abrirPremios('oscar')"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5v2a3 3 0 003 3M16 5h3v2a3 3 0 01-3 3"/><path d="M10 13.5h4M9 20h6M12 13.5V16"/></svg><span>Premios</span></button>
       </div>
+      <div id="desc-colecciones"></div>
       <div id="desc-filas-a" class="desc-filas-c"></div>
       <div id="desc-top10"></div>
       <div id="desc-filas-b" class="desc-filas-c"></div>
@@ -443,6 +448,7 @@
         <div class="desc-fila-cab"><h3>Más formas de descubrir</h3></div>
         <div class="desc-exp-l">
           <button type="button" class="desc-exp-b" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
+          <button type="button" class="desc-exp-b" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Colecciones inteligentes</span></button>
           <button type="button" class="desc-exp-b" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Calendario de estrenos</span></button>
         </div>
       </div>
@@ -622,6 +628,41 @@
     <div class="tl-era-flotante" id="tl-era-flotante" aria-live="polite"></div>
   </div>
 
+  <!-- Colecciones inteligentes (bloque 1) y «Tú → Mis colecciones» · js/colecciones-inteligentes.js -->
+  <div class="pantalla" id="p-colecciones">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-cuenta', true)">‹ Atrás</span>
+        <h2>Mis colecciones</h2>
+        <span></span>
+      </div>
+      <div id="cols-lista"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-ci">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else abrirMisColecciones()">‹ Atrás</span>
+        <h2 id="ci-titulo-header"></h2>
+        <span></span>
+      </div>
+      <div class="ci-cab" id="ci-cab"></div>
+      <div id="ci-res"></div>
+    </div>
+  </div>
+
+  <div class="pantalla" id="p-ci-editor">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="ciEditorCancelar()">‹ Atrás</span>
+        <h2 id="ci-ed-header">Colección inteligente</h2>
+        <span></span>
+      </div>
+      <div class="ci-ed" id="ci-ed"></div>
+    </div>
+  </div>
+
   <div class="pantalla" id="p-detalle">
     <div class="detalle-hero-backdrop" id="d-hero-backdrop"><div class="detalle-hero-backdrop-img" id="d-hero-backdrop-img"></div></div>
     <div class="wrap">
@@ -742,6 +783,7 @@
         </div>
         <button type="button" class="tu-milista" onclick="abrirMisSeries()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg></span><span class="tu-milista-t"><b>Mis series</b><span>Por dónde vas y qué sale nuevo</span></span><span class="tu-milista-f">›</span></button>
         <button type="button" id="tu-perfiles" class="tu-milista" onclick="abrirPerfiles()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="tu-milista-t"><b>Perfiles</b><span id="tu-perfiles-sub">Cada uno con su lista y sus gustos</span></span><span class="tu-milista-f">›</span></button>
+        <button type="button" id="tu-colecciones" class="tu-milista" onclick="abrirMisColecciones()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span class="tu-milista-t"><b>Mis colecciones</b><span>Manuales e inteligentes</span></span><span class="tu-milista-f">›</span></button>
         <div class="tu-sec">Tu gusto</div>
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirADN()"><span><svg viewBox="0 0 24 24"><path d="M7 3c0 5 10 5 10 10M17 3c0 5-10 5-10 10M7 21c0-5 10-5 10-10M17 21c0-5-10-5-10-10M8.5 6h7M8.5 18h7M10 9.2h4M10 14.8h4"/></svg></span>Tu ADN de cine</button>
@@ -1280,13 +1322,13 @@
   <script src="js/ficha.js?v=84105381"></script>
   <script src="js/similares.js?v=66d461d8"></script>
   <script src="js/especiales.js?v=d817ee08"></script>
-  <script src="js/colecciones.js?v=c1f8c7e7"></script>
+  <script src="js/colecciones.js?v=82a1bb2e"></script>
   <script src="js/rutas.js?v=0ba3a7d3"></script>
   <script src="js/mi-actividad.js?v=2f496ebe"></script>
   <script src="js/juegos.js?v=7f640c15"></script>
   <script src="js/estadisticas.js?v=0788c249"></script>
   <script src="js/extras-ficha.js?v=818e5c35"></script>
-  <script src="js/herramientas.js?v=1cc8d424"></script>
+  <script src="js/herramientas.js?v=1f6100f0"></script>
   <script src="js/cuenta.js?v=851988f1"></script>
   <script src="js/premios.js?v=3f5044c1"></script>
   <script src="js/esta-noche.js?v=2199a6c6"></script>
@@ -1309,6 +1351,9 @@
   <script src="js/nas.js?v=6dffcd9e"></script>
   <script src="js/mi-lista.js?v=eaad3040"></script>
   <script src="js/ficha-plus.js?v=5d237389"></script>
+  <script src="js/ci-motor.js?v=302fffaa"></script>
+  <script src="js/ci-sync.js?v=2a21092d"></script>
+  <script src="js/colecciones-inteligentes.js?v=f7bc10fe"></script>
   <script src="js/app.js?v=19cba584"></script>
   <script src="js/extensiones.js?v=a2a9d2b2"></script>
   <script src="js/temporadas.js?v=0057751f"></script>
