@@ -5,7 +5,7 @@
 #p-detalle .detalle-titulo-original, #p-detalle .detalle-votos{ color:#a3a5ab; }
 
 /* ── Antes de verla ── */
-#p-detalle .d-antes{ margin:12px 0 0; padding:12px 14px; border-radius:14px; background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13px; }
+#p-detalle .d-antes{ margin:12px 0 16px; padding:12px 14px; border-radius:14px; background:var(--surface); border:1px solid var(--line); color:var(--ink); font-size:13px; }
 #p-detalle .d-antes[hidden]{ display:none; }
 .d-antes-k{ font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
 .d-antes-l{ display:flex; flex-direction:column; gap:7px; }
