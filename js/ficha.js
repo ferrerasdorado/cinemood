@@ -1609,7 +1609,7 @@
           const idiomaVale = r => t!=='tv' || !base.original_language || r.original_language===base.original_language || r.original_language==='en';
           res = pags.flatMap(d=>d.results||[]).filter(r=>!ya.has(r.id) && ya.add(r.id) && (r.vote_count||0) >= 200 && (t!=='tv' || (r.vote_average||0) >= 7) && (r.release_date||r.first_air_date||'9') <= hoy && !(r.genre_ids||[]).some(x=>TV_FUERA.includes(x)) && idiomaVale(r))
             .filter(r=>!fuerte || (r.genre_ids||[]).some(id=>id!==18 && gBase.has(id)))
-            .map(r=>{ const f = _fadnCalcular({genres:(r.genre_ids||[]).map(id=>({id})), vote_average:r.vote_average}, t, null).find(x=>x.m===mood); return {r, enc: f ? f.pct : 0, par: parecido(r.genre_ids||[])}; })
+            .map(r=>{ const f = _fadnCalcular({genres:(r.genre_ids||[]).map(id=>({id})), vote_average:r.vote_average, release_date:r.release_date||r.first_air_date}, t, null).find(x=>x.m===mood); return {r, enc: f ? f.pct : 0, par: parecido(r.genre_ids||[])}; })
             .filter(x=>x.enc >= 30).map(x=>({...x, nota: x.enc/100*0.35 + x.par*0.25 + (x.r.vote_average||0)/10*0.25 + Math.min(1, Math.log10((x.r.vote_count||0)+1)/4)*0.15}))
             .sort((a,b)=>b.nota-a.nota).map(x=>x.r);   // encaje en el ánimo, nota y cuánta gente la ha visto
           if(peliculaActual!==p || window._fadnAbierto!==clave) return;
