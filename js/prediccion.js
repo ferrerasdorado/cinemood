@@ -293,7 +293,7 @@
       };
       // los títulos tuyos mejor puntuados que comparten ese rasgo (para la frase corta bajo «Para ti»)
       const titulos = claves => muestras.filter((x,i)=>Number(x.puntuacion)>=8 && Object.values(rasgosM[i]).some(ks=>ks.some(k=>claves.includes(k))))
-        .sort((a,b)=>b.puntuacion-a.puntuacion).slice(0,2).map(x=>({t:x.titulo||'', n:Number(x.puntuacion)})).filter(x=>x.t);
+        .sort((a,b)=>b.puntuacion-a.puntuacion).slice(0,2).map(x=>({t:x.titulo||'', n:Number(x.puntuacion), id:x.tmdb_id, tipo:x.tipo})).filter(x=>x.t);
       const grupos = {};
       pr.partes.forEach(x=>{ const g = x.k[0], c = `${g}${x.a>0?'+':'-'}`; (grupos[c] = grupos[c] || {g, a:0, v:[], k:[]}); grupos[c].a += x.a; grupos[c].v.push(x.k.slice(1)); grupos[c].k.push(x.k); });
       const out = [];

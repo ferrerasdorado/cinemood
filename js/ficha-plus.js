@@ -65,16 +65,24 @@
       const y = xs => xs.length<2 ? xs.join('') : xs.slice(0,-1).join(', ')+' y '+xs[xs.length-1];
       const sube = filas.filter(x=>x.a>0).sort((a,b)=>b.a-a.a);
       const conTitulos = sube.find(x=>x.ts && x.ts.length);
-      let frase = '';
+      let frase = '', conEnlaces = false;
       if(conTitulos && nota >= 6.5){
         const ts = conTitulos.ts, max = Math.max(...ts.map(x=>x.n));
-        frase = `Porque ${max>=9 ? (ts.length>1?'te encantaron':'te encantó') : (ts.length>1?'te gustaron':'te gustó')} ${y(ts.map(x=>`<b>${_escHtml(x.t)}</b>`))}`;
+        // cada título es un enlace a su ficha; el resto de la frase abre la explicación
+        window._npaFraseTs = ts; conEnlaces = ts.some(x=>x.id);
+        frase = `Porque ${max>=9 ? (ts.length>1?'te encantaron':'te encantó') : (ts.length>1?'te gustaron':'te gustó')} ${y(ts.map((x,i)=>x.id ? `<button type="button" class="npa-frase-ir" onclick="event.stopPropagation();_npaIrTitulo(${i})">${_escHtml(x.t)}</button>` : `<b>${_escHtml(x.t)}</b>`))}`;
       } else if(sube.length) frase = _escHtml(sube[0].n);
       else { const baja = filas.filter(x=>x.a<0).sort((a,b)=>a.a-b.a)[0]; if(baja) frase = _escHtml(baja.n); }
       if(!frase){ el.style.display = 'none'; el.innerHTML = ''; return; }
       el.className = 'nota-prevista-por npa-frase';
-      el.innerHTML = `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()"><span class="npa-frase-t">${frase}</span><span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
+      el.innerHTML = conEnlaces
+        ? `<div class="npa-frase-b" onclick="alternarPorQuePrevista()"><span class="npa-frase-t">${frase}</span><button type="button" class="npa-frase-mas" onclick="event.stopPropagation();alternarPorQuePrevista()" aria-label="Por qué esta nota">›</button></div>`
+        : `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()"><span class="npa-frase-t">${frase}</span><span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
       el.style.display = 'block';
+    }
+    function _npaIrTitulo(i){
+      const x = (window._npaFraseTs||[])[i]; if(!x || !x.id) return;
+      abrirDetalle({id:x.id, _tipo:x.tipo, title:x.t});
     }
 
     // ══ HISTORIAL (columna mi_biblioteca.historial, supabase/historial.sql). Sin la columna, todo esto se queda oculto ══
