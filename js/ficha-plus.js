@@ -73,8 +73,8 @@
       if(!html){ el.style.display = 'none'; el.innerHTML = ''; return; }
       el.className = 'nota-prevista-por npa-frase';
       // con carteles: cada uno abre su ficha y la flecha, el desglose; con datos, todo abre el desglose
-      el.innerHTML = cartas.length
-        ? `<div class="npa-frase-b npa-con-cartas">${html}<button type="button" class="npa-frase-mas" onclick="alternarPorQuePrevista()" aria-label="Desglose de la nota">›</button></div>`
+      // con carteles: cada uno abre el desglose con ese título resaltado; con datos, todo abre el desglose
+      el.innerHTML = cartas.length ? html
         : `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()">${html}<span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
       el.style.display = 'block';
     }

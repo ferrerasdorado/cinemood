@@ -347,10 +347,8 @@
     function _npaCartas(xs, clase, modo){
       const L = window._npaCartasL = window._npaCartasL || [];
       const nota = x => _notaFmt(x.n).replace(',0','');
-      const img = x => `<span class="npa-carta-img"${x.poster ? ` style="background-image:url('https://image.tmdb.org/t/p/w154${x.poster}')"` : ''}>${x.poster ? '' : `<span>${_escHtml(x.t)}</span>`}</span>`;
-      return `<span class="npa-cartas ${clase||''}">${xs.map(x=>{ const i = L.push(x)-1, k = `${x.tipo}-${x.id}`;
-        if(modo==='desglose') return `<button type="button" class="npa-carta" data-k="${k}" onclick="event.stopPropagation();_npaVerDesglose(${i})" aria-label="${_escHtml(x.t)}, tu nota ${nota(x)}">${img(x)}<span class="npa-carta-t">${_escHtml(x.t)}</span><span class="npa-carta-n">★ ${nota(x)}</span></button>`;
-        return `<span class="npa-carta" data-k="${k}">${img(x)}<span class="npa-carta-t">${_escHtml(x.t)}</span><span class="npa-carta-n">★ ${nota(x)}</span><button type="button" class="npa-carta-ir" onclick="_npaAbrirCarta(${i})" aria-label="Ficha de ${_escHtml(x.t)}">Ficha ›</button></span>`;
+      return `<span class="npa-cartas ${clase||''}">${xs.map(x=>{ const i = L.push(x)-1, k = `${x.tipo}-${x.id}`, desglose = modo==='desglose';
+        return `<button type="button" class="npa-carta" data-k="${k}" onclick="event.stopPropagation();${desglose ? `_npaVerDesglose(${i})` : `_npaAbrirCarta(${i})`}" aria-label="${_escHtml(x.t)}, tu nota ${nota(x)}${desglose ? '' : ', ir a su ficha'}"><span class="npa-carta-img"${x.poster ? ` style="background-image:url('https://image.tmdb.org/t/p/w92${x.poster}')"` : ''}></span><span class="npa-carta-txt"><span class="npa-carta-t">${_escHtml(x.t)}</span><span class="npa-carta-n">★ ${nota(x)}</span></span>${desglose ? '' : '<span class="npa-carta-ir" aria-hidden="true">›</span>'}</button>`;
       }).join('')}</span>`;
     }
     function _npaVerDesglose(i){
