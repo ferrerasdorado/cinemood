@@ -67,7 +67,7 @@
       if(nota >= 6.5) sube.forEach(f=>(f.ts||[]).forEach(x=>{ const k = `${x.tipo}-${x.id}`; if(cartas.length<3 && !vistos.has(k)){ vistos.add(k); cartas.push(x); } }));
       const dato = x => `<span class="npa-dato">${_escHtml(x.c || x.n)} <b class="${x.a>0?'mas':'menos'}">${x.a>0?'+':'−'}${_notaFmt(Math.abs(x.a))}</b></span>`;
       let html = '';
-      if(cartas.length) html = _npaCartas(cartas);
+      if(cartas.length) html = _npaCartas(cartas, '', 'desglose');
       else if(sube.length) html = sube.slice(0,2).map(dato).join('');
       else { const baja = filas.filter(x=>x.a<0).sort((a,b)=>a.a-b.a)[0]; if(baja) html = dato(baja); }
       if(!html){ el.style.display = 'none'; el.innerHTML = ''; return; }

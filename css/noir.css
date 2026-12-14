@@ -1146,14 +1146,19 @@ html:not(.con-nas) .d-hoja .solo-nas{ display:none !important; }
 .temp-entrada .inicio-trailers-t b{ font-family:'Playfair Display',Georgia,serif; font-weight:800; font-size:18px; }
 /* «Para ti»: carteles con tu nota en lugar de frases */
 .npa-cartas{ display:flex; gap:10px; align-items:flex-start; }
-.npa-carta{ display:flex; flex-direction:column; align-items:center; gap:4px; width:62px; flex:0 0 auto; padding:0; border:0; background:none; cursor:pointer; color:inherit; text-align:center; -webkit-tap-highlight-color:transparent; }
+.npa-carta{ display:flex; flex-direction:column; align-items:center; gap:4px; width:74px; flex:0 0 auto; padding:0; border:0; background:none; cursor:pointer; color:inherit; text-align:center; -webkit-tap-highlight-color:transparent; }
 .npa-carta:active .npa-carta-img{ transform:scale(.95); }
-.npa-carta-t{ width:100%; font-family:var(--ui); font-size:10.5px; line-height:1.2; font-weight:600; color:#c9cac5; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.npa-carta-t{ width:100%; font-family:var(--ui); font-size:10.5px; line-height:1.2; font-weight:600; color:#c9cac5; overflow-wrap:anywhere; hyphens:auto; }
 .npa-carta-img{ width:52px; transition:transform .15s; aspect-ratio:2/3; border-radius:6px; background:rgba(255,255,255,.07) center/cover no-repeat; box-shadow:0 2px 8px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .npa-carta-img span{ font-family:var(--ui); font-size:8px; line-height:1.15; color:#a9aaa5; text-align:center; padding:3px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
 .npa-carta-n{ font-family:var(--ui); font-size:11.5px; font-weight:800; color:var(--noir-match); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .npa-ev.npa-cartas{ margin-top:2px; }
-.npa-ev .npa-carta{ width:56px; } .npa-ev .npa-carta-img{ width:44px; }
+.npa-ev .npa-carta{ width:84px; } .npa-ev .npa-carta-img{ width:52px; }
+.npa-ev.npa-cartas{ flex-wrap:wrap; gap:14px 10px; margin-bottom:4px; }
+.npa-carta.destacada .npa-carta-img{ outline:2px solid var(--noir-match); outline-offset:2px; }
+.npa-carta.destacada .npa-carta-t{ color:#fff; }
+.npa-carta-ir{ margin-top:2px; padding:5px 10px; min-height:30px; border:1px solid rgba(255,255,255,.16); border-radius:15px; background:rgba(255,255,255,.06); color:#ececea; font-family:var(--ui); font-size:11.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.npa-carta-ir:active{ background:rgba(255,255,255,.14); }
 #p-detalle .npa-frase-b{ gap:10px; width:auto; }
 #p-detalle .npa-frase-b .npa-frase-mas{ margin-left:2px; align-self:center; margin-bottom:18px; }
 #p-detalle .npa-con-cartas{ cursor:default; }
