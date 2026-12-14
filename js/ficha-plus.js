@@ -59,21 +59,21 @@
       else if((es.rent||[]).length || (es.buy||[]).length) el.innerHTML = `Ya en España: <b>${(es.rent||[]).length && (es.buy||[]).length ? 'alquiler y compra' : (es.rent||[]).length ? 'alquiler' : 'compra'} digital</b>`;
     }
 
-    // ══ «PARA TI»: una frase corta bajo la nota, con tus propias notas como prueba (al tocarla, la explicación entera) ══
+    // ══ «PARA TI»: bajo la nota, los carteles de lo tuyo que más la empuja, con tu nota (al tocar, el desglose) ══
     function _npaFraseCorta(filas, nota){
       const el = document.getElementById('d-prevista-por'); if(!el) return;
-      const y = xs => xs.length<2 ? xs.join('') : xs.slice(0,-1).join(', ')+' y '+xs[xs.length-1];
       const sube = filas.filter(x=>x.a>0).sort((a,b)=>b.a-a.a);
-      const conTitulos = sube.find(x=>x.ts && x.ts.length);
-      let frase = '';
-      if(conTitulos && nota >= 6.5){
-        const ts = conTitulos.ts, max = Math.max(...ts.map(x=>x.n));
-        frase = `Porque ${max>=9 ? (ts.length>1?'te encantaron':'te encantó') : (ts.length>1?'te gustaron':'te gustó')} ${y(ts.map(x=>`<b>${_escHtml(x.t)}</b>`))}`;
-      } else if(sube.length) frase = _escHtml(sube[0].n);
-      else { const baja = filas.filter(x=>x.a<0).sort((a,b)=>a.a-b.a)[0]; if(baja) frase = _escHtml(baja.n); }
-      if(!frase){ el.style.display = 'none'; el.innerHTML = ''; return; }
+      const vistos = new Set(), cartas = [];
+      if(nota >= 6.5) sube.forEach(f=>(f.ts||[]).forEach(x=>{ const k = `${x.tipo}-${x.id}`; if(cartas.length<3 && !vistos.has(k)){ vistos.add(k); cartas.push(x); } }));
+      const dato = x => `<span class="npa-dato">${_escHtml(x.c || x.n)} <b class="${x.a>0?'mas':'menos'}">${x.a>0?'+':'−'}${_notaFmt(Math.abs(x.a))}</b></span>`;
+      let html = '';
+      if(cartas.length) html = _npaCartas(cartas);
+      else if(sube.length) html = sube.slice(0,2).map(dato).join('');
+      else { const baja = filas.filter(x=>x.a<0).sort((a,b)=>a.a-b.a)[0]; if(baja) html = dato(baja); }
+      if(!html){ el.style.display = 'none'; el.innerHTML = ''; return; }
       el.className = 'nota-prevista-por npa-frase';
-      el.innerHTML = `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()"><span class="npa-frase-t">${frase}</span><span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
+      const lbl = cartas.length ? `Por tus notas: ${cartas.map(x=>`${x.t} ${_notaFmt(x.n).replace(",0","")}`).join(', ')}` : '';
+      el.innerHTML = `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()"${lbl ? ` aria-label="${_escHtml(lbl)}"` : ''}>${html}<span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
       el.style.display = 'block';
     }
 

@@ -289,40 +289,47 @@
         // solo si tu media en ellas apunta hacia el mismo lado que la frase (si no, la prueba confundiría)
         const tu = xs.reduce((t,x)=>t+Number(x.puntuacion),0)/xs.length;
         if(_npaDecimas(tu)===_npaDecimas(media) || (tu>media)!==sube) return '';
-        return `${xs.length} vistas · tu media en ellas ${_notaFmt(tu)}`;
+        return `${xs.length} vistas · tu media ${_notaFmt(tu)}`;
       };
-      // los títulos tuyos mejor puntuados que comparten ese rasgo (para la frase corta bajo «Para ti»)
+      const carta = x => ({t:x.titulo||'', n:Number(x.puntuacion), id:x.tmdb_id, tipo:x.tipo, poster:x.poster_path||''});
+      // los títulos tuyos mejor puntuados que comparten ese rasgo (los carteles bajo «Para ti»)
       const titulos = claves => muestras.filter((x,i)=>Number(x.puntuacion)>=8 && Object.values(rasgosM[i]).some(ks=>ks.some(k=>claves.includes(k))))
-        .sort((a,b)=>b.puntuacion-a.puntuacion).slice(0,2).map(x=>({t:x.titulo||'', n:Number(x.puntuacion)})).filter(x=>x.t);
+        .sort((a,b)=>b.puntuacion-a.puntuacion).slice(0,3).map(carta).filter(x=>x.t);
+      // carteles que prueban el motivo en el desglose (si son pocos o es director, actor o saga)
+      const cartas = (claves, sube) => {
+        const xs = muestras.filter((x,i)=>Object.values(rasgosM[i]).some(ks=>ks.some(k=>claves.includes(k))));
+        if(!xs.length || !(xs.length <= 4 || claves.some(k=>'dsa'.includes(k[0])))) return null;
+        return [...xs].sort((a,b)=>sube ? b.puntuacion-a.puntuacion : a.puntuacion-b.puntuacion).slice(0,3).map(carta);
+      };
       const grupos = {};
       pr.partes.forEach(x=>{ const g = x.k[0], c = `${g}${x.a>0?'+':'-'}`; (grupos[c] = grupos[c] || {g, a:0, v:[], k:[]}); grupos[c].a += x.a; grupos[c].v.push(x.k.slice(1)); grupos[c].k.push(x.k); });
       const out = [];
       Object.values(grupos).forEach(({g, a, v, k})=>{
         const sube = a>0, fuerte = Math.abs(a)>=0.3, menos = fuerte ? 'menos' : 'algo menos';
-        let n = '';
-        if(g==='g'){ const ns = v.map(id=>((gen[id]||_NOTA_GEN[id]||'')+'').toLowerCase()).filter(Boolean);
+        let n = '', c = '';
+        if(g==='g'){ const ns = v.map(id=>((gen[id]||_NOTA_GEN[id]||'')+'').toLowerCase()).filter(Boolean); c = ns.length ? may(y(ns)) : 'Género';
           n = !ns.length ? (sube ? 'Te gusta este género' : 'Este género te gusta algo menos') : sube ? `${fuerte?'Te encantan':'Te gustan'} las de ${y(ns)}` : `Las de ${y(ns)} te gustan ${menos}`; }
-        else if(g==='d'){ const q = (info.d && String(info.d.id)===v[0] && info.d.n) || (tipo==='tv' ? 'Su creador' : 'Su director'); n = sube ? `${fuerte?'Te encanta':'Te suele gustar'} ${q}` : (fuerte ? `${q} no te suele convencer` : `${q} te convence algo menos`); }
-        else if(g==='a'){ const ns = v.map(id=>((info.a||[]).find(x=>String(x.id)===id)||{}).n).filter(Boolean); const q = y(ns) || 'su reparto', pl = ns.length>1;
+        else if(g==='d'){ const q = (info.d && String(info.d.id)===v[0] && info.d.n) || (tipo==='tv' ? 'Su creador' : 'Su director'); c = q; n = sube ? `${fuerte?'Te encanta':'Te suele gustar'} ${q}` : (fuerte ? `${q} no te suele convencer` : `${q} te convence algo menos`); }
+        else if(g==='a'){ const ns = v.map(id=>((info.a||[]).find(x=>String(x.id)===id)||{}).n).filter(Boolean); const q = y(ns) || 'su reparto', pl = ns.length>1; c = may(q);
           n = sube ? `${fuerte?(pl?'Te encantan':'Te encanta'):(pl?'Te suelen gustar':'Te suele gustar')} ${q}` : `${q} ${pl?'te convencen':'te convence'} ${menos}`; }
-        else if(g==='s'){ const q = ((info.s && info.s.n) || 'esta saga').replace(/\s*[-–]\s*Colecci[oó]n$/i,'').replace(/\s*Collection$/i,''); n = sube ? `${fuerte?'Te encanta':'Te gusta'} la saga ${q}` : `La saga ${q} te gusta ${menos}`; }
-        else if(g==='e'){ const dec = Number(v[0]), q = dec>=2020 ? 'lo reciente' : `lo de los ${dec<2000 ? String(dec).slice(2) : dec}`; n = sube ? `Te gusta ${q}` : `${may(q)} te gusta ${menos}`; }
-        else if(g==='l'){ const q = `lo rodado en ${_idioma(v[0]) || v[0]}`; n = sube ? `Te gusta ${q}` : `${may(q)} te gusta ${menos}`; }
-        else if(g==='p'){ let ps = v; try{ const dn = new Intl.DisplayNames(['es'], {type:'region'}); ps = v.map(c=>dn.of(c)); }catch(e){} n = sube ? `Te gusta lo de ${y(ps)}` : `Lo de ${y(ps)} te gusta ${menos}`; }
-        else if(g==='t'){ const q = v[0]==='tv' ? 'las series' : 'las películas'; n = sube ? `Te gustan ${q}` : `${may(q)} te gustan ${menos}`; }
-        else if(g==='r'){ const q = v[0]==='corta' ? 'las pelis cortas' : v[0]==='larga' ? 'las pelis largas' : 'las pelis de duración normal'; n = sube ? `Te van ${q}` : `${may(q)} te gustan ${menos}`; }
-        if(n) out.push({n, a, p: prueba(k, sube), ts: sube ? titulos(k) : []});
+        else if(g==='s'){ const q = ((info.s && info.s.n) || 'esta saga').replace(/\s*[-–]\s*Colecci[oó]n$/i,'').replace(/\s*Collection$/i,''); c = `Saga ${q}`; n = sube ? `${fuerte?'Te encanta':'Te gusta'} la saga ${q}` : `La saga ${q} te gusta ${menos}`; }
+        else if(g==='e'){ const dec = Number(v[0]), q = dec>=2020 ? 'lo reciente' : `lo de los ${dec<2000 ? String(dec).slice(2) : dec}`; c = dec>=2020 ? 'Reciente' : `Años ${dec<2000 ? String(dec).slice(2) : dec}`; n = sube ? `Te gusta ${q}` : `${may(q)} te gusta ${menos}`; }
+        else if(g==='l'){ const q = `lo rodado en ${_idioma(v[0]) || v[0]}`; c = may(_idioma(v[0]) || v[0]); n = sube ? `Te gusta ${q}` : `${may(q)} te gusta ${menos}`; }
+        else if(g==='p'){ let ps = v; try{ const dn = new Intl.DisplayNames(['es'], {type:'region'}); ps = v.map(c=>dn.of(c)); }catch(e){} c = y(ps); n = sube ? `Te gusta lo de ${y(ps)}` : `Lo de ${y(ps)} te gusta ${menos}`; }
+        else if(g==='t'){ const q = v[0]==='tv' ? 'las series' : 'las películas'; c = may(q.replace(/^las /,'')); n = sube ? `Te gustan ${q}` : `${may(q)} te gustan ${menos}`; }
+        else if(g==='r'){ const q = v[0]==='corta' ? 'las pelis cortas' : v[0]==='larga' ? 'las pelis largas' : 'las pelis de duración normal'; c = v[0]==='corta' ? 'Corta' : v[0]==='larga' ? 'Larga' : 'Duración normal'; n = sube ? `Te van ${q}` : `${may(q)} te gustan ${menos}`; }
+        if(n) out.push({n, c: c || n, a, p: prueba(k, sube), cs: cartas(k, sube), ts: sube ? titulos(k) : []});
       });
       if(pr.publico){
         const va = _notaFmt(info.va);
         // prueba: lo que tú pones a las que el público puntúa parecido
         const par = muestras.filter(x=>_notaConPublico(x.info) && Math.abs(x.info.va-info.va)<=0.4);
         const tuPar = par.length ? par.reduce((t,x)=>t+Number(x.puntuacion),0)/par.length : media;
-        const pp = par.length>=3 && _npaDecimas(tuPar)!==_npaDecimas(media) && (tuPar>media)===(pr.publico>0) ? `Con nota del público parecida, tu media es ${_notaFmt(tuPar)} · ${par.length} vistas` : '';
-        out.push({n: pr.publico>0 ? (info.va>=8 ? `Al público le encanta (${va})` : `El público la valora bien (${va})`) : (info.va<6.5 ? `Al público no le convence (${va})` : `El público no la valora tanto (${va})`), a: pr.publico, p: pp});
+        const pp = par.length>=3 && _npaDecimas(tuPar)!==_npaDecimas(media) && (tuPar>media)===(pr.publico>0) ? `Con nota del público parecida: tu media ${_notaFmt(tuPar)} · ${par.length} vistas` : '';
+        out.push({c: `Público ${va}`, n: pr.publico>0 ? (info.va>=8 ? `Al público le encanta (${va})` : `El público la valora bien (${va})`) : (info.va<6.5 ? `Al público no le convence (${va})` : `El público no la valora tanto (${va})`), a: pr.publico, p: pp});
       }
       const sinTope = media + out.reduce((t,x)=>t+x.a,0);
-      if(Math.abs(sinTope - pr.nota) > 1e-9) out.push({n: pr.nota>=10 ? 'No pasa de 10' : 'No baja de 1', a: pr.nota - sinTope, p: ''});
+      if(Math.abs(sinTope - pr.nota) > 1e-9) out.push({n: pr.nota>=10 ? 'No pasa de 10' : 'No baja de 1', c: pr.nota>=10 ? 'Tope 10' : 'Mínimo 1', a: pr.nota - sinTope, p: ''});
       return out;
     }
     const _npaDecimas = v => Math.round(Number(_notaFmt(v).replace(',','.'))*10); // las mismas décimas que se ven
@@ -333,6 +340,10 @@
       for(let k=0; falta>0 && k<orden.length; k++, falta--) orden[k].f++;
       for(let k=orden.length-1; falta<0 && k>=0; k--, falta++) orden[k].f--;
       return xs.map((x,i)=>({...x, a: d[i].f/10}));
+    }
+    // Carteles en miniatura con tu nota (la prueba de por qué te va a gustar)
+    function _npaCartas(xs, clase){
+      return `<span class="npa-cartas ${clase||''}">${xs.map(x=>`<span class="npa-carta" title="${_escHtml(x.t)}"><span class="npa-carta-img"${x.poster ? ` style="background-image:url('https://image.tmdb.org/t/p/w154${x.poster}')"` : ''}>${x.poster ? '' : `<span>${_escHtml(x.t)}</span>`}</span><span class="npa-carta-n">★ ${_notaFmt(x.n).replace(',0','')}</span></span>`).join('')}</span>`;
     }
     // ── Anillo «Para ti» y hoja con los motivos (barras con el peso de cada uno) ──
     function _npaAnillo(nota, tam){
@@ -353,10 +364,10 @@
       }
       const max = Math.max(0.01, ...d.filas.map(x=>Math.abs(x.a)));
       h.innerHTML = `<div class="d-hoja-asa" aria-hidden="true"></div>
-        <div class="npa-cab">${_npaAnillo(d.nota, 'gr')}<div><div class="npa-tit" id="npa-tit">Le pondrías un ${_notaFmt(d.nota)}</div><div class="npa-sub">Partes de tu media: <b>${_notaFmt(d.media)}</b></div></div></div>
+        <div class="npa-cab">${_npaAnillo(d.nota, 'gr')}<div><div class="npa-tit" id="npa-tit">Le pondrías un ${_notaFmt(d.nota)}</div><div class="npa-sub">Tu media <b>${_notaFmt(d.media)}</b></div></div></div>
         ${[['mas','La suben'],['menos','La bajan']].map(([c,t])=>{ const xs = d.filas.filter(x=>c==='mas' ? x.a>0 : x.a<0); return xs.length ? `<div class="npa-bloque"><div class="npa-bt ${c}">${t}</div><div class="npa-lista">${xs.map((x,i)=>`<div class="npa-fila">
-            <span class="npa-n">${_escHtml(x.n)}</span><span class="npa-v ${c}">${x.a>0?'+':'−'}${_notaFmt(Math.abs(x.a))}</span>
-            ${x.p ? `<span class="npa-ev">${_escHtml(x.p)}</span>` : ''}<span class="npa-pista"><i class="${c}" style="--w:${Math.round(Math.abs(x.a)/max*100)}%;transition-delay:${120+i*60}ms"></i></span></div>`).join('')}</div></div>` : ''; }).join('')}
+            <span class="npa-n">${_escHtml(x.c || x.n)}</span><span class="npa-v ${c}">${x.a>0?'+':'−'}${_notaFmt(Math.abs(x.a))}</span>
+            ${x.cs && x.cs.length ? _npaCartas(x.cs, 'npa-ev') : x.p ? `<span class="npa-ev">${_escHtml(x.p)}</span>` : ''}<span class="npa-pista"><i class="${c}" style="--w:${Math.round(Math.abs(x.a)/max*100)}%;transition-delay:${120+i*60}ms"></i></span></div>`).join('')}</div></div>` : ''; }).join('')}
         <button type="button" class="npa-ok" onclick="_npaCerrar()">Entendido</button>`;
       window._npaFoco = document.activeElement;
       _hojaAbierta('npa-hoja', _npaCerrar);
