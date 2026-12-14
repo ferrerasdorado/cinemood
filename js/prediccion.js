@@ -341,9 +341,16 @@
       for(let k=orden.length-1; falta<0 && k>=0; k--, falta++) orden[k].f--;
       return xs.map((x,i)=>({...x, a: d[i].f/10}));
     }
-    // Carteles en miniatura con tu nota (la prueba de por qué te va a gustar)
+    // Carteles en miniatura con su título y tu nota (la prueba de por qué te va a gustar); al tocar, su ficha
     function _npaCartas(xs, clase){
-      return `<span class="npa-cartas ${clase||''}">${xs.map(x=>`<span class="npa-carta" title="${_escHtml(x.t)}"><span class="npa-carta-img"${x.poster ? ` style="background-image:url('https://image.tmdb.org/t/p/w154${x.poster}')"` : ''}>${x.poster ? '' : `<span>${_escHtml(x.t)}</span>`}</span><span class="npa-carta-n">★ ${_notaFmt(x.n).replace(',0','')}</span></span>`).join('')}</span>`;
+      const L = window._npaCartasL = window._npaCartasL || [];
+      return `<span class="npa-cartas ${clase||''}">${xs.map(x=>{ const i = L.push(x)-1;
+        return `<button type="button" class="npa-carta" onclick="event.stopPropagation();_npaAbrirCarta(${i})" aria-label="${_escHtml(x.t)}, tu nota ${_notaFmt(x.n).replace(',0','')}"><span class="npa-carta-img"${x.poster ? ` style="background-image:url('https://image.tmdb.org/t/p/w154${x.poster}')"` : ''}>${x.poster ? '' : `<span>${_escHtml(x.t)}</span>`}</span><span class="npa-carta-t">${_escHtml(x.t)}</span><span class="npa-carta-n">★ ${_notaFmt(x.n).replace(',0','')}</span></button>`; }).join('')}</span>`;
+    }
+    function _npaAbrirCarta(i){
+      const x = (window._npaCartasL||[])[i]; if(!x) return;
+      _npaCerrar();
+      abrirDetalle({id:x.id, _tipo:x.tipo, title:x.t, poster_path:x.poster||null});
     }
     // ── Anillo «Para ti» y hoja con los motivos (barras con el peso de cada uno) ──
     function _npaAnillo(nota, tam){

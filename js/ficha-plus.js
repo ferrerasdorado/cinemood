@@ -72,8 +72,10 @@
       else { const baja = filas.filter(x=>x.a<0).sort((a,b)=>a.a-b.a)[0]; if(baja) html = dato(baja); }
       if(!html){ el.style.display = 'none'; el.innerHTML = ''; return; }
       el.className = 'nota-prevista-por npa-frase';
-      const lbl = cartas.length ? `Por tus notas: ${cartas.map(x=>`${x.t} ${_notaFmt(x.n).replace(",0","")}`).join(', ')}` : '';
-      el.innerHTML = `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()"${lbl ? ` aria-label="${_escHtml(lbl)}"` : ''}>${html}<span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
+      // con carteles: cada uno abre su ficha y la flecha, el desglose; con datos, todo abre el desglose
+      el.innerHTML = cartas.length
+        ? `<div class="npa-frase-b npa-con-cartas">${html}<button type="button" class="npa-frase-mas" onclick="alternarPorQuePrevista()" aria-label="Desglose de la nota">›</button></div>`
+        : `<button type="button" class="npa-frase-b" onclick="alternarPorQuePrevista()">${html}<span class="npa-frase-mas" aria-hidden="true">›</span></button>`;
       el.style.display = 'block';
     }
 
