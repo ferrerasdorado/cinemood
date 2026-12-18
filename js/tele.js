@@ -26,7 +26,8 @@
       if(_teleCanal && _teleUid===sesionActual.user.id) return;
       if(_teleCanal){ try{ sb.removeChannel(_teleCanal); }catch(e){} }
       _teleUid = sesionActual.user.id;
-      _teleCanal = sb.channel('cinemood-tele-'+_teleUid, {config:{broadcast:{self:false}, presence:{key:'movil-'+Math.random().toString(36).slice(2,8)}}});
+      // canal privado: solo tu cuenta puede escuchar y mandar en él (reglas en realtime.messages)
+      _teleCanal = sb.channel('cinemood-tele-'+_teleUid, {config:{private:true, broadcast:{self:false}, presence:{key:'movil-'+Math.random().toString(36).slice(2,8)}}});
       _teleCanal
         .on('presence', {event:'sync'}, ()=>{
           const est = _teleCanal.presenceState(), antes = _teles.map(t=>t.id).join();

@@ -16,7 +16,7 @@
       if(check()) return Promise.resolve(true);
       if(_libsStream[url]) return _libsStream[url];
       return (_libsStream[url] = new Promise(res=>{
-        const sc = document.createElement('script');
+        const sc = _conSRI(document.createElement('script'), url);
         sc.src = url; sc.async = true;
         sc.onload = ()=>res(!!check());
         sc.onerror = ()=>{ delete _libsStream[url]; res(false); };

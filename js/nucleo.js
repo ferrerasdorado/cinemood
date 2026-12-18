@@ -11,6 +11,15 @@
     // Fechas en la hora de aquí (toISOString da la de Greenwich: entre las 0 y las 2 h, «hoy» salía como ayer)
     function _fechaLocal(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function _hoyISO(){ return _fechaLocal(new Date()); }
+    // Huellas de las librerías que se cargan de fuera: si el CDN sirviera otra cosa, el navegador no la ejecuta
+    const _SRI = {
+      'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js': 'sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni',
+      'https://cdn.jsdelivr.net/npm/mpegts.js@1.8.2/dist/mpegts.js': 'sha384-sQp+4cJv0jChNCYvgy6W0RSfQZB/w6d3ZTDoIBlY4Uorfw4PLS56T2yM2z47bSkl',
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js': 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH',
+      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css': 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H',
+      'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js': 'sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67',
+    };
+    function _conSRI(el, url){ if(_SRI[url]){ el.integrity = _SRI[url]; el.crossOrigin = 'anonymous'; } return el; }
     // Tamaño de las imágenes de fondo: w1280 solo si la pantalla lo aprovecha (en el móvil, w780 pesa la mitad y se ve igual)
     const _TAM_FONDO = (window.innerWidth||0) > 900 ? 'w1280' : 'w780';   // el fondo ocupa el ancho de la pantalla
     // Datos guardados en la cuenta (user_metadata): cada aparato sube solo lo que ha cambiado él sobre lo que hay

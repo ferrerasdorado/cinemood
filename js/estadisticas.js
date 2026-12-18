@@ -136,7 +136,7 @@
           <span class="colab-n">${_escHtml(a.n)}</span><span class="colab-r">${a.c} títulos</span></button>`).join('')}</div>` : '';
     }
     // Mapamundi con los países de lo que has visto (país de producción). El mapa se descarga solo al abrir esta pantalla
-    function _cargarScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[src="${src}"]`)){ const t = setInterval(()=>{ if(window.topojson){ clearInterval(t); res(); } }, 50); setTimeout(()=>{ clearInterval(t); res(); }, 6000); return; } const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+    function _cargarScript(src){ return new Promise((res,rej)=>{ if(document.querySelector(`script[src="${src}"]`)){ const t = setInterval(()=>{ if(window.topojson){ clearInterval(t); res(); } }, 50); setTimeout(()=>{ clearInterval(t); res(); }, 6000); return; } const s = _conSRI(document.createElement('script'), src); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
     async function _pintarMapaCine(vistos){
       const el = document.getElementById('est-mapa'); if(!el) return;
       const turno = (window._mapaTurno = (window._mapaTurno||0)+1);

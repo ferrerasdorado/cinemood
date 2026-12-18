@@ -579,8 +579,8 @@
       if(window.L) return Promise.resolve(window.L);
       if(window._leafletP) return window._leafletP;
       return window._leafletP = new Promise((res,rej)=>{
-        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
-        const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = ()=>res(window.L); js.onerror = ()=>{ window._leafletP = null; rej(); }; document.head.appendChild(js);
+        const css = _conSRI(document.createElement('link'), 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+        const js = _conSRI(document.createElement('script'), 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = ()=>res(window.L); js.onerror = ()=>{ window._leafletP = null; rej(); }; document.head.appendChild(js);
       });
     }
     async function _pintarRodaje(lugares, p){
