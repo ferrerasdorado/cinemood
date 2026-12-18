@@ -1268,7 +1268,7 @@
         const k = `movie:${c.id}`;
         try{ const d = window._detalleIdCache[k] || await _tmdbJson(`/movie/${c.id}&language=es-ES`); if(d && d.id) window._detalleIdCache[k] = d; return d; }catch(e){ return null; }
       }, 8);
-      const hoy = new Date().toISOString().slice(0,10);
+      const hoy = _hoyISO();
       const enCamino = ['In Production','Post Production','Planned'];
       const curadas = esp.items;
       const items = fichas.filter(d=>d && d.id && (

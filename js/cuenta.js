@@ -353,7 +353,7 @@
       try{ localStorage.setItem(MOTIVOS_LS, JSON.stringify(o)); }catch(e){}
       if(!sesionActual) return;
       clearTimeout(_motivosT);
-      _motivosT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_motivos: o } }); }catch(e){} }, 700);
+      _motivosT = setTimeout(async ()=>{ try{ await _metaSubir('cm_motivos', o, MOTIVOS_LS); }catch(e){} }, 700);
     }
     function motivosDesdeCuenta(){
       const r = sesionActual?.user?.user_metadata?.cm_motivos;

@@ -36,7 +36,11 @@
           .order('orden', {ascending:true}).order('creado_en', {ascending:true});
         if(error) throw error;
         perfiles = data || [];
-      }catch(e){ perfiles = []; }
+        try{ localStorage.setItem(_lsCuenta('perfiles'), JSON.stringify(perfiles)); }catch(e){}   // para abrir sin conexión
+      }catch(e){
+        let g = null; try{ g = JSON.parse(localStorage.getItem(_lsCuenta('perfiles'))||'null'); }catch(_){}
+        perfiles = Array.isArray(g) ? g : [];
+      }
       perfilesListo = true;
       _perfilElegirInicial();
       _perfilesActualizarBotonUI();

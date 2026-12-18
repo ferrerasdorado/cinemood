@@ -78,6 +78,7 @@
       return false;
     };
     window.addEventListener('popstate', e=>{
+      if(window._navCapaGuarda && window._navCapaGuarda.ignorar()) return;
       const pend = window._navPend;
       if(pend && e.state && e.state.cm){
         window._navPend = null;
@@ -88,7 +89,7 @@
         return;
       }
       const capa = _navCapaAbierta(), n = window._nav;
-      if(capa){ capa.cerrar(); const cur = n.pila[n.i]; try{ history.pushState({cm:1, p:cur.p, f:cur.f, i:n.i}, ''); }catch(err){} return; }
+      if(capa){ capa.cerrar(); if(window._navCapaGuarda && window._navCapaGuarda.consumir()) return; const cur = n.pila[n.i]; try{ history.pushState({cm:1, p:cur.p, f:cur.f, i:n.i}, ''); }catch(err){} return; }
       const st = e.state; if(!st || !st.cm) return;
       n.i = Math.min(st.i, n.pila.length-1);
       if(st.p==='p-detalle' && st.f && st.f!==_claveFicha() && window._fichasHist[st.f]) abrirDetalle(window._fichasHist[st.f], true);
@@ -96,6 +97,23 @@
       else irA(st.p, true, true);
       document.querySelectorAll('.pantalla').forEach(x=>{ x.style.transform=''; x.style.boxShadow=''; x.style.transition=''; });
     });
+    // «Atrás» con una capa abierta en Inicio (reproductor, fuentes, tráilers, diálogos…): allí no hay un paso
+    // de historial detrás, así que el navegador salía de la app. Al abrirse una capa se añade uno; al cerrarla, se quita.
+    (function(){
+      let guarda = false, ignorar = false;
+      const enMT = ()=>typeof MT!=='undefined' && MT && MT.on;
+      const revisar = ()=>{
+        const n = window._nav; if(!n || enMT()) return;
+        const capa = _navCapaAbierta();
+        if(capa && !guarda && n.i===0){ guarda = true; const cur = n.pila[n.i] || {p:'p-inicio', f:''}; try{ history.pushState({cm:1, p:cur.p, f:cur.f, i:n.i, capa:1}, ''); }catch(e){} }
+        else if(!capa && guarda){ guarda = false; if(history.state && history.state.capa){ ignorar = true; history.back(); } }
+      };
+      window._navCapaGuarda = { consumir(){ if(guarda){ guarda = false; return true; } return false; }, ignorar(){ if(ignorar){ ignorar = false; return true; } return false; } };
+      let t = null; const obs = new MutationObserver(()=>{ clearTimeout(t); t = setTimeout(revisar, 60); });
+      ['visor','fuentes-modal','video-visor','lp-menu','juntos-hoja','galeria-visor','feed-overlay','col-overlay','maraton-overlay','propina-overlay'].forEach(id=>{
+        const el = document.getElementById(id); if(el) obs.observe(el, {attributes:true, attributeFilter:['class','style']}); });
+      obs.observe(document.body, {childList:true});   // los diálogos se añaden al final de la página
+    })();
     // Gesto desde el borde izquierdo (solo con la app instalada: en Safari ya lo hace el propio navegador)
     (function(){
       const instalada = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true;

@@ -266,7 +266,7 @@
         const filas=await _mlLeerTodo(uid);
         const copia={formato:'CineMood-mi-lista-v1',exportado_en:new Date().toISOString(),registros:filas};
         const url=URL.createObjectURL(new Blob([JSON.stringify(copia,null,2)],{type:'application/json'}));
-        const a=document.createElement('a');a.href=url;a.download='CineMood-mi-lista-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+        const a=document.createElement('a');a.href=url;a.download='CineMood-mi-lista-'+_hoyISO()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
         estado.textContent='Copia generada: '+filas.length+' registros. Guárdala en privado; no se ha borrado ni modificado nada. Es una copia de datos, no de vídeos.';
       }catch(e){estado.textContent='No se pudo generar una copia completa. No se han modificado tus datos.';}
       finally{btn.disabled=false;}

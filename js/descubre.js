@@ -17,7 +17,7 @@
     // Dos modos: «Para ti» (filas que salen de tu historial y todo ordenado por tu nota) y «Explorar» (el catálogo general).
     // slot: 'a' va antes del Top 10, 'b' entre el Top 10 y los géneros; sin slot, debajo de los géneros.
     function _descFilas(prov, modo){
-      const hoy = new Date().toISOString().slice(0,10), en = _descEnProv(prov), pq = _descProvQ(prov);
+      const hoy = _hoyISO(), en = _descEnProv(prov), pq = _descProvQ(prov);
       const fecha = t => t==='movie' ? 'primary_release_date' : 'first_air_date';
       const cola = t => en ? ` ${en}` : '';
       const tend = prov ? [
@@ -70,7 +70,7 @@
       return [['movie','Películas'],['tv','Series']].map(([t,l])=>({k:`encanta-${t}-${prov}`, t:`Hechas para ti · ${l}`, tipo:t, custom:pg=>_descEncantaria(prov, t, pg)}));
     }
     function _descJoyas(prov){
-      const hoy = new Date().toISOString().slice(0,10), en = _descEnProv(prov), pq = _descProvQ(prov);
+      const hoy = _hoyISO(), en = _descEnProv(prov), pq = _descProvQ(prov);
       return [
         {k:`joyas-m-${prov}`, t:`Joyas ocultas${en ? ' '+en : ''} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.4&vote_count.gte=${prov?60:150}&vote_count.lte=1800&primary_release_date.lte=${hoy}&without_genres=99,10770&with_runtime.gte=70&page=${pg}`},
         {k:`joyas-s-${prov}`, t:`Joyas ocultas${en ? ' '+en : ''} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=7.6&vote_count.gte=${prov?40:80}&vote_count.lte=900&first_air_date.lte=${hoy}&without_genres=10763,10764,10767,99,16&page=${pg}`},
@@ -84,7 +84,7 @@
     }
     // Series según el tiempo que piden: miniseries, terminadas (con final) o de capítulos cortos
     function _descSeriesTiempo(prov){
-      const pq = _descProvQ(prov), hoy = new Date().toISOString().slice(0,10);
+      const pq = _descProvQ(prov), hoy = _hoyISO();
       const q = extra => pg => `/discover/tv&language=es-ES${pq}&${extra}&first_air_date.lte=${hoy}&vote_average.gte=7&vote_count.gte=${prov?40:120}&without_genres=10763,10764,10767,10762,99,16&sort_by=popularity.desc&page=${pg}`;
       return _descConVariante({k:`series-tiempo-${prov}`, vk:'series', t:'Series para tu tiempo', tipo:'tv'}, [
         {v:'mini', l:'Miniseries', r:q('with_type=2')},
@@ -105,7 +105,7 @@
     async function _descDiferenteDatos(prov, nivel, pg){
       const m = await _modeloNotaObtener().catch(()=>null); if(!m || !m.fit) return {lista:[], paginas:1};
       const f = m.fit, peso = g => (f.ef['g'+g]||0)*(_NOTA_W.g||1), visto = k => (f.cuenta[k]||0);
-      const pq = _descProvQ(prov), hoy = new Date().toISOString().slice(0,10), vistos = window.idsVistosSet || new Set();
+      const pq = _descProvQ(prov), hoy = _hoyISO(), vistos = window.idsVistosSet || new Set();
       const lotes = await Promise.all(['movie','tv'].map(async t=>{
         const gens = _DIF_GEN[t].slice().sort((a,b)=>peso(b)-peso(a));
         const fecha = t==='movie' ? 'primary_release_date' : 'first_air_date', sin = t==='movie' ? '99,10770' : '10763,10764,10767,99,10762';
@@ -392,7 +392,7 @@
       const tipos = _descGenTipos(g);
       tipo = tipo && tipos.includes(tipo) ? tipo : tipos[0];
       orden = orden || (g.clasico ? 'nota' : 'pop');
-      const prov = _descPlataforma(), hoy = new Date().toISOString().slice(0,10), fecha = tipo==='movie' ? 'primary_release_date' : 'first_air_date';
+      const prov = _descPlataforma(), hoy = _hoyISO(), fecha = tipo==='movie' ? 'primary_release_date' : 'first_air_date';
       const provQ = _descProvQ(prov);
       const sort = {pop:'popularity.desc', nota:'vote_average.desc', nuevas:`${fecha}.desc`}[orden];
       const F = window._descF, ep = DESC_EPOCAS.find(x=>x[0]===F.ep) || DESC_EPOCAS[0];
@@ -626,7 +626,7 @@
     }
     // Próximos estrenos en cines de España: las más populares de los próximos 4 meses, ordenadas por fecha
     async function _descProximos(pg){
-      const hoy = new Date(), iso = d => d.toISOString().slice(0,10), fin = new Date(hoy.getTime()+120*864e5);
+      const hoy = new Date(), iso = d => _fechaLocal(d), fin = new Date(hoy.getTime()+120*864e5);
       const base = `/discover/movie&language=es-ES&region=ES&with_release_type=2|3&primary_release_date.gte=${iso(hoy)}&primary_release_date.lte=${iso(fin)}&sort_by=popularity.desc`;
       const pags = await Promise.all([pg*3-2, pg*3-1, pg*3].map(n=>_tmdbJson(`${base}&page=${n}`).catch(()=>({}))));
       const ya = new Set(), lista = pags.flatMap(d=>d.results||[]).filter(x=>x.poster_path && x.release_date && !esOculta(x.id,'movie') && !ya.has(x.id) && ya.add(x.id))
@@ -636,7 +636,7 @@
     // Fecha de estreno para lo que aún no ha salido («30 oct · en 3 días»); si ya salió, el año
     function _descFecha(p, larga){
       const f = p.release_date || ''; if(!f) return 'Próximamente';
-      const hoy = new Date().toISOString().slice(0,10);
+      const hoy = _hoyISO();
       if(f<hoy) return f.slice(0,4);
       if(f===hoy) return larga ? 'Se estrena hoy' : '¡Hoy en cines!';
       const d = new Date(f+'T12:00:00'), dias = Math.round((d - new Date(hoy+'T12:00:00'))/864e5);
@@ -644,7 +644,7 @@
       return larga ? `Estreno: ${txt} · ${dias===1 ? 'mañana' : `en ${dias} días`}` : `${txt}${dias<=31 ? ` · en ${dias} d` : ''}`;
     }
     function _descBadgeFecha(p){
-      const f = p.release_date || '', hoy = new Date().toISOString().slice(0,10);
+      const f = p.release_date || '', hoy = _hoyISO();
       if(!f || f<hoy) return '';
       if(f===hoy) return '<span class="desc-fecha hoy"><b>HOY</b></span>';
       const d = new Date(f+'T12:00:00');
@@ -754,7 +754,7 @@
     // «Hechas para ti»: títulos con pocos votos que tu nota prevista pone muy arriba
     async function _descEncantaria(prov, tipo, pg){
       const m = await _modeloNotaObtener().catch(()=>null); if(!m || !m.fit) return {lista:[], paginas:1};
-      const hoy = new Date().toISOString().slice(0,10), pq = _descProvQ(prov);
+      const hoy = _hoyISO(), pq = _descProvQ(prov);
       const fecha = tipo==='movie' ? 'primary_release_date' : 'first_air_date', sin = tipo==='movie' ? '99,10770' : '10763,10764,10767,99';
       const q = n => `/discover/${tipo}&language=es-ES${pq}&sort_by=vote_average.desc&vote_average.gte=6.6&vote_count.gte=${prov?30:60}&vote_count.lte=2500&${fecha}.lte=${hoy}&without_genres=${sin}&page=${n}`;
       const paginas = await Promise.all([1,2,3,4].map(n=>_tmdbJson(q((pg-1)*4+n)).catch(()=>({}))));
@@ -808,7 +808,14 @@
       window._descPintado = {prov, modo, t:Date.now()};
       document.getElementById('desc-hero').innerHTML = '';
       _descPintarModo();
-      if(sesionActual) await Promise.all([_modeloNotaObtener().catch(()=>null), modo==='parati' ? _descSemillasCargar() : null]); // así los pósters salen ya con tu nota
+      // Se espera a tu nota para que los pósters salgan ya con ella, pero como mucho 2,5 s: en un aparato nuevo
+      // el modelo puede tardar mucho (pide los datos de todas tus notas) y Descubre se quedaba en esqueletos
+      if(sesionActual){
+        const modelo = _modeloNotaObtener().catch(()=>null);
+        const listo = await Promise.race([modelo.then(()=>true), new Promise(r=>setTimeout(()=>r(false), 2500))]);
+        if(modo==='parati') await _descSemillasCargar();
+        if(!listo) modelo.then(m=>{ if(m && turno===window._descTurno) _prevRefrescar(); });
+      }
       if(turno!==window._descTurno) return;
       const filas = _descFilas(prov, modo), hero = document.getElementById('desc-hero');
       window._descFilasAct = filas; window._descListas = {}; window._descHeroFi = null; window._descYaSale = new Map();
@@ -968,7 +975,7 @@
     // Sorpréndeme en Descubre: al azar entre lo que tienes delante (respeta la plataforma y el modo), con más papeletas lo que más te gustaría
     async function descSorprendeme(){
       const vistos = window.idsVistosSet || new Set(), ya = new Set();
-      let pool = Object.values(window._descListas||{}).flat().filter(x=>x && x.poster_path && !vistos.has(`${x.id}-${x._tipo}`) && (x.release_date||'') <= new Date().toISOString().slice(0,10) && !ya.has(`${x.id}-${x._tipo}`) && ya.add(`${x.id}-${x._tipo}`));
+      let pool = Object.values(window._descListas||{}).flat().filter(x=>x && x.poster_path && !vistos.has(`${x.id}-${x._tipo}`) && (x.release_date||'') <= _hoyISO() && !ya.has(`${x.id}-${x._tipo}`) && ya.add(`${x.id}-${x._tipo}`));
       if(pool.length<2){ if(typeof sorprendeme==='function') return sorprendeme(); return; }
       const m = window._modeloNota;
       if(m && m.fit) pool = pool.flatMap(x=>{ const v = _notaRapida(x); return Array(v==null ? 1 : Math.max(1, Math.min(6, Math.round((v - m.fit.media + 1)*2)))).fill(x); });

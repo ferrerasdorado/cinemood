@@ -55,7 +55,8 @@
       }catch(e){}
     }
     async function reproducirFuente(s, ctx){
-      const src = _urlStreamValida(s.url); if(!src) return;
+      const src = _urlStreamValida(s.url);
+      if(!src){ if(/^http:\/\//i.test(String(s.url||''))) _aviso('Este canal no usa https y el navegador no lo deja ver aquí: ábrelo en VLC o en la app de la tele.', true); return; }
       const key = _progKey(ctx);
       const subTxt = [ctx.tipo==='tv'?`T${ctx.season} · E${ctx.episode}`:'', ctx.fuente].filter(Boolean).join(' · ');
       if(_tieneExoNativo()){
@@ -91,14 +92,22 @@
       if(ctx.desdeCero){ try{ localStorage.removeItem(key); }catch(e){} }   // «Desde el principio»
       else await progresoTraerPos(ctx, key);   // si lo último que viste fue en otro aparato, se sigue desde ahí
       if(miTurno !== window._visorTurno) return;
-      let ultimo = Date.now(), retomoAplicado = false, fallbackHlsIntentado = false;
+      let ultimo = Date.now(), retomoAplicado = false, fallbackHlsIntentado = false, terminado = false, subido = -1;
+      const enDirecto = ()=>ctx.tipo==='directo' || !isFinite(v.duration);   // un canal en vivo no tiene «por dónde iba»
       const retomar = ()=>{
         if(retomoAplicado) return; retomoAplicado = true;
+        if(enDirecto()) return;
         const t = _progLocalLeer(key).s;
         if(t>5 && (!isFinite(v.duration) || t<v.duration*0.92)){ try{ v.currentTime = t; }catch(e){} }
       };
-      const guardar = forzar=>{ if(v.currentTime>1 && (!isFinite(v.duration) || v.duration>10)) { _progLocalGuardar(key, v.currentTime);
-        if(isFinite(v.duration) && v.duration>30 && v.currentTime >= v.duration*0.92) progresoTerminado(ctx); else progresoSubir(ctx, v.currentTime, v.duration, forzar===true); } };
+      const guardar = forzar=>{
+        if(enDirecto() || v.currentTime<=1 || v.duration<=10 || terminado) return;
+        // Sin reproducir desde la última subida no se vuelve a subir: si no, cerrar en el móvil (pausado en el 40)
+        // pisaría con fecha de ahora lo que has seguido viendo en la tele
+        if(Math.abs(v.currentTime - subido) < 2) return;
+        _progLocalGuardar(key, v.currentTime);
+        if(v.duration>30 && v.currentTime >= v.duration*0.92){ terminado = true; progresoTerminado(ctx); }   // una sola vez, no en cada tic de los créditos
+        else { subido = v.currentTime; progresoSubir(ctx, v.currentTime, v.duration, forzar===true); } };
       const mostrarError = detalle=>{
         if(miTurno !== window._visorTurno) return;
         _visorProblema('No se puede reproducir aquí: '+detalle, s, ctx);
@@ -126,7 +135,9 @@
       v.onloadedmetadata = ()=>{ clearTimeout(window._visorVigia); retomar(); };
       v.ontimeupdate = ()=>{ if(Date.now()-ultimo>10000){ ultimo = Date.now(); guardar(); } };
       v.onpause = ()=>guardar(true);
-      v.onended = ()=>{ try{ localStorage.removeItem(key); }catch(e){} progresoTerminado(ctx);
+      v.onended = ()=>{
+        // Un vídeo corto que «termina» (el aviso de «descargando» de un debrid, un fallo) no cuenta como visto
+        if(!enDirecto() && v.duration > 600 && !terminado){ terminado = true; try{ localStorage.removeItem(key); }catch(e){} progresoTerminado(ctx); }
         if(window._visorTemp && window._visorTemp.alTerminar){ window._visorTemp.alTerminar = false; _temporizadorRender(); setTimeout(cerrarVisor, 400); } };
       window._visorGuardar = ()=>guardar(true);
       window._visorCtx = ctx;   // «¿Continuamos en el salón?» (tele.js) sabe qué se ve y lo pasa a la tele
@@ -205,7 +216,8 @@
     // Aviso dentro del reproductor con salidas: otra fuente que se vea aquí, VLC o seguir esperando
     function _visorProblema(texto, s, ctx, puedeEsperar){
       const err = document.getElementById('visor-error');
-      const lista = window._fteReproducibles || [];
+      // la lista de reserva solo vale para el título que la buscó (si no, un canal o un vídeo que falla saltaría a la peli anterior)
+      const lista = window._fteReproduciblesK===_progKey(ctx) ? (window._fteReproducibles || []) : [];
       const i = lista.findIndex(x=>x.s.url===s.url);
       const otra = lista.slice(i+1).find(x=>x.s.url!==s.url) || (i<0 ? lista[0] : null);
       // Como en la tele: si hay otra fuente que se ve aquí, se pasa sola a ella (hasta 3 veces por título)

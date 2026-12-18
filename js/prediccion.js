@@ -963,7 +963,7 @@
       overlay.style.display = 'flex';
 
       let candidata=null, motivo='';
-      const hoyISO = new Date().toISOString().slice(0,10), vistosSD = window.idsVistosSet || new Set();
+      const hoyISO = _hoyISO(), vistosSD = window.idsVistosSet || new Set();
       // vale si ya se ha estrenado y no la has visto; entre las 3 más populares se elige una al azar
       const elegirSD = (lista, tipo) => {
         const ok = lista.filter(m=>{ const f = m.release_date || m.first_air_date || ''; return f && f<=hoyISO && !vistosSD.has(`${m.id}-${tipo}`); });

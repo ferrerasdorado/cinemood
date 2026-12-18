@@ -197,7 +197,7 @@
     // porra: en tu cuenta (como tus notas por temporada). Óscar con la clave del año (como antes); el resto, «festival:año»
     const PORRA_LS = 'cm:porra'; let _porraT = null;
     function _porraLeer(){ try{ return JSON.parse(localStorage.getItem(PORRA_LS)||'{}') || {}; }catch(e){ return {}; } }
-    function _porraGuardar(o){ try{ localStorage.setItem(PORRA_LS, JSON.stringify(o)); }catch(e){} if(!sesionActual) return; clearTimeout(_porraT); _porraT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_porra: o } }); }catch(e){} }, 700); }
+    function _porraGuardar(o){ try{ localStorage.setItem(PORRA_LS, JSON.stringify(o)); }catch(e){} if(!sesionActual) return; clearTimeout(_porraT); _porraT = setTimeout(async ()=>{ try{ await _metaSubir('cm_porra', o, PORRA_LS); }catch(e){} }, 700); }
     function porraDesdeCuenta(){ const r = sesionActual?.user?.user_metadata?.cm_porra; if(r && typeof r==='object'){ try{ localStorage.setItem(PORRA_LS, JSON.stringify(r)); }catch(e){} } else if(sesionActual){ const o = _porraLeer(); if(Object.keys(o).length) _porraGuardar(o); } }
     const _porraClave = (fest, anio) => fest==='oscar' ? String(anio) : `${fest}:${anio}`;
     function abrirOscar(anio){ return abrirPremios('oscar', anio); }

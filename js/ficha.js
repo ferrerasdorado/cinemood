@@ -52,7 +52,7 @@
         let hechos = 0;
         const dets = await _fetchEnLotes(filas, async x=>{ const d = await _tmdbCacheado(`/tv/${x.tmdb_id}&language=es-ES`).catch(()=>null); if(turno===window._msTurno) cont.innerHTML = `<p class="rk-ayuda">Cargando tus series… ${++hechos} de ${filas.length}</p>`; return d; }, 5);
         if(turno!==window._msTurno) return;
-        const hoy = new Date().toISOString().slice(0,10);
+        const hoy = _hoyISO();
         const series = filas.map((x,i)=>{
           const d = dets[i]; if(!d) return null;
           const q = _loQueQueda(d, x.episodios_vistos||{}) || {eps:0, min:0, pendientes:0};
@@ -101,7 +101,7 @@
         if(sesionActual && !(window.idsVistosSet && window.idsVistosSet.size)){ try{ await refrescarIdsVistos(); }catch(e){} }
         await _descCargarPendientes();
         if(turno!==window._sagaTurno) return;
-        const hoy = new Date().toISOString().slice(0,10), vistos = window.idsVistosSet || new Set(), pend = window._descPend || new Set();
+        const hoy = _hoyISO(), vistos = window.idsVistosSet || new Set(), pend = window._descPend || new Set();
         const lista = partes.map((x,i)=>({...x, _tipo:'movie', title:x.title||x.name, _r:dets[i]?.runtime||0, _visto:vistos.has(`${x.id}-movie`), _pend:pend.has(`${x.id}-movie`), _fut:!x.release_date || x.release_date>hoy}));
         window._sagaLista = lista; window._sagaId = colId;
         const salidas = lista.filter(x=>!x._fut), vistas = salidas.filter(x=>x._visto), faltan = salidas.filter(x=>!x._visto);
@@ -810,7 +810,7 @@
       const vistos = window.idsVistosSet || new Set(), idx = s.partes.findIndex(x=>x.id===s.p.id);
       if(idx<0 || !vistos.has(`${s.p.id}-movie`)) return;
       const sig = s.partes.slice(idx+1).find(x=>!vistos.has(`${x.id}-movie`)); if(!sig) return;
-      const hoy = new Date().toISOString().slice(0,10), fut = !sig.release_date || sig.release_date>hoy;
+      const hoy = _hoyISO(), fut = !sig.release_date || sig.release_date>hoy;
       window._sagaSig = {...sig, _tipo:'movie', title:sig.title||sig.name};
       const pend = (window._descPend||new Set()).has(`${sig.id}-movie`);
       el.innerHTML = `${sig.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${sig.poster_path}" alt="">` : ''}
@@ -829,7 +829,7 @@
     function _pintarAntesVe(d, col, partes, vistosSet){
       const el = document.getElementById('d-antes-saga'); if(!el) return;
       el.hidden = true; el.className = 'd-antes-saga';
-      const hoy = new Date().toISOString().slice(0,10), idx = partes.findIndex(x=>x.id===d.id);
+      const hoy = _hoyISO(), idx = partes.findIndex(x=>x.id===d.id);
       if(idx<1) return _antesVis();
       const anteriores = partes.slice(0,idx).filter(x=>x.release_date && x.release_date<=hoy);
       if(!anteriores.length) return _antesVis();
@@ -900,7 +900,7 @@
           const prox=d.next_episode_to_air;
           if(prox&&prox.air_date){
             const fd=new Date(prox.air_date+'T12:00:00'), f=fd.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',...(fd.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
-            if(prox.air_date > new Date().toISOString().slice(0,10)) html += _cuentaAtrasHTML(prox.air_date, `T${prox.season_number} · E${prox.episode_number} se estrena en`);
+            if(prox.air_date > _hoyISO()) html += _cuentaAtrasHTML(prox.air_date, `T${prox.season_number} · E${prox.episode_number} se estrena en`);
             html+=`<div class="ficha-proximo"><b>Próximo episodio:</b> T${prox.season_number} · E${prox.episode_number}${prox.name&&!/^Episodio \d+$/i.test(prox.name)?` «${_escHtml(prox.name)}»`:''} · ${f}</div>`;
           }else if(d.status==='Returning Series'){
             html+=`<div class="ficha-proximo"><b>Renovada:</b> habrá más temporadas, aún sin fecha.</div>`;
@@ -956,7 +956,7 @@
             <div class="temporada-info">
               <div class="temporada-nombre">${_escHtml(s.name)}</div>
               <div class="temporada-meta">${[s.air_date?s.air_date.substring(0,4):'', `${s.episode_count} ${s.episode_count===1?'episodio':'episodios'}`].filter(Boolean).join(' · ')}</div>
-              ${sesionActual && (!s.air_date || s.air_date<=new Date().toISOString().slice(0,10)) ? `<label class="temp-nota">Tu nota <select onchange="guardarNotaTemporada(${id},${s.season_number},this.value)"><option value="">—</option>${Array.from({length:10},(_,k)=>10-k).map(n=>`<option value="${n}"${(_notasTempLeer()[id]||{})[s.season_number]==n?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}
+              ${sesionActual && (!s.air_date || s.air_date<=_hoyISO()) ? `<label class="temp-nota">Tu nota <select onchange="guardarNotaTemporada(${id},${s.season_number},this.value)"><option value="">—</option>${Array.from({length:10},(_,k)=>10-k).map(n=>`<option value="${n}"${(_notasTempLeer()[id]||{})[s.season_number]==n?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}
               ${s.overview?`<div class="temporada-sinopsis" role="button" tabindex="0" aria-expanded="false" onclick="this.classList.toggle('abierta');this.setAttribute('aria-expanded',this.classList.contains('abierta'))">${_escHtml(s.overview)}</div>`:''}
               <div class="link-sutil" id="toggle-temp-${s.season_number}" data-abierto="0" onclick="toggleEpisodiosSeason(${s.season_number})">▸ Ver episodios (${vistos}/${s.episode_count} vistos)</div>
               <div id="episodios-temp-${s.season_number}" style="display:none;margin-top:8px"></div>
@@ -1003,7 +1003,7 @@
     // Episodios ya emitidos que te faltan por ver y el tiempo aproximado que suponen
     function _loQueQueda(d, vistos){
       if(!d || !d.seasons) return null;
-      const prox = d.next_episode_to_air, hoy = new Date().toISOString().slice(0,10);
+      const prox = d.next_episode_to_air, hoy = _hoyISO();
       const yaEmitido = prox && prox.air_date && prox.air_date > hoy;
       const emitidos = s => !yaEmitido || s.season_number < prox.season_number ? (s.episode_count||0) : s.season_number === prox.season_number ? Math.max(0, prox.episode_number-1) : 0;
       let eps = 0, pendientes = 0;
@@ -1034,13 +1034,23 @@
       setTimeout(()=>c.classList.add('fuera'), grande ? 2600 : 1700);
       setTimeout(()=>c.remove(), grande ? 3100 : 2200);
     }
+    // Capítulos ya emitidos de una temporada: por las fechas si ya se han cargado; si no, por el próximo que se emite
+    function _emitidosTemporada(sn, total){
+      const hoy = _hoyISO(), eps = window.episodiosCache?.[sn];
+      if(Array.isArray(eps) && eps.length) return eps.filter(e=>e.air_date && e.air_date<=hoy).reduce((m,e)=>Math.max(m, e.episode_number||0), 0);
+      const d = window.serieDetalleActual, prox = d && d.next_episode_to_air;
+      if(!prox || !prox.air_date || prox.air_date<=hoy) return total;
+      return sn < prox.season_number ? total : sn===prox.season_number ? Math.max(0, Math.min(total, prox.episode_number-1)) : 0;
+    }
     async function toggleTemporadaCompleta(seasonNumber, episodeCount){
       if(!sesionActual){ mostrarCuenta(); return; }
       const fichaInicial = peliculaActual;   // si mientras preguntamos se abre otra serie, no se toca nada
       const guardado = { ...(window.episodiosVistosGuardado||{}) };
       const actuales = guardado[seasonNumber] || [];
-      const completa = episodeCount>0 && actuales.length >= episodeCount;
-      guardado[seasonNumber] = completa ? [] : Array.from({length:episodeCount},(_,i)=>i+1);
+      const emitidos = _emitidosTemporada(seasonNumber, episodeCount);   // los que aún no se han emitido no se marcan
+      const completa = emitidos>0 && actuales.length >= emitidos;
+      if(!completa && !emitidos) return;
+      guardado[seasonNumber] = completa ? [] : Array.from({length:emitidos},(_,i)=>i+1);
       if(!completa && !patchEpisodiosConVistoAuto(guardado).visto) _celebrar(`Temporada ${seasonNumber} completada`, false);
       window.episodiosVistosGuardado = guardado;
       renderProgresoTemporadas();
@@ -1097,7 +1107,7 @@
       const episodios = window.episodiosCache?.[seasonNumber] || [];
       if(window._calorTemps) _pintarCalor(window._calorTemps);   // el mapa marca los vistos al día
       if(!episodios.length){ cont.innerHTML = '<span style="color:var(--k-767973);font-size:12px">Todavía no hay episodios listados para esta temporada.</span>'; return; }
-      const hoyISO = new Date().toISOString().slice(0,10);
+      const hoyISO = _hoyISO();
       const mejores = _mejoresEpisodios(episodios, episodios.length > 12 ? 3 : 2);
       const ico = {
         visto:'<svg class="ep-on" viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>',
@@ -1131,7 +1141,7 @@
       }).join('');
     }
     // Nota de episodio: con pocos votos en TMDB no es fiable, así que no se enseña
-    function _notaFiable(ep){ return ep && ep.vote_count >= 5 && ep.vote_average > 0 && (!ep.air_date || ep.air_date <= new Date().toISOString().slice(0,10)); }
+    function _notaFiable(ep){ return ep && ep.vote_count >= 5 && ep.vote_average > 0 && (!ep.air_date || ep.air_date <= _hoyISO()); }
     function _mejoresEpisodios(eps, n){
       const conNota = eps.filter(_notaFiable);
       if(conNota.length < 4) return new Set();
@@ -1229,7 +1239,7 @@
       try{ localStorage.setItem(NOTAS_TEMP_LS, JSON.stringify(o)); }catch(e){}
       if(!sesionActual) return;
       clearTimeout(_notasTempT);
-      _notasTempT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_notas_temp: o } }); }catch(e){} }, 600);
+      _notasTempT = setTimeout(async ()=>{ try{ await _metaSubir('cm_notas_temp', o, NOTAS_TEMP_LS); }catch(e){} }, 600);
     }
     function notasTempDesdeCuenta(){
       const r = sesionActual && sesionActual.user && sesionActual.user.user_metadata && sesionActual.user.user_metadata.cm_notas_temp;
@@ -1583,7 +1593,7 @@
         let comunes = [...new Set([g[0], ...g.filter(x=>a.con.includes(x))])].filter(x=>x!=null && !a.sin.includes(x)).slice(0,2);
         if(!comunes.length) comunes = a.con.slice(0,1);
         const sin = a.sin.concat(t==='tv' ? TV_FUERA : []);
-        url = `/discover/${t}&language=es-ES&with_genres=${comunes.join(',')}${sin.length?`&without_genres=${sin.join(',')}`:''}&vote_count.gte=${t==='tv'?150:400}&vote_average.gte=7&${t==='tv'?'first_air_date':'primary_release_date'}.lte=${new Date().toISOString().slice(0,10)}&sort_by=vote_count.desc&page=1`;
+        url = `/discover/${t}&language=es-ES&with_genres=${comunes.join(',')}${sin.length?`&without_genres=${sin.join(',')}`:''}&vote_count.gte=${t==='tv'?150:400}&vote_average.gte=7&${t==='tv'?'first_air_date':'primary_release_date'}.lte=${_hoyISO()}&sort_by=vote_count.desc&page=1`;
         if(m==='romantico'){ const kw = await _idPalabraClave('romance'); if(kw) url += `&with_keywords=${kw}`; }
         titulo = `${FADN_ETIQUETA[m]}, como ${_escHtml(p.title)}`; mood = m;
       } else {
@@ -1599,7 +1609,7 @@
         if(mood){
           // Primero, lo que TMDB recomienda a partir de ESTE título, ordenado por cuánto encaja en ese ánimo
           const pags = await Promise.all([`/${t}/${p.id}/recommendations&language=es-ES&page=1`, `/${t}/${p.id}/recommendations&language=es-ES&page=2`, `/${t}/${p.id}/similar&language=es-ES&page=1`].map(u=>_tmdbJson(u).catch(()=>({}))));
-          const ya = new Set(), hoy = new Date().toISOString().slice(0,10);
+          const ya = new Set(), hoy = _hoyISO();
           // Parecido de géneros con ESTE título (Drama cuenta poco: casi todo lo es) e idioma: en series, TMDB cuela
           // telenovelas y culebrones con solo compartir «Drama»; se exige compartir algo más y mismo idioma (o inglés)
           const base = (window._fadnBase && window._fadnBase.d) || {}, gBase = new Set((base.genres||[]).map(x=>Number(x.id)));

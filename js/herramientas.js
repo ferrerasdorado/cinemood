@@ -39,14 +39,14 @@
       else if(idiomas[0]){ const l = idiomas[0].k.slice(1); out.push({k:`mez-l${l}`, t:`Cine en ${_idioma(l)} para ti`, q:`with_original_language=${l}&sort_by=vote_count.desc&vote_count.gte=80`}); }
       const gd = gens[1] || gens[0];
       if(gd && decadas[0]){ const g = gd.k.slice(1), d = Number(decadas[0].k.slice(1)); out.push({k:`mez-g${g}-e${d}`, t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)} de los ${d<2000 ? String(d).slice(2) : d}`, q:`with_genres=${g}&primary_release_date.gte=${d}-01-01&primary_release_date.lte=${d+9}-12-31&sort_by=vote_count.desc&vote_count.gte=100`}); }
-      if(dirs[0] && nomDir[dirs[0].k.slice(1)]){ const id = dirs[0].k.slice(1); out.push({k:`mez-d${id}`, t:`Más de ${nomDir[id]}`, q:`with_crew=${id}&sort_by=popularity.desc&vote_count.gte=40&vote_average.gte=6&primary_release_date.lte=${new Date().toISOString().slice(0,10)}`}); }
+      if(dirs[0] && nomDir[dirs[0].k.slice(1)]){ const id = dirs[0].k.slice(1); out.push({k:`mez-d${id}`, t:`Más de ${nomDir[id]}`, q:`with_crew=${id}&sort_by=popularity.desc&vote_count.gte=40&vote_average.gte=6&primary_release_date.lte=${_hoyISO()}`}); }
       return out.slice(0, 4);
     }
     async function _descMezcla(def, prov, pg){
       const pq = _descProvQ(prov);
       const pags = await Promise.all([1,2].map(n=>_tmdbJson(`/discover/movie&language=es-ES&${def.q}${pq}&without_genres=99,10770&page=${(pg-1)*2+n}`).catch(()=>({}))));
       const vistos = window.idsVistosSet || new Set();
-      const hoy = new Date().toISOString().slice(0,10);
+      const hoy = _hoyISO();
       const lista = pags.flatMap(d=>d.results||[]).filter(x=>x.poster_path && !vistos.has(`${x.id}-movie`) && !esOculta(x.id, 'movie')
           && x.release_date && x.release_date<=hoy && (x.vote_count||0)>=40 && (x.vote_average||0)>=6)
         .map(x=>({...x, _tipo:'movie', title:x.title, release_date:x.release_date}))
@@ -265,7 +265,7 @@
     function expRestablecer(){ const o = _expEstado(); _expGuardar({...EXP_BASE, tipo:o.tipo, orden:o.orden, provDesc:o.provDesc}); window._expPanel = ''; _expPintarFiltros(); explorar(); }
     // La consulta a TMDB: los filtros y un orden (en «Para ti» y «Nota prevista» se parte de las más populares)
     function _expRuta(o, pg){
-      const t = o.tipo, fecha = t==='movie' ? 'primary_release_date' : 'first_air_date', hoy = new Date().toISOString().slice(0,10), p = [];
+      const t = o.tipo, fecha = t==='movie' ? 'primary_release_date' : 'first_air_date', hoy = _hoyISO(), p = [];
       const pagadas = o.plats.filter(x=>x!=='gratis');
       if(o.plats.includes('gratis') && !pagadas.length) p.push('watch_region=ES&with_watch_monetization_types=free|ads');
       else if(pagadas.length) p.push(`watch_region=ES&with_watch_providers=${pagadas.join('|')}&with_watch_monetization_types=${o.plats.includes('gratis') ? 'flatrate|free|ads' : 'flatrate'}`);

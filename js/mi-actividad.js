@@ -11,7 +11,7 @@
       window._ocultasSet = new Set(a);
       if(!sesionActual) return;
       clearTimeout(_ocultasT);
-      _ocultasT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_ocultas: a } }); }catch(e){} }, 600);
+      _ocultasT = setTimeout(async ()=>{ try{ await _metaSubir('cm_ocultas', a, OCULTAS_LS); }catch(e){} }, 600);
     }
     function ocultasDesdeCuenta(){
       const r = sesionActual && sesionActual.user && sesionActual.user.user_metadata && sesionActual.user.user_metadata.cm_ocultas;
@@ -113,7 +113,7 @@
     // ── HOY EN EL CINE: qué se estrenó tal día como hoy hace 1, 5, 10… 70 años (se calcula una vez al día) ──
     async function cargarHoyEnCine(){
       const box = document.getElementById('hoy-cine'); if(!box || !sesionActual) return;
-      const hoy = new Date(), dia = hoy.toISOString().slice(0,10), md = dia.slice(5);
+      const hoy = new Date(), dia = _fechaLocal(hoy), md = dia.slice(5);
       const clave = 'cm:hoyCine:'+dia;
       let lista = null;
       try{ lista = JSON.parse(localStorage.getItem(clave)||'null'); }catch(e){}
@@ -203,7 +203,7 @@
       try{ localStorage.setItem(RANKING_LS, JSON.stringify(o)); }catch(e){}
       if(!sesionActual) return;
       clearTimeout(_rankingT);
-      _rankingT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_ranking: o } }); }catch(e){} }, 800);
+      _rankingT = setTimeout(async ()=>{ try{ await _metaSubir('cm_ranking', o, RANKING_LS); }catch(e){} }, 800);
     }
     function rankingDesdeCuenta(){
       const r = sesionActual && sesionActual.user && sesionActual.user.user_metadata && sesionActual.user.user_metadata.cm_ranking;

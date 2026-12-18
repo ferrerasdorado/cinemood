@@ -94,7 +94,6 @@
       try{ const {error} = await sb.from('mi_biblioteca').select('historial').limit(1); _histOk = !error; }catch(e){ _histOk = false; }
       return _histOk;
     }
-    const _hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
     function _histNorm(h){
       h = h && typeof h==='object' ? h : {};
       return {v: Array.isArray(h.v) ? h.v.filter(x=>x && typeof x==='object') : [], rev: h.rev && typeof h.rev==='object' ? {f:h.rev.f||null, eps:h.rev.eps||{}} : null, salt: h.salt && typeof h.salt==='object' ? h.salt : {}};
@@ -256,7 +255,7 @@
     function _epProgDe(s, e){ const x = window._epProg; return x && x.p===peliculaActual ? x.m[`${s}-${e}`] : null; }
     function _epSaltado(s, e){ const h = window._histFicha; return !!(h && h.salt && (h.salt[s]||[]).includes(e)); }
     function _epEmitido(s, ep){
-      const hoy = new Date().toISOString().slice(0,10);
+      const hoy = _hoyISO();
       if(ep && ep.air_date) return ep.air_date <= hoy;
       const u = (window.serieDetalleActual||{}).last_episode_to_air, e = ep ? ep.episode_number : 0;
       return !!u && (s < u.season_number || (s===u.season_number && e <= u.episode_number));

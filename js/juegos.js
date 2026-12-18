@@ -280,7 +280,7 @@
     }
     const _fechaCorta = f => new Date(f+'T12:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'short'});
     async function _pintarSiguientesEpisodios(lista){
-      const hoyISO = new Date().toISOString().slice(0,10);
+      const hoyISO = _hoyISO();
       await _fetchEnLotes(lista.map((it,i)=>({it,i})), async ({it,i})=>{
         const el = document.getElementById(`cv-ep-${i}`); if(!el) return;
         try{
@@ -353,7 +353,7 @@
     }
     async function cargarAvisosSeries(){
       const box = document.getElementById('avisos-series'); if(!box || !sesionActual) return;
-      const hoy = new Date(), hoyISO = hoy.toISOString().slice(0,10), clave = 'cm:avisosSeries';
+      const hoy = new Date(), hoyISO = _fechaLocal(hoy), clave = 'cm:avisosSeries';
       let cache = null; try{ cache = JSON.parse(localStorage.getItem(clave)||'null'); }catch(e){}
       let avisos;
       if(cache && cache.fecha===hoyISO && cache.uid===sesionActual.user.id) avisos = cache.avisos;

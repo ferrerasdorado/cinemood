@@ -221,7 +221,7 @@
     }
     // Capítulos de una temporada con nombre y fecha (los que aún no se han emitido no se pueden pedir)
     async function _nasEpisodiosTemporada(serieId, temporada, totalFicha){
-      const hoy = new Date().toISOString().slice(0,10);
+      const hoy = _hoyISO();
       try{
         const d = await _tmdbCacheado(`/tv/${serieId}/season/${temporada}&language=es-ES`);
         const eps = (d && d.episodes || []).filter(e=>e.episode_number>0);

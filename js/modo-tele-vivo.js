@@ -15,7 +15,7 @@
           || matchMedia('(prefers-reduced-motion: reduce)').matches;
       }catch(e){ return false; }
     })();
-    const _mtHoy = ()=>new Date().toISOString().slice(0,10);
+    const _mtHoy = ()=>_hoyISO();
     const _mtDur = min => min ? (min>=60 ? `${Math.floor(min/60)} h ${min%60} min` : `${min} min`) : '';
     // La ficha completa (la misma petición que usa la ficha, así ya está en caché al abrirla)
     const _mtRutaFicha = it => `/${it.tipo}/${it.id}&language=es-ES&append_to_response=credits,recommendations,${it.tipo==='tv'?'content_ratings':'release_dates'}`;
@@ -663,7 +663,7 @@
     const _MT_K_PELIS = 'with_genres=16&without_genres=27,80,53,10752&without_keywords=210024&certification_country=US&certification.lte=PG&vote_count.gte=40';
     const _MT_K_PEQUES = 'with_genres=16&without_keywords=210024&certification_country=US&certification.lte=G&vote_count.gte=20';
     const _MT_K_SERIES = 'with_genres=16,10762&without_keywords=210024&vote_count.gte=5';
-    const _mtHace = a=>{ const d = new Date(); d.setFullYear(d.getFullYear()-a); return d.toISOString().slice(0,10); };
+    const _mtHace = a=>{ const d = new Date(); d.setFullYear(d.getFullYear()-a); return _fechaLocal(d); };
     function _mtKidsQ(tipo, base, extra='', pags=1){
       const ruta = p=>{ let q = `/discover/${tipo}&language=es-ES&include_adult=false&${base}${extra?'&'+extra:''}`; if(!/sort_by=/.test(q)) q += '&sort_by=popularity.desc'; return q + (p>1 ? `&page=${p}` : ''); };
       return Promise.all(Array.from({length:pags},(_,k)=>_mtJ(ruta(k+1)).then(d=>_mtLista(d, tipo)).catch(()=>[])))

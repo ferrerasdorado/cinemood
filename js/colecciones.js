@@ -54,7 +54,7 @@
       try{ localStorage.setItem(COL_ORDEN_LS, JSON.stringify(m)); }catch(e){}
       if(!sesionActual) return;
       clearTimeout(_colOrdenT);
-      _colOrdenT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_col_orden: m } }); }catch(e){} }, 600);
+      _colOrdenT = setTimeout(async ()=>{ try{ await _metaSubir('cm_col_orden', m, COL_ORDEN_LS); }catch(e){} }, 600);
     }
     function colOrdenDesdeCuenta(){
       const r = sesionActual && sesionActual.user && sesionActual.user.user_metadata && sesionActual.user.user_metadata.cm_col_orden;
@@ -275,7 +275,7 @@
       try{ localStorage.setItem(EN_CURSO_LS, JSON.stringify(m)); }catch(e){}
       if(!sesionActual) return;
       clearTimeout(_enCursoSyncT);
-      _enCursoSyncT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_en_curso: m } }); }catch(e){} }, 600);
+      _enCursoSyncT = setTimeout(async ()=>{ try{ await _metaSubir('cm_en_curso', m, EN_CURSO_LS); }catch(e){} }, 600);
     }
     // Al iniciar sesión: lo guardado en la cuenta manda (así se ve igual en todos tus dispositivos)
     function enCursoDesdeCuenta(){

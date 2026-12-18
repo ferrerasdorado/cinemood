@@ -5,7 +5,7 @@
     function _nocheOpts(){
       let o = null; try{ o = JSON.parse(localStorage.getItem('cm:noche')||'null'); }catch(e){}
       o = o || {}; const prov = _descPlataforma();
-      return {min: [0,90,120,150].includes(o.min) ? o.min : 0, tipo: ['movie','tv','todo'].includes(o.tipo) ? o.tipo : 'todo', plats: Array.isArray(o.plats) ? o.plats : (prov ? [prov] : [])};
+      return {min: [0,90,120,150].includes(o.min) ? o.min : 0, tipo: ['movie','tv','todo'].includes(o.tipo) ? o.tipo : 'todo', plats: Array.isArray(o.plats) ? o.plats : (prov && prov!=='gratis' ? prov.split('|') : [])};   // «Mis plataformas» llega como «8|119»: una a una
     }
     function _nocheMomento(){ const h = new Date().getHours(); return h<6 ? 'Esta noche' : h<14 ? 'Hoy' : h<20 ? 'Esta tarde' : 'Esta noche'; }
     const _nocheHora = min => { const d = new Date(Date.now()+min*60e3); return d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}); };
@@ -52,7 +52,7 @@
         [1,2,3].forEach(pg=>rutas.push([t, `/discover/${t}&language=es-ES${pq}${rt}&without_genres=${sin}&sort_by=popularity.desc&vote_count.gte=${t==='movie'?150:80}&page=${pg}`]));
         [1,2].forEach(pg=>rutas.push([t, `/discover/${t}&language=es-ES${pq}${rt}&without_genres=${sin}&sort_by=vote_average.desc&vote_count.gte=${t==='movie'?600:250}&page=${pg}`]));
         // lo nuevo de los últimos 4 meses, para que no salga siempre lo mismo
-        const f = t==='movie' ? 'primary_release_date' : 'first_air_date', hoy = new Date().toISOString().slice(0,10), desde = new Date(Date.now()-120*864e5).toISOString().slice(0,10);
+        const f = t==='movie' ? 'primary_release_date' : 'first_air_date', hoy = _hoyISO(), desde = new Date(Date.now()-120*864e5).toISOString().slice(0,10);
         rutas.push([t+':nuevo', `/discover/${t}&language=es-ES${pq}${rt}&without_genres=${sin}&sort_by=popularity.desc&${f}.gte=${desde}&${f}.lte=${hoy}&vote_count.gte=${t==='movie'?30:15}&page=1`]);
       });
       // «Para ti»: recomendaciones a partir de lo que más te ha gustado (luego se mira que estén en tus plataformas)

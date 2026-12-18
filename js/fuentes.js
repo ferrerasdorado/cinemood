@@ -300,7 +300,7 @@
           rotas.size && !ctx.nas ? _fEl('button',{type:'button',class:'fte-link',onclick:()=>{ _fteRestaurarRotas(); rotas = new Set(); pintar(); }},`Restaurar rotas (${rotas.size})`) : null,
           _fEl('div',{class:'fte-addons'}, ...estadoAddons)].filter(Boolean));
         const vistos = lista.slice(0, mostrar);
-        if(!ctx.nas) window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no').map(r=>({s:r.s, a:r.a}));
+        if(!ctx.nas) window._fteReproduciblesK = _progKey(ctx), window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no').map(r=>({s:r.s, a:r.a}));
         listaUI.replaceChildren(...vistos.map(r=>_fteTarjeta(r, ctx)));
         if(!lista.length) listaUI.append(_fEl('p',{class:'fte-msg fte-vacio'},
           pend ? 'Esperando a los addons…' :
@@ -564,7 +564,7 @@
         return 'lista';
       }
       // El reproductor usa esta lista para pasar solo a la siguiente si una no arranca (como en la tele)
-      window._fteReproducibles = lista.map(r=>({s:r.s, a:r.a}));
+      window._fteReproducibles = lista.map(r=>({s:r.s, a:r.a})); window._fteReproduciblesK = _progKey(ctx);
       window._visorAuto = null;
       let r = lista[0];
       decir('Empezando…');

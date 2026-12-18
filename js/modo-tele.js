@@ -432,7 +432,7 @@
         const img = new Image(); img.alt = ''; img.className = 'mt-hero-img';
         img.src = _MT_IMG + _mtFondoTam() + it.fondo;
         img.onload = ()=>{ fondo.replaceChildren(img); requestAnimationFrame(()=>img.classList.add('on')); };
-        const pct = Math.round(it.voto*10), hoy = new Date().toISOString().slice(0,10);
+        const pct = Math.round(it.voto*10), hoy = _hoyISO();
         const lbl = it.fecha > hoy ? 'Próximamente' : etiqueta(i);
         const tituloEl = _mtE('h2',{class:'mt-hero-titulo'}, it.titulo);
         info.replaceChildren(
@@ -769,7 +769,7 @@
         eps.replaceChildren(...Array.from({length:4},()=>_mtE('div',{class:'mt-ancha mt-esqueleto'}, _mtE('div',{class:'mt-ancha-img'}))));
         let d; try{ d = await _mtJ(`/tv/${f.it.id}/season/${n}&language=es-ES`); }catch(e){ eps.replaceChildren(_mtE('p',{class:'mt-sub'},'No se pudieron cargar los capítulos.')); return; }
         if(MT.ficha!==f) return;
-        const hoy = new Date().toISOString().slice(0,10);
+        const hoy = _hoyISO();
         eps.replaceChildren(...(d.episodes||[]).map(ep=>{
           const futuro = ep.air_date && ep.air_date > hoy;
           const actual = !!f.empezada && f.season===n && f.episode===ep.episode_number;

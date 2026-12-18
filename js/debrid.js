@@ -88,8 +88,8 @@
         }catch(e){
           if(turno!==window._adbTurno) return;
           // Como en la tele: se pasa sola a la siguiente de la lista (hasta 3 veces)
-          const lista = window._fteReproducibles || [], i = lista.findIndex(x=>x.s===s);
           const k = typeof _progKey==='function' ? _progKey(ctx) : '';
+          const lista = window._fteReproduciblesK===k ? (window._fteReproducibles || []) : [], i = lista.findIndex(x=>x.s===s);
           const auto = window._visorAuto && window._visorAuto.k===k ? window._visorAuto : (window._visorAuto = {k, n:0});
           const otra = i>=0 ? lista.slice(i+1)[0] : null;
           if(otra && auto.n < 3){ auto.n++; _aviso(e.message+' Probando otra…'); return window.reproducirFuente(otra.s, {...ctx, fuente: otra.s.name || otra.a.nombre}); }

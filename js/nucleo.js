@@ -5,7 +5,47 @@
     const SUPABASE_URL = 'https://qdkoksbclukpdvhgrucg.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_mEC3C3ZxRmSk8EKSm0HTSw_73a4bOMt';
     let sesionActual = null;
-
+    // Enlace de «¿Olvidaste tu contraseña?»: se mira antes de crear el cliente de Supabase, que limpia la dirección
+    // y avisa de PASSWORD_RECOVERY antes de que la app esté escuchando
+    window._cmRecuperacion = /type=recovery/.test(location.hash + location.search);
+    // Fechas en la hora de aquí (toISOString da la de Greenwich: entre las 0 y las 2 h, «hoy» salía como ayer)
+    function _fechaLocal(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function _hoyISO(){ return _fechaLocal(new Date()); }
+    // Datos guardados en la cuenta (user_metadata): cada aparato sube solo lo que ha cambiado él sobre lo que hay
+    // ahora en la nube. Antes subía su copia entera y borraba lo que otro aparato había guardado entretanto.
+    const _metaBase = {};
+    function _metaFusionar(base, mio, nube){
+      const J = x=>JSON.stringify(x);
+      if(Array.isArray(mio) && Array.isArray(nube)){
+        const b = new Set((Array.isArray(base)?base:[]).map(J)), m = new Set(mio.map(J));
+        const res = nube.filter(x=>!(b.has(J(x)) && !m.has(J(x))));   // quitados aquí
+        const ya = new Set(res.map(J));
+        mio.forEach(x=>{ if(!b.has(J(x)) && !ya.has(J(x))) res.push(x); });   // añadidos aquí
+        return res;
+      }
+      if(mio && nube && typeof mio==='object' && typeof nube==='object' && !Array.isArray(mio) && !Array.isArray(nube)){
+        const b = base && typeof base==='object' && !Array.isArray(base) ? base : {}, res = {...nube};
+        new Set([...Object.keys(b), ...Object.keys(mio)]).forEach(k=>{
+          if(!(k in mio)){ if(k in b) delete res[k]; return; }
+          if(J(mio[k])===J(b[k])) return;   // no lo has tocado aquí: manda la nube
+          res[k] = k in nube ? _metaFusionar(b[k], mio[k], nube[k]) : mio[k];
+        });
+        return res;
+      }
+      return mio;
+    }
+    async function _metaSubir(clave, valor, lsClave){
+      let nube;
+      try{ const {data, error} = await sb.auth.getUser(); if(!error && data && data.user) nube = (data.user.user_metadata||{})[clave]; }catch(e){}
+      const base = clave in _metaBase ? _metaBase[clave] : sesionActual?.user?.user_metadata?.[clave];
+      const fus = nube===undefined || nube===null ? valor : _metaFusionar(base, valor, nube);
+      const {data, error} = await sb.auth.updateUser({ data: { [clave]: fus } });
+      if(error) return;
+      _metaBase[clave] = JSON.parse(JSON.stringify(fus));
+      if(data && data.user && sesionActual && sesionActual.user && sesionActual.user.id===data.user.id) sesionActual.user = data.user;
+      if(lsClave && JSON.stringify(fus)!==JSON.stringify(valor)){ try{ localStorage.setItem(lsClave, JSON.stringify(fus)); }catch(e){} }
+      if(clave==='cm_ocultas' && Array.isArray(fus)) window._ocultasSet = new Set(fus);
+    }
     // Lo que se guarda en este aparato y es de una persona lleva su cuenta y su perfil en la clave:
     // así dos perfiles (o dos cuentas) en el mismo navegador no se pisan el progreso, las búsquedas ni Descubre.
     // Al cerrar sesión se borra todo lo que empieza por «cm:» salvo las preferencias del aparato (rutas.js · logout).
@@ -45,8 +85,16 @@
       const p = sb.from('cm_permitidos').select('user_id').eq('user_id', uid).maybeSingle()
         .then(({data, error})=>{ if(error) throw error; return !!data; });
       _cmPermitidoCache.set(uid, p);
-      try{ return await p; }catch(e){ _cmPermitidoCache.delete(uid); return false; }
+      try{ return await p; }catch(e){ _cmPermitidoCache.delete(uid); if(_cmEsRed(e)) throw e; return false; }
     }
+    // ¿Es un fallo de conexión (y no que la cuenta no pueda entrar)?
+    function _cmEsRed(e){
+      if(typeof navigator!=='undefined' && navigator.onLine===false) return true;
+      if(!e) return false;
+      if(e.status===0 || e.name==='AuthRetryableFetchError') return true;
+      return /failed to fetch|load failed|networkerror|network request failed|fetch/i.test(String(e.message||e));
+    }
+    const _cmVerificadaK = uid => `cm:u:${uid}:verificada`;
     let _cmTurnoSesion = 0;
     async function _cmAplicarSesion(session){
       const turno = ++_cmTurnoSesion;
@@ -59,6 +107,7 @@
       try{
         // Comprueba la identidad en Auth; no basta el objeto guardado en el navegador.
         const { data, error } = await sb.auth.getUser(session.access_token);
+        if(error && _cmEsRed(error)) throw error;   // sin conexión: no es que la cuenta no pueda entrar
         const permitido = !error && data?.user && data.user.id === session.user?.id && await _cmPermitido(data.user.id);
         if(turno !== _cmTurnoSesion) return;
         if(!permitido){
@@ -69,6 +118,7 @@
           return;
         }
         sesionActual = {...session,user:data.user};
+        try{ localStorage.setItem(_cmVerificadaK(data.user.id), '1'); }catch(e){}
         // Antes de pintar nada: si no, cualquier consulta que ya filtre por perfil_id saldría con
         // perfilActivo todavía a null (perfil_id=eq.null → cero filas, y encima se podría cachear vacío)
         await perfilesCargar();
@@ -78,10 +128,22 @@
         actualizarUICuenta();
       }catch(e){
         if(turno !== _cmTurnoSesion) return;
+        // Sin conexión y con una cuenta que ya entró en este aparato: se sigue con lo guardado y se comprueba al volver la red
+        let verificada = false; try{ verificada = !!session.user?.id && localStorage.getItem(_cmVerificadaK(session.user.id))==='1'; }catch(_){}
+        if(_cmEsRed(e) && verificada){
+          sesionActual = {...session};
+          await perfilesCargar();
+          if(turno !== _cmTurnoSesion) return;
+          _gateAplicar();
+          actualizarUICuenta();
+          _aviso('Sin conexión: se muestra lo guardado en este aparato.', true);
+          window.addEventListener('online', ()=>{ sb.auth.getSession().then(({data})=>{ if(data && data.session) _cmAplicarSesion(data.session); }).catch(()=>{}); }, {once:true});
+          return;
+        }
         sesionActual = null;
         perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
         _gateAplicar();
-        document.getElementById('gate-error').textContent='No se pudo verificar la sesión. Revisa tu conexión y vuelve a entrar.';
+        document.getElementById('gate-error').textContent = _cmEsRed(e) ? 'Sin conexión. Vuelve a intentarlo cuando tengas red.' : 'No se pudo verificar la sesión. Revisa tu conexión y vuelve a entrar.';
       }
     }
     let peliculaActual = null;

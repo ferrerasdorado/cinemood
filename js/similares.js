@@ -898,7 +898,7 @@
     // Solo se muestra en películas recientes o por estrenar: en las antiguas no aporta nada.
     function _pintarEstreno(paises, el){
       const fechas = (c, tipos) => ((paises.find(r=>r.iso_3166_1===c)||{}).release_dates||[]).filter(x=>tipos.includes(x.type) && x.release_date).map(x=>x.release_date.slice(0,10)).sort();
-      const hoy = new Date().toISOString().slice(0,10);
+      const hoy = _hoyISO();
       const dias = f => Math.round((new Date(f+'T12:00:00') - new Date(hoy+'T12:00:00'))/86400000);
       const cineES = fechas('ES',[3])[0] || fechas('ES',[2])[0];
       const cineRef = cineES || fechas('US',[3])[0] || paises.flatMap(r=>(r.release_dates||[]).filter(x=>x.type===3).map(x=>x.release_date.slice(0,10))).sort()[0];

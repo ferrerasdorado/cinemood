@@ -400,6 +400,7 @@
       let data; try{ ({data} = await sb.auth.getSession()); }catch(e){ data = {session:null}; }
       await _cmAplicarSesion(data?.session);
       clearTimeout(espera); window._gateListo = true;
+      if(window._cmRecuperacion && sesionActual){ window._cmRecuperacion = false; irA('p-nueva-password'); }
       sb.auth.onAuthStateChange((event, session)=>{
         if(event === 'INITIAL_SESSION') return; // ya comprobada arriba con getSession()
         if(event === 'SIGNED_OUT'){ location.reload(); return; } // se limpia todo lo que hubiera en memoria
@@ -594,7 +595,7 @@
     // {temporada:[1..n]} con todos los capítulos ya emitidos (sin especiales), sumados a los que ya tuvieras
     function _episodiosEmitidosTodos(previos){
       const d = window.serieDetalleActual; if(!d || !d.seasons || !peliculaActual || d.id!==peliculaActual.id) return null;
-      const prox = d.next_episode_to_air, hoy = new Date().toISOString().slice(0,10);
+      const prox = d.next_episode_to_air, hoy = _hoyISO();
       const futuro = prox && prox.air_date && prox.air_date > hoy;
       const res = {};
       d.seasons.filter(t=>t.season_number>0).forEach(t=>{
@@ -611,6 +612,17 @@
       const todos = _episodiosEmitidosTodos({}); if(!todos) return;
       window._vistaSinCaps = null; window.episodiosVistosGuardado = todos;
       sb.from('mi_biblioteca').update({episodios_vistos: todos}).eq('id', v.id).then(({error})=>{ if(error) console.error(error); else cargarContinuarViendo(); });
+    }
+    // base = lo que leíste al abrir la ficha; mio = cómo lo has dejado; nube = lo que hay ahora (quizá con cambios de otro aparato)
+    function _epsFusionar(base, mio, nube){
+      const res = {}, temps = new Set([...Object.keys(base||{}), ...Object.keys(mio||{}), ...Object.keys(nube||{})]);
+      temps.forEach(t=>{
+        const b = new Set((base||{})[t]||[]), m = new Set((mio||{})[t]||[]), s = new Set((nube||{})[t]||[]);
+        m.forEach(e=>{ if(!b.has(e)) s.add(e); });   // marcados aquí
+        b.forEach(e=>{ if(!m.has(e)) s.delete(e); });   // desmarcados aquí
+        res[t] = [...s].sort((x,y)=>x-y);
+      });
+      return res;
     }
     async function upsertBiblioteca(patch, deshacer){
       if(!sesionActual){ mostrarCuenta(); return; }
@@ -631,15 +643,29 @@
         titulo: p.title, poster_path: p.poster_path,
         anio: p.release_date ? p.release_date.substring(0,4) : ''
       };
+      // Capítulos: se aplica solo lo que has cambiado aquí sobre lo que hay ahora en la nube.
+      // Si no, con la ficha abierta en el móvil se borraría lo que acabas de marcar en la tele.
+      if('episodios_vistos' in patch && window._epsBase && window._epsBase.p===p){
+        try{
+          const {data, error:e1} = await sb.from('mi_biblioteca').select('episodios_vistos')
+            .eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tmdb_id', p.id).eq('tipo', p._tipo).maybeSingle();
+          if(!e1){
+            const fus = _epsFusionar(window._epsBase.eps, patch.episodios_vistos, (data && data.episodios_vistos) || {});
+            patch = {...patch, ...patchEpisodiosConVistoAuto(fus), ...('visto' in patch ? {visto: patch.visto} : {})};
+            if(peliculaActual===p) window.episodiosVistosGuardado = fus;
+          }
+        }catch(e){}
+      }
       const { error } = await sb.from('mi_biblioteca').upsert({...base,...patch}, { onConflict: 'perfil_id,tmdb_id,tipo' });
       if(error){ console.error(error); _aviso('No se ha podido guardar el cambio. Tus datos anteriores se mantienen.', true); return; }
+      if('episodios_vistos' in patch) window._epsBase = {p, eps: JSON.parse(JSON.stringify(patch.episodios_vistos||{}))};
       if(deshacer) _avisoDeshacer(deshacer.texto, _deshacerFila(p._tipo, p.id, _antes, _rk));
       // celebraciones: sello al marcar una película, confeti al terminar una serie o una saga
       if(patch.visto===true && !_antesVisto){
         if(p._tipo==='movie') _selloVista(); else _celebrar(`¡Has terminado ${p.title}!`, true);
       }
       if(patch.visto===true && !_antesVisto && p._tipo==='movie' && window._sagaFicha && window._sagaFicha.p===p){
-        const hoy = new Date().toISOString().slice(0,10), v = new Set([...(window.idsVistosSet||[]), `${p.id}-movie`]);
+        const hoy = _hoyISO(), v = new Set([...(window.idsVistosSet||[]), `${p.id}-movie`]);
         const salidas = window._sagaFicha.partes.filter(x=>x.release_date && x.release_date<=hoy);
         if(salidas.length>1 && salidas.every(x=>v.has(`${x.id}-movie`))) setTimeout(()=>_celebrar(`¡Saga completa! Has visto las ${salidas.length} películas`, true), 900);
       }
@@ -669,6 +695,7 @@
       renderPuntuacionRow(!!fila?.visto, fila?.puntuacion);
       _pintarBotonOcultar(!!fila?.visto);
       window.episodiosVistosGuardado = fila?.episodios_vistos || {};
+      window._epsBase = {p, eps: JSON.parse(JSON.stringify(window.episodiosVistosGuardado))};
       // series que quedaron como «Vista» sin capítulos marcados (de antes de este cambio): se completan
       window._vistaSinCaps = p._tipo==='tv' && fila?.visto && !Object.values(window.episodiosVistosGuardado).some(a=>Array.isArray(a) && a.length) ? {p, id:fila.id} : null;
       _completarVistaSinCapitulos();
@@ -832,7 +859,7 @@
       try{ localStorage.setItem(ABANDONADAS_LS, JSON.stringify(a)); }catch(e){}
       if(!sesionActual) return;
       clearTimeout(_abandonadasT);
-      _abandonadasT = setTimeout(async ()=>{ try{ await sb.auth.updateUser({ data: { cm_abandonadas: a } }); }catch(e){} }, 600);
+      _abandonadasT = setTimeout(async ()=>{ try{ await _metaSubir('cm_abandonadas', a, ABANDONADAS_LS); }catch(e){} }, 600);
     }
     function abandonadasDesdeCuenta(){
       const r = sesionActual && sesionActual.user && sesionActual.user.user_metadata && sesionActual.user.user_metadata.cm_abandonadas;
