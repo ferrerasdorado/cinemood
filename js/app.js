@@ -112,6 +112,41 @@
       new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
       headers.set('Authorization','Bearer '+session.access_token);
       headers.set('apikey',SUPABASE_KEY);
+      // La misma dirección pedida varias veces a la vez (la ficha de una serie se pedía 4 veces) se pide una sola
+      const memo = !(init?.signal) && (init?.method||'GET').toUpperCase()==='GET' && !(input instanceof Request);
+      if(memo){
+        const m = _cmTmdbMemo.get(destino.href);
+        if(m && Date.now()-m.t < 10*60e3){ try{ return (await m.p).clone(); }catch(e){ _cmTmdbMemo.delete(destino.href); } }
+        const p = _cmTmdbPedir(destino, input, init, headers).then(r=>{ if(!r.ok) _cmTmdbMemo.delete(destino.href); return r; });
+        _cmMemoPoner(destino.href, p);
+        p.catch(()=>_cmTmdbMemo.delete(destino.href));
+        return (await p).clone();
+      }
+      return _cmTmdbPedir(destino, input, init, headers);
+    };
+    // ── Memoria de peticiones al catálogo (10 min, como mucho 400) y respuestas «sembradas» desde un paquete ──
+    const _cmTmdbMemo = new Map();
+    function _cmMemoPoner(url, p){
+      _cmTmdbMemo.delete(url); _cmTmdbMemo.set(url, {t:Date.now(), p});
+      while(_cmTmdbMemo.size > 400) _cmTmdbMemo.delete(_cmTmdbMemo.keys().next().value);
+    }
+    // Una petición con muchas partes (append_to_response) deja preparadas las respuestas de cada parte suelta,
+    // con la misma dirección que usa quien las pida: así la ficha sale de 1-2 peticiones en vez de ~25.
+    // partes: {dirección: datos => objeto | undefined}. Si el paquete falla, cada parte se pide por su cuenta.
+    function _tmdbSembrar(rutaPaquete, partes){
+      const url = r => new URL(`${TMDB_PROXY}?path=${r}`, location.href).href;
+      const pq = fetch(`${TMDB_PROXY}?path=${rutaPaquete}`).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); });
+      Object.entries(partes).forEach(([ruta, sacar])=>{
+        const u = url(ruta), m = _cmTmdbMemo.get(u);
+        if(m && Date.now()-m.t < 10*60e3) return;   // ya estaba
+        const p = pq.then(d=>{ const o = sacar(d); if(o===undefined || o===null) throw new Error('sin parte');
+          return new Response(JSON.stringify(o), {status:200, headers:{'content-type':'application/json'}}); });
+        _cmMemoPoner(u, p);
+        p.catch(()=>{ if(_cmTmdbMemo.get(u)?.p===p) _cmTmdbMemo.delete(u); });
+      });
+      return pq;
+    }
+    async function _cmTmdbPedir(destino, input, init, headers){
       // Si el servidor corta por exceso de peticiones (429) o falla un momento (5xx / sin red), espera y reintenta:
       // en el móvil, al abrir listas largas, algunas peticiones fallaban y la ficha se quedaba vacía.
       for(let intento=0;;intento++){
@@ -125,7 +160,7 @@
           await new Promise(res=>setTimeout(res, 700*2**intento + Math.random()*300));
         }
       }
-    };
+    }
     // Año en curso: límite superior de las búsquedas y del selector de años
     const ANIO_ACTUAL = new Date().getFullYear();
     ['year-desde','year-hasta'].forEach(id=>{ document.getElementById(id).max = ANIO_ACTUAL; });
@@ -163,7 +198,7 @@
       if(pend && e.state && e.state.cm){
         window._navPend = null;
         const n = _navEstado(); n.i = e.state.i; n.pila.length = n.i+1;
-        if(!(n.i===0 && pend.p==='p-inicio')){ n.pila[n.i] = {p:pend.p, f:''}; try{ history.replaceState({cm:1, p:pend.p, f:'', i:n.i}, ''); }catch(err){} }
+        if(!(n.i===0 && pend.p==='p-inicio')){ n.pila[n.i] = {p:pend.p, f:''}; try{ history.replaceState({cm:1, p:pend.p, f:'', i:n.i}, '', _navUrl(pend.p, '')); }catch(err){} }
         window._animForzada = 'anim-fundido';
         irA(pend.p, true, true);
         return;

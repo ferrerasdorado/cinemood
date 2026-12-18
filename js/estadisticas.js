@@ -478,7 +478,7 @@
 
         const nombreArchivo = `${(p.title||'pelicula').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')}-cinemood.png`;
         const blob = await new Promise(res=>canvas.toBlob(res,'image/png'));
-        const urlCineMood = `https://ferrerasdorado.github.io/cinemood/?id=${p.id}&tipo=${p._tipo}`;
+        const urlCineMood = `https://cinemood.es/?id=${p.id}&tipo=${p._tipo}`;
         const texto = `${p.title}${anio?` (${anio})`:''} — descúbrela en CineMood`;
 
         let compartido = false;

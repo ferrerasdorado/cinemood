@@ -142,7 +142,7 @@
       const n = hoy.getFullYear() - Number(prin.f.slice(0,4));
       const fecha = new Date(prin.f+'T12:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'long', year:'numeric'});
       const otrasMini = resto.filter(x=>x.poster).slice(0,10);
-      box.innerHTML = `<div class="hc-card" onclick="abrirHoyCine(0)" style="background-image:url(https://image.tmdb.org/t/p/w1280${prin.fondo||prin.poster})">
+      box.innerHTML = `<div class="hc-card" onclick="abrirHoyCine(0)" style="background-image:url(https://image.tmdb.org/t/p/${_TAM_FONDO}${prin.fondo||prin.poster})">
           <div class="hc-in">
             <div class="hc-k">Tal día como hoy · hace ${n} ${n===1?'año':'años'}</div>
             <div class="hc-t">${_escHtml(prin.t)}</div>

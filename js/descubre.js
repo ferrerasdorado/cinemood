@@ -867,7 +867,15 @@
         }
       };
       let res = null;
-      try{ res = await _descDatos(f, 1, r=>pintar(r.lista, true)); }catch(e){}
+      try{ res = await _descDatos(f, 1, r=>pintar(r.lista, true)); }catch(e){
+        // sin red o el catálogo falla: la fila se queda con «Reintentar» en vez de desaparecer
+        const el = document.getElementById(`desc-f-${fi}`);
+        if(!ultima && el && turno===window._descTurno){
+          el.dataset.firma = '';
+          el.replaceChildren(_fEl('button',{type:'button',class:'fte-link desc-reintentar',onclick:()=>{ el.innerHTML = Array(5).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join(''); _descCargarFila(f, fi, turno); }},'No se pudo cargar · Reintentar'));
+          return;
+        }
+      }
       pintar(res && res.lista, false);
       // en «Para ti», las primeras se ordenan con la nota completa (la misma del póster); solo si aún no has movido la fila
       const vis = window._descListas[fi];
@@ -911,7 +919,7 @@
       const p = window._descHero = cands[i];
       const gens = (p.genre_ids||[]).map(_descGenNombre).filter(Boolean).slice(0,2);
       const enLista = (window._descPend||new Set()).has(`${p.id}-${p._tipo}`);
-      hero.innerHTML = `<div class="desc-hero${dir ? ` entra ${dir>0 ? 'desde-der' : 'desde-izq'}` : ''}" style="background-image:url('https://image.tmdb.org/t/p/w1280${p.backdrop_path}')" onclick="descHeroFicha()">
+      hero.innerHTML = `<div class="desc-hero${dir ? ` entra ${dir>0 ? 'desde-der' : 'desde-izq'}` : ''}" style="background-image:url('https://image.tmdb.org/t/p/${_TAM_FONDO}${p.backdrop_path}')" onclick="descHeroFicha()">
         <div class="desc-hero-velo"></div>
         <div class="desc-hero-info">
           <div class="desc-hero-k">${_escHtml(_descHeroKicker(fila, prov))}</div>
@@ -1046,11 +1054,15 @@
         if(window._descTodo!==d) return;
         d.pg++; d.paginas = r.paginas;
         // en las filas fijas (tendencias, cines…) la época y la nota se filtran aquí; en géneros y estudios ya lo hace TMDB
-        const ya = new Set(d.lista.map(x=>x.id)), nuevos = r.lista.filter(x=>!ya.has(x.id) && (d.f.genero || _descPasaFiltro(x)));
+        const K = x=>`${x.id}-${x._tipo||''}`;   // una película y una serie pueden tener el mismo número
+        const ya = new Set(d.lista.map(K)), nuevos = r.lista.filter(x=>!ya.has(K(x)) && (d.f.genero || _descPasaFiltro(x)));
         const desde = d.lista.length; d.lista.push(...nuevos);
         document.getElementById('desc-todo').insertAdjacentHTML('beforeend', nuevos.map((p,i)=>_descTarjetaVista(p, desde+i)).join(''));
         mas.textContent = !d.lista.length ? 'No hay títulos con estos filtros.' : d.pg>=Math.min(d.paginas,20) ? '' : 'Desliza para ver más';
         if(!d.f.genero && nuevos.length<6 && d.pg<Math.min(d.paginas,20)){ d.cargando = false; await _descTodoMas(); return; } // con filtros, se buscan más páginas
-      }catch(e){ mas.textContent = 'No se pudo cargar. Vuelve a intentarlo.'; }
+      }catch(e){
+        // el aviso sigue a la vista, así que el observador no volvería a avisar: se reintenta con un toque
+        mas.replaceChildren(_fEl('button',{type:'button',class:'fte-link',onclick:()=>_descTodoMas()},'No se pudo cargar · Reintentar'));
+      }
       finally{ d.cargando = false; }
     }

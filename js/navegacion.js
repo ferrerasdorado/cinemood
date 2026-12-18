@@ -68,6 +68,15 @@
     }
     // Fichas y páginas de persona llevan su propia clave: así «atrás» vuelve de una película a otra, o de una persona a otra
     function _navClave(id){ return id==='p-detalle' ? _claveFicha() : id==='p-persona' && window._personaArgs ? `persona:${window._personaArgs.id}` : ''; }
+    // Cada ficha tiene su dirección (?id=…&tipo=…, la misma que ya abría _abrirEnlaceDirecto): se puede copiar,
+    // compartir o recargar y abre esa ficha. El resto de pantallas se quedan en la dirección de la app.
+    function _navUrl(id, f){
+      const u = new URL(location.href); u.hash = '';
+      u.searchParams.delete('id'); u.searchParams.delete('tipo');
+      const m = id==='p-detalle' && /^(movie|tv):(\d+)$/.exec(f||'');
+      if(m){ u.searchParams.set('id', m[2]); u.searchParams.set('tipo', m[1]); }
+      return u.pathname + u.search;
+    }
     function _navRegistrar(id, desdeHistorial){
       if(desdeHistorial) return;
       const f = _navClave(id);
@@ -75,7 +84,7 @@
       const n = _navEstado(), cur = n.pila[n.i];
       if(cur && cur.p===id && cur.f===f) return;
       n.pila.length = n.i+1; n.pila.push({p:id, f}); n.i++;
-      try{ history.pushState({cm:1, p:id, f, i:n.i}, ''); }catch(e){}
+      try{ history.pushState({cm:1, p:id, f, i:n.i}, '', _navUrl(id, f)); }catch(e){}
     }
     // Lo que se abre encima de la pantalla (reproductor, fuentes, tráilers, menús, ventanas): «atrás» lo cierra primero
     function _navCapaAbierta(){
@@ -101,7 +110,7 @@
       if(n.i===1){
         irA(id, restaurar, true);
         n.pila.length = 2; n.pila[1] = {p:id, f:''};
-        try{ history.replaceState({cm:1, p:id, f:'', i:1}, ''); }catch(e){}
+        try{ history.replaceState({cm:1, p:id, f:'', i:1}, '', _navUrl(id, '')); }catch(e){}
         return true;
       }
       window._navPend = {p:id}; history.go(-(n.i-1)); return true;

@@ -41,7 +41,7 @@
         let ruta = null;
         if(r){ const d = await _tmdbJson(`/${r.tipo}/${r.id}&language=es-ES`); ruta = d.backdrop_path; }
         if(!ruta) ruta = await _resolverImagenHeroEspecial(e);
-        const m = caja.querySelector('.esp-maraton'); if(ruta && m) m.style.backgroundImage = `url(https://image.tmdb.org/t/p/w1280${ruta})`;
+        const m = caja.querySelector('.esp-maraton'); if(ruta && m) m.style.backgroundImage = `url(https://image.tmdb.org/t/p/${_TAM_FONDO}${ruta})`;
       }catch(err){}
     }
     function espVerSiguiente(){
@@ -97,7 +97,7 @@
         let ruta = null;
         if(r){ const d = await _tmdbJson(`/${r.tipo}/${r.id}&language=es-ES`); ruta = d.backdrop_path; }
         if(!ruta) ruta = await _resolverImagenHeroEspecial(e);
-        const m = box.querySelector('.mt-card'); if(ruta && m) m.style.backgroundImage = `url(https://image.tmdb.org/t/p/w1280${ruta})`;
+        const m = box.querySelector('.mt-card'); if(ruta && m) m.style.backgroundImage = `url(https://image.tmdb.org/t/p/${_TAM_FONDO}${ruta})`;
       }catch(err){}
     }
     // Duración de lo que queda (se guarda en el dispositivo) y fecha estimada de fin según tu ritmo reciente

@@ -758,7 +758,9 @@
       // calibración de «Para ti»: la nota que se vio, la misma sin ajuste y tu primera nota real (solo si se vio la predicción)
       const pf = window._previstaFicha, previa = pv!=null && pf.vista!==false ? {nota_prevista: {p: Math.round(pv*10)/10, b: Math.round((pf.base!=null ? pf.base : pv)*100)/100, r: n, t: Date.now()}} : {};
       await upsertBiblioteca({ visto: true, puntuacion: n, ...previa }, {texto: pv==null ? `Guardada con un ${n}` : `Un ${n}${extra}`, rk});
-      window._modeloNota = null; window._previstaFicha = null;
+      window._modeloNota = null; window._modeloNotaVer = (window._modeloNotaVer||0) + 1; window._modeloNotaCargando = null;
+      if(window._previstaFicha && window._previstaFicha.k===`${p._tipo}:${p.id}`) window._previstaFicha = null;
+      if(peliculaActual!==p) return;   // mientras se guardaba has abierto otra ficha: lo de abajo es de esta
       _pintarMotivos(true, n, true);
       const chip = document.getElementById('d-prevista'); if(chip){ chip.style.display = 'none'; document.getElementById('d-prevista-por').style.display = 'none'; }
     }

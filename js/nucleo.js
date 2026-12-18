@@ -11,6 +11,8 @@
     // Fechas en la hora de aquí (toISOString da la de Greenwich: entre las 0 y las 2 h, «hoy» salía como ayer)
     function _fechaLocal(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function _hoyISO(){ return _fechaLocal(new Date()); }
+    // Tamaño de las imágenes de fondo: w1280 solo si la pantalla lo aprovecha (en el móvil, w780 pesa la mitad y se ve igual)
+    const _TAM_FONDO = (window.innerWidth||0) > 900 ? 'w1280' : 'w780';   // el fondo ocupa el ancho de la pantalla
     // Datos guardados en la cuenta (user_metadata): cada aparato sube solo lo que ha cambiado él sobre lo que hay
     // ahora en la nube. Antes subía su copia entera y borraba lo que otro aparato había guardado entretanto.
     const _metaBase = {};

@@ -144,7 +144,8 @@
       const uid = sesionActual.user.id, perfil = perfilActivo, m = window._modeloNota;
       if(m && m.uid===uid && m.perfil===perfil && Date.now()-m.t < 15*60e3) return m;
       if(window._modeloNotaCargando) return window._modeloNotaCargando;
-      window._modeloNotaCargando = (async()=>{
+      const ver = window._modeloNotaVer || 0;   // si mientras se calcula pones una nota, este cálculo ya no vale
+      const carga = window._modeloNotaCargando = (async()=>{
         let vistos = await _vistosConInfo(false);
         let muestras = vistos.filter(v=>v.puntuacion!=null && v.info);
         const puntuados = vistos.filter(v=>v.puntuacion!=null).length;
@@ -153,7 +154,7 @@
         const nuevo = {uid, perfil, t:Date.now(), muestras, fit:_notaEntrenar(muestras, {temas: !!(dec && dec.on)})};
         const pares = _calPares(vistos); nuevo.calib = CALIB_ACTIVA ? _calMedir(pares) : null;
         if(nuevo.fit && nuevo.calib && nuevo.calib.on) nuevo.fit.calib = _calAjustar(pares);
-        if(sesionActual?.user.id===uid && perfilActivo===perfil){ window._modeloNota = nuevo; setTimeout(_avisosQuizaSubirModelo, 0); }
+        if(sesionActual?.user.id===uid && perfilActivo===perfil && (window._modeloNotaVer||0)===ver){ window._modeloNota = nuevo; setTimeout(_avisosQuizaSubirModelo, 0); }
         // la medición se repite al cambiar tus notas (5 o más) o cada semana, sin frenar nada; si cambia la decisión, el modelo se rehace
         if(NOTA_TEMAS_ACTIVO && (!dec || Math.abs(dec.n - muestras.length)>=5 || Date.now()-dec.t > 7*864e5)) setTimeout(()=>{
           const d = _notaTemasMedir(muestras); if(!d) return;
@@ -166,8 +167,8 @@
           _vistosConInfo(true, null, true).then(()=>{ window._modeloNota = null; }).catch(()=>{});
         }
         return nuevo;
-      })().finally(()=>{ window._modeloNotaCargando = null; });
-      return window._modeloNotaCargando;
+      })().finally(()=>{ if(window._modeloNotaCargando===carga) window._modeloNotaCargando = null; });
+      return carga;
     }
     // ── «A LOS DOS OS ENCANTARÁ»: compara tu predicción con la de otro perfil de la misma cuenta ──
     async function _perfilMuestras(perfilId){

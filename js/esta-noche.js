@@ -108,7 +108,7 @@
     function _nocheTarjeta(x, enInicio){
       const fin = x._tipo==='movie' && x.dur ? `Dura ${formatDuracion(x.dur)} · si empiezas ya, acabas a las ${_nocheHora(x.dur)}` : x._tipo==='tv' ? `Serie${x.temps ? ` de ${x.temps} ${x.temps===1?'temporada':'temporadas'}` : ''}${x.dur ? ` · episodios de ${x.dur} min` : ''}` : '';
       const donde = x.donde.map(d=>`${d.logo ? `<img src="https://image.tmdb.org/t/p/w92${d.logo}" alt="">` : ''}${_escHtml(d.n)}`).join(' · ');
-      const img = x.backdrop_path ? `https://image.tmdb.org/t/p/w1280${x.backdrop_path}` : `https://image.tmdb.org/t/p/w780${x.poster_path}`;
+      const img = x.backdrop_path ? `https://image.tmdb.org/t/p/${_TAM_FONDO}${x.backdrop_path}` : `https://image.tmdb.org/t/p/w780${x.poster_path}`;
       const porque = x.porqueDe ? `Porque te gustó ${_escHtml(x.porqueDe)}` : x.porque.length ? `Porque te suele gustar ${x.porque.map(_escHtml).join(' y ')}` : '';
       const anyo = (x.release_date||'').slice(0,4);
       const genEls = [anyo, ...x.generos.slice(0,2)].filter(Boolean).map(g=>`<span>${_escHtml(g)}</span>`).join('');

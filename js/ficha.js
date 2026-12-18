@@ -111,7 +111,7 @@
         document.getElementById('saga-titulo').textContent = nombre;
         const porAnadir = faltan.filter(x=>!x._pend);
         cont.innerHTML = `
-          <div class="saga-hero" style="background-image:url('https://image.tmdb.org/t/p/w1280${col.backdrop_path||partes[0]?.backdrop_path||''}')">
+          <div class="saga-hero" style="background-image:url('https://image.tmdb.org/t/p/${_TAM_FONDO}${col.backdrop_path||partes[0]?.backdrop_path||''}')">
             <div class="desc-hero-velo"></div>
             <div class="saga-hero-info"><div class="desc-hero-k">Saga · ${lista.length} películas${anios.length ? ` · ${anios[0]}–${anios[anios.length-1]}` : ''}</div><div class="desc-hero-t">${_escHtml(nombre)}</div></div>
           </div>
@@ -564,6 +564,7 @@
       _pintarNotaPrevista(p);
       // La ficha se enseña entera en cuanto llegan los datos principales y la clasificación por edad
       // (datos, clasificación y palabras clave, de donde sale «No te levantes: escenas tras los créditos»)
+      _fichaPaquete(p._tipo, p.id);   // antes que nadie: deja preparadas las partes que piden los de abajo
       const _pDetalles = cargarDetallesCompletos(p.id,p._tipo), _pCalif = cargarCalificacion(p.id,p._tipo), _pCreditos = cargarCreditos(p.id,p._tipo), _pTemas = cargarTemas(p.id,p._tipo);
       Promise.allSettled([_pDetalles, _pCalif, _pTemas]).then(()=>{ if(peliculaActual===p) _fichaDatosListos(); });
       await Promise.all([
@@ -854,11 +855,11 @@
         // si se entró sin póster (enlace directo, algunas listas), el color sale ahora
         if(!window.acentoDetalleActual && d.poster_path) _extraerColorPoster(`https://image.tmdb.org/t/p/w92${d.poster_path}`).then(rgb=>{ if(peliculaActual===p && !window.acentoDetalleActual) _aplicarAcentoDetalle(rgb); });
         { const hb = document.getElementById('d-hero-backdrop');
-          if(d.backdrop_path){ const im = new Image(); im.onload = im.onerror = ()=>{ if(peliculaActual===p){ hb.classList.remove('cargando'); _fichaHeroVideo(p); } }; im.src = `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`; }
+          if(d.backdrop_path){ const im = new Image(); im.onload = im.onerror = ()=>{ if(peliculaActual===p){ hb.classList.remove('cargando'); _fichaHeroVideo(p); } }; im.src = `https://image.tmdb.org/t/p/${_TAM_FONDO}${d.backdrop_path}`; }
           else hb.classList.remove('cargando'); }
         if(d.backdrop_path){
           document.getElementById('d-hero-backdrop-img').style.backgroundImage=
-            `linear-gradient(to bottom, rgba(9,9,11,0.25) 0%, rgba(9,9,11,0.05) 26%, rgba(9,9,11,0.45) 54%, rgba(9,9,11,0.6) 80%, rgba(9,9,11,0.6) 100%), url(https://image.tmdb.org/t/p/w1280${d.backdrop_path})`;
+            `linear-gradient(to bottom, rgba(9,9,11,0.25) 0%, rgba(9,9,11,0.05) 26%, rgba(9,9,11,0.45) 54%, rgba(9,9,11,0.6) 80%, rgba(9,9,11,0.6) 100%), url(https://image.tmdb.org/t/p/${_TAM_FONDO}${d.backdrop_path})`;
         }
         _cargarColeccion(d,tipo);
         _pintarEstadoSerie(d, tipo, p);
@@ -932,6 +933,33 @@
     function formatDuracion(min){if(!min)return null;const h=Math.floor(min/60),m=min%60;return h>0?`${h}h ${m}min`:`${m}min`;}
 
     // ── TEMPORADAS (solo series) ───────────────────────────────────────────
+    // La ficha en una sola petición (append_to_response): datos, reparto, palabras clave, plataformas,
+    // identificadores, clasificación por edad y recomendaciones. Cada parte queda lista con la dirección
+    // que ya usaba quien la pide (js/app.js · _tmdbSembrar), así que el resto del código no cambia.
+    function _fichaPaquete(tipo, id){
+      if(typeof _tmdbSembrar!=='function') return;
+      const edad = tipo==='movie' ? 'release_dates' : 'content_ratings';
+      const ap = ['credits','keywords','watch/providers','external_ids',edad,'recommendations'];
+      const parte = k => d => d && d[k] ? {id:d.id, ...d[k]} : undefined;
+      _tmdbSembrar(`/${tipo}/${id}&language=es-ES&append_to_response=${ap.join(',')}`, {
+        [`/${tipo}/${id}&language=es-ES`]: d => { const o = {...d}; ap.forEach(k=>delete o[k]); return o; },
+        [`/${tipo}/${id}/credits&language=es-ES`]: parte('credits'),
+        [`/${tipo}/${id}/keywords`]: parte('keywords'),
+        [`/${tipo}/${id}/watch/providers`]: parte('watch/providers'),
+        [`/${tipo}/${id}/external_ids`]: parte('external_ids'),
+        [`/${tipo}/${id}/${edad}`]: parte(edad),
+        [`/${tipo}/${id}/recommendations&language=es-ES&page=1`]: parte('recommendations'),
+      }).catch(()=>{});
+    }
+    // Todas las temporadas de una serie en una o dos peticiones (hasta 20 por petición), en vez de una por temporada
+    function _temporadasPaquete(id, nums){
+      if(typeof _tmdbSembrar!=='function') return;
+      for(let i=0; i<nums.length; i+=20){
+        const grupo = nums.slice(i, i+20), partes = {};
+        grupo.forEach(n=>{ partes[`/tv/${id}/season/${n}&language=es-ES`] = d => d && d[`season/${n}`]; });
+        _tmdbSembrar(`/tv/${id}&language=es-ES&append_to_response=${grupo.map(n=>'season/'+n).join(',')}`, partes).catch(()=>{});
+      }
+    }
     async function cargarTemporadas(id){
       const p=peliculaActual;
       try{
@@ -942,6 +970,7 @@
         window.serieDetalleActual = d;
         window.tvIdActual = id;
         window.episodiosCache = {};
+        _temporadasPaquete(id, seasons.map(s=>s.season_number));
         _epProgCargar(p);
         if(typeof _completarVistaSinCapitulos==='function') _completarVistaSinCapitulos();
         renderProgresoTemporadas();

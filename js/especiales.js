@@ -1434,6 +1434,7 @@
         try{
           if(it.tmdb_id){
             const d = await fetch(`${TMDB_PROXY}?path=/${it.tipo}/${it.tmdb_id}&language=es-ES`).then(r=>r.json());
+            if(!d || d.success===false) throw new Error('catálogo');
             ruta = d.backdrop_path || d.poster_path || null;
           } else {
             let r = await fetch(`${TMDB_PROXY}?path=/search/${it.tipo}&language=es-ES&query=${encodeURIComponent(it.t)}${it.y?`&year=${it.y}`:''}`).then(r=>r.json());
@@ -1444,7 +1445,7 @@
             }
             ruta = cand?.backdrop_path || cand?.poster_path || null;
           }
-        }catch(e){ ruta = null; }
+        }catch(e){ return null; }   // un fallo (sin red, sesión caducada) no se recuerda: la próxima vez se vuelve a intentar
       }
       try{ localStorage.setItem(key, ruta || '__none__'); }catch(e){}
       return ruta;
