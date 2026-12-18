@@ -418,6 +418,7 @@
       const p = peliculaActual; if(!p || !div || !items.length) return;
       const pintar = () => [...div.querySelectorAll(':scope > .similar-card')].forEach((c,i)=>{
         const x = items[i], r = x && window._simRazon.get(`${p._tipo}:${p.id}|${x._tipo}:${x.id}`);
+        if(window.similaresActuales && window.similaresActuales[i] !== x) return;   // la fila se ha vuelto a pintar en otro orden
         if(!r || c.querySelector('.sim-razon')) return;
         c.querySelector('.similar-titulo')?.insertAdjacentHTML('afterend', `<div class="sim-razon">${_escHtml(r)}</div>`);
       });
@@ -440,7 +441,9 @@
           const comunes = (info.a||[]).filter(a=>reparto.has(a.id));
           const tuyo = tuyos.find(t=>(t.info.d && info.d && t.info.d.id===info.d.id) || (t.info.s && info.s && t.info.s.id===info.s.id) || (t.info.a||[]).filter(a=>(info.a||[]).some(b=>b.id===a.id)).length>=2);
           const kc = kws.filter(kw=>kIds.has(kw.id));
-          const tema = kc.map(kw=>_TEMAS_ES[String(kw.name).toLowerCase()]).find(Boolean);
+          // con ADN, el tema más raro que comparten (no el primero de la lista)
+          const adn = window._simAdnComparte && window._simAdnComparte.get(`${x._tipo}:${x.id}`);
+          const tema = (adn ? adn.k.map(kw=>_TEMAS_ES[kw.n]) : kc.map(kw=>_TEMAS_ES[String(kw.name).toLowerCase()])).find(Boolean);
           const g = new Set(info.g||[]), gb = new Set(base.g||[]);
           if(base.d && info.d && base.d.id===info.d.id) r = x._tipo==='tv' && p._tipo==='tv' ? `Mismo creador · ${info.d.n}` : `Mismo director · ${info.d.n}`;
           else if(tuyo) r = `Como ${tuyo.titulo}, tu ${_notaFmt(Number(tuyo.puntuacion)).replace(',0','')}`;

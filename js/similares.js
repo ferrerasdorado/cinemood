@@ -4,17 +4,65 @@
     // ══ SIMILARES CON FILTROS: «como esta, pero…» (más cortas, en tus plataformas, recientes, mejor valoradas, para ti) ══
     const SIM_FILTROS = [['corta','Menos de 1 h 45'],['plat','En mis plataformas'],['reciente','Recientes'],['valorada','Mejor valoradas'],['parati','Para ti']];
     async function _simIniciar(item, base, div, ampliar){
-      window._simItem = item; window._simPool = base.slice();
-      _simPintarChips(); _simAplicar();
-      if(!ampliar) return;
-      // más candidatas para que al filtrar quede donde elegir: 2.ª página de recomendaciones y las «similares» de TMDB
-      try{
-        const [r2, sim] = await Promise.all([_tmdbJson(`/${item._tipo}/${item.id}/recommendations&language=es-ES&page=2`).catch(()=>({})), _tmdbJson(`/${item._tipo}/${item.id}/similar&language=es-ES&page=1`).catch(()=>({}))]);
+      window._simItem = item; window._simPool = base.slice(); window._simAdnOrden = false; window._simAdnComparte = new Map();
+      _simPintarChips();
+      // ADN: se ordenan por parecido real (temas, equipo, época…). La fila espera un poco a que esté
+      // para no reordenarse delante de ti; si tarda más, se queda como está y solo se reordena si no la estás viendo.
+      if(typeof ADN_ACTIVO!=='undefined' && ADN_ACTIVO){
+        const adn = _simAdn(item, ampliar).catch(()=>false);
+        const listo = await Promise.race([adn, new Promise(r=>setTimeout(()=>r(null), 2500))]);
         if(peliculaActual!==item) return;
-        const vistos = window.idsVistosSet || new Set(), ya = new Set(window._simPool.map(x=>`${x.id}-${x._tipo}`));
-        [...(r2.results||[]), ...(sim.results||[])].forEach(s=>{ const k = `${s.id}-${item._tipo}`; if(!s.poster_path || ya.has(k) || vistos.has(k) || esOculta(s.id, item._tipo)) return; ya.add(k); window._simPool.push({...s, _tipo:item._tipo, title:s.title||s.name, release_date:s.release_date||s.first_air_date}); });
-        if(window._simFiltros.size) _simAplicar();
-      }catch(e){}
+        _simAplicar();
+        if(listo===null) adn.then(ok=>{ if(ok && peliculaActual===item && !_simEnPantalla()) _simAplicar(); });
+        return;
+      }
+      _simAplicar();
+      if(!ampliar) return;
+      try{ await _simAmpliar(item); if(peliculaActual===item && window._simFiltros.size) _simAplicar(); }catch(e){}
+    }
+    // más candidatas para que al filtrar quede donde elegir: 2.ª página de recomendaciones y las «similares» de TMDB
+    async function _simAmpliar(item){
+      const [r2, sim] = await Promise.all([_tmdbJson(`/${item._tipo}/${item.id}/recommendations&language=es-ES&page=2`).catch(()=>({})), _tmdbJson(`/${item._tipo}/${item.id}/similar&language=es-ES&page=1`).catch(()=>({}))]);
+      if(peliculaActual!==item) return;
+      _simSumar(item, [...(r2.results||[]), ...(sim.results||[])], item._tipo);
+    }
+    function _simSumar(item, res, tipo){
+      const vistos = window.idsVistosSet || new Set(), ya = new Set(window._simPool.map(x=>`${x.id}-${x._tipo}`)); let n = 0;
+      res.forEach(s=>{ const k = `${s.id}-${tipo}`; if(!s.poster_path || s.id===item.id && tipo===item._tipo || ya.has(k) || vistos.has(k) || esOculta(s.id, tipo)) return; ya.add(k); n++; window._simPool.push({...s, _tipo:tipo, title:s.title||s.name, release_date:s.release_date||s.first_air_date}); });
+      return n;
+    }
+    function _simEnPantalla(){
+      const div = document.getElementById('d-similares'); if(!div) return false;
+      const r = div.getBoundingClientRect();
+      return div.scrollLeft > 0 || (r.bottom > 0 && r.top < innerHeight);
+    }
+    // Huella de la ficha y de las 30 primeras candidatas (una petición por título, guardada 30 días),
+    // más las que comparten sus temas más raros; después, el montón se reordena por parecido.
+    async function _simAdn(item, ampliar){
+      const [base] = await Promise.all([adnHuellaDe(item._tipo, item.id), ampliar ? _simAmpliar(item).catch(()=>{}) : null]);
+      if(peliculaActual!==item || !base || base.k.length < 3) return false;   // sin temas no hay mucho que afinar
+      const huellas = new Map();
+      const conHuella = async xs => { await _fetchEnLotes(xs, async x=>{ const h = await adnHuellaDe(x._tipo, x.id); if(h) huellas.set(`${x._tipo}:${x.id}`, h); }, 5); };
+      await conHuella(window._simPool.slice(0, 30));
+      if(peliculaActual!==item) return false;
+      // candidatas que comparten los temas más raros de la ficha (los que casi nadie más tiene)
+      const idf = adnIdf([base, ...huellas.values(), ...adnHuellasGuardadas()]);
+      const raros = base.k.filter(k=>!ADN_KW_GENERICAS.has(base.kn[k])).sort((a,b)=>idf(b, base.kn[b])-idf(a, base.kn[a])).slice(0, 3);
+      if(raros.length){
+        const d = await _tmdbJson(`/discover/${item._tipo}&language=es-ES&with_keywords=${raros.join('|')}&sort_by=vote_count.desc&vote_count.gte=${item._tipo==='movie'?150:60}&page=1`).catch(()=>({}));
+        window._adnPeticiones++;
+        if(peliculaActual!==item) return false;
+        const antes = window._simPool.length;
+        if(_simSumar(item, (d.results||[]).slice(0, 10), item._tipo)) await conHuella(window._simPool.slice(antes));
+        if(peliculaActual!==item) return false;
+      }
+      const orden = adnOrdenar(base, window._simPool.map(x=>({x, h:huellas.get(`${x._tipo}:${x.id}`)})));
+      if(orden.length < 4) return false;
+      const resto = window._simPool.filter(x=>!huellas.has(`${x._tipo}:${x.id}`));
+      window._simPool = [...orden.map(o=>o.x), ...resto];
+      orden.forEach(o=>window._simAdnComparte.set(`${o.x._tipo}:${o.x.id}`, o.sim));
+      window._simAdnOrden = true;
+      return true;
     }
     function _simPintarChips(){
       const box = document.getElementById('d-sim-filtros'); if(!box) return;
@@ -45,7 +93,7 @@
         if(f.has('reciente')) lista = lista.filter(x=>Number((x.release_date||'').slice(0,4)) >= anio-10);
         if(f.has('valorada')) lista = lista.filter(x=>(x.vote_average||0) >= 7.2 && (x.vote_count||0) >= 300);
         if(f.has('parati')) lista = lista.map((x,i)=>({x, i, v:_notaExacta(x)})).sort((a,b)=>((b.v??-1)-(a.v??-1)) || a.i-b.i).map(o=>o.x);
-        else lista.sort((a,b)=>(b.vote_average||0)-(a.vote_average||0));
+        else if(!window._simAdnOrden || f.has('valorada')) lista.sort((a,b)=>(b.vote_average||0)-(a.vote_average||0));   // con ADN se respeta el orden por parecido
       }
       lista = lista.slice(0, 20);
       window.similaresActuales = lista;
