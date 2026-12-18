@@ -362,7 +362,7 @@
     }
     function _leerInfoLogro(tipo, id){ try{ return JSON.parse(localStorage.getItem(`${LI_PREFIJO}${tipo}:${id}`)||'null'); }catch(e){ return null; } } // versión anterior
     async function _vistosConInfo(completar, progreso, renovar){ // renovar: vuelve a pedir también los datos guardados con una versión anterior
-      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
+      const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,puntuacion,nota_prevista').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
       if(error) throw error;
       const vistos = (data||[]).map(v=>({...v, info:_leerInfoLogro(v.tipo, v.tmdb_id)}));
       const faltan = vistos.filter(v=>!v.info || (renovar && v.puntuacion!=null && (!v.info.v || _notaSinTemas(v.info))));

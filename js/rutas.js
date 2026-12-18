@@ -570,7 +570,7 @@
       return async ()=>{
         const uid = sesionActual.user.id;
         let error;
-        if(antes) ({ error } = await sb.from('mi_biblioteca').update({visto:antes.visto, pendiente:antes.pendiente, puntuacion:antes.puntuacion, episodios_vistos:antes.episodios_vistos, ...('historial' in antes ? {historial:antes.historial} : {})}).eq('id', antes.id).eq('user_id', uid).eq('perfil_id', perfilActivo));
+        if(antes) ({ error } = await sb.from('mi_biblioteca').update({visto:antes.visto, pendiente:antes.pendiente, puntuacion:antes.puntuacion, episodios_vistos:antes.episodios_vistos, ...('historial' in antes ? {historial:antes.historial} : {}), ...('nota_prevista' in antes ? {nota_prevista:antes.nota_prevista} : {})}).eq('id', antes.id).eq('user_id', uid).eq('perfil_id', perfilActivo));
         else{
           ({ error } = await sb.from('mi_biblioteca').delete().eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo));
           if(error) ({ error } = await sb.from('mi_biblioteca').update({visto:false, pendiente:false, puntuacion:null}).eq('user_id', uid).eq('perfil_id', perfilActivo).eq('tmdb_id', id).eq('tipo', tipo));
@@ -727,7 +727,9 @@
       const pv = window._previstaFicha && p && window._previstaFicha.k===`${p._tipo}:${p.id}` ? window._previstaFicha.nota : null;
       const dif = pv!=null ? Math.abs(pv-n) : null;
       const extra = pv==null ? '' : ` · predije ${_notaFmt(pv)}`;
-      await upsertBiblioteca({ visto: true, puntuacion: n }, {texto: pv==null ? `Guardada con un ${n}` : `Un ${n}${extra}`, rk});
+      // calibración de «Para ti»: la nota que se vio, la misma sin ajuste y tu primera nota real (solo si se vio la predicción)
+      const pf = window._previstaFicha, previa = pv!=null && pf.vista!==false ? {nota_prevista: {p: Math.round(pv*10)/10, b: Math.round((pf.base!=null ? pf.base : pv)*100)/100, r: n, t: Date.now()}} : {};
+      await upsertBiblioteca({ visto: true, puntuacion: n, ...previa }, {texto: pv==null ? `Guardada con un ${n}` : `Un ${n}${extra}`, rk});
       window._modeloNota = null; window._previstaFicha = null;
       _pintarMotivos(true, n, true);
       const chip = document.getElementById('d-prevista'); if(chip){ chip.style.display = 'none'; document.getElementById('d-prevista-por').style.display = 'none'; }

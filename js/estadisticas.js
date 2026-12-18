@@ -78,6 +78,7 @@
           <div class="stats-card"><div class="stats-valor">${_horasDe(vistos)}h</div><div class="stats-label">De pantalla*</div></div>
         </div>
         <p class="rk-ayuda">${conNota.length} de ${vistos.length} títulos con tu nota${conNota.length<vistos.length ? ` · <a href="#" onclick="event.preventDefault();abrirPuntuar()">puntuar los que faltan</a>` : ''}. *Películas por su duración; series, por episodios marcados (45 min cada uno).</p>
+        ${periodo==='todos' ? _htmlPrediccionesReales(conNota) : ''}
         ${generos.length ? `<div class="section-label">Tus géneros</div>${barras(generos)}` : ''}
         ${decadas.length ? `<div class="section-label" style="margin-top:18px">Por décadas</div>${barras(decadas)}` : ''}
         ${autores.length ? `<div class="section-label" style="margin-top:18px">Directores y creadores que repites</div>${barras(autores)}` : ''}
@@ -92,6 +93,19 @@
         <p class="rk-ayuda" style="margin-top:16px">${periodo==='todos' ? '' : 'El periodo se basa en la fecha en que apuntaste cada título. '}Calculado con tus títulos y los datos públicos de TMDB, en este dispositivo.</p>`;
     }
 
+    // «Predicciones reales»: la nota «Para ti» que viste en la ficha frente a la primera que pusiste
+    function _htmlPrediccionesReales(conNota){
+      const pares = _calPares(conNota), r = _calReales(pares), c = _calMedir(pares);
+      const fmt = v => v.toFixed(1).replace('.', ',');
+      const ajuste = c.on ? ['Sí', 'Ajuste'] : pares.length < _CAL_MIN ? [String(_CAL_MIN - pares.length), 'Para el ajuste'] : ['No', 'Ajuste'];
+      return `<div class="section-label" style="margin-top:4px">Predicciones reales</div>
+        <div class="stats-grid est-pred">
+          <div class="stats-card"><div class="stats-valor">${r.n}</div><div class="stats-label">Notas</div></div>
+          <div class="stats-card"><div class="stats-valor">${r.err==null ? '—' : fmt(r.err)}</div><div class="stats-label">Error medio</div></div>
+          <div class="stats-card"><div class="stats-valor">${r.cerca==null ? '—' : Math.round(r.cerca*100)+' %'}</div><div class="stats-label">A ±1 punto</div></div>
+          <div class="stats-card"><div class="stats-valor">${ajuste[0]}</div><div class="stats-label">${ajuste[1]}</div></div>
+        </div>`;
+    }
     // Tus opiniones impopulares: dónde tu nota más se aleja de la del público (TMDB, con votos suficientes)
     // Con quién más te has encontrado en pantalla: reparto principal de cada título visto (se guarda en el dispositivo)
     async function _pintarActoresVistos(vistos){

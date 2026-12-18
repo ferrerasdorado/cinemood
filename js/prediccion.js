@@ -69,7 +69,8 @@
       f.k = f.k.filter(k=>(fit.cuenta[k]||0)>=_NOTA_MIN_TEMA);
       let v = fit.base(info);
       Object.keys(_NOTA_K).forEach(g=>{ if(!f[g].length) return; f[g].forEach(k=>{ const a = _NOTA_W[g]*(fit.ef[k]||0)/f[g].length; v += a; if(fit.cuenta[k]) partes.push({k, a, n:fit.cuenta[k]}); }); });
-      return {nota: Math.max(1, Math.min(10, v)), partes, publico: _notaConPublico(info) ? fit.s*(info.va-fit.mva) : 0};
+      const base = Math.max(1, Math.min(10, v)), calib = fit.calib ? fit.calib(tipo, (info && info.g || [])[0]) : 0;
+      return {nota: Math.max(1, Math.min(10, v + calib)), base, calib, partes, publico: _notaConPublico(info) ? fit.s*(info.va-fit.mva) : 0};
     }
     // Validación cruzada: se aprende sin una parte de tus notas y se predice esa parte, hasta pasar por todas
     function _notaErrorCruzado(xs, temas, partes){
@@ -102,6 +103,39 @@
       m.punteria = r ? {err: r.err, cerca: r.cerca, errPub: nPub ? errPub/nPub : null} : null;
       return m.punteria;
     }
+    // ══ CALIBRACIÓN CON PREDICCIONES REALES ══
+    // Al poner tu primera nota desde una ficha que enseñaba «Le pondrías un…», se guarda la predicción (nota_prevista).
+    // Con esas parejas se aprende si la predicción se desvía siempre hacia un lado (en general, por tipo y por género)
+    // y se corrige, con un tope de ±0,5. Solo se activa con 30 parejas o más y si, evaluado en orden (cada pareja
+    // se predice con el ajuste aprendido de las anteriores), el error medio baja al menos 0,10 sin acertar menos a ±1.
+    const CALIB_ACTIVA = true, _CAL_MIN = 30, _CAL_TOPE = 0.5, _CAL_ARRANQUE = 15;
+    function _calPares(vistos){
+      return (vistos||[]).filter(v=>v.puntuacion!=null && v.nota_prevista && v.nota_prevista.b!=null && v.nota_prevista.r!=null)
+        .map(v=>({tipo:v.tipo, g:((v.info && v.info.g) || [])[0] || null, p:Number(v.nota_prevista.p), b:Number(v.nota_prevista.b), r:Number(v.nota_prevista.r), t:Number(v.nota_prevista.t)||0}))
+        .sort((x,y)=>x.t-y.t);
+    }
+    function _calAjustar(pares){
+      const n = pares.length; if(!n) return ()=>0;
+      const e = pares.map(x=>x.r - x.b), b0 = e.reduce((a,v)=>a+v,0)/(n+10);
+      const por = (clave, K) => { const s = {}, c = {}; pares.forEach((x,i)=>{ const k = clave(x); if(k==null) return; s[k] = (s[k]||0) + e[i] - b0; c[k] = (c[k]||0) + 1; }); const o = {}; Object.keys(s).forEach(k=>{ o[k] = s[k]/(c[k]+K); }); return o; };
+      const t = por(x=>x.tipo, 15), g = por(x=>x.g, 20);
+      return (tipo, gen) => Math.max(-_CAL_TOPE, Math.min(_CAL_TOPE, b0 + (t[tipo]||0) + (gen!=null ? (g[gen]||0) : 0)));
+    }
+    function _calMedir(pares){
+      const n = pares.length; if(n < _CAL_MIN) return {on:false, n};
+      let eb = 0, ec = 0, cb = 0, cc = 0, m = 0;
+      for(let i=_CAL_ARRANQUE; i<n; i++){
+        const x = pares[i], aj = _calAjustar(pares.slice(0, i))(x.tipo, x.g), pc = Math.max(1, Math.min(10, x.b + aj));
+        const db = Math.abs(x.r - x.b), dc = Math.abs(x.r - pc); eb += db; ec += dc; if(db<=1) cb++; if(dc<=1) cc++; m++;
+      }
+      return {on: eb/m - ec/m >= 0.10 && cc >= cb, n, sin: eb/m, con: ec/m};
+    }
+    // Lo que se enseña en Mi actividad: la nota que viste frente a la que pusiste
+    function _calReales(pares){
+      if(!pares.length) return {n:0, err:null, cerca:null};
+      const d = pares.map(x=>Math.abs(x.r - x.p));
+      return {n: pares.length, err: d.reduce((a,v)=>a+v,0)/d.length, cerca: d.filter(v=>v<=1).length/d.length};
+    }
     const _NT_LS = 'cm:notaTemas';
     function _notaTemasLeer(uid, perfil){ try{ return (JSON.parse(localStorage.getItem(_NT_LS)||'{}')||{})[`${uid}:${perfil}`] || null; }catch(e){ return null; } }
     function _notaTemasGuardar(uid, perfil, d){ try{ const m = JSON.parse(localStorage.getItem(_NT_LS)||'{}') || {}; m[`${uid}:${perfil}`] = d; localStorage.setItem(_NT_LS, JSON.stringify(m)); }catch(e){} }
@@ -117,6 +151,8 @@
         if(puntuados >= 8 && muestras.length < Math.max(8, puntuados*0.6)){ vistos = await _vistosConInfo(true); muestras = vistos.filter(v=>v.puntuacion!=null && v.info); }
         const dec = NOTA_TEMAS_ACTIVO ? _notaTemasLeer(uid, perfil) : null;
         const nuevo = {uid, perfil, t:Date.now(), muestras, fit:_notaEntrenar(muestras, {temas: !!(dec && dec.on)})};
+        const pares = _calPares(vistos); nuevo.calib = CALIB_ACTIVA ? _calMedir(pares) : null;
+        if(nuevo.fit && nuevo.calib && nuevo.calib.on) nuevo.fit.calib = _calAjustar(pares);
         if(sesionActual?.user.id===uid && perfilActivo===perfil){ window._modeloNota = nuevo; setTimeout(_avisosQuizaSubirModelo, 0); }
         // la medición se repite al cambiar tus notas (5 o más) o cada semana, sin frenar nada; si cambia la decisión, el modelo se rehace
         if(NOTA_TEMAS_ACTIVO && (!dec || Math.abs(dec.n - muestras.length)>=5 || Date.now()-dec.t > 7*864e5)) setTimeout(()=>{
@@ -283,7 +319,7 @@
         if(!info) return;
         // fuera el propio título si ya estaba entre tus notas (p. ej. tras quitarle la nota)
         const pr = _notaPredecir(m.fit, p._tipo, info); if(!pr) return;
-        window._previstaFicha = {k:`${p._tipo}:${p.id}`, nota:pr.nota};
+        window._previstaFicha = {k:`${p._tipo}:${p.id}`, nota:pr.nota, base:pr.base};
         window._prevCache.set(`${p.id}-${p._tipo}`, {t:m.t, v:pr.nota});
         chip.onclick = alternarPorQuePrevista;
         chip.innerHTML = `${_npaAnillo(pr.nota, 'peq')}<span class="npa-txt">Para ti</span>`;
@@ -364,6 +400,7 @@
         const pp = par.length>=3 && _npaDecimas(tuPar)!==_npaDecimas(media) && (tuPar>media)===(pr.publico>0) ? `Con nota del público parecida, tu media es ${_notaFmt(tuPar)} · ${par.length} vistas` : '';
         out.push({n: pr.publico>0 ? (info.va>=8 ? `Al público le encanta (${va})` : `El público la valora bien (${va})`) : (info.va<6.5 ? `Al público no le convence (${va})` : `El público no la valora tanto (${va})`), a: pr.publico, p: pp});
       }
+      if(pr.calib) out.push({n: 'Ajuste por tus últimas notas', a: pr.calib, p: ''});
       const sinTope = media + out.reduce((t,x)=>t+x.a,0);
       if(Math.abs(sinTope - pr.nota) > 1e-9) out.push({n: pr.nota>=10 ? 'No pasa de 10' : 'No baja de 1', a: pr.nota - sinTope, p: ''});
       return out;

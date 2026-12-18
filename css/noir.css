@@ -1161,3 +1161,6 @@ html:not(.con-nas) .d-hoja .solo-nas{ display:none !important; }
 .mez-tema.evito i{ color:#FF6B5E; text-decoration:none; }
 .mez-tema:focus-visible, .mez-pesos .noche-chip:focus-visible{ outline:2px solid var(--noir-match); outline-offset:2px; }
 @media (min-width:768px){ .mez-temas{ flex-wrap:wrap; margin:0 0 18px; padding:0; overflow:visible; } }
+/* Mi actividad · «Predicciones reales»: cuatro datos en una fila */
+.stats-grid.est-pred{ grid-template-columns:repeat(4, 1fr); }
+.stats-grid.est-pred .stats-label{ font-size:11px; line-height:1.25; }
