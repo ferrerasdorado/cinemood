@@ -522,14 +522,13 @@
         return mapa;
       }catch(e){ return {}; }
     }
+    // Como mucho «tamanoLote» a la vez, en cola: en cuanto termina una empieza la siguiente
+    // (antes iban por tandas y cada tanda esperaba a su petición más lenta)
     async function _fetchEnLotes(items, fn, tamanoLote){
-      tamanoLote = tamanoLote || 20;
-      const resultados = new Array(items.length);
-      for(let i=0;i<items.length;i+=tamanoLote){
-        const lote = items.slice(i,i+tamanoLote);
-        const r = await Promise.all(lote.map(fn));
-        r.forEach((v,j)=>resultados[i+j]=v);
-      }
+      const n = Math.max(1, tamanoLote || 20), resultados = new Array(items.length);
+      let sig = 0;
+      const obrero = async()=>{ while(sig < items.length){ const i = sig++; resultados[i] = await fn(items[i], i); } };
+      await Promise.all(Array.from({length: Math.min(n, items.length)}, obrero));
       return resultados;
     }
     async function _obtenerGenerosCached(tipo, id){

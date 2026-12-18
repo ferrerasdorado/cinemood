@@ -17,14 +17,94 @@
       _CM_RE_GENEROS.lastIndex = 0;
       return new Response(txt.replace(_CM_RE_GENEROS, (_, id)=>'"id":'+id+',"name":"'+_CM_GENEROS_ES[id]+'"'), {status:r.status, statusText:r.statusText, headers:r.headers});
     }
-    // Solo intercepta nuestro catálogo. No altera peticiones a addons, AllDebrid o VLC.
+    // ── Tu biblioteca, leída una sola vez ──
+    // Al abrir la app, una docena de partes pedían cada una su trozo de mi_biblioteca (4 veces lo mismo).
+    // Ahora se descarga entera una vez por perfil y cada consulta sencilla se responde desde ahí; cualquier
+    // escritura (o un minuto de antigüedad) la vuelve a pedir. Lo que no se sabe responder va al servidor tal cual.
+    const _CM_BIBLIO = '/rest/v1/mi_biblioteca', _cmBiblio = {prom:null, clave:'', t:0};
+    function _cmBiblioOlvidar(){ _cmBiblio.prom = null; }
+    function _cmBiblioTodo(uid, perfil, headers){
+      const clave = uid+'|'+perfil;
+      if(_cmBiblio.prom && _cmBiblio.clave===clave && Date.now()-_cmBiblio.t < 60000) return _cmBiblio.prom;
+      const h = new Headers(headers); h.delete('range'); h.delete('prefer'); h.set('accept','application/json');
+      const p = (async()=>{
+        const out = []; let total = null;
+        for(let d=0; total===null || out.length<total; d+=1000){
+          const hh = new Headers(h); if(total===null) hh.set('prefer','count=exact');
+          const r = await _cmFetchOriginal(`${SUPABASE_URL}${_CM_BIBLIO}?select=*&user_id=eq.${encodeURIComponent(uid)}&perfil_id=eq.${encodeURIComponent(perfil)}&order=id.asc&offset=${d}&limit=1000`, {headers:hh});
+          if(!r.ok) throw new Error('biblioteca '+r.status);
+          if(total===null){ const m = /\/(\d+)$/.exec(r.headers.get('content-range')||''); total = m ? Number(m[1]) : Infinity; }
+          const a = await r.json(); out.push(...a);
+          if(!a.length) break;
+        }
+        return out;
+      })();
+      Object.assign(_cmBiblio, {prom:p, clave, t:Date.now()});
+      p.catch(()=>{ if(_cmBiblio.prom===p) _cmBiblio.prom = null; });
+      return p;
+    }
+    // Filtros de PostgREST que se saben aplicar aquí; con cualquier otro, la consulta va al servidor
+    function _cmFiltro(op){
+      let m;
+      const num = v => v!=='' && !isNaN(Number(v)) ? Number(v) : v;
+      const cmp = (a,b) => typeof a==='number' && typeof num(b)==='number' ? a - num(b) : String(a).localeCompare(String(b));
+      if((m = /^eq\.(.*)$/s.exec(op))) return v => v!=null && String(v)===m[1];
+      if((m = /^neq\.(.*)$/s.exec(op))) return v => v!=null && String(v)!==m[1];
+      if((m = /^(gte|gt|lte|lt)\.(.+)$/s.exec(op))) return v => { if(v==null) return false; const c = cmp(v, m[2]); return m[1]==='gte' ? c>=0 : m[1]==='gt' ? c>0 : m[1]==='lte' ? c<=0 : c<0; };
+      if((m = /^is\.(null|true|false)$/.exec(op))) return v => m[1]==='null' ? v==null : v===(m[1]==='true');
+      if((m = /^not\.is\.null$/.exec(op))) return v => v!=null;
+      if((m = /^in\.\((.*)\)$/s.exec(op))){ const s = new Set(m[1].split(',').map(x=>x.replace(/^"|"$/g,''))); return v => v!=null && s.has(String(v)); }
+      return null;
+    }
+    async function _cmBiblioResponder(destino, init, input){
+      const metodo = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      if(metodo!=='GET'){ _cmBiblioOlvidar(); const r = await _cmFetchOriginal(input, init); _cmBiblioOlvidar(); return r; }
+      const headers = new Headers(input instanceof Request ? input.headers : undefined); new Headers(init?.headers).forEach((v,k)=>headers.set(k,v));
+      const q = destino.searchParams, uid = /^eq\.(.+)$/.exec(q.get('user_id')||''), perfil = /^eq\.(.+)$/.exec(q.get('perfil_id')||'');
+      const sel = q.get('select') || '*';
+      // solo consultas normales de tus filas: sin contar, sin un objeto único, sin tablas enlazadas
+      // la fila de un título concreto (la ficha, fusionar capítulos) se pide siempre al servidor: tiene que estar al día
+      if(/^eq\./.test(q.get('tmdb_id')||'') || q.has('id')) return null;
+      if(!uid || !perfil || perfil[1]==='null' || headers.has('range') || /count=/.test(headers.get('prefer')||'') || /pgrst\.object/.test(headers.get('accept')||'') || /[():!]/.test(sel)) return null;
+      const filtros = [];
+      let orden = null, limite = Infinity, desde = 0;
+      for(const [k, v] of q.entries()){
+        if(k==='select' || k==='user_id' || k==='perfil_id') continue;
+        if(k==='limit'){ limite = Number(v); continue; }
+        if(k==='offset'){ desde = Number(v); continue; }
+        if(k==='order'){ const m = /^(\w+)(?:\.(asc|desc))?(?:\.(nullsfirst|nullslast))?$/.exec(v); if(!m || v.includes(',')) return null; orden = {c:m[1], desc:m[2]==='desc', nf: m[3] ? m[3]==='nullsfirst' : m[2]==='desc'}; continue; }
+        if(!/^\w+$/.test(k)) return null;
+        const f = _cmFiltro(v); if(!f) return null;
+        filtros.push([k, f]);
+      }
+      let filas;
+      try{ filas = await _cmBiblioTodo(uid[1], perfil[1], headers); }catch(e){ return null; }
+      let res = filas.filter(r=>filtros.every(([k,f])=>f(r[k])));
+      if(orden){
+        const {c, desc, nf} = orden;
+        res = res.slice().sort((a,b)=>{ const x = a[c], y = b[c];
+          if(x==null || y==null) return x==null && y==null ? 0 : (x==null) === nf ? -1 : 1;
+          const d = typeof x==='number' && typeof y==='number' ? x-y : String(x).localeCompare(String(y)); return desc ? -d : d; });
+      }
+      res = res.slice(desde, isFinite(limite) ? desde+limite : undefined);
+      const cols = sel==='*' ? null : sel.split(',').map(s=>s.trim());
+      if(cols) res = res.map(r=>{ const o = {}; cols.forEach(c=>{ o[c] = c in r ? r[c] : null; }); return o; });
+      else res = res.map(r=>({...r}));
+      return new Response(JSON.stringify(res), {status:200, headers:{'content-type':'application/json; charset=utf-8', 'content-range': res.length ? `${desde}-${desde+res.length-1}/*` : '*/*'}});
+    }
+    // Solo intercepta nuestro catálogo y tu biblioteca. No altera peticiones a addons, AllDebrid o VLC.
     window.fetch = async function(input, init){
       const destino = new URL(input instanceof Request ? input.url : String(input), location.href);
+      if(destino.origin===SUPABASE_URL && destino.pathname===_CM_BIBLIO){
+        const r = await _cmBiblioResponder(destino, init, input).catch(()=>null);
+        return r || _cmFetchOriginal(input, init);
+      }
       if(destino.origin !== _cmProxyURL.origin || destino.pathname !== _cmProxyURL.pathname){
         return _cmFetchOriginal(input, init);
       }
-      const { data, error } = await sb.auth.getSession();
-      const session = data && data.session;
+      // La sesión ya está en memoria (y se renueva sola): pedirla en cada petición ponía todos los carteles en fila
+      let session = sesionActual && sesionActual.access_token && (sesionActual.expires_at||0)*1000 > Date.now()+60000 ? sesionActual : null, error = null;
+      if(!session){ const r = await sb.auth.getSession(); session = r.data && r.data.session; error = r.error; }
       if(error || !session?.access_token || !(await _cmPermitido(session.user?.id))){
         throw new Error('Debes iniciar sesión con una cuenta autorizada para consultar el catálogo.');
       }
@@ -39,7 +119,7 @@
           // Sin «no-store»: el proxy marca las respuestas del catálogo como guardables una hora en este navegador
           const r = await _cmFetchOriginal(input,{...init,headers,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
           if((r.status===429 || r.status>=500) && intento<3){ await new Promise(res=>setTimeout(res, 700*2**intento + Math.random()*300)); continue; }
-          return _cmTraducirGeneros(r);
+          return /path=%2F(tv%2F\d|genre)|path=\/(tv\/\d|genre)/.test(destino.search) ? _cmTraducirGeneros(r) : r;   // solo traen nombres de géneros las fichas de series y las listas de géneros
         }catch(e){
           if(intento>=3 || init?.signal?.aborted) throw e;
           await new Promise(res=>setTimeout(res, 700*2**intento + Math.random()*300));

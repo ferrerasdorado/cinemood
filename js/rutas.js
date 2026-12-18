@@ -400,6 +400,7 @@
       let data; try{ ({data} = await sb.auth.getSession()); }catch(e){ data = {session:null}; }
       await _cmAplicarSesion(data?.session);
       clearTimeout(espera); window._gateListo = true;
+      if(window._splashFuera) window._splashFuera();
       if(window._cmRecuperacion && sesionActual){ window._cmRecuperacion = false; irA('p-nueva-password'); }
       sb.auth.onAuthStateChange((event, session)=>{
         if(event === 'INITIAL_SESSION') return; // ya comprobada arriba con getSession()

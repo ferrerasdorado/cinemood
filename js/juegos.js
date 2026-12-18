@@ -314,8 +314,8 @@
       const box = document.getElementById('tu-semana'); if(!box || !sesionActual) return;
       const hoy = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
       const d1 = iso(hoy), d2 = iso(new Date(hoy.getTime()+6*864e5));
-      const clave = `cm:semana:${sesionActual.user.id}:${d1}`;
-      let datos = null; try{ datos = JSON.parse(sessionStorage.getItem(clave)||'null'); }catch(e){}
+      const clave = `cm:semana:${sesionActual.user.id}:${d1}:${perfilActivo||'-'}`;
+      let datos = null; try{ datos = JSON.parse(localStorage.getItem(clave)||'null'); }catch(e){}   // una vez al día, no en cada sesión
       if(!datos){
         try{
           const perfil = _cargarPerfilGustoCache(), vistos = window.idsVistosSet || new Set();
@@ -330,7 +330,7 @@
           const eps = (await _fetchEnLotes(mias, async x=>{ try{ const d = await _tmdbCacheado(`/tv/${x.tmdb_id}&language=es-ES`); const p = d.next_episode_to_air; return p && p.air_date>=d1 && p.air_date<=d2 ? {id:x.tmdb_id, t:d.name||x.titulo, poster:d.poster_path||x.poster_path, f:p.air_date, s:p.season_number, e:p.episode_number} : null; }catch(e){ return null; } }, 5)).filter(Boolean).sort((a,b)=>a.f.localeCompare(b.f));
           const mini = x => ({id:x.id, t:x.title||x.name, poster:x.poster_path, f:x.release_date});
           datos = {cines:cines.map(mini), casa:casa.map(mini), eps};
-          try{ sessionStorage.setItem(clave, JSON.stringify(datos)); }catch(e){}
+          try{ Object.keys(localStorage).filter(k=>k.startsWith(`cm:semana:${sesionActual.user.id}:`)).forEach(k=>localStorage.removeItem(k)); localStorage.setItem(clave, JSON.stringify(datos)); }catch(e){}
         }catch(e){ return; }
       }
       if(!datos.cines.length && !datos.casa.length && !datos.eps.length){ box.style.display = 'none'; return; }
@@ -362,7 +362,7 @@
         const mias = (data||[]).filter(x=>(x.visto || calcularProgresoSerie(x.episodios_vistos)) && !esAbandonada(x.tmdb_id)).slice(0,40);
         const res = await _fetchEnLotes(mias, async x=>{
           try{
-            const d = await _tmdbJson(`/tv/${x.tmdb_id}&language=es-ES`);
+            const d = await _tmdbCacheado(`/tv/${x.tmdb_id}&language=es-ES`);   // la misma ficha que piden «Tu semana» y «Seguir viendo»
             const dias = f => Math.round((new Date(f+'T12:00:00') - hoy)/86400000);
             const vistasDe = s => ((x.episodios_vistos||{})[s]||[]).length;
             const prox = d.next_episode_to_air;

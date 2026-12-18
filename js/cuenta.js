@@ -15,8 +15,7 @@
       if(!sesionActual){ _saludoPoner(''); return; }
       const uid = sesionActual.user.id;
       _saludoPoner(String(sesionActual.user.user_metadata?.nombre || '').trim());
-      // la sesión guardada puede traer el nombre antiguo: se pregunta al servidor el actual
-      try{ const {data} = await sb.auth.getUser(); if(data?.user && sesionActual?.user.id===uid) _saludoPoner(String(data.user.user_metadata?.nombre || '').trim()); }catch(e){}
+      // (sesionActual.user ya viene del servidor: se comprobó con getUser al entrar)
     }
     // ══ USO DE LA APP: se apunta cuándo se abre (como mucho cada 30 min por aparato) para el panel de usuarios ══
     function _dispositivo(){
