@@ -80,7 +80,7 @@
       const ov = document.getElementById('visor'), v = document.getElementById('visor-video'), err = document.getElementById('visor-error');
       const miTurno = (window._visorTurno = (window._visorTurno||0) + 1);
       _limpiarMotoresVisor();
-      window._visorSrcActual = src;
+      window._visorSrcActual = src; window._visorFuente = s;   // subtitulos.js ofrece también los subtítulos que trae la fuente
       const vlcLink=document.getElementById('visor-vlc-link');
       vlcLink.href=(_esVLCiOS()||_esAndroid()) ? (_vlcHref(src,'stream',ctx.titulo)||'#') : '#';
       vlcLink.textContent=(_esVLCiOS()||_esAndroid()) ? 'Abrir en VLC' : 'Abrir en VLC (.m3u)';
@@ -138,7 +138,8 @@
       v.onended = ()=>{
         // Un vídeo corto que «termina» (el aviso de «descargando» de un debrid, un fallo) no cuenta como visto
         if(!enDirecto() && v.duration > 600 && !terminado){ terminado = true; try{ localStorage.removeItem(key); }catch(e){} progresoTerminado(ctx); }
-        if(window._visorTemp && window._visorTemp.alTerminar){ window._visorTemp.alTerminar = false; _temporizadorRender(); setTimeout(cerrarVisor, 400); } };
+        if(window._visorTemp && window._visorTemp.alTerminar){ window._visorTemp.alTerminar = false; _temporizadorRender(); setTimeout(cerrarVisor, 400); }
+        else if(!enDirecto() && v.duration > 600 && typeof _vxAlTerminar==='function') _vxAlTerminar(); };
       window._visorGuardar = ()=>guardar(true);
       window._visorCtx = ctx;   // «¿Continuamos en el salón?» (tele.js) sabe qué se ve y lo pasa a la tele
       ov.classList.add('activo');

@@ -26,12 +26,15 @@
       _vxBoton(null);
       const p = document.getElementById('visor-mas'); if(p) p.hidden = true;
       const b = document.getElementById('visor-mas-btn'); if(b) b.setAttribute('aria-expanded','false');
+      VX.sig = null; clearTimeout(VX.cuenta);
       if(ctx.tipo==='tv' && ctx.season!=null && ctx.episode!=null){
         _vxSegmentos(ctx).then(s=>{ if(mio===VX.turno) VX.seg = s; });
         _vxSubRecordado(ctx, mio);
+        _vxSigPreparar(ctx, mio);
       }
+      _vxSesion(ctx);
     }
-    function _visorExtraCerrar(){ VX.turno++; VX.ctx = null; VX.seg = null; _vxBoton(null); }
+    function _visorExtraCerrar(){ VX.turno++; VX.ctx = null; VX.seg = null; VX.sig = null; clearTimeout(VX.cuenta); _vxBoton(null); _vxSesionFin(); }
 
     // ── IntroDB ──
     async function _vxSegmentos(ctx){
@@ -53,9 +56,12 @@
     const _vxDentro = (t, x)=>x && t >= x.ini && t < x.fin - 1;
 
     function _vxRevisar(){
-      const v = document.getElementById('visor-video'), s = VX.seg;
-      if(!s || !VX.ctx || !document.getElementById('visor').classList.contains('activo')) return _vxBoton(null);
+      const v = document.getElementById('visor-video'), s = VX.seg || {};
+      if(!VX.ctx || !document.getElementById('visor').classList.contains('activo')) return _vxBoton(null);
       const t = v.currentTime, dur = isFinite(v.duration) ? v.duration : 0;
+      const sig = VX.sig;
+      // Siguiente capítulo: sus fuentes se buscan en los últimos 6 minutos, para que empiece al momento
+      if(sig && dur > 600 && !sig.adelantado && t > dur - 360){ sig.adelantado = true; if(typeof _fteAdelantar==='function') _fteAdelantar(sig.ctx); }
       const tramo = _vxDentro(t, s.resumen) ? ['resumen', s.resumen] : _vxDentro(t, s.intro) ? ['intro', s.intro] : null;
       if(tramo){
         if(_vxSaltarSolo() && !VX.saltados.has(tramo[0])){
@@ -70,6 +76,7 @@
       const p = s.post, c = s.creditos;
       if(p && c && dur && p.ini > dur/2 && p.ini < dur && c.ini > dur/2 && t >= c.ini && t < p.ini)
         return _vxBoton('🎬 Escena tras los créditos', ()=>{ v.currentTime = p.ini; _vxBoton(null); });
+      if(sig && dur > 600 && ((c && t >= c.ini && c.ini > dur/2) || t > dur - 45)) return _vxBoton(`Siguiente capítulo ▸`, _vxSiguiente);
       _vxBoton(null);
     }
     function _vxIr(seg){
@@ -163,6 +170,106 @@
       const m = {es:'spa',esp:'spa',spa:'spa','es-es':'spa','es-419':'spa',en:'eng',eng:'eng',fr:'fra',fre:'fra',fra:'fra',de:'deu',ger:'deu',deu:'deu',it:'ita',ita:'ita',pt:'por',por:'por',pob:'pob','pt-br':'pob'};
       return m[l] || l;
     }
+
+    // ── Siguiente capítulo ──
+    // Solo si ya se ha emitido. Se busca con «Ver» directo, primero la misma versión que estás viendo (mismo idioma y pistas).
+    async function _vxSigPreparar(ctx, mio){
+      if(typeof _tmdbCacheado!=='function') return;
+      try{
+        const temp = await _tmdbCacheado(`/tv/${ctx.tmdbId}/season/${ctx.season}&language=es-ES`);
+        const prox = (temp.episodes||[]).find(x=>x.episode_number===ctx.episode+1);
+        let cand = prox ? {s:ctx.season, e:prox.episode_number, fecha:prox.air_date} : null;
+        if(!cand){
+          const d = await _tmdbCacheado(`/tv/${ctx.tmdbId}&language=es-ES`);
+          const otra = (d.seasons||[]).filter(x=>x.season_number>ctx.season).sort((a,b)=>a.season_number-b.season_number)[0];
+          if(otra){
+            const t2 = await _tmdbCacheado(`/tv/${ctx.tmdbId}/season/${otra.season_number}&language=es-ES`);
+            const p1 = (t2.episodes||[]).slice().sort((a,b)=>a.episode_number-b.episode_number)[0];
+            if(p1) cand = {s:otra.season_number, e:p1.episode_number, fecha:p1.air_date};
+          }
+        }
+        if(mio!==VX.turno || !cand || !cand.fecha || cand.fecha > _hoyISO()) return;
+        VX.sig = {...cand, ctx:{tipo:'tv', tmdbId:ctx.tmdbId, titulo:ctx.titulo, temporadas:ctx.temporadas, season:cand.s, episode:cand.e}};
+        _vxSesionAcciones();
+      }catch(e){}
+    }
+    function _vxSiguiente(){
+      const sig = VX.sig, cur = VX.ctx; if(!sig || !cur || typeof verDirecto!=='function') return;
+      clearTimeout(VX.cuenta);
+      if(typeof window._visorGuardar==='function') window._visorGuardar();
+      VX.sig = null; _vxBoton(null);
+      _vxAviso(`T${sig.s} · E${sig.e}`);
+      verDirecto({...sig.ctx, versionAnterior: cur.version || null}, t=>_vxAviso(t)).then(r=>{ if(r==='lista') cerrarVisor(); });
+    }
+    // Al terminar: cuenta atrás y pasa solo (salvo que lo cierres)
+    function _vxAlTerminar(){
+      if(!VX.sig) return;
+      const mio = VX.turno; let n = 6;
+      const paso = ()=>{
+        if(mio!==VX.turno || !VX.sig) return;
+        if(--n <= 0){ _vxSiguiente(); return; }
+        _vxBoton(`Siguiente capítulo en ${n}`, _vxSiguiente);
+        VX.cuenta = setTimeout(paso, 1000);
+      };
+      paso();
+    }
+
+    // ── Mandos del sistema (auriculares, pantalla de bloqueo, teclas multimedia) ──
+    function _vxSaltar(d){
+      const v = document.getElementById('visor-video'); if(!isFinite(v.duration) && d>0) return;
+      v.currentTime = Math.max(0, Math.min((isFinite(v.duration) ? v.duration - 1 : Infinity), v.currentTime + d));
+      _vxAviso((d>0 ? '+' : '−') + Math.abs(d) + ' s');
+    }
+    function _vxSesion(ctx){
+      if(!('mediaSession' in navigator)) return;
+      const v = document.getElementById('visor-video');
+      const p = typeof peliculaActual!=='undefined' ? peliculaActual : null;
+      const poster = p && String(p.id)===String(ctx.tmdbId) && p.poster_path ? `https://image.tmdb.org/t/p/w342${p.poster_path}` : '';
+      try{
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: ctx.tipo==='tv' && ctx.season!=null ? `T${ctx.season} · E${ctx.episode}` : String(ctx.titulo||'CineMood'),
+          artist: ctx.tipo==='tv' ? String(ctx.titulo||'') : '', album: 'CineMood',
+          artwork: poster ? [{src:poster, sizes:'342x513', type:'image/jpeg'}] : []});
+      }catch(e){}
+      const h = {play:()=>v.play().catch(()=>{}), pause:()=>v.pause(), seekbackward:d=>_vxSaltar(-((d && d.seekOffset) || 10)), seekforward:d=>_vxSaltar((d && d.seekOffset) || 10),
+        seekto:d=>{ if(d && isFinite(d.seekTime)) v.currentTime = d.seekTime; }, stop:()=>cerrarVisor()};
+      Object.entries(h).forEach(([k,f])=>{ try{ navigator.mediaSession.setActionHandler(k, f); }catch(e){} });
+      _vxSesionAcciones();
+    }
+    function _vxSesionAcciones(){ if(!('mediaSession' in navigator)) return; try{ navigator.mediaSession.setActionHandler('nexttrack', VX.sig ? ()=>_vxSiguiente() : null); }catch(e){} }
+    function _vxSesionFin(){
+      if(!('mediaSession' in navigator)) return;
+      try{ navigator.mediaSession.metadata = null; }catch(e){}
+      ['play','pause','seekbackward','seekforward','seekto','stop','nexttrack'].forEach(k=>{ try{ navigator.mediaSession.setActionHandler(k, null); }catch(e){} });
+    }
+    function _vxPantallaCompleta(){
+      const ov = document.getElementById('visor'), v = document.getElementById('visor-video');
+      if(document.fullscreenElement) return document.exitFullscreen().catch(()=>{});
+      if(ov.requestFullscreen) ov.requestFullscreen().catch(()=>{}); else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    }
+    // ── Atajos de teclado (como YouTube): espacio/K, ←/J y →/L 10 s, ↑↓ volumen, M, F, C subtítulos, N siguiente, P imagen en imagen ──
+    document.addEventListener('keydown', e=>{
+      const ov = document.getElementById('visor'); if(!ov || !ov.classList.contains('activo')) return;
+      if(e.ctrlKey || e.metaKey || e.altKey) return;
+      // con el mando (modo TV) las flechas mueven el foco: ahí no
+      if(document.documentElement.classList.contains('modo-tv') || (typeof MT!=='undefined' && MT && MT.on)) return;
+      const t = e.target;
+      if(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      const v = document.getElementById('visor-video'), k = e.key.length===1 ? e.key.toLowerCase() : e.key;
+      const enBoton = t && (t.tagName==='BUTTON' || t.tagName==='A');
+      let hecho = true;
+      if((k===' ' && !enBoton) || k==='k'){ if(v.paused) v.play().catch(()=>{}); else v.pause(); }
+      else if(k==='ArrowLeft' || k==='j') _vxSaltar(-10);
+      else if(k==='ArrowRight' || k==='l') _vxSaltar(10);
+      else if(k==='ArrowUp' || k==='ArrowDown'){ v.muted = false; v.volume = Math.max(0, Math.min(1, Math.round((v.volume + (k==='ArrowUp' ? 0.1 : -0.1))*10)/10)); _vxAviso(`Volumen ${Math.round(v.volume*100)} %`); }
+      else if(k==='m'){ v.muted = !v.muted; _vxAviso(v.muted ? 'Sin sonido' : 'Con sonido'); }
+      else if(k==='f') _vxPantallaCompleta();
+      else if(k==='c') _subtitulosAlternar();
+      else if(k==='n' && VX.sig) _vxSiguiente();
+      else if(k==='p' && document.pictureInPictureEnabled) (document.pictureInPictureElement ? document.exitPictureInPicture() : v.requestPictureInPicture()).catch(()=>{});
+      else hecho = false;
+      if(hecho){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
 
     // Un panel abierto cierra los demás
     (()=>{

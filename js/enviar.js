@@ -97,17 +97,21 @@
       var info = new chrome.cast.media.MediaInfo(env.src, mime(env.ext));
       info.metadata = new chrome.cast.media.GenericMediaMetadata();
       info.metadata.title = env.titulo;
-      var subs = (env.subs || []).filter(function(x){ return x && x.url; }).slice(0, 6);
+      // Chromecast solo lee WebVTT (y TTML): los SRT no se envían; los de español, primero y ya activados
+      var esEs = function(x){ return /^(spa|es|esp|es-es|es-419)$/i.test(String(x.lang||'')); };
+      var subs = (env.subs || []).filter(function(x){ return x && x.url && !/\.srt(?:[?#]|$)/i.test(x.url) && !/\.(?:ass|ssa|sub)(?:[?#]|$)/i.test(x.url); })
+        .sort(function(a, b){ return esEs(b) - esEs(a); }).slice(0, 6);
       if(subs.length){
         info.tracks = subs.map(function(su, i){
           var tr = new chrome.cast.media.Track(i + 1, chrome.cast.media.TrackType.TEXT);
-          tr.trackContentId = su.url; tr.trackContentType = 'text/vtt';
+          tr.trackContentId = su.url; tr.trackContentType = /\.ttml?(?:[?#]|$)|\.dfxp(?:[?#]|$)/i.test(su.url) ? 'application/ttml+xml' : 'text/vtt';
           tr.subtype = chrome.cast.media.TextTrackType.SUBTITLES;
           tr.name = su.lang || ('Subtítulos ' + (i + 1)); tr.language = su.lang || 'und';
           return tr;
         });
       }
       var req = new chrome.cast.media.LoadRequest(info);
+      if(subs.length && esEs(subs[0])) req.activeTrackIds = [1];
       try{ var pos = env.progKey ? _progLocalLeer(env.progKey).s : 0; if(pos > 5) req.currentTime = pos; }catch(e){}
       session.loadMedia(req).then(
         function(){ aviso('Enviado a la tele ▶'); },

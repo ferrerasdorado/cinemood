@@ -22,6 +22,22 @@
       _ctxSerie(ctx, season, episode);
       abrirFuentes(ctx);
     }
+    // Al pasar (o pararse) sobre «Ver ahora» se empieza a buscar: al pulsar, la lista ya está o va por la mitad
+    function _verAdelantarFicha(){
+      const p = peliculaActual; if(!p || !addonsLeer().length) return;
+      const d = window._verDestino, tv = p._tipo==='tv';
+      const ctx = {tipo: tv?'tv':'movie', tmdbId: tv ? (window.tvIdActual||p.id) : p.id, titulo: p.title||p.name||''};
+      if(tv) _ctxSerie(ctx, d ? d.s : null, d ? d.e : null);
+      _fteAdelantar(ctx);
+    }
+    (()=>{
+      let tm = null;
+      const en = e => e.target && e.target.closest && e.target.closest('#btn-ver');
+      document.addEventListener('pointerover', e=>{ if(en(e) && !tm) tm = setTimeout(()=>{ tm = null; _verAdelantarFicha(); }, 250); });
+      document.addEventListener('pointerout', e=>{ if(en(e) && tm){ clearTimeout(tm); tm = null; } });
+      document.addEventListener('pointerdown', e=>{ if(en(e)) _verAdelantarFicha(); }, true);
+      document.addEventListener('focusin', e=>{ if(en(e)) _verAdelantarFicha(); });
+    })();
     function _ctxSerie(ctx, season, episode){
       const ss = (window.temporadasSeriesActual||[]).filter(s=>s.season_number>0).map(s=>({n:s.season_number, count:s.episode_count||1}));
       ctx.temporadas = ss.length ? ss : [{n:1, count:30}];
@@ -102,8 +118,9 @@
       const subTexto=subLineas.join(' ');
       const audioTexto=texto.split(/\n|\r/).filter(l=>!subLineas.includes(l)).join(' ');
       const cast=/castellano|🇪🇸|\bes-es\b/i.test(audioTexto),lat=/latino|latam|🇲🇽|🇦🇷|\bes-419\b/i.test(audioTexto);
-      const es=cast||lat||/espa[ñn]ol|spanish|\b(?:esp|spa|es)\b/i.test(audioTexto);
-      const en=/english|ingl[eé]s|🇬🇧|🇺🇸|\b(?:eng|en)\b/i.test(audioTexto),multi=/\bmulti(?:audio|lang)?\b|dual[ ._-]?audio/i.test(audioTexto);
+      // «es» y «en» sueltos solo en mayúsculas (etiqueta de la descarga: .ES., ES/EN): «La.Vida.Es.Bella» o «Muerte.en.el.Nilo» no cuentan
+      const es=cast||lat||/espa[ñn]ol|spanish|\b(?:esp|spa)\b/i.test(audioTexto)||/(?<![A-Za-z0-9])ES(?![A-Za-z0-9])/.test(audioTexto);
+      const en=/english|ingl[eé]s|🇬🇧|🇺🇸|\beng\b/i.test(audioTexto)||/(?<![A-Za-z0-9])EN(?![A-Za-z0-9])/.test(audioTexto),multi=/\bmulti(?:audio|lang)?\b|dual[ ._-]?audio/i.test(audioTexto);
       const q=texto.match(/\b(2160|1440|1080|720|576|480|360)p?\b/i),calidad=q?+q[1]:/\b4k\b/i.test(texto)?2160:0;
       const match=texto.match(/(?:👤|👥|🌱|\bseeders?\b|\bseeds\b)\s*[:=]?\s*([\d.,]+\s*[kKmM]?)/u);
       let semillas=-1;
@@ -118,8 +135,18 @@
       const dv=/\b(?:DV|DoVi)\b|dolby[ ._]?vision/i.test(texto), hdr=dv||/\bHDR(?:10\+?)?\b/i.test(texto);
       // «AD+», «RD+»… en el nombre: el servicio de debrid ya lo tiene y se puede ver al momento
       const alInstante=/(?:^|[\s\[(])(?:AD|RD|PM|TB|DL|OC|ED|EN)\+|⚡/u.test(String(s.name||''));
-      return {texto,es,cast,lat,en,multi,idiomaConocido:es||en||multi||/french|fran[cç][eé]s|german|alem[aá]n|italian|italiano|portugu[eê]s|russian|ruso|japanese|japon[eé]s/i.test(audioTexto),calidad,semillas,tamano,subs:subs.length>0||subLineas.length>0,subEs,subEn,hdr,dv,alInstante};
+      // Grabada en el cine (CAM, telesync, screener…), en mayúsculas como en las descargas (así «Cam Gigandet» no cuenta)
+      const cam=/(?<![A-Za-z0-9])(?:HD-?CAM|CAM-?Rip|CamRip|CAM|HD-?TS|TS-?Rip|TELESYNC|TeleSync|TELECINE|HD-?TC|SCREENER|DVD-?SCR|PDVD)(?![A-Za-z0-9])|(?<=[\[\s,(_-])TS(?=[\]\s,)_-]|$)|(?<=\.)TS(?=\.)/.test(texto);
+      const pt=!es&&/\bdublado\b|\bdub(?:lado)?[ ._-]?pt\b|portugu[eê]s|🇧🇷|🇵🇹/i.test(audioTexto);
+      // «[AD download]», «[RD⬇]»…: el servicio de debrid aún no lo tiene (lo que llega es un vídeo de «descargando»)
+      const descarga=/\[(?:AD|RD|PM|TB|DL|OC|ED|EN)\s*(?:download|⬇)/iu.test(String(s.name||''));
+      return {texto,es,cast,lat,en,multi,cam,pt,descarga,idiomaConocido:es||en||multi||/french|fran[cç][eé]s|german|alem[aá]n|italian|italiano|portugu[eê]s|russian|ruso|japanese|japon[eé]s/i.test(audioTexto),calidad,semillas,tamano,subs:subs.length>0||subLineas.length>0,subEs,subEn,hdr,dv,alInstante};
     }
+    // Idioma, como en la tele: castellano, español sin decir cuál, latino, original/inglés/multi y, al final, doblada al portugués
+    const _ftePriIdioma = m => m.cast ? 4 : m.lat ? 2 : m.es ? 3 : m.pt ? 0 : 1;
+    // A igualdad, el capítulo suelto antes que un pack (elegir el archivo dentro de un pack puede fallar)
+    const _ftePack = r => r.tipoT ? ({temporada:1, serie:2}[r.tipoT.clase] || 0) : 0;
+
     // ── ¿Se puede ver en este navegador? ──
     // Un navegador no reproduce cualquier archivo: Safari no abre MKV, ninguno descodifica audio DTS o TrueHD,
     // y el HEVC o el AC-3 dependen del equipo. Del nombre del archivo se sacan el contenedor y los códecs
@@ -214,8 +241,9 @@
           .then(r=>{ if(window._fte===ctx && r.some(Boolean)){ window._fteSubsEs = true; if(typeof window._ftePintar==='function') window._ftePintar(); } }); }
       if(!cands.length){ body.replaceChildren(...[intro].filter(Boolean), _fEl('p',{class:'fte-msg',text:'Ninguno de tus addons da fuentes de vídeo para '+(ctx.tipo==='tv'?'series':'películas')+'. Revisa «Mis addons».'})); return; }
 
-      const resultados = [], estados = new Map(cands.map(a=>[a, {txt:'buscando…', ok:null}]));
-      let pend = cands.length, mostrar = FTE_PAGINA, tmBuscar = null;
+      // La búsqueda es compartida y se guarda 5 min: si ya se buscó (al pasar por «Ver ahora», o al abrir antes), sale al momento
+      const bq = _fteBuscarEn(ctx, imdb, cands, tipoA, temp, ep), resultados = bq.resultados;
+      let mostrar = FTE_PAGINA, tmBuscar = null;
       const filtros = {..._fteFiltrosGuardados(), subtitulos:'todos', proveedor:'todos', buscar:'', aqui:'todo'};
 
       // Controles: chips rápidos de idioma y calidad, orden, búsqueda y «Más filtros»
@@ -276,7 +304,11 @@
         lista.sort((a,b)=>{
           if(o==='original') return a.proveedor-b.proveedor||a.pos-b.pos;
           let d = 0;
-          if(o==='recomendado') d = (ctx.nas ? 0 : _fteRangoCompat(b)-_fteRangoCompat(a)) || (b.meta.alInstante-a.meta.alInstante) || (b.meta.es-a.meta.es) || (b.meta.cast-a.meta.cast) || (calidadRec(b.meta.calidad)-calidadRec(a.meta.calidad)) || (b.meta.semillas-a.meta.semillas);
+          if(o==='recomendado') d = (a.meta.cam-b.meta.cam) ||
+            (ctx.nas ? 0 : (_fteRangoCompat(b)>=2)-(_fteRangoCompat(a)>=2)) || ((a.adb==='no' || a.meta.descarga)-(b.adb==='no' || b.meta.descarga)) ||
+            (_ftePriIdioma(b.meta)-_ftePriIdioma(a.meta)) || ((b.meta.alInstante||b.adb==='si')-(a.meta.alInstante||a.adb==='si')) ||
+            (_ftePack(a)-_ftePack(b)) || (calidadRec(b.meta.calidad)-calidadRec(a.meta.calidad)) || (b.meta.semillas-a.meta.semillas) ||
+            (_fteRangoCompat(b)-_fteRangoCompat(a));
           else if(o==='calidad') d = (b.meta.calidad-a.meta.calidad) || (b.meta.semillas-a.meta.semillas);
           else if(o==='semillas') d = (b.meta.semillas-a.meta.semillas) || (b.meta.calidad-a.meta.calidad);
           else if(o==='tamano') d = ((a.meta.tamano||Infinity)-(b.meta.tamano||Infinity)) || (b.meta.semillas-a.meta.semillas);
@@ -293,14 +325,15 @@
         const lista = ordenar(resultados.filter(pasa));
         const hayFiltro = filtros.idioma!=='todos'||filtros.resolucion!=='todas'||filtros.subtitulos!=='todos'||filtros.proveedor!=='todos'||!!filtros.buscar||filtros.aqui!=='todo';
         // Resumen: cuántos hay y cómo ha ido cada addon, en una línea
-        const estadoAddons = [...estados.entries()].map(([a,e])=>_fEl('span',{class:'fte-addon-est'+(e.ok===false?' mal':e.ok?' ok':''),title:e.txt}, a.nombre+' · '+e.txt));
+        const pend = bq.pend;
+        const estadoAddons = bq.cands.map((a,i)=>[a, bq.estados[i]]).map(([a,e])=>_fEl('span',{class:'fte-addon-est'+(e.ok===false?' mal':e.ok?' ok':''),title:e.txt}, a.nombre+' · '+e.txt));
         resumen.replaceChildren(...[
           _fEl('span',{class:'fte-cuenta'}, pend && !lista.length ? 'Buscando…' : `${lista.length} ${lista.length===1?'resultado':'resultados'}`+(hayFiltro&&lista.length!==entran.length?` de ${entran.length}`:'')),
           hayFiltro ? _fEl('button',{type:'button',class:'fte-link',onclick:quitarFiltros},'Quitar filtros') : null,
           rotas.size && !ctx.nas ? _fEl('button',{type:'button',class:'fte-link',onclick:()=>{ _fteRestaurarRotas(); rotas = new Set(); pintar(); }},`Restaurar rotas (${rotas.size})`) : null,
           _fEl('div',{class:'fte-addons'}, ...estadoAddons)].filter(Boolean));
         const vistos = lista.slice(0, mostrar);
-        if(!ctx.nas) window._fteReproduciblesK = _progKey(ctx), window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no').map(r=>({s:r.s, a:r.a}));
+        if(!ctx.nas) window._fteReproduciblesK = _progKey(ctx), window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no' && r.adb!=='no').map(r=>({s:r.s, a:r.a}));
         listaUI.replaceChildren(...vistos.map(r=>_fteTarjeta(r, ctx)));
         if(!lista.length) listaUI.append(_fEl('p',{class:'fte-msg fte-vacio'},
           pend ? 'Esperando a los addons…' :
@@ -312,20 +345,84 @@
           lista.length>mostrar ? _fEl('button',{type:'button',class:'fte-btn fte-mostrar-mas',onclick:()=>{ mostrar+=FTE_PAGINA; pintar(); }},`Mostrar ${Math.min(FTE_PAGINA,lista.length-mostrar)} más · quedan ${lista.length-mostrar}`) : null,
           torrentsSolo ? _fEl('p',{class:'fte-nota-corta',text:'«Torrent» significa que no se puede ver aquí sin un servicio como AllDebrid configurado en el addon' + (_conNas() ? ', pero sí puedes enviarlo al NAS.' : '.')}) : null].filter(Boolean));
       }
+      // Se repinta como mucho una vez por fotograma (antes, las 20 tarjetas con cada addon que respondía)
+      let pintarPend = false;
+      const oir = ()=>{
+        if(!vivo()){ bq.oyentes.delete(oir); return; }
+        if(!bq.pend && !ctx.nas) _fteMarcarAdb(resultados, ordenar(resultados.filter(r=>r.clase && r.clase.debrid && pasa(r))).slice(0, 30)).then(c=>{ if(c && vivo()) pintar(); });
+        if(pintarPend) return; pintarPend = true;
+        requestAnimationFrame(()=>{ pintarPend = false; pintar(); });
+      };
+      bq.oyentes.add(oir);
       pintar();
+      if(!bq.pend) oir();
+    }
+    // ══ Búsqueda compartida ══
+    // El panel de fuentes y «Ver» directo preguntan a tus addons a través de esto: la misma búsqueda (mismo capítulo y mismos addons)
+    // se reutiliza durante 5 min y, si está en marcha, se engancha a ella. Las repetidas entre addons (mismo torrent) salen una vez.
+    const _FTE_BQ = new Map(), _FTE_BQ_MS = 5*60e3, _FTE_ADDON_TOPE = 25000;
+    const _fteClaveRepe = s => { const h = typeof _hashDeFuente==='function' ? _hashDeFuente(s) : ''; return h ? 'h:'+h+':'+String(s.filename||'').toLowerCase() : ''; };
+    function _fteBuscarEn(ctx, imdb, cands, tipoA, temp, ep){
+      const ahora = Date.now();
+      for(const [k,b] of _FTE_BQ) if(ahora-b.t > _FTE_BQ_MS || (b.sinNada && !b.pend)) _FTE_BQ.delete(k);
+      const vid = ctx.tipo==='tv' ? `${imdb}:${temp}:${ep}` : imdb;
+      const clave = [ctx.tipo, ctx.tmdbId, vid, cands.map(a=>a.url || 'x:'+a.nombre).join('|')].join('·');
+      let b = _FTE_BQ.get(clave);
+      if(b) return b;
+      b = {clave, t:ahora, cands, resultados:[], estados:cands.map(()=>({txt:'buscando…', ok:null, n:0})), pend:cands.length, oyentes:new Set(), repes:new Map()};
+      _FTE_BQ.set(clave, b);
+      const avisar = ()=>[...b.oyentes].forEach(f=>{ try{ f(); }catch(e){} });
+      const jugable = r => (r.clase.tipo==='play')*2 + (r.compat && r.compat.nivel!=='no');
       cands.forEach((a,proveedor)=>{
-        (a.streams ? a.streams(ctx, imdb, ctx.tipo==='tv' ? temp : null, ctx.tipo==='tv' ? ep : null) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid))).then(d=>{
-          if(!vivo())return;
-          const raw=Array.isArray(d&&d.streams)?d.streams:[];
+        const p = a.streams ? a.streams(ctx, imdb, ctx.tipo==='tv' ? temp : null, ctx.tipo==='tv' ? ep : null) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid));
+        // ningún addon ni buscador deja «Buscando…» sin fin
+        Promise.race([p, new Promise((_,mal)=>setTimeout(()=>mal(new Error('No respondió a tiempo')), _FTE_ADDON_TOPE))]).then(d=>{
+          const raw = Array.isArray(d&&d.streams) ? d.streams : [];
+          let n = 0;
           raw.slice(0,500).forEach((original,pos)=>{
-            const s=_fuenteLimpia(original); if(!s) return;
-            const meta=_fteMetadatos(original);
-            resultados.push({s,a,proveedor,pos,meta,tipoT:ctx.tipo==='tv'?_fteTipoTorrent(s):{clase:'pelicula'},clase:_clasificarFuente(s),compat:_fteCompat(s,meta)});
+            const s = _fuenteLimpia(original); if(!s) return;
+            const meta = _fteMetadatos(original);
+            const r = {s, a, proveedor, pos, meta, tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}, clase:_clasificarFuente(s), compat:_fteCompat(s,meta)};
+            n++;
+            const kr = _fteClaveRepe(s), ya = kr && b.repes.get(kr);
+            if(ya){
+              // la misma descarga en otro addon: se queda una (la que se puede ver aquí, si alguna) y se anota el otro addon
+              const quien = ya.a.nombre;
+              if(jugable(r) > jugable(ya)){ b.resultados[b.resultados.indexOf(ya)] = r; b.repes.set(kr, r); r.otros = [...(ya.otros||[]), quien]; }
+              else if(ya.a!==a && !(ya.otros||[]).includes(a.nombre)) (ya.otros = ya.otros || []).push(a.nombre);
+              return;
+            }
+            if(kr) b.repes.set(kr, r);
+            b.resultados.push(r);
           });
-          estados.set(a, {txt: raw.length ? raw.length+(raw.length>500?'+':'')+' resultados' : 'sin resultados', ok: raw.length>0});
-        }).catch(e=>{ if(vivo()) estados.set(a, {txt: e.message.replace(/\.$/,''), ok:false}); })
-          .finally(()=>{ if(vivo()){ pend--; pintar(); } });
+          b.estados[proveedor] = {txt: raw.length ? raw.length+(raw.length>500?'+':'')+' resultados' : 'sin resultados', ok: raw.length>0, n};
+        }).catch(e=>{ b.estados[proveedor] = {txt: String(e && e.message || 'Error').replace(/\.$/,''), ok:false, n:0}; })
+          .finally(()=>{ b.pend--; if(!b.pend && !b.resultados.length) b.sinNada = true; avisar(); });
       });
+      return b;
+    }
+    // Para adelantar la búsqueda (al pasar por «Ver ahora», o el siguiente capítulo durante los créditos): mismos pasos que el panel
+    async function _fteAdelantar(ctx){
+      try{
+        if(!ctx || (ctx.tipo!=='movie' && ctx.tipo!=='tv') || ctx.nas) return null;
+        const addons = addonsLeer(); if(!addons.length) return null;
+        const imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId);
+        const tipoA = ctx.tipo==='tv' ? 'series' : 'movie', vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
+        const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof _buscadoresAddons==='function' ? _buscadoresAddons(ctx) : []);
+        return cands.length ? _fteBuscarEn(ctx, imdb, cands, tipoA, ctx.season, ctx.episode) : null;
+      }catch(e){ return null; }
+    }
+    // AllDebrid: de los torrents que se verían con tu cuenta, cuáles tiene ya (una sola pregunta para todos). r.adb = 'si' | 'no'
+    async function _fteMarcarAdb(todos, primeros){
+      if(typeof _adbEnCache!=='function') return false;
+      const pedir = primeros.filter(r=>r.clase && r.clase.debrid && r.adb==null).map(r=>_hashDeFuente(r.s)).filter(Boolean);
+      if(!pedir.length) return false;
+      let listos;
+      try{ listos = await Promise.race([_adbEnCache(pedir), new Promise(ok=>setTimeout(()=>ok(null), 8000))]); }catch(e){ listos = null; }
+      if(!listos) return false;
+      let cambio = false;
+      todos.forEach(r=>{ if(!r.clase || !r.clase.debrid || r.adb!=null) return; const h = _hashDeFuente(r.s); if(h && listos.has(h)){ r.adb = listos.get(h) ? 'si' : 'no'; cambio = true; } });
+      return cambio;
     }
     const _fteRangoCompat = r => ({si:3, quizas:2, no:1, tor:0})[r.compat ? r.compat.nivel : 'tor'] ?? 0;
     // Lista de lo que se puede reproducir aquí, en el orden en que se ve: el reproductor la usa para «Probar otra»
@@ -347,11 +444,12 @@
       // En los packs, el tamaño que indica el addon suele ser el de un solo capítulo: mejor no mostrarlo
       if(m.tamano && !(r.tipoT && (r.tipoT.clase==='temporada'||r.tipoT.clase==='serie'))) add(_nasBytes(m.tamano));
       if(m.semillas>=0) add('👤 '+m.semillas.toLocaleString('es-ES'));
-      const idioma = m.cast ? 'Castellano' : m.lat ? 'Latino' : m.es ? 'Español' : m.multi ? 'Multi' : m.en ? 'Inglés' : '';
+      const idioma = m.cast ? 'Castellano' : m.lat ? 'Latino' : m.es ? 'Español' : m.multi ? 'Multi' : m.pt ? 'Portugués' : m.en ? 'Inglés' : '';
       if(idioma) add(idioma, m.es ? 'es' : '');
       if(m.subEs) add('Subs ES');
       if(r.clase && r.clase.tipo==='no' && _hashDeFuente(r.s) && !ctx.nas) add('Torrent','tor');
-      if(r.clase && r.clase.debrid && !ctx.nas) add('AllDebrid','tor');
+      if(r.clase && r.clase.debrid && !ctx.nas) add(r.adb==='si' ? '⚡ AllDebrid' : r.adb==='no' ? 'AllDebrid: sin caché' : 'AllDebrid', r.adb==='si' ? 'ok' : 'tor');
+      if(m.cam) add('CAM','tor');
       return _fEl('div',{class:'fte-tags'}, ...t);
     }
     function _fteTarjeta(r, ctx){
@@ -376,7 +474,7 @@
       const itemMenu = (txt, ico, props) => _fEl(props && props.href ? 'a' : 'button', {class:'fte-menu-item', type: props && props.href ? null : 'button', ...props}, _fEl('span',{class:'fte-menu-ico','aria-hidden':'true',text:ico}), txt);
       let principal = null;
       const noAqui = r.compat && r.compat.nivel==='no';
-      const reproducir = ()=>reproducirFuente(s,{...ctx,fuente:nombre});
+      const reproducir = ()=>reproducirFuente(s,{...ctx,fuente:nombre,version:_fteVersion(r)});
       if(c.tipo==='play' && !noAqui) principal = _fEl('button',{type:'button',class:'fte-btn fte-btn-prim',onclick:reproducir},'▶ Reproducir');
       else if(c.tipo==='externa') principal = _fEl('a',{class:'fte-btn fte-btn-prim',href:c.href,target:'_blank',rel:'noopener noreferrer'},'Abrir ↗');
       const nas = _nasBotonEnVer(s, r.a, ctx, estado, r.tipoT);
@@ -519,45 +617,47 @@
       const vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
       const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof window._cmExtraFuentes==='function' ? window._cmExtraFuentes(ctx) : []);
       if(!cands.length){ abrirFuentes(ctx); return 'lista'; }
-      const resultados = [];
-      let pend = cands.length;
+      const bq = _fteBuscarEn(ctx, imdb, cands, tipoA, ctx.season, ctx.episode), resultados = bq.resultados;
       const rotas = _fteRotas();
       const buenas = ()=>resultados.filter(r=>r.clase.tipo==='play' && r.compat && (r.compat.nivel==='si' || r.compat.nivel==='quizas') && !rotas.has(_fteClaveRota(r.s)));
-      await new Promise(listo=>{
-        const t0 = Date.now();
-        // Se espera a todos los addons, pero no más de 9 s si ya hay alguna buena (ni más de 20 s en total)
-        const vigia = setInterval(()=>{
-          if(!vivo()){ clearInterval(vigia); listo(); return; }
-          const seg = (Date.now()-t0)/1000;
-          if(pend<=0 || (seg>9 && buenas().length) || seg>20){ clearInterval(vigia); listo(); return; }
-          decir(`Buscando la mejor fuente… ${resultados.length} encontradas`);
-        }, 400);
-        // alAddon (opcional): el modo TV enseña cada addon buscando y cuántas fuentes trae
-        const avisar = (a, estado, n)=>{ if(vivo() && typeof alAddon==='function') try{ alAddon(a, estado, n); }catch(e){} };
-        cands.forEach(a=>{
-          avisar(a, 'busca');
-          (a.streams ? a.streams(ctx, imdb, ctx.season, ctx.episode) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid))).then(d=>{
-            const raw = Array.isArray(d&&d.streams) ? d.streams : [];
-            let n = 0;
-            raw.slice(0,500).forEach(original=>{
-              const s = _fuenteLimpia(original); if(!s) return;
-              const meta = _fteMetadatos(original);
-              resultados.push({s, a, meta, clase:_clasificarFuente(s), compat:_fteCompat(s,meta), tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}});
-              n++;
-            });
-            avisar(a, n ? 'ok' : 'nada', n);
-          }).catch(()=>avisar(a, 'nada', 0)).finally(()=>{ pend--; });
-        });
-      });
-      if(!vivo()) return 'cancelado';
       // En el móvil, 1080p es lo ideal (4K pesa mucho y no se aprecia); en pantallas grandes, 4K delante
       const grande = Math.max(screen.width||0, screen.height||0) >= 1800 && !_esVLCiOS() && !_esAndroid();
       const nivelCal = q => grande ? ({2160:6, 1080:5, 1440:5, 720:3}[q] || (q ? 1 : 2)) : ({1080:6, 720:5, 1440:4, 2160:3}[q] || (q ? 1 : 2));
-      const lista = buenas().sort((x,y)=>
-        ((y.compat.nivel==='si')-(x.compat.nivel==='si')) || (y.meta.alInstante-x.meta.alInstante) ||
-        (y.meta.cast-x.meta.cast) || (y.meta.es-x.meta.es) ||
-        ((y.tipoT.clase!=='serie')-(x.tipoT.clase!=='serie')) ||
-        (nivelCal(y.meta.calidad)-nivelCal(x.meta.calidad)) || (y.meta.semillas-x.meta.semillas));
+      // Siguiente capítulo: primero la misma versión que el anterior (mismo grupo y calidad: mismo idioma y pistas)
+      const ant = ctx.versionAnterior || null;
+      const misma = r => !!ant && ((ant.hash && _hashDeFuente(r.s)===ant.hash) || (ant.grupo && _fteGrupo(r.s)===ant.grupo && r.meta.calidad===ant.calidad));
+      // Como en la tele: idioma ante todo; luego lo que se ve aquí seguro, al instante, capítulo suelto, calidad y semillas. CAM, al final
+      const orden = (x,y)=>(x.meta.cam-y.meta.cam) || (x.meta.descarga-y.meta.descarga) || (_ftePriIdioma(y.meta)-_ftePriIdioma(x.meta)) || (misma(y)-misma(x)) ||
+        ((y.adb==='si' || y.meta.alInstante)-(x.adb==='si' || x.meta.alInstante)) || ((y.compat.nivel==='si')-(x.compat.nivel==='si')) ||
+        (_ftePack(x)-_ftePack(y)) || (nivelCal(y.meta.calidad)-nivelCal(x.meta.calidad)) || (y.meta.semillas-x.meta.semillas);
+      // ¿Ya está la ideal? Al instante, en castellano, 1080p o más y que se ve aquí; o la misma versión del capítulo anterior
+      const ideal = ()=>buenas().some(r=>!r.meta.cam && (misma(r) || (r.meta.alInstante && _ftePriIdioma(r.meta)===4 && r.meta.calidad>=1080 && r.compat.nivel==='si')));
+      const avisar = (a, estado, n)=>{ if(vivo() && typeof alAddon==='function') try{ alAddon(a, estado, n); }catch(e){} };
+      const contados = new Set();
+      const repasar = ()=>bq.cands.forEach((a,i)=>{ const e = bq.estados[i]; if(e.ok!==null && !contados.has(i)){ contados.add(i); avisar(a, e.n ? 'ok' : 'nada', e.n); } });
+      bq.cands.forEach((a,i)=>{ if(bq.estados[i].ok===null) avisar(a, 'busca'); });
+      repasar();
+      await new Promise(listo=>{
+        const t0 = Date.now();
+        // Se espera a todos los addons, salvo que ya esté la ideal (a partir de 1,5 s), o haya alguna buena a los 9 s (nunca más de 20 s)
+        const fin = ()=>{ clearInterval(vigia); bq.oyentes.delete(repasar); listo(); };
+        const vigia = setInterval(()=>{
+          if(!vivo()){ fin(); return; }
+          const seg = (Date.now()-t0)/1000;
+          if(bq.pend<=0 || (seg>=1.5 && ideal()) || (seg>9 && buenas().length) || seg>20){ fin(); return; }
+          decir(`Buscando la mejor fuente… ${resultados.length} encontradas`);
+        }, 300);
+        bq.oyentes.add(repasar);
+      });
+      if(!vivo()) return 'cancelado';
+      let lista = buenas().sort(orden);
+      // Torrents que AllDebrid tendría que preparar: se pregunta por todos a la vez y se quitan los que no tiene
+      if(lista.slice(0,20).some(r=>r.clase.debrid && r.adb==null)){
+        decir('Comprobando qué tiene AllDebrid…');
+        await _fteMarcarAdb(resultados, lista.slice(0,20));
+        if(!vivo()) return 'cancelado';
+        lista = lista.filter(r=>r.adb!=='no').sort(orden);
+      }
       if(!lista.length){
         abrirFuentes(ctx);
         _aviso(resultados.length ? 'Ninguna fuente se puede ver directamente en este aparato: elige una de la lista (o ábrela en VLC).' : 'Tus addons no han encontrado fuentes para esto.', !resultados.length);
@@ -568,7 +668,14 @@
       window._visorAuto = null;
       let r = lista[0];
       decir('Empezando…');
-      reproducirFuente(r.s, {...ctx, fuente: r.s.name || r.a.nombre});
+      reproducirFuente(r.s, {...ctx, fuente: r.s.name || r.a.nombre, version: _fteVersion(r)});
       return 'play';
     }
+    // Grupo de la descarga («…-NTb», «[Grupo]»…) y versión de lo que se ve: el siguiente capítulo busca primero la misma
+    function _fteGrupo(s){
+      const n = String(s.filename || (String(s.description||'').split('\n')[0]) || '').replace(/\.(mkv|mp4|avi|m4v|webm|ts)$/i,'');
+      const m = n.match(/-([A-Za-z0-9]{2,20})(?:\[[^\]]*\])?$/) || n.match(/^\[([^\]]{2,30})\]/);
+      return m ? m[1].toLowerCase() : '';
+    }
+    function _fteVersion(r){ return {hash: (typeof _hashDeFuente==='function' && _hashDeFuente(r.s)) || '', grupo: _fteGrupo(r.s), calidad: r.meta.calidad}; }
     function cancelarVerDirecto(){ window._vdTurno = (window._vdTurno||0) + 1; }

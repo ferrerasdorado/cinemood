@@ -34,17 +34,28 @@
       const ctx = _subs.ctx; if(!ctx) return;
       const mio = ++_subs.turno, vigente = ()=>mio===_subs.turno && _subs.ctx===ctx;
       const estado = _fEl('p',{class:'visor-subs-estado',role:'status','aria-live':'polite'}), lista = _fEl('div',{class:'visor-subs-lista'});
-      const quitar = _fEl('button',{type:'button',class:'visor-sub',onclick:()=>{ _subs.turno++; _subtitulosLimpiar(); marcar(quitar); estado.textContent = 'Sin subtítulos.'; if(typeof _pistasRecordar==='function') _pistasRecordar(ctx, 'off'); }},'Sin subtítulos');
+      const quitar = _fEl('button',{type:'button',class:'visor-sub',onclick:()=>{ _subs.turno++; _subtitulosLimpiar(); _subsInternasApagar(); marcar(quitar); estado.textContent = 'Sin subtítulos.'; if(typeof _pistasRecordar==='function') _pistasRecordar(ctx, 'off'); }},'Sin subtítulos');
       const marcar = b => lista.querySelectorAll('.visor-sub').forEach(x=>x.classList.toggle('on', x===b));
-      panel.replaceChildren(estado, lista);
+      panel.replaceChildren(...[_subsAudio(), estado, lista].filter(Boolean));
       estado.replaceChildren(_fteCargando('Buscando subtítulos en tus addons…'));
+      // Las que trae el propio vídeo (HLS, MP4…): se pueden elegir sin buscar nada
+      const internas = _subsInternas().map(tr=>{
+        const b = _fEl('button',{type:'button',class:'visor-sub',onclick:()=>{ _subs.turno++; _subtitulosLimpiar(); _subsInternasApagar(); tr.mode = 'showing'; marcar(b); estado.textContent = 'Subtítulos activados.'; }},
+          'En el vídeo · '+(tr.label || _subtitulosIdioma(tr.language)));
+        if(tr.mode==='showing') b.classList.add('on');
+        return b;
+      });
+      lista.replaceChildren(quitar, ...internas);
       try{
         const imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId);
         if(!vigente()) return;
         const tipo = ctx.tipo==='tv' ? 'series' : 'movie', id = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
         const addons = addonsLeer().filter(a=>_addonManeja(a,'subtitles',tipo,id));
-        if(!addons.length){ estado.textContent = 'No tienes ningún addon de subtítulos. Puedes añadir uno en Tú → Mis addons.'; return; }
+        if(!addons.length && !(window._visorFuente && (window._visorFuente.subtitles||[]).length)){ estado.textContent = 'No tienes ningún addon de subtítulos. Puedes añadir uno en Tú → Mis addons.'; return; }
         const todos = [];
+        // primero los que trae la fuente que estás viendo (van con ese archivo: suelen ir sincronizados)
+        const f = window._visorFuente;
+        (f && Array.isArray(f.subtitles) ? f.subtitles : []).forEach(x=>{ if(x && _urlSegura(x.url)) todos.push({x, a:{nombre:'De la fuente'}, fuente:true}); });
         await Promise.all(addons.map(async a=>{
           try{
             const d = await _fetchAddon(_addonUrl(a,'subtitles',tipo,id));
@@ -54,14 +65,36 @@
         if(!vigente()) return;
         // Primero en español, luego en inglés, luego el resto
         const peso = x => /^(spa|es|esp|es-es|es-419)$/i.test(x.lang||'') ? 0 : /^(eng|en)$/i.test(x.lang||'') ? 1 : 2;
-        todos.sort((p,q)=>peso(p.x)-peso(q.x));
+        todos.sort((p,q)=>peso(p.x)-peso(q.x) || (q.fuente===true)-(p.fuente===true));
         estado.textContent = todos.length ? `${todos.length} subtítulos. Toca uno para activarlo.` : 'Tus addons no tienen subtítulos para esto.';
-        lista.replaceChildren(quitar, ...todos.slice(0,60).map(({x,a})=>{
+        lista.replaceChildren(quitar, ...internas, ...todos.slice(0,60).map(({x,a})=>{
           const b = _fEl('button',{type:'button',class:'visor-sub',onclick:()=>{ marcar(b); _subtitulosCargar(x, estado, ctx, ++_subs.turno); }},
             _subtitulosIdioma(x.lang)+(x.label && x.label!==x.lang ? ' · '+String(x.label).slice(0,60) : '')+' · '+a.nombre);
           return b;
         }));
       }catch(e){ if(vigente()) estado.textContent = e.message; }
+    }
+    // Pistas de subtítulos del propio vídeo (no la que añade CineMood)
+    function _subsInternas(){
+      const v = document.getElementById('visor-video'), mia = v.querySelector('track[data-cm-sub]');
+      return [...(v.textTracks||[])].filter(t=>(t.kind==='subtitles' || t.kind==='captions') && !(mia && mia.track===t));
+    }
+    function _subsInternasApagar(){ _subsInternas().forEach(t=>{ t.mode = 'disabled'; }); }
+    // Audio: si el vídeo trae varias pistas (HLS con hls.js, o Safari), se elige aquí
+    function _subsAudio(){
+      const v = document.getElementById('visor-video'), hls = window._visorHls;
+      let pistas = [], activa = -1, poner = null;
+      if(hls && Array.isArray(hls.audioTracks) && hls.audioTracks.length > 1){
+        pistas = hls.audioTracks.map(t=>t.name || _subtitulosIdioma(t.lang)); activa = hls.audioTrack; poner = i=>{ hls.audioTrack = i; };
+      } else if(v.audioTracks && v.audioTracks.length > 1){
+        pistas = [...v.audioTracks].map(t=>t.label || _subtitulosIdioma(t.language)); activa = [...v.audioTracks].findIndex(t=>t.enabled);
+        poner = i=>{ [...v.audioTracks].forEach((t,j)=>{ t.enabled = j===i; }); };
+      }
+      if(pistas.length < 2) return null;
+      const caja = _fEl('div',{class:'visor-subs-lista'});
+      const pintar = ()=>caja.replaceChildren(_fEl('p',{class:'visor-mas-tit'},'Audio'), ...pistas.map((n,i)=>_fEl('button',{type:'button',class:'visor-sub'+(i===activa?' on':''),onclick:()=>{ poner(i); activa = i; pintar(); }}, n || ('Pista '+(i+1)))));
+      pintar();
+      return caja;
     }
     function _subtitulosIdioma(c){
       try{ const n = new Intl.DisplayNames(['es'],{type:'language'}).of({spa:'es',eng:'en',fre:'fr',fra:'fr',ger:'de',deu:'de',ita:'it',por:'pt',pob:'pt-BR'}[c]||c); if(n) return n[0].toUpperCase()+n.slice(1); }catch(e){}

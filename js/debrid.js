@@ -29,12 +29,33 @@
       return d.data || {};
     }
 
+    // De estos torrents, cuáles tiene ya AllDebrid: una sola llamada para todos (como la tele). Los que no tiene
+    // se quitan de tu cuenta al momento. Lo sabido se recuerda un rato (lo que no tiene, 1 h) para no volver a preguntar.
+    const _adbSabido = new Map();   // hash → {ok, t}
+    async function _adbEnCache(hashes){
+      const ahora = Date.now(), res = new Map(), pedir = [];
+      [...new Set(hashes.map(h=>String(h).toLowerCase()))].forEach(h=>{
+        const e = _adbSabido.get(h);
+        if(e && ahora-e.t < (e.ok ? 10*60e3 : 60*60e3)) res.set(h, e.ok); else pedir.push(h);
+      });
+      if(!pedir.length || !_adbClaveTorrents()) return res;
+      const p = new URLSearchParams(); pedir.forEach(h=>p.append('magnets[]', h));
+      const up = await _adbTor('/magnet/upload', p);
+      (up.magnets || []).forEach((m,i)=>{
+        if(!m || m.error) return;
+        const h = String(m.hash || pedir[i] || '').toLowerCase(); if(!h) return;
+        res.set(h, !!m.ready); _adbSabido.set(h, {ok:!!m.ready, t:ahora});
+        if(!m.ready && m.id) _adbTor('/magnet/delete', {id: String(m.id)}).catch(()=>{});
+      });
+      return res;
+    }
     // Hash → enlace del archivo que toca
     async function adbResolverTorrent(s, ctx){
       const up = await _adbTor('/magnet/upload', {'magnets[]': s.infoHash});
       const m = up.magnets && up.magnets[0];
       if(!m || m.error) throw new Error((m && m.error && m.error.message) || 'AllDebrid no acepta este torrent.');
       if(!m.ready){
+        _adbSabido.set(String(s.infoHash).toLowerCase(), {ok:false, t:Date.now()});
         _adbTor('/magnet/delete', {id: String(m.id)}).catch(()=>{});
         throw new Error('AllDebrid no tiene este torrent guardado.');
       }
