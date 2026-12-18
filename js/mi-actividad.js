@@ -354,6 +354,10 @@
         // v2: protagonistas y saga (los usa la predicción «Para ti»)
         v: 2, a: (cr.cast||[]).slice(0,3).map(c=>({id: c.id, n: c.name})),
         s: d.belongs_to_collection ? {id: d.belongs_to_collection.id, n: d.belongs_to_collection.name} : null};
+      // temas (palabras clave de TMDB): solo si la respuesta los traía, y solo los que tienen nombre en español
+      // (los únicos que usa «Para ti», y así ocupan poco en el dispositivo)
+      const kws = d.keywords && (d.keywords.keywords || d.keywords.results);
+      if(Array.isArray(kws)) info.k = kws.map(x=>[x.id, String(x.name||'').toLowerCase()]).filter(([,n])=>n && typeof _TEMAS_ES!=='undefined' && _TEMAS_ES[n] && !_TEMAS_FUERA.has(n)).slice(0, 8);
       return info;
     }
     function _leerInfoLogro(tipo, id){ try{ return JSON.parse(localStorage.getItem(`${LI_PREFIJO}${tipo}:${id}`)||'null'); }catch(e){ return null; } } // versión anterior
@@ -361,7 +365,7 @@
       const { data, error } = await sb.from('mi_biblioteca').select('tmdb_id,tipo,titulo,puntuacion').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('visto', true);
       if(error) throw error;
       const vistos = (data||[]).map(v=>({...v, info:_leerInfoLogro(v.tipo, v.tmdb_id)}));
-      const faltan = vistos.filter(v=>!v.info || (renovar && !v.info.v && v.puntuacion!=null));
+      const faltan = vistos.filter(v=>!v.info || (renovar && v.puntuacion!=null && (!v.info.v || _notaSinTemas(v.info))));
       if(completar && faltan.length){
         let hechos = 0;
         await _fetchEnLotes(faltan, async v=>{

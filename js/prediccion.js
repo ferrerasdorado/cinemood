@@ -6,10 +6,14 @@
     // Encima, lo que te desvías de eso según géneros, director o creador, época, idioma, país, tipo y duración,
     // con contracción hacia cero (con pocos títulos, un rasgo apenas cuenta). Se calcula en el dispositivo.
     // a: protagonistas (solo si has puntuado 3 o más suyas), s: saga
-    const _NOTA_K = {g:4, d:1.5, e:4, l:3, p:4, t:3, r:5, a:3, s:1}, _NOTA_W = {g:1, d:1, e:0.7, l:0.6, p:0.5, t:0.8, r:0.5, a:1, s:1};
-    const _NOTA_MIN_ACTOR = 3;
-    function _notaRasgos(tipo, info){
-      const f = {g:[], d:[], e:[], l:[], p:[], t:['t'+tipo], r:[], a:[], s:[]};
+    // k: temas (palabras clave de TMDB con nombre en español, en 3 o más de tus títulos). Solo entran en los perfiles
+    // en los que se ha medido que afinan la nota (_notaTemasMedir); NOTA_TEMAS_ACTIVO=false los quita del todo
+    const _NOTA_K = {g:4, d:1.5, e:4, l:3, p:4, t:3, r:5, a:3, s:1, k:4}, _NOTA_W = {g:1, d:1, e:0.7, l:0.6, p:0.5, t:0.8, r:0.5, a:1, s:1, k:0.6};
+    const _NOTA_MIN_ACTOR = 3, _NOTA_MIN_TEMA = 3, NOTA_TEMAS_ACTIVO = true;
+    const _notaSinTemas = info => NOTA_TEMAS_ACTIVO && !!info && info.k===undefined;   // datos guardados antes de pedir los temas
+    const _notaTemaEs = n => (typeof _TEMAS_ES!=='undefined' && _TEMAS_ES[n]) || null;
+    function _notaRasgos(tipo, info, temas){
+      const f = {g:[], d:[], e:[], l:[], p:[], t:['t'+tipo], r:[], a:[], s:[], k:[]};
       if(!info) return f;
       (info.g||[]).slice(0,3).forEach(g=>f.g.push('g'+g));
       if(info.d && info.d.id) f.d.push('d'+info.d.id);
@@ -19,11 +23,13 @@
       if(tipo==='movie' && info.r) f.r.push(info.r<95 ? 'rcorta' : info.r>140 ? 'rlarga' : 'rmedia');
       (info.a||[]).slice(0,3).forEach(x=>f.a.push('a'+x.id));
       if(info.s && info.s.id) f.s.push('s'+info.s.id);
+      if(temas) (info.k||[]).forEach(([id, n])=>{ if(f.k.length<8 && _notaTemaEs(n)) f.k.push('k'+id); });
       return f;
     }
     const _notaConPublico = info => !!(info && info.va>0 && info.vc>=20);
-    function _notaEntrenar(muestras){
+    function _notaEntrenar(muestras, o){
       const n = muestras.length; if(n<8) return null;
+      const temas = !!(o && o.temas);
       const R = muestras.map(x=>Number(x.puntuacion)), media = R.reduce((a,b)=>a+b,0)/n;
       const cv = muestras.filter(x=>_notaConPublico(x.info));
       let mva = 7, s = 0.8;
@@ -35,10 +41,11 @@
         s = (bruta*cv.length + 0.8*10)/(cv.length+10);
       }
       const base = info => media + (_notaConPublico(info) ? s*(info.va-mva) : 0);
-      const rasgos = muestras.map(x=>_notaRasgos(x.tipo, x.info)), bases = muestras.map(x=>base(x.info));
-      // un actor solo cuenta si sale en varios de tus títulos (con uno solo sería casualidad)
-      const nActor = {}; rasgos.forEach(f=>f.a.forEach(k=>{ nActor[k] = (nActor[k]||0)+1; }));
-      rasgos.forEach(f=>{ f.a = f.a.filter(k=>nActor[k]>=_NOTA_MIN_ACTOR); });
+      const rasgos = muestras.map(x=>_notaRasgos(x.tipo, x.info, temas)), bases = muestras.map(x=>base(x.info));
+      // un actor o un tema solo cuenta si sale en varios de tus títulos (con uno solo sería casualidad)
+      const nVeces = {}; rasgos.forEach(f=>[...f.a, ...f.k].forEach(k=>{ nVeces[k] = (nVeces[k]||0)+1; }));
+      rasgos.forEach(f=>{ f.a = f.a.filter(k=>nVeces[k]>=_NOTA_MIN_ACTOR); f.k = f.k.filter(k=>nVeces[k]>=_NOTA_MIN_TEMA); });
+      const kn = {}; if(temas) muestras.forEach(x=>(x.info && x.info.k || []).forEach(([id, nm])=>{ const es = _notaTemaEs(nm); if(es) kn[id] = es; }));
       const ef = {}, grupos = Object.keys(_NOTA_K);
       const aporte = (f, g) => f[g].length ? _NOTA_W[g]*f[g].reduce((a,k)=>a+(ef[k]||0),0)/f[g].length : 0;
       for(let vuelta=0; vuelta<3; vuelta++){
@@ -53,30 +60,51 @@
         });
       }
       const cuenta = {}; rasgos.forEach(f=>grupos.forEach(g=>f[g].forEach(k=>{ cuenta[k] = (cuenta[k]||0)+1; })));
-      return {media, mva, s, ef, cuenta, n, base, aporte};
+      return {media, mva, s, ef, cuenta, n, base, aporte, temas, kn};
     }
     function _notaPredecir(fit, tipo, info){
       if(!fit) return null;
-      const f = _notaRasgos(tipo, info), partes = [];
+      const f = _notaRasgos(tipo, info, fit.temas), partes = [];
       f.a = f.a.filter(k=>(fit.cuenta[k]||0)>=_NOTA_MIN_ACTOR);
+      f.k = f.k.filter(k=>(fit.cuenta[k]||0)>=_NOTA_MIN_TEMA);
       let v = fit.base(info);
       Object.keys(_NOTA_K).forEach(g=>{ if(!f[g].length) return; f[g].forEach(k=>{ const a = _NOTA_W[g]*(fit.ef[k]||0)/f[g].length; v += a; if(fit.cuenta[k]) partes.push({k, a, n:fit.cuenta[k]}); }); });
       return {nota: Math.max(1, Math.min(10, v)), partes, publico: _notaConPublico(info) ? fit.s*(info.va-fit.mva) : 0};
     }
-    // Puntería: se predice cada nota que ya diste como si no la conocieras (dejando ese título fuera)
+    // Validación cruzada: se aprende sin una parte de tus notas y se predice esa parte, hasta pasar por todas
+    function _notaErrorCruzado(xs, temas, partes){
+      partes = partes || 5; let err = 0, cerca = 0, n = 0;
+      for(let parte=0; parte<partes; parte++){
+        const fit = _notaEntrenar(xs.filter((_,i)=>i%partes!==parte), {temas}); if(!fit) continue;
+        xs.forEach((x,i)=>{ if(i%partes!==parte) return; const e = Math.abs(_notaPredecir(fit, x.tipo, x.info).nota - Number(x.puntuacion)); err += e; if(e<=1) cerca++; n++; });
+      }
+      return n ? {err: err/n, cerca: cerca/n} : null;
+    }
+    // ¿Afinan los temas tu nota? Error medio con y sin temas (en 5 partes). Solo se usan si baja de verdad:
+    // al menos 0,03 puntos y un 1,5 % (menos que eso es ruido). Hacen falta 30 notas con sus temas ya guardados.
+    function _notaTemasMedir(muestras){
+      const xs = muestras.filter(x=>x.info);
+      if(xs.length<30 || xs.filter(x=>x.info.k!==undefined).length < xs.length*0.8) return null;
+      const a = _notaErrorCruzado(xs, false), b = _notaErrorCruzado(xs, true);
+      if(!a || !b) return null;
+      const sin = a.err, con = b.err;
+      return {on: sin - con >= 0.03 && con <= sin*0.985, sin: Math.round(sin*1000)/1000, con: Math.round(con*1000)/1000, n: xs.length, t: Date.now()};
+    }
+    // Puntería: se predice cada nota que ya diste como si no la conocieras (dejándola fuera del aprendizaje).
+    // Con pocas notas, una a una; con muchas, en 10 partes (casi igual de fiel y muchísimo más rápido)
     function _notaPunteria(m){
       if(!m) return null;
       if(m.punteria!==undefined) return m.punteria;
       const xs = m.muestras; if(!xs || xs.length<12){ m.punteria = null; return null; }
-      let err = 0, errPub = 0, nPub = 0, cerca = 0;
-      xs.forEach((x,i)=>{
-        const fit = _notaEntrenar(xs.filter((_,j)=>j!==i)), pr = _notaPredecir(fit, x.tipo, x.info);
-        const e = Math.abs(pr.nota - Number(x.puntuacion)); err += e; if(e<=1) cerca++;
-        if(_notaConPublico(x.info)){ errPub += Math.abs(x.info.va - Number(x.puntuacion)); nPub++; }
-      });
-      m.punteria = {err: err/xs.length, cerca: cerca/xs.length, errPub: nPub ? errPub/nPub : null};
+      const r = _notaErrorCruzado(xs, !!(m.fit && m.fit.temas), xs.length<=60 ? xs.length : 10);
+      let errPub = 0, nPub = 0;
+      xs.forEach(x=>{ if(_notaConPublico(x.info)){ errPub += Math.abs(x.info.va - Number(x.puntuacion)); nPub++; } });
+      m.punteria = r ? {err: r.err, cerca: r.cerca, errPub: nPub ? errPub/nPub : null} : null;
       return m.punteria;
     }
+    const _NT_LS = 'cm:notaTemas';
+    function _notaTemasLeer(uid, perfil){ try{ return (JSON.parse(localStorage.getItem(_NT_LS)||'{}')||{})[`${uid}:${perfil}`] || null; }catch(e){ return null; } }
+    function _notaTemasGuardar(uid, perfil, d){ try{ const m = JSON.parse(localStorage.getItem(_NT_LS)||'{}') || {}; m[`${uid}:${perfil}`] = d; localStorage.setItem(_NT_LS, JSON.stringify(m)); }catch(e){} }
     async function _modeloNotaObtener(){
       if(!sesionActual || !perfilActivo) return null;
       const uid = sesionActual.user.id, perfil = perfilActivo, m = window._modeloNota;
@@ -87,10 +115,17 @@
         let muestras = vistos.filter(v=>v.puntuacion!=null && v.info);
         const puntuados = vistos.filter(v=>v.puntuacion!=null).length;
         if(puntuados >= 8 && muestras.length < Math.max(8, puntuados*0.6)){ vistos = await _vistosConInfo(true); muestras = vistos.filter(v=>v.puntuacion!=null && v.info); }
-        const nuevo = {uid, perfil, t:Date.now(), muestras, fit:_notaEntrenar(muestras)};
+        const dec = NOTA_TEMAS_ACTIVO ? _notaTemasLeer(uid, perfil) : null;
+        const nuevo = {uid, perfil, t:Date.now(), muestras, fit:_notaEntrenar(muestras, {temas: !!(dec && dec.on)})};
         if(sesionActual?.user.id===uid && perfilActivo===perfil){ window._modeloNota = nuevo; setTimeout(_avisosQuizaSubirModelo, 0); }
+        // la medición se repite al cambiar tus notas (5 o más) o cada semana, sin frenar nada; si cambia la decisión, el modelo se rehace
+        if(NOTA_TEMAS_ACTIVO && (!dec || Math.abs(dec.n - muestras.length)>=5 || Date.now()-dec.t > 7*864e5)) setTimeout(()=>{
+          const d = _notaTemasMedir(muestras); if(!d) return;
+          _notaTemasGuardar(uid, perfil, d);
+          if(d.on !== !!(dec && dec.on) && window._modeloNota===nuevo) window._modeloNota = null;
+        }, 2500);
         // los títulos puntuados sin datos guardados en este dispositivo se completan una vez, en segundo plano
-        if(vistos.some(v=>v.puntuacion!=null && (!v.info || !v.info.v)) && !window._modeloNotaCompletando){
+        if(vistos.some(v=>v.puntuacion!=null && (!v.info || !v.info.v || _notaSinTemas(v.info))) && !window._modeloNotaCompletando){
           window._modeloNotaCompletando = true;
           _vistosConInfo(true, null, true).then(()=>{ window._modeloNota = null; }).catch(()=>{});
         }
@@ -139,7 +174,7 @@
     let _piMapa = null, _piT = null;
     function _piLeer(){ if(!_piMapa){ try{ _piMapa = JSON.parse(localStorage.getItem('cm:prevInfo')||'{}') || {}; }catch(e){ _piMapa = {}; } } return _piMapa; }
     function _piGuardar(tipo, id, info){
-      if(!info) return; const m = _piLeer(); m[`${tipo}:${id}`] = {...info, _t: Date.now()};
+      if(!info) return; const m = _piLeer(), ant = m[`${tipo}:${id}`]; m[`${tipo}:${id}`] = {...info, ...(info.k===undefined && ant && ant.k ? {k: ant.k} : {}), _t: Date.now()};
       const ks = Object.keys(m); if(ks.length > 700) ks.sort((a,b)=>(m[a]._t||0)-(m[b]._t||0)).slice(0, ks.length-550).forEach(k=>delete m[k]);
       clearTimeout(_piT); _piT = setTimeout(()=>{ try{ localStorage.setItem('cm:prevInfo', JSON.stringify(m)); }catch(e){} }, 800);
     }
@@ -230,6 +265,7 @@
       if(t==='e') return `el cine de los ${Number(v)<2000 ? String(v).slice(2) : v}`;
       if(t==='l') return `lo rodado en ${_idioma(v)}`;
       if(t==='p'){ try{ return `lo de ${new Intl.DisplayNames(['es'], {type:'region'}).of(v)}`; }catch(e){ return v; } }
+      if(t==='k') return (window._modeloNota && window._modeloNota.fit && window._modeloNota.fit.kn[v]) || 'este tema';
       if(t==='t') return v==='tv' ? 'las series' : 'las películas';
       if(t==='r') return v==='corta' ? 'las pelis cortas' : v==='larga' ? 'las pelis largas' : 'las pelis de duración normal';
       return k;
@@ -243,7 +279,7 @@
         if(peliculaActual!==p || !m || !m.fit) return;
         if(fila && fila.visto && fila.puntuacion!=null) return; // ya tiene tu nota
         let info = _infoCompleta(p._tipo, p.id);
-        if(!info || !info.v){ const pak = await _fetchDetalleYCreditos(p._tipo, p.id); if(peliculaActual!==p) return; info = _infoDesdePak(p._tipo, pak); _piGuardar(p._tipo, p.id, info); }
+        if(!info || !info.v || (m.fit.temas && info.k===undefined)){ const pak = await _fetchDetalleYCreditos(p._tipo, p.id); if(peliculaActual!==p) return; info = _infoDesdePak(p._tipo, pak); _piGuardar(p._tipo, p.id, info); }
         if(!info) return;
         // fuera el propio título si ya estaba entre tus notas (p. ej. tras quitarle la nota)
         const pr = _notaPredecir(m.fit, p._tipo, info); if(!pr) return;
@@ -276,7 +312,7 @@
       const y = xs => xs.length<2 ? xs.join('') : xs.slice(0,-1).join(', ')+' y '+xs[xs.length-1];
       const may = t => t.charAt(0).toUpperCase()+t.slice(1);
       let gen = {}; try{ gen = await _mapaGenerosGlobal() || {}; }catch(e){}
-      const rasgosM = muestras.map(x=>_notaRasgos(x.tipo, x.info));
+      const rasgosM = muestras.map(x=>_notaRasgos(x.tipo, x.info, true));
       // prueba: con pocos títulos se nombran (con tu nota); con muchos, tu media y la del público
       const prueba = (claves, sube) => {
         const xs = muestras.filter((x,i)=>Object.values(rasgosM[i]).some(ks=>ks.some(k=>claves.includes(k))));
@@ -299,7 +335,7 @@
       const out = [];
       Object.values(grupos).forEach(({g, a, v, k})=>{
         const sube = a>0, fuerte = Math.abs(a)>=0.3, menos = fuerte ? 'menos' : 'algo menos';
-        let n = '';
+        let n = '', claves = k;
         if(g==='g'){ const ns = v.map(id=>((gen[id]||_NOTA_GEN[id]||'')+'').toLowerCase()).filter(Boolean);
           n = !ns.length ? (sube ? 'Te gusta este género' : 'Este género te gusta algo menos') : sube ? `${fuerte?'Te encantan':'Te gustan'} las de ${y(ns)}` : `Las de ${y(ns)} te gustan ${menos}`; }
         else if(g==='d'){ const q = (info.d && String(info.d.id)===v[0] && info.d.n) || (tipo==='tv' ? 'Su creador' : 'Su director'); n = sube ? `${fuerte?'Te encanta':'Te suele gustar'} ${q}` : (fuerte ? `${q} no te suele convencer` : `${q} te convence algo menos`); }
@@ -309,9 +345,16 @@
         else if(g==='e'){ const dec = Number(v[0]), q = dec>=2020 ? 'lo reciente' : `lo de los ${dec<2000 ? String(dec).slice(2) : dec}`; n = sube ? `Te gusta ${q}` : `${may(q)} te gusta ${menos}`; }
         else if(g==='l'){ const q = `lo rodado en ${_idioma(v[0]) || v[0]}`; n = sube ? `Te gusta ${q}` : `${may(q)} te gusta ${menos}`; }
         else if(g==='p'){ let ps = v; try{ const dn = new Intl.DisplayNames(['es'], {type:'region'}); ps = v.map(c=>dn.of(c)); }catch(e){} n = sube ? `Te gusta lo de ${y(ps)}` : `Lo de ${y(ps)} te gusta ${menos}`; }
+        else if(g==='k'){ // se nombran los temas que de verdad mueven la nota (de más a menos), como mucho 2
+          const peso = id => Math.abs((pr.partes.find(q=>q.k==='k'+id)||{}).a||0);
+          const ids = [...v].sort((p,q)=>peso(q)-peso(p)), fuertes = ids.filter(id=>peso(id)>=0.05);
+          const elegidos = (fuertes.length ? fuertes : ids.slice(0,1)).slice(0,2);
+          claves = elegidos.map(id=>'k'+id);   // la prueba (títulos o «N vistas») solo con los temas que se nombran
+          const ns = elegidos.map(id=>_notaTemaEs(((info.k||[]).find(([i])=>String(i)===id)||[])[1])).filter(Boolean);
+          if(ns.length) n = sube ? `${fuerte?'Te encantan':'Te gustan'} las de ${y(ns)}` : `Las de ${y(ns)} te gustan ${menos}`; }
         else if(g==='t'){ const q = v[0]==='tv' ? 'las series' : 'las películas'; n = sube ? `Te gustan ${q}` : `${may(q)} te gustan ${menos}`; }
         else if(g==='r'){ const q = v[0]==='corta' ? 'las pelis cortas' : v[0]==='larga' ? 'las pelis largas' : 'las pelis de duración normal'; n = sube ? `Te van ${q}` : `${may(q)} te gustan ${menos}`; }
-        if(n) out.push({n, a, p: prueba(k, sube), ts: sube ? titulos(k) : []});
+        if(n) out.push({n, a, p: prueba(claves, sube), ts: sube ? titulos(claves) : []});
       });
       if(pr.publico){
         const va = _notaFmt(info.va);
