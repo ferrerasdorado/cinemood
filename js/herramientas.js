@@ -88,23 +88,79 @@
     }
     async function mezclarCon(B){
       const A = window._mezA, cont = document.getElementById('mez-cont'); if(!A || !B) return;
-      cont.innerHTML = `<div class="mez-par"><img src="https://image.tmdb.org/t/p/w154${A.poster_path}" alt=""><span class="mas">+</span><img src="https://image.tmdb.org/t/p/w154${B.poster_path}" alt=""><div style="flex:1"><b>${_escHtml(A.title)}</b><b style="margin-top:4px">${_escHtml(B.title)}</b><button type="button" class="d-saga-link" onclick="abrirMezcla(window._mezA)">Cambiar ›</button></div></div><div id="mez-res"><p class="rk-ayuda">Buscando lo que tienen en común…</p></div>`;
+      window._mezB = B;
+      const turno = (window._mezTurno = (window._mezTurno||0)+1);
+      window._mezEstado = {wa:0.5, quiero:new Set(), evito:new Set()}; window._mezDatos = null;
+      cont.innerHTML = `<div class="mez-par"><img src="https://image.tmdb.org/t/p/w154${A.poster_path}" alt=""><span class="mas">+</span><img src="https://image.tmdb.org/t/p/w154${B.poster_path}" alt=""><div style="flex:1"><b>${_escHtml(A.title)}</b><b style="margin-top:4px">${_escHtml(B.title)}</b><button type="button" class="d-saga-link" onclick="abrirMezcla(window._mezA)">Cambiar ›</button></div></div>
+        <div id="mez-ctrl"></div><div id="mez-res"><div class="desc-rejilla">${'<div class="desc-card skeleton" style="aspect-ratio:2/3"></div>'.repeat(6)}</div></div>`;
       try{
         const de = async x=>{ const ps = await Promise.all([`/${x._tipo}/${x.id}/recommendations&language=es-ES&page=1`, `/${x._tipo}/${x.id}/recommendations&language=es-ES&page=2`, `/${x._tipo}/${x.id}/similar&language=es-ES&page=1`].map(r=>_tmdbJson(r).catch(()=>({})))); return ps.flatMap(d=>d.results||[]).map(r=>({...r, _tipo:r.media_type || x._tipo})); };
-        const [la, lb] = await Promise.all([de(A), de(B)]);
+        const conAdn = typeof ADN_ACTIVO!=='undefined' && ADN_ACTIVO;
+        const [la, lb, hA, hB] = await Promise.all([de(A), de(B), conAdn ? adnHuellaDe(A._tipo, A.id) : null, conAdn ? adnHuellaDe(B._tipo, B.id) : null]);
+        if(turno!==window._mezTurno) return;
         const vistos = window.idsVistosSet || new Set(), fuera = new Set([`${A.id}-${A._tipo}`, `${B.id}-${B._tipo}`]);
         const mapa = new Map();
         const meter = (lista, lado) => lista.forEach((r, i)=>{ const k = `${r.id}-${r._tipo}`; if(!r.poster_path || fuera.has(k) || vistos.has(k) || esOculta(r.id, r._tipo)) return; const o = mapa.get(k) || {x:{...r, title:r.title||r.name, release_date:r.release_date||r.first_air_date}, a:0, b:0}; o[lado] = Math.max(o[lado], 1 - i/80); mapa.set(k, o); });
         meter(la, 'a'); meter(lb, 'b');
         await _modeloNotaObtener().catch(()=>null);
-        // primero las que salen en las dos; luego las que más pesan en ambas; la nota que les pondrías desempata
-        const lista = [...mapa.values()].map(o=>({...o, ambas: o.a>0 && o.b>0, s: (o.a>0 && o.b>0 ? 2 : 0) + Math.min(o.a, o.b) + (o.a+o.b)/4 + ((_notaRapida(o.x)||6)-6)/4}))
-          .sort((p,q)=>q.s-p.s).slice(0, 18);
-        window._mezLista = lista.map(o=>o.x);
-        const n = lista.filter(o=>o.ambas).length;
-        document.getElementById('mez-res').innerHTML = lista.length ? `<p class="rk-ayuda" style="margin:2px 0 10px">${n ? `${n} salen al recomendar las dos; el resto, al recomendar una u otra.` : 'No comparten recomendaciones directas: estas son las más cercanas a ambas.'}</p><div class="desc-rejilla">${window._mezLista.map((x,i)=>_descTarjeta(x, '_mezLista', i)).join('')}</div>` : '<p class="rk-ayuda">No he encontrado nada en común. Prueba con otra pareja.</p>';
-        _prevRefrescar();
-      }catch(e){ document.getElementById('mez-res').innerHTML = '<p class="rk-ayuda">No se pudo calcular. Inténtalo de nuevo.</p>'; }
+        // orden de siempre (por si no hay ADN): primero las que salen en las dos; la nota que les pondrías desempata
+        const previo = [...mapa.values()].map(o=>({...o, ambas: o.a>0 && o.b>0, s: (o.a>0 && o.b>0 ? 2 : 0) + Math.min(o.a, o.b) + (o.a+o.b)/4 + ((_notaRapida(o.x)||6)-6)/4})).sort((p,q)=>q.s-p.s);
+        if(!hA || !hB){ window._mezLista = previo.slice(0, 18).map(o=>o.x); _mezPintarRes(); return; }
+        // ADN: huella de las 40 mejores y de las que comparten los temas de las dos (una petición por título, guardada)
+        const cands = previo.slice(0, 40);
+        const comunes = hA.k.filter(k=>hB.k.includes(k) && !ADN_KW_GENERICAS.has(hA.kn[k]));
+        const clave = (comunes.length ? comunes : [...hA.k.filter(k=>!ADN_KW_GENERICAS.has(hA.kn[k])).slice(0,2), ...hB.k.filter(k=>!ADN_KW_GENERICAS.has(hB.kn[k])).slice(0,2)]).slice(0, 4);
+        if(clave.length){
+          const t = A._tipo, d = await _tmdbJson(`/discover/${t}&language=es-ES&with_keywords=${clave.join(comunes.length ? ',' : '|')}&sort_by=vote_count.desc&vote_count.gte=${t==='movie'?100:40}&page=1`).catch(()=>({}));
+          window._adnPeticiones++;
+          (d.results||[]).slice(0, 12).forEach(r=>{ const k = `${r.id}-${t}`; if(!r.poster_path || fuera.has(k) || vistos.has(k) || esOculta(r.id, t) || mapa.has(k)) return; const o = {x:{...r, _tipo:t, title:r.title||r.name, release_date:r.release_date||r.first_air_date}, a:0, b:0, ambas:false}; mapa.set(k, o); cands.push(o); });
+        }
+        await _fetchEnLotes(cands, async o=>{ o.h = await adnHuellaDe(o.x._tipo, o.x.id); }, 5);
+        if(turno!==window._mezTurno) return;
+        window._mezDatos = {hA, hB, cands, previo};
+        _mezPintarCtrl(); _mezPintarRes();
+      }catch(e){ if(turno===window._mezTurno) document.getElementById('mez-res').innerHTML = '<p class="rk-ayuda">No se pudo calcular. Inténtalo de nuevo.</p>'; }
+    }
+    // Temas que se pueden pedir o evitar: los de las dos (primero los que comparten), traducidos y presentes en alguna candidata
+    function _mezTemas(){
+      const D = window._mezDatos; if(!D) return [];
+      const enCands = new Set(D.cands.flatMap(o=>(o.h && o.h.k) || []));
+      const idf = adnIdf([D.hA, D.hB, ...D.cands.map(o=>o.h).filter(Boolean)]);
+      const tema = (h, k) => typeof _TEMAS_ES!=='undefined' ? _TEMAS_ES[h.kn[k]] : null;
+      const lista = [], ya = new Set();
+      const meter = (h, k, ambas) => { const n = tema(h, k); if(!n || ya.has(n) || !enCands.has(k)) return; ya.add(n); lista.push({id:k, n, ambas, w:idf(k, h.kn[k])}); };
+      D.hA.k.filter(k=>D.hB.k.includes(k)).forEach(k=>meter(D.hA, k, true));
+      const resto = [...D.hA.k.map(k=>[D.hA,k]), ...D.hB.k.map(k=>[D.hB,k])].filter(([h,k])=>!(D.hA.k.includes(k) && D.hB.k.includes(k)));
+      resto.sort((p,q)=>idf(q[1], q[0].kn[q[1]]) - idf(p[1], p[0].kn[p[1]])).forEach(([h,k])=>meter(h, k, false));
+      return lista.slice(0, 12);
+    }
+    function _mezPintarCtrl(){
+      const box = document.getElementById('mez-ctrl'), A = window._mezA, E = window._mezEstado; if(!box || !window._mezDatos) return;
+      const B = window._mezB || {};
+      const pesos = [[0.7, `Más ${A.title}`], [0.5, 'Igual'], [0.3, `Más ${B.title||''}`]];
+      const temas = _mezTemas(), x0 = box.querySelector('.mez-temas')?.scrollLeft || 0;
+      box.innerHTML = `<div class="mez-pesos" role="group" aria-label="Peso de cada una">${pesos.map(([w,t])=>`<button type="button" class="noche-chip${E.wa===w?' activo':''}" aria-pressed="${E.wa===w}" onclick="mezPeso(${w})"><span>${_escHtml(t)}</span></button>`).join('')}</div>
+        ${temas.length ? `<div class="section-label mez-k">Temas</div><div class="mez-temas">${temas.map(x=>{ const st = E.quiero.has(x.id) ? 'quiero' : E.evito.has(x.id) ? 'evito' : '';
+          return `<button type="button" class="noche-chip mez-tema${st ? ' '+st : ''}${x.ambas ? ' ambas' : ''}" onclick="mezTema(${x.id})" aria-label="${_escHtml(x.n)}: ${st==='quiero' ? 'sí' : st==='evito' ? 'evitar' : 'da igual'}"><i aria-hidden="true">${st==='quiero' ? '+' : st==='evito' ? '−' : ''}</i>${_escHtml(x.n)}</button>`; }).join('')}</div>` : ''}`;
+      const fila = box.querySelector('.mez-temas'); if(fila) fila.scrollLeft = x0;   // la fila de temas no vuelve al principio al tocar uno
+    }
+    function mezPeso(w){ window._mezEstado.wa = w; _mezPintarCtrl(); _mezPintarRes(); }
+    // cada toque: da igual → sí → evitar → da igual
+    function mezTema(id){
+      const E = window._mezEstado;
+      if(E.quiero.has(id)){ E.quiero.delete(id); E.evito.add(id); }
+      else if(E.evito.has(id)) E.evito.delete(id);
+      else E.quiero.add(id);
+      _mezPintarCtrl(); _mezPintarRes();
+      document.querySelector(`#mez-ctrl .mez-tema[onclick="mezTema(${id})"]`)?.focus({preventScroll:true});
+    }
+    function _mezPintarRes(){
+      const D = window._mezDatos, E = window._mezEstado, box = document.getElementById('mez-res'); if(!box) return;
+      if(D) window._mezLista = adnMezclar(D.hA, D.hB, D.cands, {wa:E.wa, quiero:E.quiero, evito:E.evito, corpus:adnHuellasGuardadas()}).slice(0, 18).map(f=>f.x);
+      const L = window._mezLista || [];
+      box.innerHTML = L.length ? `<div class="desc-rejilla">${L.map((x,i)=>_descTarjeta(x, '_mezLista', i)).join('')}</div>`
+        : `<p class="rk-ayuda">${E.quiero.size || E.evito.size ? 'Nada con esos temas.' : 'Nada en común. Prueba con otra pareja.'}</p>`;
+      _prevRefrescar();
     }
 
     // ══ EXPLORADOR: catálogo con filtros rápidos y un panel de «Más filtros»; búsquedas guardadas ══

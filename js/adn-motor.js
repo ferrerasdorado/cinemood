@@ -144,5 +144,25 @@
       return filas.sort((a,b)=>b.puntos-a.puntos);
     }
 
+    // ── Mezcla de dos títulos: candidatas que se parecen a los dos ──
+    // o = {wa: peso de A (0–1), quiero: Set de ids de temas obligatorios, evito: Set de ids de temas fuera}
+    // Cada candidata puntúa por su parecido con A y con B (según el peso) y suma un extra por parecerse
+    // a LOS DOS a la vez: así no ganan las que solo se parecen mucho a una. Sin huella no puntúa.
+    function adnMezclar(hA, hB, cands, o){
+      o = o || {}; const wa = o.wa==null ? 0.5 : Math.max(0, Math.min(1, o.wa)), wb = 1 - wa;
+      const quiero = o.quiero || new Set(), evito = o.evito || new Set();
+      let filas = (cands||[]).filter(c=>c.h && !(c.h.k||[]).some(k=>evito.has(k)) && [...quiero].every(k=>(c.h.k||[]).includes(k)));
+      if(!hA || !hB || !filas.length) return [];
+      const idf = adnIdf([hA, hB, ...filas.map(c=>c.h), ...(o.corpus||[])]);
+      filas = filas.map(c=>({...c, a: adnSimilitud(hA, c.h, idf), b: adnSimilitud(hB, c.h, idf)}));
+      const maxA = Math.max(0.0001, ...filas.map(f=>f.a.s)), maxB = Math.max(0.0001, ...filas.map(f=>f.b.s));
+      filas.forEach(f=>{
+        const na = f.a.s/maxA, nb = f.b.s/maxB;
+        const cal = Math.max(0, Math.min(1, ((f.h.va||0) - 5) / 3.5)) * Math.min(1, (f.h.vc||0) / 300);
+        f.puntos = 0.6*(wa*na + wb*nb) + 0.25*Math.min(na, nb) + 0.15*cal + (f.ambas ? 0.05 : 0);
+      });
+      return filas.sort((p,q)=>q.puntos-p.puntos);
+    }
+
     // Para las pruebas automáticas (node --test pruebas/): en el navegador no hace nada
-    if(typeof module!=='undefined' && module.exports) module.exports = {adnHuella, adnIdf, adnSimilitud, adnOrdenar, ADN_PESOS, ADN_KW_GENERICAS};
+    if(typeof module!=='undefined' && module.exports) module.exports = {adnHuella, adnIdf, adnSimilitud, adnOrdenar, adnMezclar, ADN_PESOS, ADN_KW_GENERICAS};

@@ -69,3 +69,37 @@ test('ordenar pone primero la más parecida y no sube una floja solo por parecer
   assert.equal(r[r.length-1].x, 'nada');
   assert.ok(r.findIndex(f=>f.x==='buena') < r.findIndex(f=>f.x==='nada'));
 });
+
+// ── Mezcla de dos títulos ──
+const seven = h(40, {g:[80,9648,53], k:[KW.asesino, [12,'investigation'], [13,'detective']], d:[7467], y:1995, r:127});
+const mezCands = () => [
+  {x:'ambas', h:h(50, {g:[878,9648], k:[KW.tiempo, KW.asesino, [12,'investigation']], y:2002, r:140})},
+  {x:'soloA', h:h(51, {g:[878,18,12], k:[KW.tiempo, KW.agujero, KW.espacio], d:[525], y:2014, r:160})},
+  {x:'soloB', h:h(52, {g:[80,9648,53], k:[KW.asesino, [13,'detective']], d:[7467], y:1997, r:125})},
+  {x:'nada',  h:h(53, {g:[35], k:[KW.amor||[8,'love']], y:1980, r:90})},
+];
+
+test('mezcla: gana la que se parece a las dos y la que no se parece a ninguna, al final', ()=>{
+  const r = A.adnMezclar(inter, seven, mezCands());
+  assert.equal(r[0].x, 'ambas');
+  assert.equal(r[r.length-1].x, 'nada');
+});
+
+test('mezcla: el peso inclina el resultado hacia un lado', ()=>{
+  const masA = A.adnMezclar(inter, seven, mezCands(), {wa:0.9}).map(f=>f.x);
+  const masB = A.adnMezclar(inter, seven, mezCands(), {wa:0.1}).map(f=>f.x);
+  assert.ok(masA.indexOf('soloA') < masA.indexOf('soloB'));
+  assert.ok(masB.indexOf('soloB') < masB.indexOf('soloA'));
+});
+
+test('mezcla: «evitar» quita y «sí» exige un tema', ()=>{
+  const sinAsesinos = A.adnMezclar(inter, seven, mezCands(), {evito:new Set([KW.asesino[0]])}).map(f=>f.x);
+  assert.ok(!sinAsesinos.includes('ambas') && !sinAsesinos.includes('soloB'));
+  const conTiempo = A.adnMezclar(inter, seven, mezCands(), {quiero:new Set([KW.tiempo[0]])}).map(f=>f.x);
+  assert.deepEqual(conTiempo.sort(), ['ambas','soloA']);
+});
+
+test('mezcla: sin huellas no devuelve nada (la pantalla usa entonces el orden de siempre)', ()=>{
+  assert.deepEqual(A.adnMezclar(null, seven, mezCands()), []);
+  assert.deepEqual(A.adnMezclar(inter, seven, [{x:'sin', h:null}]), []);
+});
