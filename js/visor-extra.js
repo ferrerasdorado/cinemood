@@ -267,9 +267,23 @@
       else if(k==='c') _subtitulosAlternar();
       else if(k==='n' && VX.sig) _vxSiguiente();
       else if(k==='p' && document.pictureInPictureEnabled) (document.pictureInPictureElement ? document.exitPictureInPicture() : v.requestPictureInPicture()).catch(()=>{});
+      else if(k==='s'){ const b = document.getElementById('visor-saltar'); if(b && !b.hidden && b.onclick) b.onclick(); else hecho = false; }
+      else if(k==='?' || (k==='/' && e.shiftKey)) _vxAyudaTeclas();
+      else if(k==='Escape' && _vxAyudaTeclas.abierta){ _vxAyudaTeclas(); }
       else hecho = false;
       if(hecho){ e.preventDefault(); e.stopPropagation(); }
     }, true);
+
+    // «?»: las teclas, a la vista (se cierra con «?» o Esc)
+    function _vxAyudaTeclas(){
+      let a = document.getElementById('visor-teclas');
+      if(a){ a.remove(); _vxAyudaTeclas.abierta = false; return; }
+      const filas = [['Espacio · K','Pausa'],['← · J','−10 s'],['→ · L','+10 s'],['↑ ↓','Volumen'],['M','Silencio'],['F','Pantalla completa'],['C','Subtítulos'],['S','Saltar intro'],['N','Siguiente capítulo'],['P','Imagen en imagen'],['?','Teclas']];
+      a = _fEl('div', {id:'visor-teclas', class:'visor-teclas', role:'dialog', 'aria-label':'Teclas'},
+        ...filas.map(([k,t])=>_fEl('div', {class:'vt-f'}, _fEl('kbd', {text:k}), _fEl('span', {text:t}))));
+      a.addEventListener('click', ()=>_vxAyudaTeclas());
+      document.getElementById('visor').appendChild(a); _vxAyudaTeclas.abierta = true;
+    }
 
     // Un panel abierto cierra los demás
     (()=>{

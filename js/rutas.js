@@ -368,7 +368,7 @@
       cargarContinuarViendo();
       cargarHoyEnCine();
       cargarLogroDestacado();
-      cargarAvisosSeries(); cargarTuSemana(); cargarNocheInicio(); cargarOscarInicio(); if(typeof cargarTemporadaInicio==='function') cargarTemporadaInicio();
+      cargarAvisosSeries(); cargarTuSemana(); if(typeof avisarPlataformas==='function') setTimeout(avisarPlataformas, 4000); if(typeof _ppRevisar==='function') setTimeout(_ppRevisar, 1500); cargarNocheInicio(); cargarOscarInicio(); if(typeof cargarTemporadaInicio==='function') cargarTemporadaInicio();
     }
 
     async function sorprendemeEnEspecial(){
@@ -483,7 +483,7 @@
       cargarContinuarViendo();
       cargarHoyEnCine();
       cargarLogroDestacado();
-      cargarAvisosSeries(); cargarTuSemana(); cargarNocheInicio(); cargarOscarInicio(); if(typeof cargarTemporadaInicio==='function') cargarTemporadaInicio();
+      cargarAvisosSeries(); cargarTuSemana(); if(typeof avisarPlataformas==='function') setTimeout(avisarPlataformas, 4000); if(typeof _ppRevisar==='function') setTimeout(_ppRevisar, 1500); cargarNocheInicio(); cargarOscarInicio(); if(typeof cargarTemporadaInicio==='function') cargarTemporadaInicio();
     }
     function mostrarCuenta(){
       irA('p-cuenta');

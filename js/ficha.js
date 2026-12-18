@@ -1528,6 +1528,8 @@
         h.addEventListener('touchstart', e=>{ y0 = e.touches[0].clientY; }, {passive:true});
         h.addEventListener('touchmove', e=>{ if(y0!==null && e.touches[0].clientY - y0 > 60){ y0 = null; cerrarMasAcciones(); } }, {passive:true});
       }
+      { const r = document.getElementById('btn-resumen'), p = peliculaActual, v = window.episodiosVistosGuardado || {};
+        if(r) r.hidden = !(p && p._tipo==='tv' && Object.keys(v).some(s=>+s>0 && (v[s]||[]).length)); }
       window._masFoco = document.activeElement;
       _hojaAbierta('d-mas-hoja', ()=>cerrarMasAcciones());
       f.hidden = false; h.hidden = false;

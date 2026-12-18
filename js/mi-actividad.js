@@ -25,6 +25,45 @@
         if(el.closest('#p-detalle') || el.closest('.lp-menu')) return;
         try{ const x = JSON.parse(decodeURIComponent(el.getAttribute('data-lp'))); if(x.id==id && x.tipo===tipo) el.style.display = visible ? '' : 'none'; }catch(e){}
       });
+      document.querySelectorAll(`[data-k="${id}-${tipo}"]`).forEach(el=>{ if(!el.closest('#p-biblioteca')) el.style.display = visible ? '' : 'none'; });
+    }
+
+    // ── «No me interesa» a la vista: con ratón, un botón en la esquina del cartel que tienes debajo ──
+    // (en el móvil sigue siendo el toque largo). Vale para los carteles con data-lp y los de Descubre/recomendaciones (data-k).
+    const _NI_SEL = '[data-lp], .desc-card[data-k], .top10-c[data-k], .similar-card[data-k]';
+    const _NI_FUERA = '#p-biblioteca, #p-ocultas, .lp-menu, #cm-deshacer, .saga-fila';
+    function _niDatos(el){
+      if(el.hasAttribute('data-lp')){ try{ return JSON.parse(decodeURIComponent(el.getAttribute('data-lp'))); }catch(e){ return null; } }
+      const m = /^(\d+)-(movie|tv)$/.exec(el.getAttribute('data-k')||''); if(!m) return null;
+      const img = el.querySelector('img'), src = img ? img.getAttribute('src')||'' : '';
+      const t = (img && img.alt) || el.getAttribute('aria-label') || (el.querySelector('.desc-t, .similar-title, .top10-t, [class$="-t"]')?.textContent || '').trim();
+      return {id:+m[1], tipo:m[2], t, poster:(/\/t\/p\/w\d+(\/[\w.-]+)$/.exec(src)||[])[1] || ''};
+    }
+    function _niBoton(){
+      let b = document.getElementById('ni-btn'); if(b) return b;
+      b = document.createElement('button'); b.type = 'button'; b.id = 'ni-btn'; b.className = 'ni-btn'; b.hidden = true;
+      b.setAttribute('aria-label', 'No me interesa'); b.title = 'No me interesa';
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.1 4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+      b.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); const el = b._el, o = el && _niDatos(el); b.hidden = true; if(o) ocultarTitulo(o); });
+      document.body.appendChild(b); return b;
+    }
+    function _niColocar(el){
+      const b = _niBoton(), r = el.getBoundingClientRect();
+      if(r.width < 70 || r.height < 90){ b.hidden = true; return; }
+      b._el = el; b.style.left = (r.right + window.scrollX - 38) + 'px'; b.style.top = (r.top + window.scrollY + 8) + 'px'; b.hidden = false;
+    }
+    if(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches){
+      document.addEventListener('pointerover', e=>{
+        if(e.pointerType && e.pointerType!=='mouse') return;
+        const b = document.getElementById('ni-btn');
+        if(b && (e.target===b || b.contains(e.target))) return;
+        const el = e.target.closest && e.target.closest(_NI_SEL);
+        if(!el || !sesionActual || el.closest(_NI_FUERA) || document.body.classList.contains('modo-tv')){ if(b) b.hidden = true; return; }
+        const o = _niDatos(el);
+        if(!o || (window.idsVistosSet||new Set()).has(`${o.id}-${o.tipo}`) || esOculta(o.id, o.tipo)){ if(b) b.hidden = true; return; }
+        _niColocar(el);
+      }, {passive:true});
+      document.addEventListener('scroll', e=>{ const b = document.getElementById('ni-btn'); if(b && !b.hidden && b._el){ const r = b._el.getBoundingClientRect(); b.style.left = (r.right + window.scrollX - 38) + 'px'; b.style.top = (r.top + window.scrollY + 8) + 'px'; } }, {passive:true, capture:true});
     }
     // o: {id, tipo, t, poster, f, g}
     function ocultarTitulo(o){

@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=d2cd1381">
+  <link rel="stylesheet" href="css/noir.css?v=7d4be676">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
@@ -712,6 +712,9 @@
         <div class="d-hoja-tit" id="d-mas-tit">Más acciones</div>
         <div class="d-accion-btn" id="btn-coleccion" onclick="abrirColOverlay('anadir')"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span>Colección</span></div>
         <div class="d-accion-btn solo-nas" id="btn-descargar-nas" role="button" tabindex="0" aria-label="Solicitar descarga al NAS" title="Solicitar descarga al NAS" onclick="solicitarDescargaNAS()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();solicitarDescargaNAS();}"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" focusable="false" style="display:inline-block;vertical-align:middle"><path fill="#E5A00D" d="M5 2h7l7 10-7 10H5l7-10z"/></svg></span><span>NAS</span></div>
+        <div class="d-accion-btn" id="btn-resumen" hidden onclick="abrirResumenSerie()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><span>Resumen</span></div>
+        <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></span><span>Compartir</span></div>
+        <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">La dejé</button>
         <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></span><span>Compartir</span></div>
         <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">La dejé</button>
         <button type="button" class="btn-abandonada btn-ocultar" id="btn-ocultar" style="display:none" onclick="alternarOcultaFicha()">No me interesa</button>
@@ -806,9 +809,12 @@
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirPuntuar()"><span><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.3 6.8.5-5.2 4.4 1.7 6.6L12 17.8 6.1 21.3l1.7-6.6L2.6 10.3l6.8-.5z"/></svg></span>Puntuar rápido</button>
           <button type="button" class="tu-btn" onclick="abrirLaHasVisto()"><span><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>¿La has visto?</button>
+          <button type="button" class="tu-btn" onclick="abrirImportar()"><span><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg></span>Importar historial</button>
+          <button type="button" class="tu-btn" onclick="abrirPrimerosPasos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="10" rx="1"/><rect x="14" y="4" width="7" height="10" rx="1"/><path d="M5 18h3M16 18h3"/></svg></span>Puntuar conocidas</button>
         </div>
         <div class="tu-sec">Ver y descargar</div>
         <div class="tu-grid">
+          <button type="button" class="tu-btn" onclick="abrirCalendario('mis')"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Próximos capítulos</button>
           <button type="button" class="tu-btn" onclick="abrirAddons()"><span><svg viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 1 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 1 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14H4.5a2 2 0 1 1 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/></svg></span>Mis addons</button>
           <button type="button" class="tu-btn" onclick="abrirVideos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18M3 14.5h18M8 5v14M16 5v14"/></svg></span>Mis vídeos</button>
           <button type="button" class="tu-btn" onclick="abrirDirecto()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12"/></svg></span>TV en directo</button>
@@ -817,6 +823,7 @@
           <button type="button" class="tu-btn" onclick="abrirVincularTv()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>Vincular una TV</button>
           <button type="button" class="tu-btn" onclick="irA('p-guia-tv')"><span><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M8 8l-1.5-3M16 8l1.5-3"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg></span>Instalar en Android TV</button>
           <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg></span>Mis descargas</button>
+          <button type="button" class="tu-btn" id="tu-instalar" hidden onclick="instalarApp()"><span><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span>Instalar CineMood</button>
         </div>
         <div class="tu-sec">Ajustes</div>
         <div class="section-label">Avisos en este móvil</div>
@@ -1327,21 +1334,24 @@
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=1b0735a2"></script>
   <script src="js/animo.js?v=8088efa7"></script>
-  <script src="js/descubre.js?v=30ac1cf1"></script>
-  <script src="js/ficha.js?v=db48c0e2"></script>
+  <script src="js/descubre.js?v=d147e680"></script>
+  <script src="js/ficha.js?v=74fc01dd"></script>
   <script src="js/similares.js?v=e9ac5541"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=4661a030"></script>
   <script src="js/colecciones.js?v=52ac5202"></script>
-  <script src="js/rutas.js?v=44d5e883"></script>
-  <script src="js/mi-actividad.js?v=9d55d272"></script>
+  <script src="js/rutas.js?v=12443d58"></script>
+  <script src="js/mi-actividad.js?v=87b987c7"></script>
+  <script src="js/proximos.js?v=df25887c"></script>
+  <script src="js/primeros-pasos.js?v=be2e5deb"></script>
+  <script src="js/importar.js?v=77837fe3"></script>
   <script src="js/juegos.js?v=7ad72396"></script>
   <script src="js/estadisticas.js?v=308e5104"></script>
   <script src="js/extras-ficha.js?v=85b148cb"></script>
   <script src="js/herramientas.js?v=3aee8f40"></script>
   <script src="js/cuenta.js?v=103853e6"></script>
   <script src="js/premios.js?v=7cabcf49"></script>
-  <script src="js/esta-noche.js?v=73061477"></script>
+  <script src="js/esta-noche.js?v=0d29fb10"></script>
   <script src="js/prediccion.js?v=b16e2cda"></script>
   <script src="js/addons.js?v=cb813685"></script>
   <script src="js/fuentes.js?v=cf8931b8"></script>
@@ -1352,7 +1362,7 @@
   <script src="js/modo-tele.js?v=25eb6040"></script>
   <script src="js/modo-tele-vivo.js?v=1b7b10c8"></script>
   <script src="js/subtitulos.js?v=a565cce9"></script>
-  <script src="js/visor-extra.js?v=99ea9747"></script>
+  <script src="js/visor-extra.js?v=92d73b5d"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
   <script src="js/debrid.js?v=d5c43e76"></script>
   <script src="js/listas-tv.js?v=b441f51b"></script>

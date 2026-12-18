@@ -126,7 +126,7 @@
           <div class="noche-b">
             <button type="button" class="noche-btn principal" onclick="event.stopPropagation();nocheFicha()"><svg class="nb-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ver ahora</button>
             <button type="button" class="noche-btn" onclick="event.stopPropagation();${enInicio ? 'nocheInicioOtra()' : 'nocheOtra()'}">${enInicio ? 'Más ideas' : 'Otra'}</button>
-            ${enInicio ? '' : `<button type="button" class="noche-btn" onclick="event.stopPropagation();nocheNoMeInteresa()">No me interesa</button>`}
+            ${enInicio ? `<button type="button" class="noche-btn noche-ni" aria-label="No me interesa" title="No me interesa" onclick="event.stopPropagation();nocheInicioNoMeInteresa()"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.1 4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>` : `<button type="button" class="noche-btn" onclick="event.stopPropagation();nocheNoMeInteresa()">No me interesa</button>`}
           </div>
           <div class="noche-chips">
             <span class="chip match"><i></i>${_notaFmt(x.nota)} para ti</span>
@@ -299,6 +299,16 @@
     function nocheFicha(){ if(Date.now() - (window._nocheDeslizado||0) < 500) return; const x = window._nocheActual;
       if(x && window._nocheDesdeInicio){ const v = _nocheVistasLeer(); delete v[`${x.id}-${x._tipo}`]; _nocheVistasGuardar(v); }
       if(x) abrirDetalle({id:x.id, _tipo:x._tipo, title:x.title, poster_path:x.poster_path, release_date:x.release_date, vote_average:x.vote_average}); }
+    // En la portada de Inicio: se descarta y pasa a la siguiente propuesta
+    function nocheInicioNoMeInteresa(){
+      const x = window._nocheActual, r = window._noche; if(!x || !r) return;
+      ocultarTitulo({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date});
+      r.mazo = r.mazo.filter(y=>y!==x); try{ sessionStorage.setItem(r.clave, JSON.stringify(r)); }catch(e){}
+      window._nocheInicioOrden = null;
+      if(!r.mazo.length){ const box = document.getElementById('inicio-noche'); if(box) box.style.display = 'none'; return; }
+      window._nocheInicioI = (window._nocheInicioI||0) - 1;
+      nocheInicioOtra(1);
+    }
     function nocheNoMeInteresa(){
       const x = window._nocheActual, r = window._noche; if(!x || !r) return;
       ocultarTitulo({id:x.id, tipo:x._tipo, t:x.title, poster:x.poster_path, f:x.release_date});

@@ -559,6 +559,8 @@
     }
     // ══ CALENDARIO DE ESTRENOS EN CINES (España), mes a mes ══
     const CAL_MODOS = [['cines','Cines'],['casa','En casa'],['series','Series']];
+    // «Mis series» (capítulos de lo que sigues) solo con sesión
+    function _calModos(){ return sesionActual ? [['mis','Mis series'], ...CAL_MODOS] : CAL_MODOS; }
     async function abrirCalendario(modo){
       irA('p-calendario');
       const h = new Date(); window._cal = window._cal || {y:h.getFullYear(), m:h.getMonth(), sel:null, modo:'cines'};
@@ -567,7 +569,7 @@
     }
     function _calPintarModos(){
       const m = window._cal.modo;
-      document.getElementById('cal-modos').innerHTML = CAL_MODOS.map(([k,l])=>`<button type="button" class="fm-tipo${k===m?' activo':''}" onclick="calModo('${k}')">${l}</button>`).join('');
+      document.getElementById('cal-modos').innerHTML = _calModos().map(([k,l])=>`<button type="button" class="fm-tipo${k===m?' activo':''}" onclick="calModo('${k}')">${l}</button>`).join('');
     }
     function calModo(k){ window._cal.modo = k; window._cal.sel = null; _calPintarModos(); _calPintar(); }
     function calMover(n){ const c = window._cal; c.m += n; if(c.m<0){ c.m = 11; c.y--; } if(c.m>11){ c.m = 0; c.y++; } c.sel = null; _calPintar(); }
@@ -592,6 +594,11 @@
       const modo = c.modo || 'cines', clave = `${c.y}-${c.m}`, ck = `${modo}:${clave}`;
       window._calCache = window._calCache || {};
       let lista = window._calCache[ck];
+      if(!lista && modo==='mis'){
+        const d1 = iso(ini), d2 = iso(new Date(c.y, c.m, dias));
+        lista = (await _misCapitulos().catch(()=>[])).filter(x=>x.release_date>=d1 && x.release_date<=d2);
+        window._calCache[ck] = lista;
+      }
       if(!lista){
         const d1 = iso(ini), d2 = iso(new Date(c.y, c.m, dias));
         // cines: estreno en salas · en casa: alquiler o compra digital en España · series: series nuevas que empiezan ese día
@@ -615,14 +622,16 @@
     function calElegir(f){ window._cal.sel = f; document.querySelectorAll('#cal-rejilla .cal-c').forEach(b=>b.classList.toggle('sel', b.getAttribute('onclick')===`calElegir('${f}')`)); _calPintarDia(); }
     function _calPintarDia(){
       const el = document.getElementById('cal-dia'), f = window._cal.sel, l = (window._calPorDia||{})[f] || [];
-      if(!f){ el.innerHTML = '<p class="rk-ayuda">No hay estrenos destacados este mes.</p>'; return; }
-      const modo = window._cal.modo || 'cines';
+      const modo = window._cal.modo || 'cines', mis = modo==='mis';
+      const ics = mis ? '<button type="button" class="d-saga-link cal-ics" onclick="calDescargarIcs(this)">Exportar a tu calendario (.ics)</button>' : '';
+      if(!f){ el.innerHTML = (mis ? '<p class="rk-ayuda">Ningún capítulo de tus series este mes.</p>' : '<p class="rk-ayuda">No hay estrenos destacados este mes.</p>') + ics; return; }
       window._calLista = l;
       const d = new Date(f+'T12:00:00');
-      el.innerHTML = `<div class="fm-k">${d.toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'}).replace(/^./, x=>x.toUpperCase())} · ${l.length ? `${l.length} ${l.length===1?'estreno':'estrenos'}` : 'sin estrenos'}</div>
+      const n = l.length, cuenta = mis ? `${n} ${n===1?'capítulo':'capítulos'}` : n ? `${n} ${n===1?'estreno':'estrenos'}` : 'sin estrenos';
+      el.innerHTML = `<div class="fm-k">${d.toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'}).replace(/^./, x=>x.toUpperCase())} · ${cuenta}</div>
         ${l.map((x,i)=>`<div class="saga-fila" onclick="abrirDetalle(_calLista[${i}])" ${_lp({id:x.id,tipo:x._tipo,t:x.title,poster:x.poster_path,f:x.release_date})}>
           <img loading="lazy" src="https://image.tmdb.org/t/p/w154${x.poster_path}" alt="">
-          <div class="fm-info"><div class="fm-t">${_escHtml(x.title)}</div><div class="fm-m">${modo==='casa' ? 'Para alquilar o comprar' : modo==='series' ? 'Serie nueva' : 'En cines'} · ${_escHtml(_descFecha(x, true).replace(/^Estreno: /,''))}</div>${x.overview ? `<div class="cal-sin">${_escHtml(x.overview)}</div>` : ''}</div>${_descMarca(x) ? `<span class="saga-e p">${(window.idsVistosSet||new Set()).has(`${x.id}-${x._tipo}`) ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Vista' : '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg> Para ver'}</span>` : ''}</div>`).join('')}`;
+          <div class="fm-info"><div class="fm-t">${_escHtml(x.title)}</div><div class="fm-m">${mis ? `T${x.s} · E${x.e}${x.en ? ' · '+_escHtml(x.en) : ''}${x.fin ? ' · Final de temporada' : ''}` : `${modo==='casa' ? 'Para alquilar o comprar' : modo==='series' ? 'Serie nueva' : 'En cines'} · ${_escHtml(_descFecha(x, true).replace(/^Estreno: /,''))}`}</div>${x.overview ? `<div class="cal-sin">${_escHtml(x.overview)}</div>` : ''}</div>${!mis && _descMarca(x) ? `<span class="saga-e p">${(window.idsVistosSet||new Set()).has(`${x.id}-${x._tipo}`) ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> Vista' : '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg> Para ver'}</span>` : ''}</div>`).join('')}${ics}`;
     }
     // Próximos estrenos en cines de España: las más populares de los próximos 4 meses, ordenadas por fecha
     async function _descProximos(pg){
