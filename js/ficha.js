@@ -524,7 +524,7 @@
       document.getElementById('d-titulo').textContent=p.title;
       { const a = document.getElementById('d-acaba'); a.hidden = true; a.textContent = ''; a.dataset.min = ''; window._acabaHora = null; window._verTxt = null; }
       document.getElementById('d-meta').textContent=(p.release_date?p.release_date.substring(0,4):'')+(p._tipo==='tv'?' · Serie':' · Película');
-      document.getElementById('d-score').textContent=p.vote_average?_dec1(p.vote_average):'-';
+      document.getElementById('d-score').textContent=p.vote_average?_dec1(p.vote_average):'-'; _rateTmdb(p.vote_average);
       document.getElementById('d-votos').textContent='';
       document.getElementById('d-hero-backdrop-img').style.backgroundImage='linear-gradient(to bottom, #1b1d1c 0%, #1b1d1c 42%, var(--k-f5f3ef) 100%)';
       document.getElementById('d-hero-backdrop').style.transform='';
@@ -544,7 +544,7 @@
       document.getElementById('d-titulo-original').style.display='none';
       { const b = document.getElementById('d-sinopsis-mas'); if(b) b.hidden = true; document.getElementById('d-sinopsis').classList.remove('abierta'); }
       cerrarMasAcciones(true);
-      _detrasDevolver(); _fhCerrar('dtr-hoja'); _mapaDevolver(); _fhCerrar('mapa-hoja'); _fhCerrar('tn-hoja');
+      _detrasDevolver(); _fhCerrar('dtr-hoja'); _fhCerrar('tn-hoja');
       { const sg = document.getElementById('d-seguir'); if(sg){ sg.hidden = true; sg.innerHTML = ''; } }
       { const fb = document.getElementById('d-ficha-box'); if(fb){ fb.classList.add('corta'); const t = document.getElementById('d-ficha-todo'); if(t){ t.textContent = 'Todo ›'; t.setAttribute('aria-expanded','false'); } } }
       { const t = document.getElementById('d-mas-tit'); if(t) t.textContent = p.title || 'Más acciones'; }
@@ -879,7 +879,7 @@
         document.getElementById('d-sinopsis').innerHTML=_sinopsisEnfasis(sinopsis, d);
         _sinopsisRecortar();
         // la nota de TMDB llega aquí aunque la ficha se abriera desde un sitio que no la traía (Mi lista, enlaces…)
-        if(d.vote_average){ p.vote_average=d.vote_average; document.getElementById('d-score').textContent=_dec1(d.vote_average); }
+        if(d.vote_average){ p.vote_average=d.vote_average; document.getElementById('d-score').textContent=_dec1(d.vote_average); _rateTmdb(d.vote_average); }
         if(d.vote_count){const v=d.vote_count>=1000?(d.vote_count/1000).toFixed(1)+'K':d.vote_count;document.getElementById('d-votos').textContent=`· ${v} votos`;}
         const items=[];
         if(tipo==='movie'){
@@ -990,8 +990,7 @@
             ${s.overview?`<div class="temporada-sinopsis" role="button" tabindex="0" aria-expanded="false" onclick="this.classList.toggle('abierta');this.setAttribute('aria-expanded',this.classList.contains('abierta'))">${_escHtml(s.overview)}</div>`:''}
             <span id="toggle-temp-${s.season_number}" data-abierto="0" hidden></span>
             <div class="tp-eps" id="episodios-temp-${s.season_number}" style="display:none"></div>
-          </div>`).join('')
-          + `<button type="button" class="tp-mapa" id="tp-mapa-btn" hidden onclick="abrirMapaCapitulos()">Mapa de capítulos ›</button>`;
+          </div>`).join('');
         seasons.forEach(se=>actualizarContadorTemporadaUI(se.season_number));
         elegirTemporada(_tpInicial(seasons), true);
       }catch(e){}
@@ -1194,7 +1193,6 @@
       if(datos.length>=2){ window._curvaActual = {id, datos}; _pintarCurva(); }
       datos.forEach(d=>{ const n = document.getElementById(`tp-nota-${d.s}`); if(n) n.textContent = _dec1(d.m); });
       _pintarCalor(temps.filter(Boolean));
-      { const b = document.getElementById('tp-mapa-btn'), c = document.getElementById('d-calor'); if(b && c) b.hidden = c.hidden || !c.innerHTML.trim(); }
       const todos = temps.filter(Boolean).flatMap(t=>(t.episodes||[]).map(e=>({...e, season_number:t.season_number})));
       const top = todos.filter(e=>_notaFiable(e) && e.vote_count>=10).sort((a,b)=>b.vote_average-a.vote_average || b.vote_count-a.vote_count).slice(0,3);
       if(!top.length || top[0].vote_average < 7.5) return;
@@ -1239,7 +1237,6 @@
     // Desde el mapa: abre esa temporada y lleva al capítulo, resaltándolo un momento
     async function calorIr(s, e){
       const link = document.getElementById(`toggle-temp-${s}`); if(!link) return;
-      _fhCerrar('mapa-hoja');
       await elegirTemporada(s);
       const fila = document.querySelectorAll(`#episodios-temp-${s} .episodio-row`)[e-1]; if(!fila) return;
       fila.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
@@ -1828,18 +1825,25 @@
 
 
     // ══ Hojas inferiores sencillas de la ficha (mismo aspecto que «Más» y «Para ti») ══
-    function _fhAbrir(id, html, clase){
+    // cab = {tit, ico, color}: cabecera con icono, título y X. Sin cab, la X va sola arriba a la derecha.
+    // Tocar fuera no la cierra (se cerraba sin querer); se cierra con la X, Esc o deslizando desde arriba.
+    function _fhAbrir(id, html, clase, cab){
       let f = document.getElementById(id+'-fondo'), h = document.getElementById(id);
       if(!h){
-        f = document.createElement('div'); f.id = id+'-fondo'; f.className = 'd-hoja-fondo'; f.hidden = true; f.onclick = ()=>_fhCerrar(id);
+        f = document.createElement('div'); f.id = id+'-fondo'; f.className = 'd-hoja-fondo'; f.hidden = true;
         h = document.createElement('div'); h.id = id; h.className = 'd-hoja '+(clase||''); h.hidden = true;
         h.setAttribute('role','dialog'); h.setAttribute('aria-modal','true');
         document.body.append(f, h);
         let y0 = null;
-        h.addEventListener('touchstart', e=>{ y0 = h.scrollTop<=0 ? e.touches[0].clientY : null; }, {passive:true});
+        h.addEventListener('touchstart', e=>{ y0 = h.scrollTop<=0 && e.target.closest('.d-hoja-asa, .d-hoja-cab') ? e.touches[0].clientY : null; }, {passive:true});
         h.addEventListener('touchmove', e=>{ if(y0!==null && e.touches[0].clientY - y0 > 60){ y0 = null; _fhCerrar(id); } }, {passive:true});
       }
-      h.innerHTML = '<div class="d-hoja-asa" aria-hidden="true"></div>' + html;
+      const x = `<button type="button" class="d-hoja-x" aria-label="Cerrar" onclick="_fhCerrar('${id}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+      h.classList.toggle('con-cab', !!cab);
+      h.innerHTML = '<div class="d-hoja-asa" aria-hidden="true"></div>' + (cab
+        ? `<div class="d-hoja-cab"${cab.color ? ` style="--hc:${cab.color}"` : ''}>${cab.ico ? `<span class="d-hoja-cab-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${cab.ico}</svg></span>` : ''}<b>${_escHtml(cab.tit||'')}</b>${x}</div>`
+        : x) + html;
+      if(cab && cab.tit) h.setAttribute('aria-label', cab.tit);
       h._foco = document.activeElement;
       _hojaAbierta(id, ()=>_fhCerrar(id));
       f.hidden = false; h.hidden = false; h.scrollTop = 0;
@@ -1939,23 +1943,23 @@
     // ══ «Detrás de la película»: premios, rodaje, banda sonora y Wikipedia en tarjetas; al tocar, su caja en una hoja ══
     // Las cajas se rellenan como siempre dentro de #d-detras-cajas (oculto); la tarjeta resume y la hoja las muestra.
     const _DTR = [
-      {id:'d-premios-box', k:'Premios', ico:'<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6"/>',
+      {id:'d-premios-box', k:'Premios', color:'#e7b44c', ico:'<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6"/>',
         val(){ let g = 0, n = 0; document.querySelectorAll('#d-premios .premio-medalla').forEach(m=>{ const v = parseInt(m.textContent)||0; if(m.classList.contains('sin')) n += v; else g += v; });
           return g ? `${g} ${g===1?'premio':'premios'}` : n ? `${n} ${n===1?'nominación':'nominaciones'}` : 'Ver'; }},
-      {id:'d-rodaje-box', k:'Rodaje', ico:'<path d="M12 21s-7-6.5-7-11a7 7 0 0114 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+      {id:'d-rodaje-box', k:'Rodaje', color:'#5be8a4', ico:'<path d="M12 21s-7-6.5-7-11a7 7 0 0114 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
         val(){ const l = window._rodaje||[]; const paises = new Set(l.map(x=>x.pais).filter(Boolean)).size;
           return paises>1 ? `${paises} países` : `${l.length} ${l.length===1?'lugar':'lugares'}`; }},
-      {id:'d-bso-box', k:'Banda sonora', ico:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+      {id:'d-bso-box', k:'Banda sonora', color:'#b79cff', ico:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
         val(){ const f = [...document.querySelectorAll('#d-equipo .ficha-equipo > div')].find(d=>d.firstElementChild && d.firstElementChild.textContent==='Música');
           return f ? f.textContent.replace(/^Música/,'').split(',')[0].trim() : 'Escuchar'; }},
-      {id:'d-wiki-box', k:'Wikipedia', ico:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>',
+      {id:'d-wiki-box', k:'Wikipedia', color:'#7cb4ff', ico:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>',
         val(){ return peliculaActual && peliculaActual._tipo==='tv' ? 'Sobre la serie' : 'Sobre la película'; }},
     ];
     function _detrasVisible(b){ return b && b.style.display!=='none' && !b.querySelector('.no-trailer:only-child'); }
     function _detrasPintar(){
       const box = document.getElementById('d-detras'), fila = document.getElementById('d-detras-fila'); if(!box || !fila) return;
       const ok = _DTR.filter(d=>_detrasVisible(document.getElementById(d.id)));
-      const html = ok.map(d=>`<button type="button" class="detras-t" onclick="abrirDetras('${d.id}')"><svg viewBox="0 0 24 24" aria-hidden="true">${d.ico}</svg><small>${d.k}</small><b>${_escHtml(d.val())}</b></button>`).join('');
+      const html = ok.map(d=>`<button type="button" class="detras-t" style="--dc:${d.color}" onclick="abrirDetras('${d.id}')"><span class="detras-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${d.ico}</svg></span><span class="detras-tx"><small>${d.k}</small><b>${_escHtml(d.val())}</b></span><i class="detras-fl" aria-hidden="true"></i></button>`).join('');
       if(fila.innerHTML !== html) fila.innerHTML = html;
       box.hidden = !ok.length;
       const l = document.getElementById('d-detras-label'); if(l) l.textContent = peliculaActual && peliculaActual._tipo==='tv' ? 'Detrás de la serie' : 'Detrás de la película';
@@ -1963,9 +1967,9 @@
     function abrirDetras(id){
       const caja = document.getElementById(id); if(!caja) return;
       _detrasDevolver();
-      _fhAbrir('dtr-hoja', '<div id="dtr-cuerpo"></div>', 'dtr-hoja');
+      const d = _DTR.find(x=>x.id===id) || {}, t = caja.querySelector('.detalle-box-label');
+      _fhAbrir('dtr-hoja', '<div id="dtr-cuerpo"></div>', 'dtr-hoja', {tit: t ? t.textContent.trim() : d.k, ico: d.ico, color: d.color});
       const h = document.getElementById('dtr-hoja');
-      const t = caja.querySelector('.detalle-box-label'); h.setAttribute('aria-label', t ? t.textContent : '');
       document.getElementById('dtr-cuerpo').appendChild(caja);
       h._alCerrar = _detrasDevolver;
       if(id==='d-rodaje-box') setTimeout(()=>{ if(window._rodajeEncuadre) window._rodajeEncuadre(); }, 60);
@@ -1981,6 +1985,11 @@
       mo.observe(cajas, {childList:true, subtree:true, attributes:true, attributeFilter:['style']});
       if(eq) mo.observe(eq, {childList:true, subtree:true});
     })();
+    // ── Cabecera: sin «Para ti», el anillo es la nota de TMDB ──
+    function _rateTmdb(v){
+      const el = document.getElementById('d-rate-tmdb'); if(!el) return;
+      el.innerHTML = v ? _npaAnillo(Number(v), 'fi') : '';
+    }
     // ── Ficha corta: dirección y 4 datos; «Todo ›» enseña géneros, productoras, dinero y equipo ──
     function alternarFichaTodo(){
       const b = document.getElementById('d-ficha-box'), t = document.getElementById('d-ficha-todo'); if(!b) return;
@@ -2003,7 +2012,7 @@
         `<button type="button" class="d-punto${v===n?' active':''}" role="radio" aria-checked="${v===n}" aria-label="${n} de 10" onclick="guardarPuntuacion(${n});_fhCerrar('tn-hoja')">${n}</button>`).join('')}</div>`, 'tn-hoja');
     }
 
-    // ══ Series: temporada elegida, tarjeta «Seguir» y mapa de capítulos a pantalla completa ══
+    // ══ Series: temporada elegida y tarjeta «Seguir» ══
     function _tpInicial(seasons){
       const d = window._verDestino; if(d && seasons.some(x=>x.season_number===d.s)) return d.s;
       const g = window.episodiosVistosGuardado || {};
@@ -2032,18 +2041,6 @@
         <span class="seg-play" aria-hidden="true"></span></button>`;
       el.hidden = false;
     }
-    function abrirMapaCapitulos(){
-      const c = document.getElementById('d-calor'); if(!c) return;
-      _fhAbrir('mapa-hoja', '<div id="mapa-cuerpo"></div>', 'mapa-hoja');
-      document.getElementById('mapa-hoja').setAttribute('aria-label', 'Mapa de capítulos');
-      document.getElementById('mapa-cuerpo').appendChild(c);
-      document.getElementById('mapa-hoja')._alCerrar = _mapaDevolver;
-    }
-    function _mapaDevolver(){
-      const c = document.getElementById('d-calor'), box = document.getElementById('d-temporadas-box'), m = document.getElementById('d-mejor-ep');
-      if(c && box && c.parentElement !== box) box.insertBefore(c, m || null);
-    }
-
     // Nota de una temporada: la misma escala que «Tu nota», en una hoja
     function abrirNotaTemporada(tv, sn){
       const v = Number((_notasTempLeer()[tv]||{})[sn]) || 0;

@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=6082efc1">
+  <link rel="stylesheet" href="css/noir.css?v=43d91f85">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
@@ -690,13 +690,14 @@
           <div class="detalle-estado-serie" id="d-estado-serie" style="display:none"></div>
           <div class="detalle-titulo-original" id="d-titulo-original" style="display:none"></div>
           <div class="detalle-tagline" id="d-tagline" style="display:none"></div>
-          <div class="detalle-score-wrap">
-            <div class="detalle-score">★ <span id="d-score"></span></div>
-            <span class="detalle-votos" id="d-votos"></span>
+          <div class="detalle-score-wrap d-rate">
             <button type="button" class="nota-prevista" id="d-prevista" style="display:none" onclick="alternarPorQuePrevista()" aria-expanded="false"></button>
+            <span class="d-rate-tmdb" id="d-rate-tmdb" aria-hidden="true"></span>
+            <div class="d-rate-txt">
+              <div class="d-rate-k"><span class="k-pt">Para ti</span><span class="k-tm">TMDB <span class="detalle-votos" id="d-votos"></span></span></div>
+              <div class="d-rate-ext"><span class="detalle-score"><b>TMDB</b> <span id="d-score"></span></span><div class="notas-ext" id="d-notas-ext" style="display:none"></div></div>
+            </div>
           </div>
-
-          <div class="notas-ext" id="d-notas-ext" style="display:none"></div>
         </div>
       </div>
       <div class="nota-prevista-por" id="d-prevista-por" style="display:none"></div>
@@ -727,7 +728,7 @@
       <!-- Episodios — solo series: justo bajo las acciones -->
       <div class="detalle-box" id="d-progreso-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Tu progreso</div><div id="d-progreso-temporadas"></div></div>
       <div class="detalle-box" id="d-recap" style="display:none"></div>
-      <div class="detalle-box" id="d-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Temporadas</div><div class="temp-herr" id="d-temp-herr"></div><div id="d-temporadas"><span class="txt-suave">Cargando...</span></div><div class="curva" id="d-curva" style="display:none"></div><div class="calor" id="d-calor" hidden></div><div class="mejor-ep" id="d-mejor-ep" style="display:none"></div></div>
+      <div class="detalle-box" id="d-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Temporadas</div><div class="temp-herr" id="d-temp-herr"></div><div class="calor" id="d-calor" hidden></div><div id="d-temporadas"><span class="txt-suave">Cargando...</span></div><div class="curva" id="d-curva" style="display:none"></div><div class="mejor-ep" id="d-mejor-ep" style="display:none"></div></div>
       <div class="d-antes" id="d-antes" hidden><div class="d-antes-k">Antes de verla</div><div class="d-antes-l"><div class="d-antes-saga" id="d-antes-saga" hidden></div><div class="detalle-poscreditos" id="d-poscreditos" style="display:none"></div><div class="d-acaba" id="d-acaba" hidden></div></div></div>
       <div class="d-puntuacion-row" id="d-puntuacion-row" style="display:none"></div>
       <div class="detalle-box d-historial" id="d-historial" hidden></div>
@@ -766,8 +767,8 @@
       <!-- Similares -->
       <div class="detalle-box no-pleg" id="d-similares-box" data-indice="Parecidas"><div class="detalle-box-label" id="d-sim-label">También te puede gustar</div><div class="sim-filtros" id="d-sim-filtros"></div><div class="scroll-wrap"><div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-similares',-1)">‹</div><div class="similares-scroll" id="d-similares"><span class="txt-suave">Cargando...</span></div><div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-similares',1)">›</div></div></div>
       <div class="detalle-box no-pleg d-planes" id="d-planes"><div class="detalle-box-label">Planes con esta</div><div class="planes-fila">
-        <button type="button" class="detras-t plan-t" onclick="generarSesionDoble()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg><b>Sesión doble</b></button>
-        <button type="button" class="detras-t plan-t" onclick="abrirMezcla(peliculaActual)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><b>Algo entre dos</b></button>
+        <button type="button" class="detras-t plan-t" style="--dc:#ff7a3d" onclick="generarSesionDoble()"><span class="detras-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg></span><b>Sesión doble</b></button>
+        <button type="button" class="detras-t plan-t" style="--dc:#f472b6" onclick="abrirMezcla(peliculaActual)"><span class="detras-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg></span><b>Algo entre dos</b></button>
       </div></div>
       <!-- Lo que se abre desde las tarjetas «Detrás»: se rellena aquí y se lleva a una hoja al tocarla -->
       <div class="detras-cajas" id="d-detras-cajas" hidden>
@@ -1342,8 +1343,8 @@
   <script src="js/navegacion.js?v=1b0735a2"></script>
   <script src="js/animo.js?v=8088efa7"></script>
   <script src="js/descubre.js?v=d147e680"></script>
-  <script src="js/ficha.js?v=bcd316a3"></script>
-  <script src="js/similares.js?v=17661cc4"></script>
+  <script src="js/ficha.js?v=267ea3a9"></script>
+  <script src="js/similares.js?v=e2cb5306"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=4661a030"></script>
   <script src="js/colecciones.js?v=52ac5202"></script>
@@ -1359,7 +1360,7 @@
   <script src="js/cuenta.js?v=103853e6"></script>
   <script src="js/premios.js?v=7cabcf49"></script>
   <script src="js/esta-noche.js?v=0d29fb10"></script>
-  <script src="js/prediccion.js?v=b16e2cda"></script>
+  <script src="js/prediccion.js?v=9f5c178b"></script>
   <script src="js/addons.js?v=cb813685"></script>
   <script src="js/fuentes.js?v=cf8931b8"></script>
   <script src="js/reproductor.js?v=58327b31"></script>

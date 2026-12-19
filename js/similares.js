@@ -363,9 +363,9 @@
         if(!d || d.Response!=='True'){ sinNotas(); return; }
         const fuente = n => ((d.Ratings||[]).find(r=>r.Source===n)||{}).Value;
         const notas = [];
-        if(d.imdbRating && d.imdbRating!=='N/A') notas.push(`<a class="nota-ext" href="https://www.imdb.com/title/${encodeURIComponent(imdb)}/" target="_blank" rel="noopener"><b>IMDb</b> ${_escHtml(d.imdbRating)}</a>`);
-        const rt = fuente('Rotten Tomatoes'); if(rt) notas.push(`<span class="nota-ext"><b>Rotten</b> ${_escHtml(rt)}</span>`);
-        const mc = fuente('Metacritic'); if(mc) notas.push(`<span class="nota-ext"><b>Metacritic</b> ${_escHtml(mc.replace('/100',''))}</span>`);
+        if(d.imdbRating && d.imdbRating!=='N/A') notas.push(`<a class="nota-ext" href="https://www.imdb.com/title/${encodeURIComponent(imdb)}/" target="_blank" rel="noopener"><b>IMDb</b> ${_escHtml(String(d.imdbRating).replace('.',','))}</a>`);
+        const rt = fuente('Rotten Tomatoes'); if(rt) notas.push(`<span class="nota-ext"><b>RT</b> ${_escHtml(rt.replace('%',' %'))}</span>`);
+        const mc = fuente('Metacritic'); if(mc) notas.push(`<span class="nota-ext"><b>MC</b> ${_escHtml(mc.replace('/100',''))}</span>`);
         if(!notas.length){ sinNotas(); return; }
         // crítica (Metacritic o Rotten) frente a público (IMDb): si se separan mucho, se dice
         const critica = mc ? Number(mc.replace('/100','')) : rt ? Number(rt.replace('%','')) : null, publico = d.imdbRating && d.imdbRating!=='N/A' ? Number(d.imdbRating)*10 : null;

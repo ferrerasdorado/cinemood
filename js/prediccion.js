@@ -323,7 +323,7 @@
         window._previstaFicha = {k:`${p._tipo}:${p.id}`, nota:pr.nota, base:pr.base};
         window._prevCache.set(`${p.id}-${p._tipo}`, {t:m.t, v:pr.nota});
         chip.onclick = alternarPorQuePrevista;
-        chip.innerHTML = `${_npaAnillo(pr.nota, 'peq')}<span class="npa-txt">Para ti</span>`;
+        chip.innerHTML = _npaAnillo(pr.nota, 'fi');
         chip.setAttribute('aria-label', `Para ti: le pondrías un ${_notaFmt(pr.nota)}`);
         chip.classList.add('npa-chip');
         chip.style.display = '';
