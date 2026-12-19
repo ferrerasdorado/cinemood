@@ -574,17 +574,24 @@
       const cancelar = ()=>{ clearTimeout(tm); tm = null; };
       const empezar = (c, x, y)=>{
         x0 = x; y0 = y; cancelar();
-        tm = setTimeout(()=>{ tm = null; window._lpDisparado = Date.now(); if(navigator.vibrate) navigator.vibrate(15); _abrirMenuLp(c); }, 480);
+        tm = setTimeout(()=>{ tm = null; window._lpDisparado = Date.now(); if(navigator.vibrate) navigator.vibrate(15); _quitarSel(); _abrirMenuLp(c); setTimeout(_quitarSel, 60); setTimeout(_quitarSel, 400); }, 480);
       };
+      // Safari empieza su selección de texto con el toque largo y la extiende a toda la página: mientras se toca un cartel no se puede seleccionar nada
+      const _quitarSel = ()=>{ try{ window.getSelection()?.removeAllRanges(); }catch(e){} };
+      const raiz = document.documentElement;
+      let quitarT = null;
+      const tocando = on=>{ clearTimeout(quitarT); if(on) raiz.classList.add('lp-tocando'); else quitarT = setTimeout(()=>raiz.classList.remove('lp-tocando'), 450); };
+      document.addEventListener('selectstart', e=>{ const t = e.target && e.target.nodeType===3 ? e.target.parentElement : e.target; if(raiz.classList.contains('lp-tocando') || (t && t.closest && t.closest('[data-lp]'))) e.preventDefault(); });
       // Con el dedo van por eventos táctiles: en el iPhone, Safari corta los de puntero en cuanto empieza a arrastrar
       // la imagen del cartel o a preparar su vista previa, y el toque largo no llegaba nunca
       document.addEventListener('touchstart', e=>{
         if(e.touches.length!==1){ cancelar(); return; }
         const c = e.target.closest && e.target.closest('[data-lp]'); if(!c) return;
+        tocando(true);
         empezar(c, e.touches[0].clientX, e.touches[0].clientY);
       }, {passive:true});
       document.addEventListener('touchmove', e=>{ const t = e.touches[0]; if(tm && t && Math.hypot(t.clientX-x0, t.clientY-y0)>10) cancelar(); }, {passive:true});
-      ['touchend','touchcancel'].forEach(ev=>document.addEventListener(ev, cancelar, {passive:true}));
+      ['touchend','touchcancel'].forEach(ev=>document.addEventListener(ev, ()=>{ cancelar(); tocando(false); }, {passive:true}));
       // Con ratón o lápiz, por eventos de puntero
       document.addEventListener('pointerdown', e=>{
         if(e.pointerType==='touch') return;
