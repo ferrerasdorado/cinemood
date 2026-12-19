@@ -947,7 +947,7 @@
     }
     function _descHeroNota(p){
       const v = _notaExacta(p);
-      return v!=null ? `<span class="desc-hero-para"><i></i>${_notaFmt(v)} para ti</span>` : '';
+      return v!=null ? `<span class="desc-hero-para2">${_npaAnillo(v, 'dh')}<em>Para ti</em></span>` : '';
     }
     function _descHeroRender(dir){
       const {cands, prov, fila} = window._descHeroCtx, i = window._descHeroI;
@@ -960,16 +960,24 @@
         <div class="desc-hero-info">
           <div class="desc-hero-k">${_escHtml(_descHeroKicker(fila, prov))}</div>
           <div class="desc-hero-t">${_escHtml(p.title)}</div>
-          <div class="desc-hero-m">${[p.release_date ? p.release_date.slice(0,4) : '', p._tipo==='tv' ? 'Serie' : 'Película', ...gens].filter(Boolean).map(_escHtml).join(' · ')}</div>
+          <div class="desc-hero-m">${[p.release_date ? p.release_date.slice(0,4) : '', p._tipo==='tv' ? 'Serie' : '', ...gens].filter(Boolean).map(_escHtml).join(' · ')}<span id="desc-hero-dur">${p._dur ? ' · '+_escHtml(p._dur) : ''}</span></div>
           <div class="desc-hero-notas">${_descVotosOk(p) ? `<span class="desc-hero-tmdb">★ ${_notaFmt(p.vote_average)}</span>` : ''}<span id="desc-hero-para">${_descHeroNota(p)}</span></div>
           ${p.overview ? `<div class="desc-hero-s">${_escHtml(p.overview)}</div>` : ''}
           <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();descHeroPendiente(this)"${enLista ? ' disabled' : ''}>${enLista ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En Mi lista' : '＋ Mi lista'}</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido">${_SVG_SONIDO_MUDO}</button></div>
         </div>${cands.length>1 ? `<div class="desc-hero-puntos">${cands.map((_,j)=>`<button type="button" class="${j===i?'on':''}" aria-label="Portada ${j+1}" onclick="event.stopPropagation();descHeroOtra(${j-i})"></button>`).join('')}</div>` : ''}</div>`;
       _descHeroVideo();
-      // tu nota para la portada: con los datos completos del título (la misma que en la ficha)
-      if(sesionActual && _notaExacta(p)==null){
-        _fetchDetalleYCreditos(p._tipo, p.id).then(pak=>{ const info = _infoDesdePak(p._tipo, pak); if(info) _piGuardar(p._tipo, p.id, info);
-          if(window._descHero===p){ const el = document.getElementById('desc-hero-para'); if(el) el.innerHTML = _descHeroNota(p); } }).catch(()=>{});
+      // tu nota para la portada (con los datos completos del título, la misma que en la ficha) y su duración
+      const falta = sesionActual && _notaExacta(p)==null;
+      if(falta || p._dur===undefined){
+        _fetchDetalleYCreditos(p._tipo, p.id).then(pak=>{
+          const d = (pak && pak.detalle) || {}, nt = d.number_of_seasons;
+          p._dur = p._tipo==='tv' ? (nt ? `${nt} ${nt===1 ? 'temporada' : 'temporadas'}` : '') : (d.runtime ? formatDuracion(d.runtime) : '');
+          if(falta){ const info = _infoDesdePak(p._tipo, pak); if(info) _piGuardar(p._tipo, p.id, info); }
+          if(window._descHero===p){
+            const el = document.getElementById('desc-hero-para'); if(el && falta) el.innerHTML = _descHeroNota(p);
+            const du = document.getElementById('desc-hero-dur'); if(du && p._dur) du.textContent = ' · '+p._dur;
+          }
+        }).catch(()=>{});
       }
     }
     (function(){

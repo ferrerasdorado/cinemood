@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=bb6bfb34">
+  <link rel="stylesheet" href="css/noir.css?v=2ec9adb7">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
@@ -441,10 +441,13 @@
       <div class="desc-plataformas" id="desc-plataformas"></div>
       <div id="desc-hero"></div>
       <div class="desc-herr" id="desc-tools">
-        <button type="button" class="desc-h star" onclick="descSorprendeme()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg><span>Sorpréndeme</span></button>
         <button type="button" class="desc-h prin" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><span>Explorador</span></button>
-        <button type="button" class="desc-h" onclick="abrirQueVemos()" aria-label="Descubrimiento rápido" title="Descubrimiento rápido"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Modo rápido</span></button>
+        <button type="button" class="desc-h" onclick="descSorprendeme()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg><span>Sorpréndeme</span></button>
+        <button type="button" class="desc-h" onclick="abrirQueVemos()" aria-label="Descubrimiento rápido" title="Descubrimiento rápido"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Rápido</span></button>
         <button type="button" class="desc-h" onclick="abrirPremios('oscar')"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5v2a3 3 0 003 3M16 5h3v2a3 3 0 01-3 3"/><path d="M10 13.5h4M9 20h6M12 13.5V16"/></svg><span>Premios</span></button>
+        <button type="button" class="desc-h" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Estrenos</span></button>
+        <button type="button" class="desc-h" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
+        <button type="button" class="desc-h" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Colecciones</span></button>
       </div>
       <div id="desc-colecciones"></div>
       <div id="desc-filas-a" class="desc-filas-c"></div>
@@ -453,14 +456,6 @@
       <div id="desc-generos"></div>
       <div id="desc-filas" class="desc-filas-c"></div>
       <div id="desc-estudios"></div>
-      <div class="desc-exp">
-        <div class="desc-fila-cab"><h3>Más formas de descubrir</h3></div>
-        <div class="desc-exp-l">
-          <button type="button" class="desc-exp-b" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
-          <button type="button" class="desc-exp-b" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Colecciones inteligentes</span></button>
-          <button type="button" class="desc-exp-b" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Calendario de estrenos</span></button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1342,7 +1337,7 @@
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=1b0735a2"></script>
   <script src="js/animo.js?v=8088efa7"></script>
-  <script src="js/descubre.js?v=6c967f60"></script>
+  <script src="js/descubre.js?v=4ada1257"></script>
   <script src="js/ficha.js?v=267ea3a9"></script>
   <script src="js/similares.js?v=e2cb5306"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>

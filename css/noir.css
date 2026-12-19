@@ -1486,3 +1486,17 @@ html.hoja-fija, html.hoja-fija body{ overflow:hidden !important; overscroll-beha
 
 /* «Ver ahora» sin triángulo: solo el texto, centrado */
 #p-detalle #d-acciones #btn-ver .ver-tit::before{ content:none !important; display:none !important; }
+
+/* ══ DESCUBRE · paso 2 (12-19): herramientas en una fila de píldoras y anillo «Para ti» en la portada ══ */
+#p-descubre .desc-herr{ display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; margin:0 -20px 24px; padding:0 20px 2px; scroll-padding:0 20px; }
+#p-descubre .desc-herr::-webkit-scrollbar{ display:none; }
+#p-descubre .desc-h{ flex:none; flex-direction:row; gap:6px; padding:8px 13px 8px 11px; border-radius:999px; font:700 13px var(--ui); background:var(--surface-2); border:1px solid var(--line); color:var(--ink); box-shadow:none; }
+#p-descubre .desc-h svg{ width:16px; height:16px; stroke-width:2; }
+#p-descubre .desc-h span{ overflow:visible; }
+#p-descubre .desc-h.prin{ background:linear-gradient(135deg, var(--acento), var(--noir-amber,#FF7A3D)); border-color:transparent; color:#fff; }
+@media (min-width:768px){ #p-descubre .desc-herr{ margin:0 0 26px; padding:0; } #p-descubre .desc-h{ padding:9px 15px 9px 13px; font-size:13.5px; } }
+.desc-hero-para2{ display:inline-flex; align-items:center; gap:8px; }
+.desc-hero-para2 em{ font:800 13px var(--ui); font-style:normal; color:var(--noir-match,#5BE8A4); text-shadow:0 1px 8px rgba(0,0,0,.6); }
+.npa-dh{ width:38px; height:38px; } .npa-dh b{ font-size:12px; color:var(--noir-match,#5BE8A4); } .npa-dh circle{ stroke-width:3.4; }
+.npa-dh .npa-fondo{ stroke:rgba(255,255,255,.16); }
+.desc-hero-notas .npa-anillo{ background:rgba(8,8,10,.55); border-radius:50%; backdrop-filter:blur(6px); }
