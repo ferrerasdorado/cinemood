@@ -572,13 +572,27 @@
     (function(){
       let tm = null, x0 = 0, y0 = 0;
       const cancelar = ()=>{ clearTimeout(tm); tm = null; };
-      document.addEventListener('pointerdown', e=>{
-        const c = e.target.closest && e.target.closest('[data-lp]'); if(!c || e.button>0) return;
-        x0 = e.clientX; y0 = e.clientY; cancelar();
-        tm = setTimeout(()=>{ tm = null; window._lpDisparado = Date.now(); if(navigator.vibrate) navigator.vibrate(15); _abrirMenuLp(c); }, 500);
+      const empezar = (c, x, y)=>{
+        x0 = x; y0 = y; cancelar();
+        tm = setTimeout(()=>{ tm = null; window._lpDisparado = Date.now(); if(navigator.vibrate) navigator.vibrate(15); _abrirMenuLp(c); }, 480);
+      };
+      // Con el dedo van por eventos táctiles: en el iPhone, Safari corta los de puntero en cuanto empieza a arrastrar
+      // la imagen del cartel o a preparar su vista previa, y el toque largo no llegaba nunca
+      document.addEventListener('touchstart', e=>{
+        if(e.touches.length!==1){ cancelar(); return; }
+        const c = e.target.closest && e.target.closest('[data-lp]'); if(!c) return;
+        empezar(c, e.touches[0].clientX, e.touches[0].clientY);
       }, {passive:true});
-      document.addEventListener('pointermove', e=>{ if(tm && Math.hypot(e.clientX-x0, e.clientY-y0)>10) cancelar(); }, {passive:true});
-      ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, cancelar, {passive:true}));
+      document.addEventListener('touchmove', e=>{ const t = e.touches[0]; if(tm && t && Math.hypot(t.clientX-x0, t.clientY-y0)>10) cancelar(); }, {passive:true});
+      ['touchend','touchcancel'].forEach(ev=>document.addEventListener(ev, cancelar, {passive:true}));
+      // Con ratón o lápiz, por eventos de puntero
+      document.addEventListener('pointerdown', e=>{
+        if(e.pointerType==='touch') return;
+        const c = e.target.closest && e.target.closest('[data-lp]'); if(!c || e.button>0) return;
+        empezar(c, e.clientX, e.clientY);
+      }, {passive:true});
+      document.addEventListener('pointermove', e=>{ if(e.pointerType!=='touch' && tm && Math.hypot(e.clientX-x0, e.clientY-y0)>10) cancelar(); }, {passive:true});
+      ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, e=>{ if(e.pointerType!=='touch') cancelar(); }, {passive:true}));
       document.addEventListener('scroll', cancelar, {passive:true, capture:true});
       // el clic que llega al soltar tras un toque largo no abre la ficha
       document.addEventListener('click', e=>{ if(window._lpDisparado && Date.now()-window._lpDisparado<800){ e.stopPropagation(); e.preventDefault(); window._lpDisparado = 0; } }, true);

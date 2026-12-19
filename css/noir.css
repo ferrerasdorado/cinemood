@@ -1541,3 +1541,45 @@ html.hoja-fija, html.hoja-fija body{ overflow:hidden !important; overscroll-beha
 #p-descubre .desc-ancha-f.hoy{ background:var(--acento); color:#fff; }
 #p-descubre .desc-ancha .prev-badge, #p-descubre .desc-ancha .desc-marca{ z-index:1; }
 @media (min-width:768px){ #p-descubre .desc-card.desc-ancha{ width:300px; } }
+
+/* Toque largo en iPhone: sin vista previa ni arrastre de la imagen del cartel (cortaban el toque) */
+[data-lp], [data-lp] *{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+[data-lp] img{ -webkit-user-drag:none; user-drag:none; pointer-events:none; }
+
+/* ══ DESCUBRE · paso 5 (12-19): «Explorar» como directorio, «Más para ti», logo de tu plataforma y «Con…» en el Explorador ══ */
+#p-descubre.desc-modo-dir #desc-hero, #p-descubre.desc-modo-dir #desc-generos, #p-descubre.desc-modo-dir #desc-g-rb, #p-descubre.desc-modo-dir .desc-h.prin{ display:none; }
+#p-descubre.desc-dir-solo #desc-top10, #p-descubre.desc-dir-solo .desc-grupo, #p-descubre.desc-dir-solo #desc-colecciones{ display:none; }
+#desc-dir:empty{ display:none; }
+#desc-dir{ margin:0 0 8px; }
+#p-descubre .dsc-exp{ width:100%; display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:14px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); font:inherit; text-align:left; cursor:pointer; margin:0 0 22px; }
+#p-descubre .dsc-exp svg{ width:18px; height:18px; flex:none; stroke:var(--noir-amber,#FF7A3D); fill:none; stroke-width:2; stroke-linecap:round; }
+#p-descubre .dsc-exp b{ font:800 15px var(--ui); }
+#p-descubre .dsc-exp span{ margin-left:auto; color:#8d8e89; font:600 12px var(--ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+#p-descubre .dsc-exp i{ font-style:normal; color:#8d8e89; font-weight:800; }
+#p-descubre .dsc-sec{ margin:0 0 22px; }
+#p-descubre .dsc-h{ font-size:17px; margin:0 0 10px; }
+#p-descubre .dsc-gen{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#p-descubre .dsc-gen .desc-gen{ width:auto; height:64px; }
+#p-descubre .dsc-chips{ display:flex; flex-wrap:wrap; gap:7px; }
+#p-descubre .dsc-chip{ padding:7px 13px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); color:#e4e4df; font:700 12.5px var(--ui); cursor:pointer; }
+#p-descubre .dsc-chip:hover{ border-color:#5a5a60; color:#fff; }
+#p-descubre .dsc-listas{ display:grid; gap:7px; }
+#p-descubre .dsc-lista{ display:flex; align-items:center; justify-content:space-between; padding:13px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); font:700 13.5px var(--ui); text-align:left; cursor:pointer; }
+#p-descubre .dsc-lista i{ font-style:normal; color:#8d8e89; font-weight:800; }
+@media (min-width:768px){ #p-descubre .dsc-gen{ grid-template-columns:repeat(4, 1fr); } #p-descubre .dsc-listas{ grid-template-columns:1fr 1fr; } }
+#desc-mas:empty{ display:none; }
+#desc-mas{ margin:6px 0 28px; padding-top:18px; border-top:1px solid var(--line); }
+#desc-mas .desc-tit{ cursor:default; }
+.desc-mas-fin{ height:1px; }
+.desc-plat-logo{ position:absolute; left:6px; top:6px; z-index:1; width:24px; height:24px; border-radius:7px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.16); }
+.desc-plat-logo img{ width:100%; height:100%; object-fit:cover; display:block; }
+.exp-persona{ position:relative; grid-column:1/-1; }
+.exp-persona input{ width:100%; }
+.exp-pers-res{ display:grid; gap:4px; margin-top:6px; }
+.exp-pers-res:empty{ display:none; }
+.exp-pers-res button{ display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); text-align:left; cursor:pointer; font:inherit; }
+.exp-pers-res img, .exp-pers-res i{ width:30px; height:30px; border-radius:50%; object-fit:cover; flex:none; background:#26262c; }
+.exp-pers-res b{ display:block; font:700 13px var(--ui); }
+.exp-pers-res small{ color:#8d8e89; font-size:11.5px; }
+.exp-pers-sel{ display:inline-flex; align-items:center; gap:8px; align-self:flex-start; padding:7px 10px 7px 13px; border-radius:999px; background:#fff; color:#0b0b0d; border:0; font:700 13px var(--ui); cursor:pointer; }
+.exp-pers-sel svg{ width:14px; height:14px; stroke:currentColor; stroke-width:2.4; fill:none; stroke-linecap:round; }

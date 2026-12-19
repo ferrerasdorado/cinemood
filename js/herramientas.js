@@ -168,7 +168,7 @@
     const EXP_IDIOMAS = [['','Cualquier idioma'],['es','Español'],['en','Inglés'],['ko','Coreano'],['ja','Japonés'],['fr','Francés'],['it','Italiano'],['de','Alemán'],['da','Danés'],['sv','Sueco'],['no','Noruego'],['hi','Hindi'],['pt','Portugués'],['zh','Chino'],['tr','Turco']];
     const EXP_PAISES = [['','Cualquier país'],['ES','España'],['US','Estados Unidos'],['GB','Reino Unido'],['FR','Francia'],['KR','Corea del Sur'],['JP','Japón'],['IT','Italia'],['DE','Alemania'],['MX','México'],['AR','Argentina'],['DK','Dinamarca'],['SE','Suecia'],['NO','Noruega'],['IN','India'],['CA','Canadá'],['AU','Australia']];
     const EXP_ORDEN = [['parati','Para ti'],['prevista','Nota prevista'],['pop','Popularidad'],['nota','Nota del público'],['nuevo','Más recientes']];
-    const EXP_BASE = {tipo:'movie', plats:[], gens:[], dur:'', orden:'parati', desde:'', hasta:'', nota:'', prevista:'', pop:'', idioma:'', pais:'', estado:'', mini:false, hist:'sinver'};
+    const EXP_BASE = {tipo:'movie', plats:[], gens:[], dur:'', orden:'parati', desde:'', hasta:'', nota:'', prevista:'', pop:'', idioma:'', pais:'', estado:'', mini:false, hist:'sinver', persona:''};
     function _expEstado(){
       let o = null; try{ o = JSON.parse(localStorage.getItem('cm:explorar')||'null'); }catch(e){}
       o = Object.assign({}, EXP_BASE, o||{});
@@ -179,7 +179,7 @@
     }
     function _expGuardar(o){ try{ localStorage.setItem('cm:explorar', JSON.stringify(o)); }catch(e){} }
     // lo que cuenta como filtro (para «Restablecer», «Guardar» y comparar con las guardadas)
-    const _expFiltros = o => { const c = {}; Object.keys(EXP_BASE).forEach(k=>{ c[k] = Array.isArray(o[k]) ? o[k].slice().sort() : o[k]; }); return JSON.stringify(c); };
+    const _expFiltros = o => { const c = {}; Object.keys(EXP_BASE).forEach(k=>{ c[k] = Array.isArray(o[k]) ? o[k].slice().sort() : (o[k]===undefined ? EXP_BASE[k] : o[k]); }); return JSON.stringify(c); };
     const _expPorDefecto = o => _expFiltros({...o, tipo:EXP_BASE.tipo, orden:EXP_BASE.orden}) === _expFiltros(EXP_BASE);
     async function abrirExplorador(desdeDescubre){
       irA('p-explorar');
@@ -200,7 +200,7 @@
       return n.length===1 ? n[0] : `${n[0]} +${n.length-1}`;
     }
     const _expNomGen = g => (_NOTA_GEN[g]||'').replace(/^./,c=>c.toUpperCase());
-    function _expNMas(o){ return ['desde','hasta','nota','prevista','pop','idioma','pais','estado'].filter(k=>o[k]).length + (o.mini ? 1 : 0) + (o.hist!=='sinver' ? 1 : 0); }
+    function _expNMas(o){ return ['desde','hasta','nota','prevista','pop','idioma','pais','estado'].filter(k=>o[k]).length + (o.persona && o.tipo==='movie' ? 1 : 0) + (o.mini ? 1 : 0) + (o.hist!=='sinver' ? 1 : 0); }
     function _expPintarFiltros(){
       const o = _expEstado(), panel = window._expPanel || '';
       const chip = (on, txt, fn, extra) => `<button type="button" class="noche-chip${on?' activo':''}${extra||''}" onclick="${fn}" aria-pressed="${on}">${txt}</button>`;
@@ -222,7 +222,10 @@
       } else if(panel==='orden'){
         cuerpo = `<div class="exp-chips wrap">${ordenes.map(([k,t])=>chip(o.orden===k, t, `expCambiar('orden','${k}')`)).join('')}</div>`;
       } else if(panel==='mas'){
+        const pers = o.persona ? String(o.persona).split('|') : null;
         cuerpo = `<div class="exp-mas">
+          ${o.tipo!=='movie' ? '' : `<div class="exp-campo exp-persona"><span>Con…</span>${pers ? `<button type="button" class="exp-pers-sel" onclick="expCambiar('persona','')" aria-label="Quitar ${_escHtml(pers.slice(1).join('|'))}">${_escHtml(pers.slice(1).join('|'))}<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+            : `<input type="search" placeholder="Actor, actriz o director" autocomplete="off" oninput="expBuscarPersona(this.value)"><div class="exp-pers-res" id="exp-pers-res"></div>`}</div>`}
           <label class="exp-campo"><span>Desde</span><input type="number" inputmode="numeric" min="1900" max="${anio}" placeholder="1900" value="${o.desde}" onchange="expCambiar('desde', this.value)"></label>
           <label class="exp-campo"><span>Hasta</span><input type="number" inputmode="numeric" min="1900" max="${anio+2}" placeholder="${anio}" value="${o.hasta}" onchange="expCambiar('hasta', this.value)"></label>
           ${sel('Nota del público', [['','Cualquiera'],['6','6 o más'],['7','7 o más'],['7.5','7,5 o más'],['8','8 o más']], o.nota, 'nota')}
@@ -251,6 +254,20 @@
         ${cuerpo ? `<div class="exp-panel">${cuerpo}</div>` : ''}
         ${!_expPorDefecto(o) || actual ? `<div class="exp-acc">${actual ? `<button type="button" class="exp-ci" onclick="ciCrearDesdeBusqueda('${actual.id}')"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Crear colección inteligente</button><button type="button" onclick="expBorrarGuardada('${actual.id}')">Borrar «${_escHtml(actual.n)}»</button>` : `<button type="button" onclick="expGuardarBusqueda()"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>Guardar búsqueda</button>`}${!_expPorDefecto(o) ? `<button type="button" onclick="expRestablecer()"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Restablecer</button>` : ''}</div>` : ''}`;
     }
+    // «Con…»: busca la persona en TMDB y filtra las películas en las que está (en el reparto o en el equipo); TMDB no lo permite en series
+    let _expPersT = null;
+    function expBuscarPersona(q){
+      clearTimeout(_expPersT); q = String(q||'').trim();
+      const box = document.getElementById('exp-pers-res'); if(!box) return;
+      if(q.length<2){ box.innerHTML = ''; return; }
+      _expPersT = setTimeout(async ()=>{
+        let d = null; try{ d = await _tmdbJson(`/search/person&language=es-ES&query=${encodeURIComponent(q)}`); }catch(e){}
+        const r = ((d && d.results) || []).filter(p=>p.name).slice(0,5); window._expPersRes = r;
+        if(document.getElementById('exp-pers-res')!==box) return;
+        box.innerHTML = r.map((p,i)=>`<button type="button" onclick="expPonerPersona(${i})">${p.profile_path ? `<img src="https://image.tmdb.org/t/p/w45${p.profile_path}" alt="">` : '<i></i>'}<span><b>${_escHtml(p.name)}</b><small>${_escHtml(({Directing:'Dirección', Acting:'Reparto', Writing:'Guion', Production:'Producción', Editing:'Montaje', Sound:'Música', Camera:'Fotografía', Art:'Arte', 'Visual Effects':'Efectos visuales', 'Costume & Make-Up':'Vestuario'})[p.known_for_department] || '')}</small></span></button>`).join('');
+      }, 250);
+    }
+    function expPonerPersona(i){ const p = (window._expPersRes||[])[i]; if(p) expCambiar('persona', `${p.id}|${p.name}`); }
     function expPanel(k){ window._expPanel = window._expPanel===k ? '' : k; _expPintarFiltros(); }
     function expCambiar(k, v){
       const o = _expEstado();
@@ -281,6 +298,7 @@
       if(t==='tv' && o.dur) p.push(o.dur==='30' ? 'with_runtime.lte=30' : o.dur==='60' ? 'with_runtime.gte=30&with_runtime.lte=60' : 'with_runtime.gte=61');
       if(o.idioma) p.push(`with_original_language=${o.idioma}`);
       if(o.pais) p.push(`with_origin_country=${o.pais}`);
+      if(t==='movie' && o.persona && parseInt(o.persona)) p.push(`with_people=${parseInt(o.persona)}`);
       if(t==='tv' && o.estado) p.push(`with_status=${{sincancel:'0|2|3', final:'3', emision:'0', cancel:'4'}[o.estado]}`);
       if(t==='tv' && o.mini) p.push('with_type=2');
       // votos: el mínimo más alto y el máximo de «Popularidad»

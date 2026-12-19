@@ -46,20 +46,19 @@
       const series = [_descSeriesTiempo(prov)];
       // Tres bloques: «Para ti» (slot a), «Lo que se ve» (Top 10 y slot b) y «Para rebuscar» (el resto)
       if(modo==='parati'){
+        // el orden de las filas de «Para ti» y «Para rebuscar» cambia cada día
+        const dia = Math.floor(Date.now()/864e5), rotar = a => a.length<2 ? a : a.slice(dia % a.length).concat(a.slice(0, dia % a.length));
         return [
           ..._descEncantariaFilas(prov).map(f=>({...f, slot:'a'})),
-          ...[_descPorqueFila(prov), _descRinconesFila(prov), _descDiferente(prov)].filter(Boolean).map(f=>({...f, slot:'a'})),
+          ...rotar([_descPorqueFila(prov), _descRinconesFila(prov), _descDiferente(prov)].filter(Boolean)).map(f=>({...f, slot:'a'})),
           ...[...novedades, ...tend, ...cines].map(f=>({...f, slot:'b'})),
-          ..._descJoyas(prov),
-          ...series,
+          ...rotar([_descJoyas(prov), series]).flat(),
         ];
       }
-      return [
-        ...[...tend, ...novedades, ...cines].map(f=>({...f, slot:'b'})),
-        ...topN,
-        ..._descJoyas(prov), ...series,
-        ...(prov ? [] : [{k:'publico-critica', t:'Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)}]),
-      ];
+      // «Explorar» es un directorio; las listas se abren desde él. Sin cuenta, debajo va además «Lo que se ve»
+      if(modo==='todas') return [...topN, ..._descJoyas(prov), ...series,
+        ...(prov ? [] : [{k:'publico-critica', t:'Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)}])];
+      return sesionActual ? [] : [...tend, ...novedades, ...cines].map(f=>({...f, slot:'b'}));
     }
     // «Hechas para ti»: poco conocidas y con tu nota prevista muy alta
     function _descEncantariaFilas(prov){
@@ -372,8 +371,8 @@
     }
     const _descGenTipos = g => ['movie','tv'].filter(t=>g[t]!==undefined || (g.tipos||[]).includes(t));
     // Fondo de cada tarjeta de género: la imagen del título más popular de ese género (y de la plataforma elegida)
-    async function _descImagenesGeneros(prov){
-      const provQ = _descProvQ(prov), cat = _descGenCat();
+    async function _descImagenesGeneros(prov, catForzada){
+      const provQ = _descProvQ(prov), cat = catForzada || _descGenCat();
       const turno = (window._genTurno = (window._genTurno||0)+1), usadas = new Set();
       await _fetchEnLotes(DESC_GENEROS.filter(g=>(g.cat||'gen')===cat), async g=>{
         const tipo = _descGenTipos(g)[0];
@@ -383,7 +382,7 @@
           if(turno!==window._genTurno) return;
           const x = r.lista.find(y=>y.backdrop_path && !usadas.has(y.id)) || r.lista.find(y=>y.backdrop_path); if(!x) return;
           usadas.add(x.id);
-          const b = document.querySelector(`.desc-gen[data-g="${g.k}"]`); if(b){ b.style.setProperty('--img', `url('https://image.tmdb.org/t/p/w300${x.backdrop_path}')`); b.classList.add('con-img'); }
+          document.querySelectorAll(`.desc-gen[data-g="${g.k}"]`).forEach(b=>{ b.style.setProperty('--img', `url('https://image.tmdb.org/t/p/w300${x.backdrop_path}')`); b.classList.add('con-img'); });
         }catch(e){}
       }, 6);
     }
@@ -857,12 +856,107 @@
       const cal = f.calendario ? `<button type="button" class="desc-cal-ico" onclick="abrirCalendario()" aria-label="Calendario de estrenos" title="Calendario de estrenos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></button>` : '';
       return `<div class="desc-fila-cab desc-cab2"><h3><button type="button" class="desc-tit" onclick="descVerTodo(${fi})"><span>${titulo}</span><i aria-hidden="true">›</i></button></h3>${lado}${cal}</div>${chips}`;
     }
+    // ══ «Explorar»: un directorio para rebuscar (géneros, décadas, procedencia, colecciones y listas) ══
+    const DESC_DECADAS = [[2020,'2020s'],[2010,'2010s'],[2000,'2000s'],[1990,'Años 90'],[1980,'Años 80'],[1970,'Años 70'],[1960,'Años 60'],[1950,'Años 50']];
+    function descAbrirDecada(d){
+      d = Number(d); const k = `dec-${d}`, hoy = _hoyISO(), fin = `${d+9}-12-31` < hoy ? `${d+9}-12-31` : hoy;
+      window._descExtra = window._descExtra || {};
+      window._descExtra[k] = {k, n:d>=2000 ? `Los ${d}` : `Los años ${String(d).slice(2)}`, e:'', movie:`primary_release_date.gte=${d}-01-01&primary_release_date.lte=${fin}`, tv:`first_air_date.gte=${d}-01-01&first_air_date.lte=${fin}`};
+      descAbrirGenero(k);
+    }
+    function descAbrirLista(k, tipo){
+      const prov = _descPlataforma(), todas = _descFilas(prov, 'todas'); tipo = tipo || 'movie';
+      const busca = {top:x=>/(^|-)top-[ms]$/.test(x.k) && x.tipo===tipo, joyas:x=>/^joyas-[ms]-/.test(x.k) && x.tipo===tipo, series:x=>/^series-tiempo-/.test(x.k), publico:x=>x.k==='publico-critica'}[k];
+      const f = busca && todas.find(busca); if(!f) return;
+      window._descF = {ep:'', nota:''}; window._descFKey = null;
+      const ctl = (k==='top' || k==='joyas') ? `<div class="fm-tipos">${[['movie','Películas'],['tv','Series']].map(([t,l])=>`<button type="button" class="fm-tipo${t===tipo?' activo':''}" onclick="descAbrirLista('${k}','${t}')">${l}</button>`).join('')}</div>` : '';
+      _descTodoIniciar(f, f.t.replace(/ · (Películas|Series)$/,''), ctl);
+    }
+    function _descPintarDirectorio(prov){
+      const el = document.getElementById('desc-dir'); if(!el) return;
+      const de = c => DESC_GENEROS.filter(g=>(g.cat||'gen')===c);
+      const chips = l => `<div class="dsc-chips">${l.map(([t,fn])=>`<button type="button" class="dsc-chip" onclick="${fn}">${_escHtml(t)}</button>`).join('')}</div>`;
+      const sec = (t, cuerpo) => `<section class="dsc-sec"><h3 class="dsc-h">${t}</h3>${cuerpo}</section>`;
+      const listas = [['top','Mejor nota del público',"descAbrirLista('top')"], ['joyas','Joyas ocultas',"descAbrirLista('joyas')"], ['series','Series para tu tiempo',"descAbrirLista('series','tv')"],
+        ...(prov ? [] : [['publico','El público sí, la crítica no',"descAbrirLista('publico')"]]), ['imp','Las 100 imprescindibles','abrirImprescindibles()'], ['premios','Premios',"abrirPremios('oscar')"]];
+      el.innerHTML = `<button type="button" class="dsc-exp" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><b>Explorador</b><span>Género · año · plataforma · nota</span><i aria-hidden="true">›</i></button>`
+        + sec('Géneros', `<div class="dsc-gen">${de('gen').map(g=>`<button type="button" class="desc-gen" data-g="${g.k}" style="--c:${g.c}" onclick="descAbrirGenero('${g.k}')"><span class="desc-gen-n">${_escHtml(g.n)}</span></button>`).join('')}</div>`)
+        + sec('Por década', chips(DESC_DECADAS.map(([d,l])=>[l, `descAbrirDecada(${d})`])))
+        + sec('Procedencia', chips(de('origen').map(g=>[g.n, `descAbrirGenero('${g.k}')`])))
+        + sec('Colecciones', chips(de('col').map(g=>[g.n, `descAbrirGenero('${g.k}')`])))
+        + sec('Listas', `<div class="dsc-listas">${listas.map(([,t,fn])=>`<button type="button" class="dsc-lista" onclick="${fn}"><span>${_escHtml(t)}</span><i aria-hidden="true">›</i></button>`).join('')}</div>`);
+    }
+
+    // ══ «Más para ti»: al final de «Para ti», una rejilla que sigue cargando al bajar ══
+    function _descMasReiniciar(activo){
+      const box = document.getElementById('desc-mas'); if(!box) return;
+      window._descMas = {activo, tipo:(window._descMas||{}).tipo || 'movie', lista:[], ya:new Set(), fuente:0, pg:0, fin:false, cargando:false, turno:(window._descMasTurno = (window._descMasTurno||0)+1)};
+      if(!activo){ box.innerHTML = ''; return; }
+      const M = window._descMas;
+      box.innerHTML = `<div class="desc-fila-cab desc-cab2"><h3><span class="desc-tit"><span>Más para ti</span></span></h3><span class="desc-seg desc-mini">${[['movie','Películas'],['tv','Series']].map(([t,l])=>`<button type="button" class="${t===M.tipo?'on':''}" onclick="descMasTipo('${t}')">${l}</button>`).join('')}</span></div>
+        <div class="desc-rejilla" id="desc-mas-l"></div><div id="desc-mas-fin" class="desc-mas-fin"></div>`;
+      if(!window._descMasObs){
+        window._descMasObs = new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting) && document.getElementById('p-descubre')?.classList.contains('activa')) _descMasCargar(); }, {rootMargin:'700px'});
+      }
+      window._descMasObs.disconnect(); window._descMasObs.observe(document.getElementById('desc-mas-fin'));
+    }
+    function descMasTipo(t){ window._descMas.tipo = t; _descMasReiniciar(true); _descMasCargar(); }
+    async function _descMasCargar(){
+      const M = window._descMas; if(!M || !M.activo || M.fin || M.cargando) return;
+      M.cargando = true;
+      try{
+        const prov = _descPlataforma(), vistos = window.idsVistosSet || new Set(), ya = window._descYaSale || new Map();
+        let nuevos = [];
+        for(let vuelta=0; vuelta<4 && nuevos.length<12 && !M.fin; vuelta++){
+          let r = null;
+          // primero «Hechas para ti» (páginas siguientes) y luego lo de tus géneros favoritos
+          if(M.fuente===0){ M.pg++; r = await _descEncantaria(prov, M.tipo, M.pg + 1).catch(()=>null); if(!r || !r.lista.length || M.pg+1 >= (r.paginas||1)){ M.fuente = 1; M.pg = 0; } }
+          else { M.pg++; r = await _descParaTi(prov, M.pg).catch(()=>null); if(!r || !r.lista.length || M.pg>=10) M.fin = true; }
+          if(window._descMas!==M) return;
+          const l = await _descLimpiar(((r && r.lista) || []).filter(x=>x._tipo===M.tipo));
+          l.forEach(x=>{ const k = `${x.id}-${x._tipo}`; if(M.ya.has(k) || ya.has(k) || vistos.has(k) || esOculta(x.id, x._tipo) || !x.poster_path) return; M.ya.add(k); nuevos.push(x); });
+        }
+        if(window._descMas!==M) return;
+        const cont = document.getElementById('desc-mas-l'); if(!cont) return;
+        const desde = M.lista.length; M.lista.push(...nuevos);
+        cont.insertAdjacentHTML('beforeend', nuevos.map((p,i)=>_descTarjeta(p, '_descMas.lista', desde+i)).join(''));
+        _descPlatObservar(cont);
+        if(typeof _prevProgramarObservar==='function') _prevProgramarObservar();
+        if(!M.lista.length && M.fin) document.getElementById('desc-mas').innerHTML = '';
+      } finally { M.cargando = false; }
+      // si la rejilla aún no llena la pantalla, sigue
+      const fin = document.getElementById('desc-mas-fin');
+      if(fin && !M.fin && fin.getBoundingClientRect().top < window.innerHeight + 700) setTimeout(_descMasCargar, 50);
+    }
+
+    // ══ Logo de tu plataforma en el cartel: se comprueba al verse cada cartel (lo comprobado se guarda un día) ══
+    function _descPlatObservar(cont){
+      const mis = _descMisPlats(), prov = _descPlataforma();
+      if(!mis.length || (prov && !prov.includes('|'))) return;
+      if(!window._descPlatObs){
+        window._descPlatObs = new IntersectionObserver(es=>es.forEach(e=>{
+          if(!e.isIntersecting) return; window._descPlatObs.unobserve(e.target);
+          const c = e.target, m = /^(\d+)-(movie|tv)$/.exec(c.dataset.k||''); if(!m || c.querySelector('.desc-plat-logo')) return;
+          _provDe(m[1], m[2]).then(d=>{
+            if(!d || c.querySelector('.desc-plat-logo')) return;
+            const id = _descMisPlats().find(x=>d.ids.has(String(x)) && DESC_LOGOS[x]); if(!id) return;
+            const pos = c.querySelector('.desc-poster'); if(!pos || pos.querySelector('.desc-fecha')) return;
+            pos.insertAdjacentHTML('beforeend', `<span class="desc-plat-logo"><img src="https://image.tmdb.org/t/p/w45${DESC_LOGOS[id]}" alt=""></span>`);
+          }).catch(()=>{});
+        }), {rootMargin:'200px'});
+      }
+      cont.querySelectorAll('.desc-card[data-k]').forEach(c=>{ if(!c.dataset.platObs){ c.dataset.platObs = '1'; window._descPlatObs.observe(c); } });
+    }
     async function _descPintar(prov){
       const turno = (window._descTurno = (window._descTurno||0)+1), modo = _descModo();
       window._descPintado = {prov, modo, t:Date.now()};
       document.getElementById('desc-hero').innerHTML = '';
       _descPintarModo();
       const gpt = document.getElementById('desc-g-pt'); if(gpt) gpt.hidden = !(modo==='parati' && sesionActual);
+      const pag = document.getElementById('p-descubre');
+      if(pag){ pag.classList.toggle('desc-modo-dir', modo==='explorar'); pag.classList.toggle('desc-dir-solo', modo==='explorar' && !!sesionActual); }
+      if(modo==='explorar') _descPintarDirectorio(prov); else { const d = document.getElementById('desc-dir'); if(d) d.innerHTML = ''; }
+      _descMasReiniciar(modo==='parati' && !!sesionActual);
       // Se espera a tu nota para que los pósters salgan ya con ella, pero como mucho 2,5 s: en un aparato nuevo
       // el modelo puede tardar mucho (pide los datos de todas tus notas) y Descubre se quedaba en esqueletos
       if(sesionActual){
@@ -875,7 +969,7 @@
       const filas = _descFilas(prov, modo), hero = document.getElementById('desc-hero');
       window._descFilasAct = filas; window._descListas = {}; window._descHeroFi = null; window._descYaSale = new Map();
       _descPintarGeneros(prov);
-      _descImagenesGeneros(prov);
+      _descImagenesGeneros(prov, modo==='explorar' ? 'gen' : undefined);
       _descPintarTop10(prov);
       _descPintarEstudios();
       // Las parejas «· Películas» / «· Series» van en una sola fila con selector
@@ -924,6 +1018,7 @@
         const x0 = el.scrollLeft;
         const ancha = f.k==='cines' || f.calendario;
         el.innerHTML = lista.map((p,i)=>(ancha ? _descTarjetaAncha : _descTarjeta)(p, `_descListas[${fi}]`, i)).join('');
+        if(!ancha) _descPlatObservar(el);
         if(refinada) el.scrollLeft = x0;
       };
       let res = null;
