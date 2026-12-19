@@ -1500,3 +1500,24 @@ html.hoja-fija, html.hoja-fija body{ overflow:hidden !important; overscroll-beha
 .npa-dh{ width:38px; height:38px; } .npa-dh b{ font-size:12px; color:var(--noir-match,#5BE8A4); } .npa-dh circle{ stroke-width:3.4; }
 .npa-dh .npa-fondo{ stroke:rgba(255,255,255,.16); }
 .desc-hero-notas .npa-anillo{ background:rgba(8,8,10,.55); border-radius:50%; backdrop-filter:blur(6px); }
+
+/* ══ DESCUBRE · paso 3 (12-19): tres bloques con rótulo y cabeceras de una línea ══ */
+#p-descubre .desc-grupo{ font:800 11px var(--ui); letter-spacing:.14em; text-transform:uppercase; color:#8d8e89; border-top:1px solid var(--line); padding-top:18px; margin:6px 0 16px; }
+#p-descubre .desc-grupo[hidden]{ display:none; }
+#p-descubre .desc-tools + .desc-grupo, #p-descubre #desc-tools + .desc-grupo{ border-top:0; padding-top:0; }
+#p-descubre .desc-fila[hidden]{ display:none; }
+#p-descubre .desc-cab2{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+#p-descubre .desc-cab2 h3{ display:flex; flex:0 1 auto; min-width:0; margin:0; }
+#p-descubre .desc-tit{ display:flex; align-items:center; gap:5px; min-width:0; max-width:100%; background:none; border:0; padding:0; margin:0; color:inherit; font:inherit; letter-spacing:inherit; text-align:left; cursor:pointer; }
+#p-descubre .desc-tit span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#p-descubre .desc-tit i{ flex:none; font-style:normal; font-weight:800; color:#8d8e89; transform:translateY(-1px); transition:transform .18s, color .18s; }
+#p-descubre .desc-tit:hover i, #p-descubre .desc-tit:focus-visible i{ color:#fff; transform:translate(2px,-1px); }
+#p-descubre .desc-cab2 .desc-mini{ margin:0 0 0 auto; flex:none; }
+#p-descubre .desc-mini button{ font-size:11.5px; padding:4px 10px; }
+#p-descubre .desc-cab2 .desc-tipo{ margin:0 0 0 auto; flex:none; }
+#p-descubre .desc-cal-ico{ flex:none; margin-left:auto; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--surface-2); border:1px solid var(--line); color:var(--ink); cursor:pointer; }
+#p-descubre .desc-cal-ico svg{ width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#p-descubre .desc-chips{ display:flex; gap:6px; margin:-2px -20px 12px; padding:0 20px; background:none; border:0; border-radius:0; }
+#p-descubre .desc-chips button{ flex:none; max-width:190px; overflow:hidden; text-overflow:ellipsis; padding:6px 12px; border:1px solid var(--line); background:var(--surface-2); color:#d4d4d0; }
+#p-descubre .desc-chips button.on{ background:#fff; border-color:#fff; color:#0b0b0d; }
+@media (min-width:768px){ #p-descubre .desc-chips{ margin:-2px 0 12px; padding:0; } }

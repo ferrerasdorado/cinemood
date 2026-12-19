@@ -24,8 +24,8 @@
         {k:`p${prov}-pop-m`, t:`Lo más visto${cola()} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=popularity.desc&page=${pg}`},
         {k:`p${prov}-pop-s`, t:`Lo más visto${cola()} · Series`, tipo:'tv', r:pg=>`/discover/tv&language=es-ES${pq}&sort_by=popularity.desc&page=${pg}`},
       ] : [
-        {k:'tend-m', t:'Tendencias de la semana · Películas', tipo:'movie', r:pg=>`/trending/movie/week&language=es-ES&page=${pg}`},
-        {k:'tend-s', t:'Tendencias de la semana · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
+        {k:'tend-m', t:'Tendencias · Películas', tipo:'movie', r:pg=>`/trending/movie/week&language=es-ES&page=${pg}`},
+        {k:'tend-s', t:'Tendencias · Series', tipo:'tv', r:pg=>`/trending/tv/week&language=es-ES&page=${pg}`},
       ];
       const novedades = prov ? [
         {k:`p${prov}-new-m`, t:`Novedades${cola()} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=${fecha('movie')}.desc&${fecha('movie')}.lte=${hoy}&vote_count.gte=10&page=${pg}`},
@@ -44,22 +44,19 @@
         {k:'top-s', t:'Mejor nota del público · Series', tipo:'tv', r:pg=>`/tv/top_rated&language=es-ES&page=${pg}`},
       ];
       const series = [_descSeriesTiempo(prov)];
+      // Tres bloques: «Para ti» (slot a), «Lo que se ve» (Top 10 y slot b) y «Para rebuscar» (el resto)
       if(modo==='parati'){
-        const porque = _descPorqueFilas(prov);
         return [
           ..._descEncantariaFilas(prov).map(f=>({...f, slot:'a'})),
-          ...porque.slice(0,2).map(f=>({...f, slot:'b'})),
-          ...novedades, ...tend,
-          ..._descMezclasFilas(prov),
+          ...[_descPorqueFila(prov), _descRinconesFila(prov), _descDiferente(prov)].filter(Boolean).map(f=>({...f, slot:'a'})),
+          ...[...novedades, ...tend, ...cines].map(f=>({...f, slot:'b'})),
           ..._descJoyas(prov),
-          _descDiferente(prov),
-          ...porque.slice(2),
-          ...series, ...cines,
+          ...series,
         ];
       }
       return [
-        ...tend.map(f=>({...f, slot:'b'})),
-        ...novedades, ...cines, ...topN,
+        ...[...tend, ...novedades, ...cines].map(f=>({...f, slot:'b'})),
+        ...topN,
         ..._descJoyas(prov), ...series,
         ...(prov ? [] : [{k:'publico-critica', t:'Al público le encantó y la crítica no', tipo:'movie', custom:pg=>_descPublicoVsCritica(pg)}]),
       ];
@@ -145,6 +142,18 @@
     function _descPorqueFilas(prov){
       const s = window._descSemillas; if(!s || !s.l) return [];
       return s.l.map(x=>({k:`porque-${x.tipo}-${x.tmdb_id}-${prov}`, t:`Porque te encantó ${x.titulo}`, tipo:x.tipo, custom:pg=>_descPorque(x, prov, pg)}));
+    }
+    // Una sola fila «Porque te encantó» con un chip por cada título de partida
+    function _descPorqueFila(prov){
+      const s = window._descSemillas; if(!s || !s.l || !s.l.length) return null;
+      return _descConVariante({k:`porque-${prov}`, vk:'porque', t:'Porque te encantó', tipo:'mix'},
+        s.l.map(x=>({v:`${x.tipo}${x.tmdb_id}`, l:x.titulo, tipo:x.tipo, custom:pg=>_descPorque(x, prov, pg)})));
+    }
+    // «Tus rincones»: las filas temáticas de tu ADN (país, director, época…) en una sola fila con chips
+    function _descRinconesFila(prov){
+      const defs = sesionActual && typeof _mezclasDefs==='function' ? _mezclasDefs() : []; if(!defs.length) return null;
+      return _descConVariante({k:`rincones-${prov}`, vk:'rincones', t:'Tus rincones', tipo:'movie'},
+        defs.map(d=>({v:d.k, l:d.l || d.t, tipo:'movie', custom:pg=>_descMezcla(d, prov, pg)})));
     }
     async function _descPorque(sem, prov, pg){
       const t = sem.tipo, vistos = window.idsVistosSet || new Set();
@@ -830,16 +839,18 @@
     const _descSlot = f => f.slot==='a' ? 'desc-filas-a' : f.slot==='b' ? 'desc-filas-b' : 'desc-filas';
     function _descCabFila(f, fi, par){
       const titulo = _escHtml(f.t.replace(/ · (Películas|Series)$/,''));
-      const seg = f.vars ? `<span class="desc-seg">${f.vars.map(x=>`<button type="button" data-v="${x.v}" class="${x.v===f.vSel?'on':''}" onclick="descVarElegir(${fi},'${x.v}')">${x.l}</button>`).join('')}</span>`
-        : par ? `<span class="desc-seg"><button type="button" class="${f.tipo==='movie'?'on':''}" onclick="descVerPar(this,'movie')">Películas</button><button type="button" class="${f.tipo==='tv'?'on':''}" onclick="descVerPar(this,'tv')">Series</button></span>`
+      const chips = f.vars ? `<div class="desc-seg desc-chips">${f.vars.map(x=>`<button type="button" data-v="${_escHtml(x.v)}" class="${x.v===f.vSel?'on':''}" onclick="descVarElegir(${fi},'${_escHtml(x.v)}')">${_escHtml(x.l)}</button>`).join('')}</div>` : '';
+      const lado = par ? `<span class="desc-seg desc-mini"><button type="button" class="${f.tipo==='movie'?'on':''}" onclick="descVerPar(this,'movie')">Películas</button><button type="button" class="${f.tipo==='tv'?'on':''}" onclick="descVerPar(this,'tv')">Series</button></span>`
         : / · (Películas|Series)$/.test(f.t) ? `<span class="desc-tipo">${f.tipo==='tv'?'Series':'Películas'}</span>` : '';
-      return `<div class="desc-fila-cab"><h3>${titulo}${seg}</h3>${f.calendario ? `<button type="button" class="desc-todo desc-cal-btn" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg> Calendario</button>` : ''}<button type="button" class="desc-todo" onclick="descVerTodo(${fi})">Ver todo ›</button></div>`;
+      const cal = f.calendario ? `<button type="button" class="desc-cal-ico" onclick="abrirCalendario()" aria-label="Calendario de estrenos" title="Calendario de estrenos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></button>` : '';
+      return `<div class="desc-fila-cab desc-cab2"><h3><button type="button" class="desc-tit" onclick="descVerTodo(${fi})"><span>${titulo}</span><i aria-hidden="true">›</i></button></h3>${lado}${cal}</div>${chips}`;
     }
     async function _descPintar(prov){
       const turno = (window._descTurno = (window._descTurno||0)+1), modo = _descModo();
       window._descPintado = {prov, modo, t:Date.now()};
       document.getElementById('desc-hero').innerHTML = '';
       _descPintarModo();
+      const gpt = document.getElementById('desc-g-pt'); if(gpt) gpt.hidden = !(modo==='parati' && sesionActual);
       // Se espera a tu nota para que los pósters salgan ya con ella, pero como mucho 2,5 s: en un aparato nuevo
       // el modelo puede tardar mucho (pide los datos de todas tus notas) y Descubre se quedaba en esqueletos
       if(sesionActual){
@@ -940,7 +951,7 @@
     function _descHeroKicker(fila, prov){
       const en = _descEnProv(prov);
       if(fila && /^encanta-/.test(fila.k)) return 'Hecha para ti';
-      if(fila && /^porque-/.test(fila.k)) return fila.t;
+      if(fila && /^porque-/.test(fila.k)){ const v = (fila.vars||[]).find(x=>x.v===fila.vSel); return v ? `Porque te encantó ${v.l}` : fila.t; }
       if(fila && fila.custom) return `Para ti${en ? ' '+en : ''}`;
       if(fila && /-new-/.test(fila.k)) return `Novedad${en ? ' '+en : ''}`;
       return en ? `Lo más visto ${en}` : 'Lo más visto esta semana';

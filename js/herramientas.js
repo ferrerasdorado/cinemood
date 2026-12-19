@@ -32,14 +32,14 @@
       const paises = mejores('p').filter(x=>!['pUS','pGB'].includes(x.k)), decadas = mejores('e'), dirs = mejores('d');
       const nomDir = {}; m.muestras.forEach(x=>{ if(x.info?.d?.id) nomDir[x.info.d.id] = x.info.d.n; });
       const out = [];
-      if(gens[0]){ const g = gens[0].k.slice(1); out.push({k:`mez-g${g}`, t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)}: lo que te falta`, q:`with_genres=${g}&sort_by=vote_average.desc&vote_count.gte=400`}); }
+      if(gens[0]){ const g = gens[0].k.slice(1); out.push({k:`mez-g${g}`, l:_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1), t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)}: lo que te falta`, q:`with_genres=${g}&sort_by=vote_average.desc&vote_count.gte=400`}); }
       // país o, si pesa más, idioma original (el cine coreano puede salir por cualquiera de los dos)
       const idiomas = mejores('l').filter(x=>x.k!=='len');
-      if(paises[0] && (!idiomas[0] || paises[0].a >= idiomas[0].a)){ const c = paises[0].k.slice(1); let n = c; try{ n = new Intl.DisplayNames(['es'],{type:'region'}).of(c); }catch(e){} out.push({k:`mez-p${c}`, t:`Cine de ${n} para ti`, q:`with_origin_country=${c}&sort_by=vote_count.desc&vote_count.gte=80`}); }
-      else if(idiomas[0]){ const l = idiomas[0].k.slice(1); out.push({k:`mez-l${l}`, t:`Cine en ${_idioma(l)} para ti`, q:`with_original_language=${l}&sort_by=vote_count.desc&vote_count.gte=80`}); }
+      if(paises[0] && (!idiomas[0] || paises[0].a >= idiomas[0].a)){ const c = paises[0].k.slice(1); let n = c; try{ n = new Intl.DisplayNames(['es'],{type:'region'}).of(c); }catch(e){} out.push({k:`mez-p${c}`, l:n, t:`Cine de ${n} para ti`, q:`with_origin_country=${c}&sort_by=vote_count.desc&vote_count.gte=80`}); }
+      else if(idiomas[0]){ const l = idiomas[0].k.slice(1); out.push({k:`mez-l${l}`, l:`En ${_idioma(l)}`, t:`Cine en ${_idioma(l)} para ti`, q:`with_original_language=${l}&sort_by=vote_count.desc&vote_count.gte=80`}); }
       const gd = gens[1] || gens[0];
-      if(gd && decadas[0]){ const g = gd.k.slice(1), d = Number(decadas[0].k.slice(1)); out.push({k:`mez-g${g}-e${d}`, t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)} de los ${d<2000 ? String(d).slice(2) : d}`, q:`with_genres=${g}&primary_release_date.gte=${d}-01-01&primary_release_date.lte=${d+9}-12-31&sort_by=vote_count.desc&vote_count.gte=100`}); }
-      if(dirs[0] && nomDir[dirs[0].k.slice(1)]){ const id = dirs[0].k.slice(1); out.push({k:`mez-d${id}`, t:`Más de ${nomDir[id]}`, q:`with_crew=${id}&sort_by=popularity.desc&vote_count.gte=40&vote_average.gte=6&primary_release_date.lte=${_hoyISO()}`}); }
+      if(gd && decadas[0]){ const g = gd.k.slice(1), d = Number(decadas[0].k.slice(1)); out.push({k:`mez-g${g}-e${d}`, l:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)} de los ${d<2000 ? String(d).slice(2) : d}`, t:`${_NOTA_GEN[g].charAt(0).toUpperCase()+_NOTA_GEN[g].slice(1)} de los ${d<2000 ? String(d).slice(2) : d}`, q:`with_genres=${g}&primary_release_date.gte=${d}-01-01&primary_release_date.lte=${d+9}-12-31&sort_by=vote_count.desc&vote_count.gte=100`}); }
+      if(dirs[0] && nomDir[dirs[0].k.slice(1)]){ const id = dirs[0].k.slice(1); out.push({k:`mez-d${id}`, l:nomDir[id], t:`Más de ${nomDir[id]}`, q:`with_crew=${id}&sort_by=popularity.desc&vote_count.gte=40&vote_average.gte=6&primary_release_date.lte=${_hoyISO()}`}); }
       return out.slice(0, 4);
     }
     async function _descMezcla(def, prov, pg){
