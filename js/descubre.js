@@ -710,6 +710,18 @@
     }
     // Con pocos votos la media de TMDB engaña (un 9,8 con 80 votos): la estrella solo sale con 150 o más
     const _descVotosOk = p => !!p.vote_average && (p.vote_count==null || p.vote_count>=150);
+    // Cines y próximos estrenos: tarjeta apaisada con la imagen de fondo y el día de estreno
+    function _descTarjetaAncha(p, arr, i){
+      const img = p.backdrop_path ? `w500${p.backdrop_path}` : `w342${p.poster_path}`;
+      const f = p.release_date || '', hoy = _hoyISO();
+      let fecha = '';
+      if(f && f>=hoy){
+        const d = new Date(f+'T12:00:00'), dias = Math.round((d - new Date(hoy+'T12:00:00'))/864e5);
+        fecha = f===hoy ? 'HOY' : dias < 7 ? `${d.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')} ${d.getDate()}` : `${d.getDate()} ${d.toLocaleDateString('es-ES',{month:'short'}).replace('.','')}`;
+      }
+      return `<div class="desc-card desc-ancha" data-k="${p.id}-${p._tipo}" onclick="abrirDetalle(${arr}[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
+        <div class="desc-poster"><img loading="lazy" src="https://image.tmdb.org/t/p/${img}" alt="">${fecha ? `<span class="desc-ancha-f${f===hoy ? ' hoy' : ''}">${_escHtml(fecha.toUpperCase())}</span>` : ''}<b class="desc-ancha-t">${_escHtml(p.title)}</b>${_descMarca(p)}${_prevBadge(p)}</div></div>`;
+    }
     function _descTarjeta(p, arr, i){
       return `<div class="desc-card" data-k="${p.id}-${p._tipo}" onclick="abrirDetalle(${arr}[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
         <div class="desc-poster"><img loading="lazy" src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="">${_descBadgeFecha(p)}${_descMarca(p)}${_prevBadge(p)}${p._tipo==='tv' ? '<span class="cinta-serie">Serie</span>' : ''}</div>
@@ -870,7 +882,7 @@
       const pares = {}; filas.forEach((f,fi)=>{ const b = !f.vars && _descParBase(f); if(b) (pares[b] = pares[b] || []).push(fi); });
       const verPar = _descVerLeer(), html = {'desc-filas-a':'', 'desc-filas-b':'', 'desc-filas':''};
       filas.forEach((f,fi)=>{ const b = !f.vars && _descParBase(f), par = b && pares[b].length===2, vt = verPar[b] || 'movie';
-        html[_descSlot(f)] += `<section class="desc-fila"${par ? ` data-par="${encodeURIComponent(b)}" data-t="${f.tipo}"${f.tipo!==vt ? ' hidden' : ''}` : ''}>${_descCabFila(f, fi, par)}
+        html[_descSlot(f)] += `<section class="desc-fila" data-t="${f.tipo}"${par ? ` data-par="${encodeURIComponent(b)}"${f.tipo!==vt ? ' hidden' : ''}` : ''}>${_descCabFila(f, fi, par)}
         <div class="desc-scroll" id="desc-f-${fi}">${Array(5).fill('<div class="desc-card"><div class="desc-poster skeleton"></div></div>').join('')}</div></section>`; });
       Object.entries(html).forEach(([id, h])=>{ const el = document.getElementById(id); if(el) el.innerHTML = h; });
       if(!hero.innerHTML) hero.innerHTML = '<div class="desc-hero skeleton"></div>';
@@ -910,7 +922,8 @@
         window._descListas[fi] = lista;
         lista.slice(0,8).forEach(x=>{ const k = `${x.id}-${x._tipo}`; if(!ya.has(k)) ya.set(k, fi); });
         const x0 = el.scrollLeft;
-        el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
+        const ancha = f.k==='cines' || f.calendario;
+        el.innerHTML = lista.map((p,i)=>(ancha ? _descTarjetaAncha : _descTarjeta)(p, `_descListas[${fi}]`, i)).join('');
         if(refinada) el.scrollLeft = x0;
       };
       let res = null;
