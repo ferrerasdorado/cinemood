@@ -708,8 +708,10 @@
       _pintarNivelFicha(visible);
       _pintarMotivos(visible, valorActual);
       const row = document.getElementById('d-puntuacion-row');
+      if(typeof _tuNotaPintar==='function') _tuNotaPintar(visible, valorActual);
       if(!visible){ row.style.display='none'; row.innerHTML=''; return; }
       row.style.display='block';
+      row.classList.toggle('con-nota', Number(valorActual) > 0);   // con nota, se cambia desde el círculo «Tu nota»
       row.innerHTML = `<div class="d-punt-tit" id="d-punt-tit">Tu nota</div><div class="d-punt-escala" role="radiogroup" aria-labelledby="d-punt-tit">`+Array.from({length:10},(_,i)=>i+1).map(n=>
         `<button type="button" class="d-punto ${valorActual==n?'active':''}" role="radio" aria-checked="${valorActual==n}" aria-label="${n} de 10" onclick="guardarPuntuacion(${n})">${n}</button>`).join('')+`</div>`;
     }

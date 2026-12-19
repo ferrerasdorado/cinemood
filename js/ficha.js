@@ -522,7 +522,7 @@
       if(posterUrl) imgPoster.src = posterUrl; else imgPoster.removeAttribute('src');
       imgPoster.alt = posterUrl ? 'Póster de '+p.title : '';
       document.getElementById('d-titulo').textContent=p.title;
-      { const a = document.getElementById('d-acaba'); a.hidden = true; a.textContent = ''; a.dataset.min = ''; }
+      { const a = document.getElementById('d-acaba'); a.hidden = true; a.textContent = ''; a.dataset.min = ''; window._acabaHora = null; window._verTxt = null; }
       document.getElementById('d-meta').textContent=(p.release_date?p.release_date.substring(0,4):'')+(p._tipo==='tv'?' · Serie':' · Película');
       document.getElementById('d-score').textContent=p.vote_average?_dec1(p.vote_average):'-';
       document.getElementById('d-votos').textContent='';
@@ -544,6 +544,9 @@
       document.getElementById('d-titulo-original').style.display='none';
       { const b = document.getElementById('d-sinopsis-mas'); if(b) b.hidden = true; document.getElementById('d-sinopsis').classList.remove('abierta'); }
       cerrarMasAcciones(true);
+      _detrasDevolver(); _fhCerrar('dtr-hoja'); _mapaDevolver(); _fhCerrar('mapa-hoja'); _fhCerrar('tn-hoja');
+      { const sg = document.getElementById('d-seguir'); if(sg){ sg.hidden = true; sg.innerHTML = ''; } }
+      { const fb = document.getElementById('d-ficha-box'); if(fb){ fb.classList.add('corta'); const t = document.getElementById('d-ficha-todo'); if(t){ t.textContent = 'Todo ›'; t.setAttribute('aria-expanded','false'); } } }
       { const t = document.getElementById('d-mas-tit'); if(t) t.textContent = p.title || 'Más acciones'; }
       { const l = document.getElementById('d-sim-label'); if(l) l.textContent = 'También te puede gustar'; }
       _fadnReiniciar();
@@ -977,21 +980,20 @@
         if(!seasons.length)return;
         document.getElementById('d-temporadas-box').style.display='block';
         _pintarMejorEpisodio(id, seasons, p);
-        document.getElementById('d-temporadas').innerHTML=seasons.map(s=>{
-          const vistos = (window.episodiosVistosGuardado?.[s.season_number]||[]).length;
-          return `
-          <div class="temporada-item">
-            <img loading="lazy" class="temporada-poster" src="${s.poster_path?'https://image.tmdb.org/t/p/w92'+s.poster_path:''}" alt="${_escHtml(s.name)}">
-            <div class="temporada-info">
-              <div class="temporada-nombre">${_escHtml(s.name)}</div>
-              <div class="temporada-meta">${[s.air_date?s.air_date.substring(0,4):'', `${s.episode_count} ${s.episode_count===1?'episodio':'episodios'}`].filter(Boolean).join(' · ')}</div>
-              ${sesionActual && (!s.air_date || s.air_date<=_hoyISO()) ? `<label class="temp-nota">Tu nota <select onchange="guardarNotaTemporada(${id},${s.season_number},this.value)"><option value="">—</option>${Array.from({length:10},(_,k)=>10-k).map(n=>`<option value="${n}"${(_notasTempLeer()[id]||{})[s.season_number]==n?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}
-              ${s.overview?`<div class="temporada-sinopsis" role="button" tabindex="0" aria-expanded="false" onclick="this.classList.toggle('abierta');this.setAttribute('aria-expanded',this.classList.contains('abierta'))">${_escHtml(s.overview)}</div>`:''}
-              <div class="link-sutil" id="toggle-temp-${s.season_number}" data-abierto="0" onclick="toggleEpisodiosSeason(${s.season_number})">▸ Ver episodios (${vistos}/${s.episode_count} vistos)</div>
-              <div id="episodios-temp-${s.season_number}" style="display:none;margin-top:8px"></div>
-            </div>
-          </div>`;
-        }).join('');
+        // Chips de temporada (con su nota media y tu progreso) y, debajo, los capítulos de la elegida
+        const notasT = _notasTempLeer()[id]||{};
+        document.getElementById('d-temporadas').innerHTML = `<div class="tp-chips" role="tablist" aria-label="Temporadas">${seasons.map(s=>`<button type="button" class="tp-chip" role="tab" id="tp-chip-${s.season_number}" data-s="${s.season_number}" aria-selected="false" onclick="elegirTemporada(${s.season_number})"><b>T${s.season_number}</b><small class="tp-nota" id="tp-nota-${s.season_number}"></small><i class="tp-prog"><i id="tp-prog-${s.season_number}"></i></i></button>`).join('')}</div>`
+          + seasons.map(s=>`<div class="tp-panel" id="tp-panel-${s.season_number}" role="tabpanel" hidden>
+            <div class="tp-cab"><div class="tp-cab-t"><b>${_escHtml(s.name)}</b><span>${[s.air_date?s.air_date.substring(0,4):'', `${s.episode_count} ${s.episode_count===1?'episodio':'episodios'}`].filter(Boolean).join(' · ')}</span></div>
+              ${sesionActual && (!s.air_date || s.air_date<=_hoyISO()) ? `<button type="button" class="tp-nota-b${notasT[s.season_number]?' con':''}" id="tp-tunota-${s.season_number}" onclick="abrirNotaTemporada(${id},${s.season_number})">${notasT[s.season_number] ? `Tu nota <b>${notasT[s.season_number]}</b>` : 'Tu nota'}</button>` : ''}
+              ${sesionActual ? `<button type="button" class="tp-toda" id="tp-toda-${s.season_number}" onclick="toggleTemporadaCompleta(${s.season_number},${s.episode_count})">Marcar toda</button>` : ''}</div>
+            ${s.overview?`<div class="temporada-sinopsis" role="button" tabindex="0" aria-expanded="false" onclick="this.classList.toggle('abierta');this.setAttribute('aria-expanded',this.classList.contains('abierta'))">${_escHtml(s.overview)}</div>`:''}
+            <span id="toggle-temp-${s.season_number}" data-abierto="0" hidden></span>
+            <div class="tp-eps" id="episodios-temp-${s.season_number}" style="display:none"></div>
+          </div>`).join('')
+          + `<button type="button" class="tp-mapa" id="tp-mapa-btn" hidden onclick="abrirMapaCapitulos()">Mapa de capítulos ›</button>`;
+        seasons.forEach(se=>actualizarContadorTemporadaUI(se.season_number));
+        elegirTemporada(_tpInicial(seasons), true);
       }catch(e){}
     }
 
@@ -1003,6 +1005,9 @@
       if(!peliculaActual || peliculaActual._tipo!=='tv' || !seasons || !seasons.length){ box.style.display='none'; return; }
       if(!sesionActual){ box.style.display='none'; return; }
       const guardado = window.episodiosVistosGuardado || {};
+      // los capítulos ya pintados (la lista está abierta desde el principio) se ponen al día con tu progreso
+      seasons.forEach(se=>{ actualizarContadorTemporadaUI(se.season_number); if(window.episodiosCache?.[se.season_number] && window._epsPintados !== guardado) renderEpisodiosDeTemporada(se.season_number); });
+      window._epsPintados = guardado;
       const totalEpisodios = seasons.reduce((s,se)=>s+(se.episode_count||0),0);
       const vistosEpisodios = seasons.reduce((s,se)=>s+((guardado[se.season_number]||[]).length),0);
       document.getElementById('d-progreso-temporadas').innerHTML = `
@@ -1149,23 +1154,20 @@
         const e = ep.episode_number, est = _epEstado(seasonNumber, ep), oculto = _spoilerOculta(seasonNumber, est.k);
         const fecha = ep.air_date ? new Date(ep.air_date+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric', month:'short', year:'numeric'}) : '';
         const nota = _notaFiable(ep) ? `★ ${_dec1(ep.vote_average)}` : '';
-        const meta = [fecha && (ep.air_date>hoyISO ? 'Se emite el '+fecha : fecha), ep.runtime ? ep.runtime+' min' : '', nota].filter(Boolean).join(' · ');
+        const meta = [ep.air_date>hoyISO && fecha ? 'Se emite el '+fecha : '', ep.runtime ? ep.runtime+' min' : '', nota].filter(Boolean).join(' · ');
         const nombre = _escHtml(ep.name||'Episodio '+e);
-        const tag = est.k==='siguiente' ? '<span class="ep-tag sig">Siguiente</span>' : est.k==='medias' ? `<span class="ep-tag med">${est.pct} %</span>` : est.k==='saltado' ? '<span class="ep-tag salt">Saltado</span>' : est.k==='sinemitir' ? '<span class="ep-tag lock">Sin emitir</span>' : '';
-        const tit = oculto ? `<button type="button" class="spoiler" aria-label="Título oculto: mostrar" onclick="event.stopPropagation();_spoilerVer(this)"><span aria-hidden="true">${nombre}</span></button>` : nombre;
-        const marcar = est.k==='sinemitir' ? '' : `onclick="toggleEpisodioVisto(${seasonNumber},${e})"`;
+        const tag = est.k==='siguiente' ? '<span class="ep-tag sig">Siguiente</span>' : est.k==='saltado' ? '<span class="ep-tag salt">Saltado</span>' : est.k==='sinemitir' ? '<span class="ep-tag lock">Sin emitir</span>' : '';
+        const tit = oculto ? `<span class="spoiler-txt" aria-label="Título oculto">${nombre}</span>` : nombre;
+        const check = est.k==='sinemitir' ? `<span class="ep-check">${ico.sinemitir}</span>`
+          : `<button type="button" class="ep-check" aria-label="${est.k==='visto'?'Marcar como no visto':'Marcar como visto'}: episodio ${e}" onclick="event.stopPropagation();toggleEpisodioVisto(${seasonNumber},${e})">${ico[est.k]}</button>`;
         return `
-        <div class="episodio-row est-${est.k}${mejores.has(e)?' mejor':''}" data-s="${seasonNumber}" data-e="${e}" ${marcar}>
-          <span class="episodio-check">${ico[est.k]}</span>
+        <div class="episodio-row ep2 est-${est.k}${mejores.has(e)?' mejor':''}" data-s="${seasonNumber}" data-e="${e}" role="button" tabindex="0" onclick="abrirTarjetaEpisodio(${seasonNumber},${e})" onkeydown="if(event.key==='Enter'){event.preventDefault();abrirTarjetaEpisodio(${seasonNumber},${e});}">
+          <span class="ep-mini${oculto?' tapada':''}">${ep.still_path ? `<img loading="lazy" src="https://image.tmdb.org/t/p/w185${ep.still_path}" alt="">` : ''}${est.k==='medias' ? `<span class="ep-barra"><i style="width:${est.pct}%"></i></span>` : ''}${est.k==='sinemitir' ? '' : `<span class="episodio-play" role="button" aria-label="Ver el episodio ${e}" onclick="event.stopPropagation();abrirFuentesEpisodio(${seasonNumber},${e})">▶</span>`}</span>
           <div class="episodio-info">
-            <span class="episodio-nombre">${e}. ${tit}${mejores.has(e)?' <span class="episodio-top" title="De los mejor valorados de la temporada">Top</span>':''}${tag}</span>
+            <span class="episodio-nombre">${e}. ${tit}${mejores.has(e)?' <span class="episodio-top">Top</span>':''}${tag}</span>
             ${meta ? `<span class="episodio-meta">${meta}</span>` : ''}
-            ${est.k==='medias' ? `<span class="ep-barra"><i style="width:${est.pct}%"></i></span>` : ''}
-            ${ep.overview ? `<button type="button" class="episodio-ver" onclick="event.stopPropagation();verSinopsisEpisodio(this)">Ver de qué va ▾</button>
-              <p class="episodio-sinopsis" hidden onclick="event.stopPropagation()">${_escHtml(ep.overview)}${ep._sinopsisEn ? ' <em>(en inglés: no está traducida en TMDB)</em>' : ''}</p>` : ''}
           </div>
-          ${sesionActual ? `<button type="button" class="episodio-mas" aria-label="Opciones del episodio ${e}" onclick="event.stopPropagation();abrirMenuEpisodio(${seasonNumber},${e})"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>` : ''}
-          ${est.k==='sinemitir' ? '' : `<span class="episodio-play" role="button" aria-label="Ver fuentes del episodio ${e}" onclick="event.stopPropagation();abrirFuentesEpisodio(${seasonNumber},${e})">▶</span>`}
+          ${check}
         </div>`;
       }).join('');
     }
@@ -1190,7 +1192,9 @@
       // nota media de cada temporada, con los episodios que tienen votos suficientes
       const datos = temps.filter(Boolean).map(t=>{ const e = (t.episodes||[]).filter(_notaFiable); return e.length>=3 ? {s:t.season_number, m:e.reduce((a,x)=>a+x.vote_average,0)/e.length} : null; }).filter(Boolean);
       if(datos.length>=2){ window._curvaActual = {id, datos}; _pintarCurva(); }
+      datos.forEach(d=>{ const n = document.getElementById(`tp-nota-${d.s}`); if(n) n.textContent = _dec1(d.m); });
       _pintarCalor(temps.filter(Boolean));
+      { const b = document.getElementById('tp-mapa-btn'), c = document.getElementById('d-calor'); if(b && c) b.hidden = c.hidden || !c.innerHTML.trim(); }
       const todos = temps.filter(Boolean).flatMap(t=>(t.episodes||[]).map(e=>({...e, season_number:t.season_number})));
       const top = todos.filter(e=>_notaFiable(e) && e.vote_count>=10).sort((a,b)=>b.vote_average-a.vote_average || b.vote_count-a.vote_count).slice(0,3);
       if(!top.length || top[0].vote_average < 7.5) return;
@@ -1235,7 +1239,8 @@
     // Desde el mapa: abre esa temporada y lleva al capítulo, resaltándolo un momento
     async function calorIr(s, e){
       const link = document.getElementById(`toggle-temp-${s}`); if(!link) return;
-      if(link.dataset.abierto !== '1') await toggleEpisodiosSeason(s);
+      _fhCerrar('mapa-hoja');
+      await elegirTemporada(s);
       const fila = document.querySelectorAll(`#episodios-temp-${s} .episodio-row`)[e-1]; if(!fila) return;
       fila.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
       fila.classList.remove('destello'); void fila.offsetWidth; fila.classList.add('destello');
@@ -1294,11 +1299,11 @@
       const s = seasons.find(se=>se.season_number===seasonNumber);
       if(!s) return;
       const vistos = (window.episodiosVistosGuardado?.[seasonNumber]||[]).length;
-      const link = document.getElementById(`toggle-temp-${seasonNumber}`);
-      if(link){
-        const abierto = link.dataset.abierto === '1';
-        link.textContent = `${abierto?'▾ Ocultar':'▸ Ver'} episodios (${vistos}/${s.episode_count} vistos)`;
-      }
+      const barra = document.getElementById(`tp-prog-${seasonNumber}`), chip = document.getElementById(`tp-chip-${seasonNumber}`);
+      const pct = s.episode_count ? Math.min(100, vistos/s.episode_count*100) : 0;
+      if(barra) barra.style.width = pct + '%';
+      if(chip){ chip.classList.toggle('completa', pct>=100); chip.setAttribute('aria-label', `Temporada ${seasonNumber}: ${vistos} de ${s.episode_count} vistos`); }
+      const toda = document.getElementById(`tp-toda-${seasonNumber}`); if(toda) toda.textContent = pct>=100 ? 'Desmarcar toda' : 'Marcar toda';
     }
 
     async function toggleEpisodioVisto(seasonNumber, episodeNumber, sinPreguntar){
@@ -1501,7 +1506,7 @@
     // ── «Si empiezas ahora, acaba a las 23:42» (en series, con lo que dura un capítulo) ──
     function _acabaPintar(min, serie){
       const el = document.getElementById('d-acaba'); if(!el) return;
-      if(!(min > 0) || min > 600){ el.hidden = true; return; }
+      if(!(min > 0) || min > 600){ el.hidden = true; window._acabaHora = null; return; }
       el.dataset.min = min; el.dataset.serie = serie ? '1' : '';
       _acabaTic();
     }
@@ -1511,8 +1516,11 @@
       if(!min){ el.hidden = true; return; }
       const fin = new Date(Date.now() + min*60000), hora = fin.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
       const otroDia = fin.getDate() !== new Date().getDate();
+      { const antes = window._acabaHora && window._acabaHora.h;
+        window._acabaHora = {p:peliculaActual, h:hora};
+        if(antes !== hora && window._verTxt){ const v = window._verTxt; _pintarBotonVerTexto(v.titulo, v.sub, v.pct); } }
       el.innerHTML = `<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.14em;margin-right:0.3em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:0.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${el.dataset.serie ? `~${min} min por capítulo · uno ya acaba a las <b>${hora}</b>` : `${formatDuracion(min)} · acaba a las <b>${hora}</b>`}${otroDia ? ' <span>(de madrugada)</span>' : ''}`;
-      el.hidden = false;
+      el.hidden = true;   // la hora va en el botón «Ver»
     }
     // La hora se actualiza sola mientras miras la ficha
     setInterval(()=>{ if(document.getElementById('p-detalle')?.classList.contains('activa')) _acabaTic(); }, 30000);
@@ -1595,17 +1603,16 @@
     }
     function _fadnVisibilidad(){
       const box = document.getElementById('d-adn-box'); if(!box) return;
-      const hayBarras = !!document.querySelector('#d-adn .fadn-b'), hayTemas = document.getElementById('d-temas-box').style.display !== 'none';
+      const hayBarras = !!document.querySelector('#d-adn .fadn-b, #d-adn .fadn-ch'), hayTemas = document.getElementById('d-temas-box').style.display !== 'none';
       box.style.display = (hayBarras || hayTemas) ? 'block' : 'none';
     }
     function _fadnPintar(){
       const b = window._fadnBase, el = document.getElementById('d-adn'); if(!el) return;
       if(!b || b.p !== peliculaActual){ _fadnVisibilidad(); return; }
       const filas = _fadnCalcular(b.d, b.tipo, window._fadnKws);
-      el.innerHTML = filas.map((x,i)=>`<button type="button" class="fadn-b${window._fadnAbierto==='m:'+x.m?' on':''}" data-adn="m:${x.m}" onclick="fadnAbrir('m:${x.m}')" aria-expanded="${window._fadnAbierto==='m:'+x.m}">
-          <span class="fadn-et">${FADN_ETIQUETA[x.m]}</span><span class="fadn-pct">${x.pct}%</span>
-          <span class="fadn-pista"><span class="fadn-relleno" style="--w:${x.pct}%;transition-delay:${i*70}ms"></span></span></button>`).join('');
-      requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.fadn-relleno').forEach(r=>r.classList.add('lleno'))));
+      // Una sola barra partida por ánimos y, debajo, cada ánimo como chip (al tocarlo, su fila de títulos)
+      el.innerHTML = filas.length ? `<div class="fadn-partida" aria-hidden="true">${filas.map((x,i)=>`<i class="fadn-seg c${i}" style="flex-grow:${x.pct}"></i>`).join('')}</div>
+        <div class="fadn-ley">${filas.map((x,i)=>`<button type="button" class="fadn-ch${window._fadnAbierto==='m:'+x.m?' on':''}" data-adn="m:${x.m}" onclick="fadnAbrir('m:${x.m}')" aria-expanded="${window._fadnAbierto==='m:'+x.m}"><i class="fadn-pt c${i}"></i><span class="fadn-chn">${FADN_ETIQUETA[x.m]}</span><b>${x.pct}%</b></button>`).join('')}</div>` : '';
       _fadnVisibilidad();
     }
     // Cuando llegan las palabras clave (cargarTemas), se afina el reparto
@@ -1674,9 +1681,11 @@
     // ── Bloques plegables: cada bloque con título se abre y se cierra con su flecha; por defecto, cerrados ──
     // Se hace por clase en la caja (no se mueve nada de sitio), así sirve también para los bloques que se repintan solos.
     // Abiertos de serie (con su flecha para cerrarlos): sinopsis, «Su ADN», reparto y, en series, tu progreso
-    const PLEG_ABIERTOS = '#d-sinopsis-box, #d-adn-box, #d-reparto-box, #d-progreso-temporadas-box, #d-historial';
+    const PLEG_ABIERTOS = '#d-sinopsis-box, #d-adn-box, #d-reparto-box, #d-progreso-temporadas-box, #d-temporadas-box, #d-historial';
     function _plegPreparar(){
       document.querySelectorAll('#p-detalle .detalle-box').forEach(b=>{
+        // siempre abiertos (carruseles, «Detrás», ficha) y las cajas que se abren en hoja desde «Detrás»
+        if(b.classList.contains('no-pleg') || b.closest('.detras-cajas')) return;
         const l = b.firstElementChild; if(!l || !l.classList.contains('detalle-box-label')) return;
         if(!b.classList.contains('plegable')){ b.classList.add('plegable'); if(!b.matches(PLEG_ABIERTOS)) b.classList.add('plegada'); }
         if(!l.hasAttribute('role')){ l.setAttribute('role','button'); l.tabIndex = 0; }
@@ -1713,6 +1722,10 @@
     //        · «Empezar T1·E1» · «Volver a verla». Película a medias: «Seguir viendo · quedan 40 min».
     function _pintarBotonVerTexto(titulo, sub, pct){
       const b = document.getElementById('btn-ver'); if(!b) return;
+      window._verTxt = {titulo, sub, pct};
+      _seguirPintar(/^Continuar/.test(titulo) ? window._verDestino : null, sub, pct);
+      // sin otra línea debajo, la hora a la que acaba (antes iba en «Antes de verla»)
+      if(!sub && window._acabaHora && window._acabaHora.p===peliculaActual) sub = `acaba a las ${window._acabaHora.h}`;
       const lbl = b.lastElementChild, barra = b.querySelector('.ver-barra');
       lbl.innerHTML = `<span class="ver-tit">${_escHtml(titulo)}</span>${sub ? `<span class="ver-sub">${_escHtml(sub)}</span>` : ''}`;
       b.setAttribute('aria-label', sub ? `${titulo}, ${sub}` : titulo);
@@ -1837,7 +1850,7 @@
       const f = document.getElementById(id+'-fondo'), h = document.getElementById(id); if(!h || h.hidden) return;
       h.classList.remove('abierta'); f.classList.remove('abierta');
       _hojaCerrada(id);
-      setTimeout(()=>{ h.hidden = true; f.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+      setTimeout(()=>{ h.hidden = true; f.hidden = true; if(h._alCerrar && h.hidden){ const fn = h._alCerrar; h._alCerrar = null; fn(); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
       if(h._foco && h._foco.focus && h._foco.isConnected) h._foco.focus({preventScroll:true});
     }
 
@@ -1922,3 +1935,124 @@
       const pd = document.getElementById('p-detalle'); if(!pd) return;
       new MutationObserver(()=>{ if(!pd.classList.contains('activa')) _fichaHeroParar(); }).observe(pd, {attributes:true, attributeFilter:['class']});
     })();
+
+    // ══ «Detrás de la película»: premios, rodaje, banda sonora y Wikipedia en tarjetas; al tocar, su caja en una hoja ══
+    // Las cajas se rellenan como siempre dentro de #d-detras-cajas (oculto); la tarjeta resume y la hoja las muestra.
+    const _DTR = [
+      {id:'d-premios-box', k:'Premios', ico:'<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M9 20h6"/>',
+        val(){ let g = 0, n = 0; document.querySelectorAll('#d-premios .premio-medalla').forEach(m=>{ const v = parseInt(m.textContent)||0; if(m.classList.contains('sin')) n += v; else g += v; });
+          return g ? `${g} ${g===1?'premio':'premios'}` : n ? `${n} ${n===1?'nominación':'nominaciones'}` : 'Ver'; }},
+      {id:'d-rodaje-box', k:'Rodaje', ico:'<path d="M12 21s-7-6.5-7-11a7 7 0 0114 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+        val(){ const l = window._rodaje||[]; const paises = new Set(l.map(x=>x.pais).filter(Boolean)).size;
+          return paises>1 ? `${paises} países` : `${l.length} ${l.length===1?'lugar':'lugares'}`; }},
+      {id:'d-bso-box', k:'Banda sonora', ico:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+        val(){ const f = [...document.querySelectorAll('#d-equipo .ficha-equipo > div')].find(d=>d.firstElementChild && d.firstElementChild.textContent==='Música');
+          return f ? f.textContent.replace(/^Música/,'').split(',')[0].trim() : 'Escuchar'; }},
+      {id:'d-wiki-box', k:'Wikipedia', ico:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>',
+        val(){ return peliculaActual && peliculaActual._tipo==='tv' ? 'Sobre la serie' : 'Sobre la película'; }},
+    ];
+    function _detrasVisible(b){ return b && b.style.display!=='none' && !b.querySelector('.no-trailer:only-child'); }
+    function _detrasPintar(){
+      const box = document.getElementById('d-detras'), fila = document.getElementById('d-detras-fila'); if(!box || !fila) return;
+      const ok = _DTR.filter(d=>_detrasVisible(document.getElementById(d.id)));
+      const html = ok.map(d=>`<button type="button" class="detras-t" onclick="abrirDetras('${d.id}')"><svg viewBox="0 0 24 24" aria-hidden="true">${d.ico}</svg><small>${d.k}</small><b>${_escHtml(d.val())}</b></button>`).join('');
+      if(fila.innerHTML !== html) fila.innerHTML = html;
+      box.hidden = !ok.length;
+      const l = document.getElementById('d-detras-label'); if(l) l.textContent = peliculaActual && peliculaActual._tipo==='tv' ? 'Detrás de la serie' : 'Detrás de la película';
+    }
+    function abrirDetras(id){
+      const caja = document.getElementById(id); if(!caja) return;
+      _detrasDevolver();
+      _fhAbrir('dtr-hoja', '<div id="dtr-cuerpo"></div>', 'dtr-hoja');
+      const h = document.getElementById('dtr-hoja');
+      const t = caja.querySelector('.detalle-box-label'); h.setAttribute('aria-label', t ? t.textContent : '');
+      document.getElementById('dtr-cuerpo').appendChild(caja);
+      h._alCerrar = _detrasDevolver;
+      if(id==='d-rodaje-box') setTimeout(()=>{ if(window._rodajeEncuadre) window._rodajeEncuadre(); }, 60);
+    }
+    function _detrasDevolver(){
+      const dest = document.getElementById('d-detras-cajas'), c = document.getElementById('dtr-cuerpo'); if(!dest || !c) return;
+      [...c.children].forEach(x=>dest.appendChild(x));
+    }
+    (function(){
+      const cajas = document.getElementById('d-detras-cajas'), eq = document.getElementById('d-equipo'); if(!cajas) return;
+      let pend = 0; const ya = ()=>{ if(!pend) pend = requestAnimationFrame(()=>{ pend = 0; _detrasPintar(); }); };
+      const mo = new MutationObserver(ya);
+      mo.observe(cajas, {childList:true, subtree:true, attributes:true, attributeFilter:['style']});
+      if(eq) mo.observe(eq, {childList:true, subtree:true});
+    })();
+    // ── Ficha corta: dirección y 4 datos; «Todo ›» enseña géneros, productoras, dinero y equipo ──
+    function alternarFichaTodo(){
+      const b = document.getElementById('d-ficha-box'), t = document.getElementById('d-ficha-todo'); if(!b) return;
+      const corta = b.classList.toggle('corta');
+      if(t){ t.textContent = corta ? 'Todo ›' : 'Menos ‹'; t.setAttribute('aria-expanded', corta ? 'false' : 'true'); }
+    }
+
+    // ── «Tu nota» en la fila de botones: con nota, el número; al tocar, la escala del 1 al 10 en una hoja ──
+    function _tuNotaPintar(visible, valor){
+      const b = document.getElementById('btn-tu-nota'), n = document.getElementById('tn-num'); if(!b || !n) return;
+      b.hidden = !visible;
+      const v = Number(valor) || 0;
+      n.hidden = !v; n.textContent = v ? String(v) : '';
+      b.classList.toggle('con-nota', !!v);
+      b.setAttribute('aria-label', v ? `Tu nota: ${v} de 10` : 'Poner nota');
+    }
+    function abrirTuNota(){
+      const v = Number((document.getElementById('tn-num')||{}).textContent) || 0;
+      _fhAbrir('tn-hoja', `<div class="d-hoja-tit">Tu nota</div><div class="tn-escala" role="radiogroup" aria-label="Tu nota">${Array.from({length:10},(_,i)=>i+1).map(n=>
+        `<button type="button" class="d-punto${v===n?' active':''}" role="radio" aria-checked="${v===n}" aria-label="${n} de 10" onclick="guardarPuntuacion(${n});_fhCerrar('tn-hoja')">${n}</button>`).join('')}</div>`, 'tn-hoja');
+    }
+
+    // ══ Series: temporada elegida, tarjeta «Seguir» y mapa de capítulos a pantalla completa ══
+    function _tpInicial(seasons){
+      const d = window._verDestino; if(d && seasons.some(x=>x.season_number===d.s)) return d.s;
+      const g = window.episodiosVistosGuardado || {};
+      const a = seasons.find(x=>(g[x.season_number]||[]).length && (g[x.season_number]||[]).length < x.episode_count);
+      return (a || seasons[0]).season_number;
+    }
+    async function elegirTemporada(n, inicial){
+      document.querySelectorAll('#d-temporadas .tp-chip').forEach(c=>{ const on = Number(c.dataset.s)===n; c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false'); if(on && !inicial) c.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'}); });
+      document.querySelectorAll('#d-temporadas .tp-panel').forEach(pn=>{ pn.hidden = pn.id !== `tp-panel-${n}`; });
+      const link = document.getElementById(`toggle-temp-${n}`);
+      if(link && link.dataset.abierto !== '1' && sesionActual) await toggleEpisodiosSeason(n);
+      else if(!sesionActual){ const c = document.getElementById(`episodios-temp-${n}`); if(c){ c.style.display = 'block'; } }
+    }
+    async function _seguirPintar(dest, sub, pct){
+      const el = document.getElementById('d-seguir'), p = peliculaActual; if(!el) return;
+      if(!dest || !p || p._tipo!=='tv'){ el.hidden = true; el.innerHTML = ''; return; }
+      let ep = (window.episodiosCache?.[dest.s]||[]).find(x=>x.episode_number===dest.e);
+      if(!ep && window.tvIdActual){ try{ const t = await _tmdbCacheado(`/tv/${window.tvIdActual}/season/${dest.s}&language=es-ES`); ep = (t.episodes||[]).find(x=>x.episode_number===dest.e); }catch(e){} }
+      if(peliculaActual!==p || window._verDestino!==dest) return;
+      const oculto = typeof _spoilerOn==='function' && _spoilerOn();
+      const nombre = ep && ep.name && !/^Episodio \d+$/i.test(ep.name) && !oculto ? ` · ${_escHtml(ep.name)}` : '';
+      const linea = [ep && ep.runtime ? `${ep.runtime} min` : '', sub ? _escHtml(sub) : ''].filter(Boolean).join(' · ');
+      el.innerHTML = `<button type="button" class="seg-t" onclick="verAhoraFicha()" aria-label="Seguir: temporada ${dest.s}, episodio ${dest.e}">
+        <span class="seg-mini${oculto?' tapada':''}">${ep && ep.still_path ? `<img src="https://image.tmdb.org/t/p/w300${ep.still_path}" alt="">` : ''}${pct!=null ? `<i class="seg-barra" style="width:${Math.max(3,Math.min(100,pct))}%"></i>` : ''}</span>
+        <span class="seg-txt"><b>T${dest.s} · E${dest.e}${nombre}</b>${linea ? `<small>${linea}</small>` : ''}</span>
+        <span class="seg-play" aria-hidden="true"></span></button>`;
+      el.hidden = false;
+    }
+    function abrirMapaCapitulos(){
+      const c = document.getElementById('d-calor'); if(!c) return;
+      _fhAbrir('mapa-hoja', '<div id="mapa-cuerpo"></div>', 'mapa-hoja');
+      document.getElementById('mapa-hoja').setAttribute('aria-label', 'Mapa de capítulos');
+      document.getElementById('mapa-cuerpo').appendChild(c);
+      document.getElementById('mapa-hoja')._alCerrar = _mapaDevolver;
+    }
+    function _mapaDevolver(){
+      const c = document.getElementById('d-calor'), box = document.getElementById('d-temporadas-box'), m = document.getElementById('d-mejor-ep');
+      if(c && box && c.parentElement !== box) box.insertBefore(c, m || null);
+    }
+
+    // Nota de una temporada: la misma escala que «Tu nota», en una hoja
+    function abrirNotaTemporada(tv, sn){
+      const v = Number((_notasTempLeer()[tv]||{})[sn]) || 0;
+      _fhAbrir('tn-hoja', `<div class="d-hoja-tit">Temporada ${sn} · tu nota</div><div class="tn-escala" role="radiogroup" aria-label="Tu nota de la temporada ${sn}">${Array.from({length:10},(_,i)=>i+1).map(n=>
+        `<button type="button" class="d-punto${v===n?' active':''}" role="radio" aria-checked="${v===n}" aria-label="${n} de 10" onclick="_notaTempPoner(${tv},${sn},${v===n?0:n})">${n}</button>`).join('')}</div>`, 'tn-hoja');
+    }
+    function _notaTempPoner(tv, sn, n){
+      guardarNotaTemporada(tv, sn, n || '');
+      const b = document.getElementById(`tp-tunota-${sn}`);
+      if(b){ b.classList.toggle('con', !!n); b.innerHTML = n ? `Tu nota <b>${n}</b>` : 'Tu nota'; }
+      _fhCerrar('tn-hoja');
+    }

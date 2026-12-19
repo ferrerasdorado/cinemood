@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=7d4be676">
+  <link rel="stylesheet" href="css/noir.css?v=6082efc1">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
@@ -704,6 +704,7 @@
         <div class="d-accion-btn" id="btn-ver" role="button" tabindex="0" onclick="verAhoraFicha()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();verAhoraFicha();}"><i class="ver-barra" hidden></i><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span><span>Ver ahora</span></div>
         <div class="d-accion-btn" id="btn-pendiente" onclick="togglePendiente()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Mi lista</span></div>
         <div class="d-accion-btn" id="btn-visto" onclick="toggleVisto()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span><span>Vista</span></div>
+        <div class="d-accion-btn" id="btn-tu-nota" role="button" tabindex="0" hidden aria-label="Tu nota" onclick="abrirTuNota()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirTuNota();}"><span><b class="tn-num" id="tn-num" hidden></b><svg class="d-acc-ico tn-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/></svg></span><span>Tu nota</span></div>
         <div class="d-accion-btn" id="btn-mas-acc" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Más acciones" onclick="abrirMasAcciones()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirMasAcciones();}"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></span><span>Más</span></div>
       </div>
       <div class="d-hoja-fondo" id="d-mas-fondo" hidden onclick="cerrarMasAcciones()"></div>
@@ -721,7 +722,12 @@
         <button type="button" class="d-hoja-fila" id="btn-tmdb" onclick="abrirTMDB()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></span><span>Ver en TMDB</span></button>
       </div>
       <div class="btn-tele" id="btn-tele" hidden><button type="button" class="btn-tele-ver" onclick="verEnLaTele('ver')"><span class="btn-tele-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><span class="btn-tele-txt"><b>Reproducir en la TV</b><span class="btn-tele-sub">CineMood TV conectada</span></span><span class="btn-tele-punto" aria-hidden="true"></span></button><button type="button" class="btn-tele-ficha" onclick="verEnLaTele('ficha')" aria-label="Abrir solo la ficha en la tele">Ficha</button></div>
+      <div class="d-seguir" id="d-seguir" hidden></div>
       <nav class="d-indice" id="d-indice" aria-label="Secciones de la ficha" hidden></nav>
+      <!-- Episodios — solo series: justo bajo las acciones -->
+      <div class="detalle-box" id="d-progreso-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Tu progreso</div><div id="d-progreso-temporadas"></div></div>
+      <div class="detalle-box" id="d-recap" style="display:none"></div>
+      <div class="detalle-box" id="d-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Temporadas</div><div class="temp-herr" id="d-temp-herr"></div><div id="d-temporadas"><span class="txt-suave">Cargando...</span></div><div class="curva" id="d-curva" style="display:none"></div><div class="calor" id="d-calor" hidden></div><div class="mejor-ep" id="d-mejor-ep" style="display:none"></div></div>
       <div class="d-antes" id="d-antes" hidden><div class="d-antes-k">Antes de verla</div><div class="d-antes-l"><div class="d-antes-saga" id="d-antes-saga" hidden></div><div class="detalle-poscreditos" id="d-poscreditos" style="display:none"></div><div class="d-acaba" id="d-acaba" hidden></div></div></div>
       <div class="d-puntuacion-row" id="d-puntuacion-row" style="display:none"></div>
       <div class="detalle-box d-historial" id="d-historial" hidden></div>
@@ -749,27 +755,28 @@
         <div class="fadn-fila" id="d-adn-fila" hidden></div>
       </div>
       <div class="detalle-box" id="d-sinopsis-box" data-indice="Resumen"><div class="detalle-box-label">Sinopsis</div><div class="detalle-sinopsis-text" id="d-sinopsis"><span class="txt-suave">Cargando...</span></div><button type="button" class="d-sinopsis-mas" id="d-sinopsis-mas" hidden onclick="alternarSinopsis()" aria-expanded="false">Leer más</button></div>
-      <div class="detalle-box"><div class="detalle-box-label">Ficha técnica</div><div id="d-ficha"><span class="txt-suave">Cargando...</span></div><div id="d-equipo"></div></div>
-      <div class="detalle-box" id="d-rodaje-box" style="display:none"><div class="detalle-box-label">Dónde se rodó</div><div class="rodaje-mapa" id="d-rodaje-mapa"></div><div class="rodaje-lista" id="d-rodaje-lista"></div></div>
-      <div class="detalle-box" id="d-wiki-box" style="display:none"><div class="detalle-box-label" id="d-wiki-label">Sobre la película</div><div id="d-wiki"></div></div>
-      <div class="detalle-box" id="d-premios-box" style="display:none"><div class="detalle-box-label">Premios</div><div id="d-premios"></div></div>
-      <div class="detalle-box" id="d-galeria-box" style="display:none"><div class="detalle-box-label">Imágenes</div><div class="galeria-tira" id="d-galeria"></div></div>
-      <div class="detalle-box"><div class="detalle-box-label">Tráiler</div><div id="d-trailer-content"><span class="txt-suave">Cargando...</span></div><div class="d-videos" id="d-videos"></div></div>
-      <div class="detalle-box"><div class="detalle-box-label">Banda sonora</div><div id="d-bso"><span class="txt-suave">Cargando...</span></div></div>
-      <div class="detalle-box" data-indice="Reparto"><div class="detalle-box-label">Dirección / Creación</div><div id="d-directores"><span class="txt-suave">Cargando...</span></div></div>
+      <div class="detalle-box no-pleg" id="d-trailer-box"><div class="detalle-box-label">Tráiler y vídeos</div><div id="d-trailer-content"><span class="txt-suave">Cargando...</span></div><div class="d-videos" id="d-videos"></div></div>
+      <div class="detalle-box no-pleg" id="d-galeria-box" style="display:none"><div class="detalle-box-label">Imágenes</div><div class="galeria-tira" id="d-galeria"></div></div>
+      <div class="detalle-box no-pleg d-detras" id="d-detras" hidden><div class="detalle-box-label" id="d-detras-label">Detrás de la película</div><div class="detras-fila" id="d-detras-fila"></div></div>
+      <div class="detalle-box no-pleg d-ficha-box corta" id="d-ficha-box"><div class="detalle-box-label">Ficha <button type="button" class="d-saga-link" id="d-ficha-todo" onclick="alternarFichaTodo()" aria-expanded="false">Todo ›</button></div><div id="d-directores"><span class="txt-suave">Cargando...</span></div><div id="d-ficha"><span class="txt-suave">Cargando...</span></div><div id="d-equipo"></div></div>
       <div class="detalle-box" id="d-reparto-box" data-indice="Reparto"><div class="detalle-box-label">Reparto <button type="button" class="d-saga-link" onclick="abrirRepartoCompleto()">Reparto y equipo completos ›</button></div><div class="scroll-wrap"><div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-reparto',-1)">‹</div><div class="reparto-scroll" id="d-reparto"><span class="txt-suave">Cargando...</span></div><div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-reparto',1)">›</div></div></div>
-      <!-- Temporadas — solo series -->
-      <div class="detalle-box" id="d-progreso-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Tu progreso</div><div id="d-progreso-temporadas"></div></div>
-      <div class="detalle-box" id="d-recap" style="display:none"></div>
-      <div class="detalle-box" id="d-temporadas-box" data-indice="Episodios" style="display:none"><div class="detalle-box-label">Temporadas</div><div class="temp-herr" id="d-temp-herr"></div><div class="curva" id="d-curva" style="display:none"></div><div class="calor" id="d-calor" hidden></div><div class="mejor-ep" id="d-mejor-ep" style="display:none"></div><div id="d-temporadas"><span class="txt-suave">Cargando...</span></div></div>
 
       <div class="detalle-box" id="d-montajes-box" style="display:none"></div>
       <div class="detalle-box" id="d-versiones-box" style="display:none"></div>
       <!-- Similares -->
-      <div class="detalle-box" data-indice="Parecidas"><div class="detalle-box-label" id="d-sim-label">También te puede gustar</div><div class="sim-filtros" id="d-sim-filtros"></div><div class="scroll-wrap"><div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-similares',-1)">‹</div><div class="similares-scroll" id="d-similares"><span class="txt-suave">Cargando...</span></div><div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-similares',1)">›</div></div></div>
-      <div class="detalle-box d-donde-ver"><div class="detalle-box-label">Disponible en</div><div class="plataformas-row" id="d-plataformas"><span class="txt-suave">Cargando...</span></div></div>
-      <div class="btn-maraton" onclick="generarSesionDoble()">Generar sesión doble</div>
-      <div class="btn-maraton" onclick="abrirMezcla(peliculaActual)">Mezclar con otra: algo entre las dos</div>
+      <div class="detalle-box no-pleg" id="d-similares-box" data-indice="Parecidas"><div class="detalle-box-label" id="d-sim-label">También te puede gustar</div><div class="sim-filtros" id="d-sim-filtros"></div><div class="scroll-wrap"><div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('d-similares',-1)">‹</div><div class="similares-scroll" id="d-similares"><span class="txt-suave">Cargando...</span></div><div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('d-similares',1)">›</div></div></div>
+      <div class="detalle-box no-pleg d-planes" id="d-planes"><div class="detalle-box-label">Planes con esta</div><div class="planes-fila">
+        <button type="button" class="detras-t plan-t" onclick="generarSesionDoble()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg><b>Sesión doble</b></button>
+        <button type="button" class="detras-t plan-t" onclick="abrirMezcla(peliculaActual)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><b>Algo entre dos</b></button>
+      </div></div>
+      <!-- Lo que se abre desde las tarjetas «Detrás»: se rellena aquí y se lleva a una hoja al tocarla -->
+      <div class="detras-cajas" id="d-detras-cajas" hidden>
+        <div class="detalle-box" id="d-rodaje-box" style="display:none"><div class="detalle-box-label">Dónde se rodó</div><div class="rodaje-mapa" id="d-rodaje-mapa"></div><div class="rodaje-lista" id="d-rodaje-lista"></div></div>
+        <div class="detalle-box" id="d-wiki-box" style="display:none"><div class="detalle-box-label" id="d-wiki-label">Sobre la película</div><div id="d-wiki"></div></div>
+        <div class="detalle-box" id="d-premios-box" style="display:none"><div class="detalle-box-label">Premios</div><div id="d-premios"></div></div>
+        <div class="detalle-box" id="d-bso-box"><div class="detalle-box-label">Banda sonora</div><div id="d-bso"><span class="txt-suave">Cargando...</span></div></div>
+      </div>
+      <div class="detalle-box d-donde-ver no-pleg" id="d-donde-ver" role="button" tabindex="0" aria-expanded="false" onclick="if(!event.target.closest('a')){this.classList.toggle('abierta');this.setAttribute('aria-expanded',this.classList.contains('abierta'))}"><div class="detalle-box-label">Disponible en</div><div class="plataformas-row" id="d-plataformas"><span class="txt-suave">Cargando...</span></div></div>
     </div>
   </div>
 
@@ -1335,12 +1342,12 @@
   <script src="js/navegacion.js?v=1b0735a2"></script>
   <script src="js/animo.js?v=8088efa7"></script>
   <script src="js/descubre.js?v=d147e680"></script>
-  <script src="js/ficha.js?v=74fc01dd"></script>
-  <script src="js/similares.js?v=e9ac5541"></script>
+  <script src="js/ficha.js?v=bcd316a3"></script>
+  <script src="js/similares.js?v=17661cc4"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=4661a030"></script>
   <script src="js/colecciones.js?v=52ac5202"></script>
-  <script src="js/rutas.js?v=12443d58"></script>
+  <script src="js/rutas.js?v=6157cb18"></script>
   <script src="js/mi-actividad.js?v=87b987c7"></script>
   <script src="js/proximos.js?v=df25887c"></script>
   <script src="js/primeros-pasos.js?v=be2e5deb"></script>

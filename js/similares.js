@@ -743,8 +743,11 @@
         _pintarDeQueMeSuena(cast, p);
       }catch(e){if(peliculaActual!==p)return;['d-directores','d-reparto'].forEach(id=>document.getElementById(id).innerHTML='<span style="color:var(--k-767973);font-size:13px">No disponible</span>');}
     }
-    async function _pintarDeQueMeSuena(cast, p){
-      const vistos = window.idsVistosSet; if(!vistos || !vistos.size || !cast.length) return;
+    async function _pintarDeQueMeSuena(cast, p, intento){
+      const vistos = window.idsVistosSet;
+      // al abrir la ficha por enlace, tu biblioteca puede llegar después que el reparto: se reintenta un rato
+      if((!vistos || !vistos.size) && cast.length && (intento||0) < 8){ setTimeout(()=>{ if(peliculaActual===p) _pintarDeQueMeSuena(cast, p, (intento||0)+1); }, 1500); return; }
+      if(!vistos || !vistos.size || !cast.length) return;
       if(typeof _fichaTrasMostrar==='function') await _fichaTrasMostrar();
       if(peliculaActual!==p) return;
       window._suenaVistas = {};
@@ -767,6 +770,14 @@
           window._suenaVistas[a.id] = {a, vistas, i: cast.indexOf(a)};
           el.classList.add('con-mas'); el.setAttribute('role','button'); el.tabIndex = 0;
           el.onclick = ev=>{ ev.stopPropagation(); abrirVistoEn(a.id); };
+          // en la foto, el número de títulos tuyos en los que sale; al tocarlo, la misma hoja
+          const card = el.closest('.actor-card');
+          if(card && !card.querySelector('.actor-n')){
+            const n = document.createElement('button'); n.type = 'button'; n.className = 'actor-n'; n.textContent = String(vistas.length);
+            n.setAttribute('aria-label', `Lo viste en ${vistas.length} ${vistas.length===1?'título':'títulos'}`);
+            n.onclick = ev=>{ ev.stopPropagation(); abrirVistoEn(a.id); };
+            card.appendChild(n);
+          }
         }catch(e){}
       }, 4);
     }
