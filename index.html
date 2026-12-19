@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=43d91f85">
+  <link rel="stylesheet" href="css/noir.css?v=4913a855">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=35fadd6b">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
@@ -694,13 +694,13 @@
             <button type="button" class="nota-prevista" id="d-prevista" style="display:none" onclick="alternarPorQuePrevista()" aria-expanded="false"></button>
             <span class="d-rate-tmdb" id="d-rate-tmdb" aria-hidden="true"></span>
             <div class="d-rate-txt">
-              <div class="d-rate-k"><span class="k-pt">Para ti</span><span class="k-tm">TMDB <span class="detalle-votos" id="d-votos"></span></span></div>
+              <div class="d-rate-k"><button type="button" class="k-pt" onclick="alternarPorQuePrevista()">Para ti</button><span class="k-tm">TMDB <span class="detalle-votos" id="d-votos"></span></span></div>
               <div class="d-rate-ext"><span class="detalle-score"><b>TMDB</b> <span id="d-score"></span></span><div class="notas-ext" id="d-notas-ext" style="display:none"></div></div>
+              <div class="nota-prevista-por" id="d-prevista-por" style="display:none"></div>
             </div>
           </div>
         </div>
       </div>
-      <div class="nota-prevista-por" id="d-prevista-por" style="display:none"></div>
       <div class="d-acciones-row" id="d-acciones">
         <div class="d-accion-btn" id="btn-ver" role="button" tabindex="0" onclick="verAhoraFicha()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();verAhoraFicha();}"><i class="ver-barra" hidden></i><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span><span>Ver ahora</span></div>
         <div class="d-accion-btn" id="btn-pendiente" onclick="togglePendiente()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Mi lista</span></div>
@@ -1378,7 +1378,7 @@
   <script src="js/vincular-tv.js?v=ad571c3b"></script>
   <script src="js/nas.js?v=6b498364"></script>
   <script src="js/mi-lista.js?v=7a4953bd"></script>
-  <script src="js/ficha-plus.js?v=4f741b47"></script>
+  <script src="js/ficha-plus.js?v=eea17a58"></script>
   <script src="js/ci-motor.js?v=302fffaa"></script>
   <script src="js/ci-sync.js?v=2a21092d"></script>
   <script src="js/colecciones-inteligentes.js?v=f7bc10fe"></script>

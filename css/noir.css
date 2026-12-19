@@ -1457,3 +1457,29 @@ html:not(.con-nas) .d-hoja .solo-nas{ display:none !important; }
 .d-hoja:not(.con-cab) > .d-hoja-tit, .d-hoja:not(.con-cab) .vte-cab{ padding-right:44px; }
 .dtr-hoja.con-cab .detalle-box > .detalle-box-label{ display:none; }
 .dtr-hoja .premios-resumen{ font-size:14px !important; color:#d4d4d8 !important; }
+
+/* ===================== FICHA · ajustes 12-19 (3) ===================== */
+/* el «por qué» de «Para ti», junto al anillo */
+#p-detalle .d-rate{ align-items:center; }
+#p-detalle .d-rate-k .k-pt{ background:none; border:0; padding:0; margin:0; font:inherit; color:var(--noir-match); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#p-detalle .d-rate-k .k-pt::after{ content:' ›'; opacity:.75; }
+#p-detalle .d-rate .nota-prevista-por.npa-frase{ margin:3px 0 0 !important; padding:0 !important; background:none !important; border:0 !important; }
+#p-detalle .d-rate .npa-frase-b{ padding:0; font-size:12.5px; line-height:1.35; color:#b9b9b4; gap:4px; }
+#p-detalle .d-rate .npa-frase-t{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+#p-detalle .d-rate .npa-frase-b b, #p-detalle .d-rate .npa-frase-ir{ color:#fff; }
+#p-detalle .d-rate .npa-frase-mas{ display:none; }
+
+/* hojas fijas: la página de detrás no se desplaza y la hoja cabe en la pantalla visible */
+html.hoja-fija, html.hoja-fija body{ overflow:hidden !important; overscroll-behavior:none; }
+.d-hoja-fondo{ touch-action:none; overscroll-behavior:none; }
+.d-hoja{ overscroll-behavior:contain; max-height:86vh; max-height:86dvh; overflow-y:auto; }
+.npa-hoja, .ept-hoja, .vte-hoja, .dtr-hoja{ max-height:86dvh; }
+
+/* «Ver ahora»: el texto centrado de verdad (el triángulo queda a su izquierda, fuera del centrado) */
+#p-detalle #d-acciones #btn-ver{ display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:2px !important; padding:11px 16px !important; text-align:center; }
+#p-detalle #d-acciones #btn-ver > span:first-of-type{ display:none !important; }
+#p-detalle #d-acciones #btn-ver > span:last-child{ display:flex !important; flex-direction:column; align-items:center; gap:1px; width:auto; }
+#p-detalle #d-acciones #btn-ver .ver-tit{ position:relative; display:block; font-size:16.5px; font-weight:800; line-height:1.2; }
+#p-detalle #d-acciones #btn-ver .ver-tit::before{ content:''; position:absolute; right:calc(100% + 9px); top:50%; width:0; height:0; transform:translateY(-50%); border-style:solid; border-width:6.5px 0 6.5px 11px; border-color:transparent transparent transparent currentColor; }
+#p-detalle #d-acciones #btn-ver .ver-sub{ display:block; font-size:12px; font-weight:600; line-height:1.2; opacity:.85; margin:0; }
+#p-detalle #d-acciones #btn-ver:not(:has(.ver-tit)) > span:first-of-type{ display:inline-flex !important; }

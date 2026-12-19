@@ -9,10 +9,12 @@
       _hojas.filter(x=>x.id!==id).slice().reverse().forEach(x=>{ try{ x.cerrar(); }catch(e){} });
       const i = _hojas.findIndex(x=>x.id===id); if(i>=0) _hojas.splice(i,1);
       _hojas.push({id, cerrar});
+      document.documentElement.classList.add('hoja-fija');
       _hojaInert();
     }
     function _hojaCerrada(id){
       const i = _hojas.findIndex(x=>x.id===id); if(i>=0) _hojas.splice(i,1);
+      if(!_hojas.length) document.documentElement.classList.remove('hoja-fija');
       _hojaInert();
     }
     function _hojaInert(){
