@@ -1483,3 +1483,6 @@ html.hoja-fija, html.hoja-fija body{ overflow:hidden !important; overscroll-beha
 #p-detalle #d-acciones #btn-ver .ver-tit::before{ content:''; position:absolute; right:calc(100% + 9px); top:50%; width:0; height:0; transform:translateY(-50%); border-style:solid; border-width:6.5px 0 6.5px 11px; border-color:transparent transparent transparent currentColor; }
 #p-detalle #d-acciones #btn-ver .ver-sub{ display:block; font-size:12px; font-weight:600; line-height:1.2; opacity:.85; margin:0; }
 #p-detalle #d-acciones #btn-ver:not(:has(.ver-tit)) > span:first-of-type{ display:inline-flex !important; }
+
+/* «Ver ahora» sin triángulo: solo el texto, centrado */
+#p-detalle #d-acciones #btn-ver .ver-tit::before{ content:none !important; display:none !important; }
