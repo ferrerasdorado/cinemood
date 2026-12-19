@@ -34,7 +34,7 @@
       const cines = prov ? [] : [
         {k:'cines', t:'En cines', tipo:'movie', r:pg=>`/movie/now_playing&language=es-ES&region=ES&page=${pg}`},
         {k:'prox', t:'Próximamente en cines', tipo:'movie', calendario:true, custom:pg=>_descProximos(pg)},
-        {k:'emision', t:'Series en emisión', tipo:'tv', r:pg=>`/tv/on_the_air&language=es-ES&page=${pg}`},
+        {k:'emision', t:'Series en emisión', tipo:'tv', r:pg=>`/discover/tv&language=es-ES&watch_region=ES&with_watch_monetization_types=flatrate&air_date.gte=${hoy}&air_date.lte=${_fechaLocal(new Date(Date.now()+7*864e5))}&first_air_date.gte=${_fechaLocal(new Date(Date.now()-8*365*864e5))}&vote_count.gte=30&without_genres=10763,10764,10767,99&sort_by=popularity.desc&page=${pg}`},
       ];
       const topN = prov ? [
         {k:`p${prov}-top-m`, t:`Mejor nota del público${cola()} · Películas`, tipo:'movie', r:pg=>`/discover/movie&language=es-ES${pq}&sort_by=vote_average.desc&vote_count.gte=500&page=${pg}`},
@@ -217,13 +217,34 @@
       const ok = lista.filter(x=>{ const d = datos.get(x); return !d || quiero.some(id=>d.ids.has(id)); });
       return ok.filter(x=>(datos.get(x)?.n||0) < 4).concat(ok.filter(x=>(datos.get(x)?.n||0) >= 4));
     }
+    // Limpieza común: fuera los especiales (estreno mundial, making of…) y los títulos que solo están en otro alfabeto.
+    // Si TMDB no tiene el título en español se prueba el inglés; si tampoco es latino, no sale
+    const _DESC_ESPECIAL = /\b(world premiere|red carpet|making of|behind the scenes|sneak peek|first look|estreno mundial|alfombra roja)\b|\bspecial$/i;
+    const _descLatino = t => !/[\u0370-\u03FF\u0400-\u04FF\u0590-\u06FF\u0900-\u0DFF\u0E00-\u0FFF\u1100-\u11FF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/.test(t||'');
+    const _descTituloEN = _descMemo('cm:descTitulosEN', 7*24*3600e3);
+    function _descLimpiaRapida(lista){
+      if(!Array.isArray(lista)) return lista;
+      return lista.filter(x=>!_DESC_ESPECIAL.test(x.title||'') && !_DESC_ESPECIAL.test(x.original_title||x.original_name||'')).filter(x=>{
+        if(_descLatino(x.title)) return true;
+        const en = _descTituloEN.get(`${x._tipo}-${x.id}`); if(en){ x.title = en; return true; }
+        return false;
+      });
+    }
+    async function _descLimpiar(lista){
+      if(!Array.isArray(lista)) return lista;
+      const pend = lista.filter(x=>x._tipo && !_descLatino(x.title) && !_descTituloEN.has(`${x._tipo}-${x.id}`));
+      await Promise.all(pend.map(async x=>{
+        try{ const d = await _descComprobar(()=>_tmdbJson(`/${x._tipo}/${x.id}&language=en-US`)); const t = d.title||d.name||''; _descTituloEN.set(`${x._tipo}-${x.id}`, _descLatino(t) ? t : ''); }catch(e){}
+      }));
+      return _descLimpiaRapida(lista);
+    }
     // Con «alRefinar», la fila sale en cuanto llega la lista de TMDB y las comprobaciones (plataforma, estreno en España)
     // se hacen detrás: al terminar se llama a alRefinar con la lista ya comprobada. Sin él, se espera a tenerlo todo.
     async function _descDatos(fila, pg, alRefinar){
       if(fila.custom){
         const ck = `custom:${fila.k}:${pg}`, cc = window._descCache[ck];
         if(cc && Date.now()-cc.t < 30*60e3) return cc.d;
-        const res = await fila.custom(pg); await _descFechasES(res.lista); window._descCache[ck] = {t:Date.now(), d:res}; return res;
+        const res = await fila.custom(pg); res.lista = await _descLimpiar(res.lista); await _descFechasES(res.lista); window._descCache[ck] = {t:Date.now(), d:res}; return res;
       }
       const ruta = fila.r(pg), c = window._descCache[ruta];
       if(c && Date.now()-c.t < 30*60e3) return c.d;
@@ -232,7 +253,7 @@
         .map(x=>({...x, _tipo:fila.tipo, title:x.title||x.name, release_date:x.release_date||x.first_air_date}));
       const provRuta = (ruta.match(/with_watch_providers=([\d|]+)(?:&|$)/)||[])[1];
       const completo = (async ()=>{
-        let lista = base;
+        let lista = await _descLimpiar(base);
         if(provRuta) lista = await _provVerificar(lista, provRuta);
         if(/region=ES/.test(ruta)) lista.forEach(x=>{ if(x._tipo==='movie' && x.release_date) _descFechaESMapa.set(x.id, x.release_date); });
         else await _descFechasES(lista);
@@ -245,7 +266,7 @@
       const pronto = await Promise.race([completo, new Promise(r=>setTimeout(()=>r(null), 120))]);
       if(pronto) return pronto;
       completo.then(alRefinar).catch(()=>{});
-      return {lista: base, paginas:d.total_pages||1};
+      return {lista: _descLimpiaRapida(base.slice()), paginas:d.total_pages||1};
     }
     // «Para ti en Netflix»: lo de esa plataforma que encaja con tus géneros favoritos, ordenado por tu gusto (sin lo que ya has visto)
     const _GEN_A_TV = {28:10759, 12:10759, 878:10765, 14:10765, 10752:10768, 27:9648, 53:80};
@@ -636,7 +657,7 @@
     // Próximos estrenos en cines de España: las más populares de los próximos 4 meses, ordenadas por fecha
     async function _descProximos(pg){
       const hoy = new Date(), iso = d => _fechaLocal(d), fin = new Date(hoy.getTime()+120*864e5);
-      const base = `/discover/movie&language=es-ES&region=ES&with_release_type=2|3&primary_release_date.gte=${iso(hoy)}&primary_release_date.lte=${iso(fin)}&sort_by=popularity.desc`;
+      const base = `/discover/movie&language=es-ES&region=ES&with_release_type=2|3&release_date.gte=${iso(hoy)}&release_date.lte=${iso(fin)}&sort_by=popularity.desc`;
       const pags = await Promise.all([pg*3-2, pg*3-1, pg*3].map(n=>_tmdbJson(`${base}&page=${n}`).catch(()=>({}))));
       const ya = new Set(), lista = pags.flatMap(d=>d.results||[]).filter(x=>x.poster_path && x.release_date && !esOculta(x.id,'movie') && !ya.has(x.id) && ya.add(x.id))
         .map(x=>({...x, _tipo:'movie', title:x.title||x.name})).sort((a,b)=>a.release_date.localeCompare(b.release_date) || (b.popularity||0)-(a.popularity||0));
@@ -678,11 +699,13 @@
         const m = _descMarca({id, _tipo:tipo}); if(m) pos.insertAdjacentHTML('beforeend', m);
       });
     }
+    // Con pocos votos la media de TMDB engaña (un 9,8 con 80 votos): la estrella solo sale con 150 o más
+    const _descVotosOk = p => !!p.vote_average && (p.vote_count==null || p.vote_count>=150);
     function _descTarjeta(p, arr, i){
       return `<div class="desc-card" data-k="${p.id}-${p._tipo}" onclick="abrirDetalle(${arr}[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
         <div class="desc-poster"><img loading="lazy" src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="">${_descBadgeFecha(p)}${_descMarca(p)}${_prevBadge(p)}${p._tipo==='tv' ? '<span class="cinta-serie">Serie</span>' : ''}</div>
         <div class="desc-t">${_escHtml(p.title)}</div>
-        <div class="desc-m">${_descFecha(p)}${p._g!==undefined && p._tipo==='tv' ? ' · Serie' : ''}${p.vote_average ? ` · ★ ${p.vote_average.toFixed(1)}` : ''}</div></div>`;
+        <div class="desc-m">${_descFecha(p)}${p._g!==undefined && p._tipo==='tv' ? ' · Serie' : ''}${_descVotosOk(p) ? ` · ★ ${p.vote_average.toFixed(1)}` : ''}</div></div>`;
     }
     async function abrirDescubre(){
       irA('p-descubre', true);
@@ -859,21 +882,25 @@
         // lo que ya sale arriba en otra fila (o en el Top 10) pasa al final: así las primeras filas no repiten lo mismo
         const ya = window._descYaSale, rep = x => { const o = ya.get(`${x.id}-${x._tipo}`); return o!=null && o!==fi; };
         if(!f.calendario) lista = lista.filter(x=>!rep(x)).concat(lista.filter(rep));
+        // en «Próximamente», fuera lo que ya se estrenó en España (la fecha española puede ser anterior a la mundial)
+        else { const hoy = _hoyISO(); lista = lista.filter(x=>!x.release_date || x.release_date>=hoy); }
         const el = document.getElementById(`desc-f-${fi}`); if(!el) return;
         const firma = lista.map(x=>x.id+':'+(x.release_date||'')).join(',');
         if(el.dataset.firma===firma) return;   // la comprobación no ha cambiado nada: no se vuelve a pintar
         el.dataset.firma = firma;
-        window._descListas[fi] = lista;
-        if(!lista.length){ _descQuitarFila(el.closest('.desc-fila')); return; }
-        lista.slice(0,8).forEach(x=>{ const k = `${x.id}-${x._tipo}`; if(!ya.has(k)) ya.set(k, fi); });
-        const x0 = el.scrollLeft;
-        el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
-        if(refinada) el.scrollLeft = x0;
+        if(!lista.length){ window._descListas[fi] = lista; _descQuitarFila(el.closest('.desc-fila')); return; }
         // la portada sale de la primera fila que tenga algo (en la pareja, la que se ve)
         const sec = el.closest('.desc-fila');
         if(!f.calendario && (!sec || !sec.hidden) && (window._descHeroFi==null || fi<window._descHeroFi || (fi===window._descHeroFi && (!refinada || !window._descHero || !lista.some(x=>x.id===window._descHero.id))))){
           window._descHeroFi = fi; _descPintarHero(lista, prov, f);
         }
+        // lo que sale en la portada no se repite al principio de su fila: pasa al final
+        if(fi===window._descHeroFi && window._descHeroCtx){ const h = new Set(window._descHeroCtx.cands.map(x=>`${x.id}-${x._tipo}`)), en = x => h.has(`${x.id}-${x._tipo}`); lista = lista.filter(x=>!en(x)).concat(lista.filter(en)); }
+        window._descListas[fi] = lista;
+        lista.slice(0,8).forEach(x=>{ const k = `${x.id}-${x._tipo}`; if(!ya.has(k)) ya.set(k, fi); });
+        const x0 = el.scrollLeft;
+        el.innerHTML = lista.map((p,i)=>_descTarjeta(p, `_descListas[${fi}]`, i)).join('');
+        if(refinada) el.scrollLeft = x0;
       };
       let res = null;
       try{ res = await _descDatos(f, 1, r=>pintar(r.lista, true)); }catch(e){
@@ -934,7 +961,7 @@
           <div class="desc-hero-k">${_escHtml(_descHeroKicker(fila, prov))}</div>
           <div class="desc-hero-t">${_escHtml(p.title)}</div>
           <div class="desc-hero-m">${[p.release_date ? p.release_date.slice(0,4) : '', p._tipo==='tv' ? 'Serie' : 'Película', ...gens].filter(Boolean).map(_escHtml).join(' · ')}</div>
-          <div class="desc-hero-notas">${p.vote_average ? `<span class="desc-hero-tmdb">★ ${_notaFmt(p.vote_average)}</span>` : ''}<span id="desc-hero-para">${_descHeroNota(p)}</span></div>
+          <div class="desc-hero-notas">${_descVotosOk(p) ? `<span class="desc-hero-tmdb">★ ${_notaFmt(p.vote_average)}</span>` : ''}<span id="desc-hero-para">${_descHeroNota(p)}</span></div>
           ${p.overview ? `<div class="desc-hero-s">${_escHtml(p.overview)}</div>` : ''}
           <div class="desc-hero-b"><button type="button" class="desc-hero-btn principal" onclick="event.stopPropagation();abrirDetalle(_descHero)">Ver ficha</button><button type="button" class="desc-hero-btn" onclick="event.stopPropagation();descHeroPendiente(this)"${enLista ? ' disabled' : ''}>${enLista ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg> En Mi lista' : '＋ Mi lista'}</button><button type="button" class="desc-hero-btn desc-hero-sonido" id="desc-hero-sonido" hidden onclick="event.stopPropagation();descHeroSonido()" aria-label="Activar sonido">${_SVG_SONIDO_MUDO}</button></div>
         </div>${cands.length>1 ? `<div class="desc-hero-puntos">${cands.map((_,j)=>`<button type="button" class="${j===i?'on':''}" aria-label="Portada ${j+1}" onclick="event.stopPropagation();descHeroOtra(${j-i})"></button>`).join('')}</div>` : ''}</div>`;
