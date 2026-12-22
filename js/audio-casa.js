@@ -149,12 +149,18 @@
       if(!_gMini) _gMini = new Globo(cv, {auto:true, r:.47}); if(_gIo) _gIo.disconnect();
       _gIo = new IntersectionObserver(x=>{ if(x[x.length-1].isIntersecting) _gMini.empezar().catch(()=>{}); else _gMini.parar(); }); _gIo.observe(cv);
     }
-    const _tono = i=>`--h:${(i*47+8)%360}`;
-    function _radioExplora(){
-      const c = document.getElementById('radio-resto'); if(c.childElementCount) return;
-      c.innerHTML = `<div class="desc-fila">${auFilaCab('Géneros')}<div class="baldosas">${RADIO_GENEROS.map(([n,t],i)=>`<button type="button" style="${_tono(i)}" onclick="radioGenero('${t}')">${n}</button>`).join('')}</div></div>
-        <div class="desc-fila">${auFilaCab('Países', 'Más de 200', 'radioPaises()', 'Todos')}<div class="au-chips">${['ES','MX','AR','CO','US','GB','FR','IT','DE','PT','BR','JP'].map(p=>`<button type="button" class="noche-chip" onclick="radioPais('${p}')">${_paisNombre(p)}</button>`).join('')}</div></div>
-        <div class="desc-fila">${auFilaCab('Cerca de casa', 'Emisoras locales de cada comunidad')}<div class="au-chips">${_RADIO_COM.map(g=>`<button type="button" class="noche-chip" onclick="radioComunidad('${g}')">${_comNombre(g)}</button>`).join('')}</div></div>`;
+    // ══ EXPLORAR: portadas y logos de verdad (datos/explora.json, de herramientas/explora.py) ══
+    let _expP = null; const _exp = ()=>_expP || (_expP = fetch('datos/explora.json').then(r=>r.ok ? r.json() : {}).catch(()=>{ _expP = null; return {}; }));
+    const _expImg = (u, c)=>`<img src="${_escHtml(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"${c ? ` class="${c}"` : ''} onload="this.classList.add('ok')" onerror="this.remove()">`;
+    // Un tema: su color sale de las propias portadas
+    function _tema(n, d, accion, i, extra){ const [h, s] = d?.c || [(i*47+8)%360, 50]; return `<button type="button" class="tema${extra ? ' '+extra : ''}" style="--h:${h};--s:${Math.min(72, Math.max(38, s))}%" onclick="${accion}"><b>${_escHtml(n)}</b><span class="tema-f" aria-hidden="true">${(d?.l||[]).slice(0,3).map(u=>_expImg(u)).join('')}</span></button>`; }
+    async function _radioExplora(){
+      const c = document.getElementById('radio-resto'); if(c.childElementCount || c.dataset.va) return; c.dataset.va = '1'; const X = await _exp(); delete c.dataset.va;
+      const g = RADIO_GENEROS.filter(x=>!/^\d0s$/.test(x[1]));
+      c.innerHTML = `<div class="desc-fila">${auFilaCab('Géneros')}<div class="temas">${g.map(([n,t],i)=>_tema(n, X.radio?.[t], `radioGenero('${t}')`, i, i===0 ? 'ancho' : '')).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Por décadas')}<div class="desc-scroll decadas">${['60s','70s','80s','90s','00s'].map((t,i)=>`<button type="button" style="--h:${[34,18,318,204,150][i]}" onclick="radioGenero('${t}')" aria-label="${_TAG_ES[t]}"><b>${t.slice(0,2)}</b>${(X.radio?.[t]?.l||[]).slice(0,2).map(u=>_expImg(u)).join('')}</button>`).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Países', '', 'radioPaises()', 'Todos')}<div class="desc-scroll paises">${['ES','MX','AR','CO','US','GB','FR','IT','DE','PT','BR','JP'].map(p=>`<button type="button" onclick="radioPais('${p}')">${_expImg(`datos/banderas/${p.toLowerCase()}.png`)}<b>${_paisNombre(p)}</b></button>`).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Cerca de casa', 'Las emisoras de cada comunidad')}<div class="comunidades">${_RADIO_COM.map(x=>`<button type="button" onclick="radioComunidad('${x}')"><span class="com-l" aria-hidden="true">${(X.com?.[x]?.l||[]).slice(0,3).map(u=>_expImg(u)).join('')}</span><b>${_comNombre(x)}</b>${_auIco('delante')}</button>`).join('')}</div></div>`;
     }
 
     // ══ LO QUE ESCUCHAS: tiempo y gustos (se queda en este aparato) ══════
@@ -227,7 +233,7 @@
       document.getElementById('pod-mios').innerHTML = misl.length ? `<div class="desc-fila">${auFilaCab('Tus podcasts', '', "abrirMiAudio('podcasts')")}<div class="desc-scroll">${misl.map(p=>podCard(p)).join('')}</div></div>` : '';
       const nv = document.getElementById('pod-nov'), k = misl.map(x=>x.id).join(',');
       if(!misl.length){ nv.innerHTML = ''; nv.dataset.k = ''; }
-      else if(nv.dataset.k!==k){ nv.dataset.k = k; podNovedades().then(l=>{ if(nv.dataset.k!==k) return; window._podNov = l; const v = l.filter(x=>!auProg(x.id)?.fin).slice(0,4); nv.innerHTML = v.length ? `<div class="desc-fila">${auFilaCab('Episodios nuevos', '', l.length>4 ? 'podNovTodo()' : '')}${epFilas(v, true)}</div>` : ''; _auPintar(); }).catch(()=>{ nv.dataset.k = ''; }); }
+      else if(nv.dataset.k!==k){ nv.dataset.k = k; podNovedades().then(l=>{ if(nv.dataset.k!==k) return; window._podNov = l; const v = l.filter(x=>!auProg(x.id)?.fin).slice(0,4); nv.innerHTML = v.length ? `<div class="desc-fila">${auFilaCab('Episodios nuevos', '', l.length>4 ? 'podNovTodo()' : '')}${epFilas(v, true)}</div>` : ''; nv.insertAdjacentHTML('beforeend', _podAvisoHtml()); _auPintar(); }).catch(()=>{ nv.dataset.k = ''; }); }
       auPerezosa(document.getElementById('pod-pelis'), _podDeTusPelis); auPerezosa(document.getElementById('pod-porque'), _podPorque); _auPintar();
     }
     async function _podPorque(el){
@@ -247,12 +253,24 @@
         }
       }catch(e){}
     }
-    function _podExplora(){
+    async function _podExplora(){
       const P = POD_PAISES.find(x=>x[0]===podPais())||POD_PAISES[0]; document.getElementById('pod-idioma').innerHTML = `${_auIco('mundo')}${P[2]} · ${P[1]}`;
-      const c = document.getElementById('pod-resto'); if(c.childElementCount) return;
-      c.innerHTML = `<div class="desc-fila">${auFilaCab('Temas', 'Cada uno con sus subtemas')}<div class="baldosas">${POD_TEMAS.map(([n,g],i)=>`<button type="button" style="${_tono(i)}" onclick="podTema('${g}')">${n}</button>`).join('')}</div></div><div class="desc-fila">${auFilaCab('Más concreto')}<div class="au-chips">${[1564,1543,1509,1538,1485,1500,1520,1412,1482,1546].map(g=>`<button type="button" class="noche-chip" onclick="podSubtema(${g})">${podTemaNombre(g)}</button>`).join('')}</div></div>`;
+      const c = document.getElementById('pod-resto'); if(c.childElementCount || c.dataset.va) return; c.dataset.va = '1'; const X = await _exp(); delete c.dataset.va;
+      // Primero, los temas que más escuchas
+      const G = _podGustos(), pos = g=>{ const i = G.indexOf(g); return i<0 ? 99 : i; }, T = POD_TEMAS.map((x,i)=>[...x,i]).sort((a,b)=>pos(a[1])-pos(b[1]) || a[2]-b[2]);
+      c.innerHTML = `<div class="desc-fila">${auFilaCab('Temas', G.length ? 'Los tuyos, primero' : '')}<div class="temas">${T.map(([n,g],i)=>_tema(n, X.pod?.[g], `podTema('${g}')`, i, i===0 ? 'ancho' : '')).join('')}</div></div>
+        ${[['Historias que enganchan',[1488,1484,1564,1543,1544,1532]],['Para aprender',[1538,1539,1540,1534,1412,1498]],['Para el día a día',[1526,1530,1493,1494,1500,1520]],['Aficiones',[1546,1509,1510,1482,1485,1306]]].map(([t,l])=>{ const v = l.filter(g=>podTemaNombre(g) && (X.sub?.[g]||X.pod?.[g])); return v.length>2 ? `<div class="desc-fila">${auFilaCab(t)}<div class="desc-scroll subtemas">${v.map(g=>`<button type="button" onclick="podSubtema(${g})">${_expImg((X.sub?.[g]||X.pod[g]).l[0])}<b>${_escHtml(podTemaNombre(g))}</b></button>`).join('')}</div></div>` : ''; }).join('')}`;
     }
-    function podSubtema(g){ const t = Object.keys(POD_SUB).find(k=>POD_SUB[k].some(x=>x[1]===g)); if(t) podTema(t, g); }
+    function podSubtema(g){ const t = Object.keys(POD_SUB).find(k=>POD_SUB[k].some(x=>x[1]===g)); podTema(t||g, t ? g : undefined); }
+    // ══ AVISOS DE EPISODIOS NUEVOS ═══════════════════════════════════════
+    const _podAvisosOn = ()=>{ try{ return _avisosOn() && localStorage.getItem('cm:avisosPod')==='1'; }catch(e){ return false; } };
+    const _podAvisoHtml = ()=>_podAvisosOn() ? '' : `<button type="button" class="pod-aviso" onclick="podAvisar(this)">${_auIco('campana')}<span><b>Avísame de los nuevos</b><small>Un aviso al día con los episodios de los que sigues</small></span></button>`;
+    async function podAvisar(b){
+      if(!('Notification' in window) || !('PushManager' in window)){ _aviso(_esIOS() ? 'En el iPhone, abre CineMood desde su icono en la pantalla de inicio para recibir avisos.' : 'Este navegador no admite avisos.', true); return; }
+      if(!_avisosOn()){ const falso = document.createElement('button'); b.disabled = true; await activarAvisos(falso); b.disabled = false; }
+      if(!_avisosOn()){ if(Notification.permission==='denied') _aviso('Los avisos están bloqueados. Actívalos en Ajustes → Notificaciones → CineMood.', true); return; }
+      await avisosTipo('podcasts', true); _aviso('Hecho. Te avisaré cuando haya episodios nuevos.'); document.querySelectorAll('.pod-aviso').forEach(x=>x.remove());
+    }
 
     // ══ TU SESIÓN: episodios que suman justo el rato que tienes ══════════
     let _ses = {min:45, k:''};

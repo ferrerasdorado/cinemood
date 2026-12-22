@@ -2,10 +2,12 @@
 // - Episodio nuevo hoy de tus series.
 // - Algo nuevo en tus plataformas que, según «Le pondrías un…», te va a encantar.
 // - Los viernes: el estreno de cine de la semana que más te va a gustar.
+// - Episodios nuevos de los podcasts que sigues (podcasts.ts): un solo aviso con todo, solo a quien lo activa.
 // La llama pg_cron una vez al día (cabecera x-cron-secret). Con {"prueba":true} y la sesión del usuario, manda solo un aviso de prueba a ese usuario.
 // Con {"descarga":{...}} y la clave de servicio, la llama el servicio del NAS al terminar una descarga (nas/cinemood_nas.py).
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { aviso as avisoPodcasts, seguidos, ultimos } from "./podcasts.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -152,7 +154,17 @@ Deno.serve(async (req) => {
       const yaSet = new Set((ya || []).map((x: any) => x.clave));
       const nuevos = avisos.filter((a) => !yaSet.has(a.clave)).sort((a, b) => b.prio - a.prio).slice(0, MAX_AVISOS);
       for (const a of nuevos) { await enviar(sb, subs, { title: a.title, body: a.body, url: a.url, tag: a.tag }); await sb.from("push_enviados").insert({ user_id: uid, clave: a.clave }); }
-      resumen.push({ uid: uid.slice(0, 8), avisos: nuevos.length });
+      let podcasts = 0;
+      if ((perfil?.tipos || []).includes("podcasts")) {
+        try {
+          const { data: u } = await sb.auth.admin.getUserById(uid);
+          const eps = await ultimos(seguidos(u?.user?.user_metadata), Date.now() - 26 * 3600e3);
+          const { data: yaP } = await sb.from("push_enviados").select("clave").eq("user_id", uid).in("clave", eps.map((x) => `pod:${x.id}`).concat(["-"]));
+          const yaPod = new Set((yaP || []).map((x: any) => x.clave)), frescos = eps.filter((x) => !yaPod.has(`pod:${x.id}`)), a = avisoPodcasts(frescos);
+          if (a && await enviar(sb, subs, a)) { podcasts = frescos.length; await sb.from("push_enviados").insert(frescos.map((x) => ({ user_id: uid, clave: `pod:${x.id}` }))); }
+        } catch (e) { console.error("podcasts", String(e)); }
+      }
+      resumen.push({ uid: uid.slice(0, 8), avisos: nuevos.length, podcasts });
     } catch (e) { resumen.push({ uid: uid.slice(0, 8), error: String(e) }); }
   }
   return json({ ok: true, resumen });

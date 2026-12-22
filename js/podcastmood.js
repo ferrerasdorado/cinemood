@@ -82,8 +82,8 @@
     function podGuardado(id){ return auLeer('guardados', []).some(x=>x.id===id); }
     function podGuardar(id){
       const it = _auReg.get(String(id)); if(!it) return; const l = auLeer('guardados', []), i = l.findIndex(x=>x.id===it.id);
-      if(i>=0) l.splice(i,1); else l.unshift({...it, desc:String(it.desc||'').slice(0,600)});
-      auGuardar('guardados', l.slice(0,200)); _aviso(i>=0 ? 'Quitado de Mi lista.' : 'Guardado en Mi lista.');
+      if(i>=0) l.splice(i,1); else l.unshift({...it, desc:String(it.desc||'').slice(0,600), tg:Date.now()});
+      auGuardar('guardados', l.slice(0,500)); _aviso(i>=0 ? 'Quitado de Mi lista.' : 'Guardado en Mi lista.');
       document.querySelectorAll(`[data-guardar="${CSS.escape(it.id)}"]`).forEach(b=>{ b.classList.toggle('on', i<0); b.setAttribute('aria-pressed', String(i<0)); const s = b.querySelector('span'); if(s) s.textContent = i<0 ? 'En Mi lista' : 'Mi lista'; }); amlPintar();
     }
 
@@ -185,36 +185,21 @@
     }
 
     // ══ CINE ↔ PODCASTS ══════════════════════════════════════════════════
-    function _esEspanol(t){ const w = _pN(t).split(/[^a-zñ]+/), n = (l)=>w.filter(x=>l.includes(x)).length; const es = n(['de','la','el','que','y','los','las','una','con','por','para','del','en','su']), ot = n(['the','and','of','with','to','is','this','und','der','die','das','les','des','et','est','um','uma','nao','com','os','voce','une','dans','pour','qui','du','au','avec','sur','for','you','il','che','per','di']); return es>=2 && es>ot*1.3; }
+    // (la selección está en js/audio-cine.js, con sus pruebas)
     async function _cineDatos(p){
-      try{ const d = await _fetchDetalleYCreditos(p._tipo==='tv' ? 'tv' : 'movie', p.id), x = d.detalle||d, cr = d.creditos||d.credits||x.credits||{}; const dir = (cr.crew||[]).filter(c=>c.job==='Director').map(c=>c.name); return {dir: dir.length ? dir : (x.created_by||[]).map(c=>c.name), orig: x.original_title||x.original_name||''}; }catch(e){ return {dir:[], orig:''}; }
+      try{ const d = await _fetchDetalleYCreditos(p._tipo==='tv' ? 'tv' : 'movie', p.id), x = d.detalle||d, cr = d.creditos||d.credits||x.credits||{}, dir = (cr.crew||[]).filter(c=>c.job==='Director').map(c=>c.name), cast = (cr.cast||[]).slice(0,5);
+        return {dir: dir.length ? dir : (x.created_by||[]).map(c=>c.name), orig: x.original_title||x.original_name||'', reparto: cast.map(c=>c.name), papeles: cast.map(c=>String(c.character||'').split('/')[0].replace(/\(.*?\)/g,'').trim())}; }catch(e){ return {dir:[], orig:'', reparto:[], papeles:[]}; }
     }
-    // Episodios que hablan de esta película: el título tiene que estar, y algo más que confirme que es ella
     async function cineEpisodios(p){
-      const serie = p._tipo==='tv', k = `cm:au:cine:${serie ? 'tv' : 'movie'}:${p.id}`;
+      const serie = p._tipo==='tv', k = `cm:au:cine:v2:${serie ? 'tv' : 'movie'}:${p.id}`;
       try{ const g = JSON.parse(localStorage.getItem(k)); if(g && Date.now()-g.t<14*864e5) return g.l; }catch(e){}
-      const tit = p.title||p.name||'', {dir, orig} = await _cineDatos(p), anio = String(p.release_date||p.first_air_date||'').slice(0,4), or = orig||p.original_title||p.original_name||'';
-      const corto = s=>_pN(s).replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim(), T = corto(tit), O = corto(or), ape = dir.map(d=>corto(d).split(' ').slice(-1)[0]).filter(x=>x.length>3);
-      if(!T) return [];
-      const b = {media:'podcast', entity:'podcastEpisode', country:'ES', lang:'es_es', limit:50};
-      const qs = [`${tit} ${serie ? 'serie' : 'película'}`]; if(dir[0]) qs.push(`${tit} ${dir[0].split(' ').slice(-1)[0]}`);
+      const tit = p.title||p.name||''; if(!tit) return [];
+      const D = await _cineDatos(p), info = {...D, tit, orig:D.orig||p.original_title||p.original_name||'', anio:String(p.release_date||p.first_air_date||'').slice(0,4), serie};
+      const b = {media:'podcast', entity:'podcastEpisode', country:'ES', lang:'es_es', limit:100}, ap = n=>String(n).split(' ').slice(-1)[0], quien = serie ? D.reparto[0]||D.dir[0] : D.dir[0];
+      const qs = [`${tit} ${serie ? 'serie' : 'película'}`]; if(quien) qs.push(`${tit} ${ap(quien)}`);
       const rs = await Promise.allSettled(qs.map(term=>auApple('search', {...b, term}, 36e5))); if(rs.every(x=>x.status==='rejected')) throw rs[0].reason;
-      const v = new Set(), pal = T.split(' ').length, l = [];
-      const tiene = (h,n)=>n && (' '+h+' ').includes(' '+n+' ');
-      rs.flatMap(r=>r.status==='fulfilled' ? r.value.results||[] : []).map(_epItem).forEach(x=>{
-        if(!_epOk(x) || v.has(x.id) || (x.d && x.d<300)) return; v.add(x.id);
-        const h = corto(x.n), dsc = corto(x.desc), en = h+' '+dsc;
-        if(!tiene(h,T) && !tiene(h,O)) return; if(!_esEspanol(x.n+' '+x.desc+' '+x.pod)) return;
-        let s = 0; if(ape.some(a=>tiene(en,a))) s += 3; if(anio && en.includes(anio)) s += 2; if(/\b1309\b/.test(x.gen)) s += 2; if((serie ? /\b(serie|temporada|capitulo)\b/ : /\b(pelicula|film|cine|peli|director|critica|spoilers?|estreno)\b/).test(en)) s += 2; if(O && O!==T && tiene(en,O)) s += 1;
-        if(tiene(h,T)) s += 1; if(h.startsWith(T)) s += 1; if(new RegExp('\\b'+T+' (ii|iii|iv|v|2|3|4|5|parte|coda|vol)\\b').test(h) && !/\b(ii|iii|iv|2|3|4|5|parte|coda|vol)\b/.test(T)) s -= 3;   // la segunda parte no es esta if(x.d>1200) s += .5;
-        // «Antes» solo si dice claramente que no destripa; ante la duda, «después»
-        if(s<(pal===1 ? 5 : 3)) return;
-        if(pal===1 && !h.startsWith(T) && !(O!==T && tiene(h,O)) && !ape.some(a=>tiene(en,a))) return;   // «Origen», «Dune»: una palabra sola aparece en cualquier sitio
-        if(v.has(h)) return; v.add(h);
-        x.antes = tiene(h,T) && /sin (ningun )?spoilers?|libre de spoilers?/.test(en) && !/\bcon spoilers?|\bfinal explicado/.test(en) ? 1 : 0; x.s = s; l.push(x);
-      });
-      const cuenta = {}, fin = l.sort((a,b2)=>b2.s-a.s || b2.f.localeCompare(a.f)).filter(x=>(cuenta[x.podId] = (cuenta[x.podId]||0)+1)<=2).slice(0,30).map(x=>({...x, desc:x.desc.slice(0,900)}));
-      if(rs.every(x=>x.status==='fulfilled')) try{ const viejas = Object.keys(localStorage).filter(q=>q.startsWith('cm:au:cine:')); if(viejas.length>25) viejas.slice(0,10).forEach(q=>localStorage.removeItem(q)); localStorage.setItem(k, JSON.stringify({t:Date.now(), l:fin})); }catch(e){}
+      const fin = cineElegir(rs.flatMap(r=>r.status==='fulfilled' ? r.value.results||[] : []).map(_epItem).filter(_epOk), info).map(x=>({...x, desc:x.desc.slice(0,900)}));
+      if(rs.every(x=>x.status==='fulfilled')) try{ const mias = Object.keys(localStorage).filter(q=>q.startsWith('cm:au:cine:')), viejas = mias.filter(q=>!q.startsWith('cm:au:cine:v2:')); [...viejas, ...(mias.length-viejas.length>25 ? mias.filter(q=>!viejas.includes(q)).slice(0,10) : [])].forEach(q=>localStorage.removeItem(q)); localStorage.setItem(k, JSON.stringify({t:Date.now(), l:fin})); }catch(e){}
       return fin;
     }
     function cineEscucharFicha(p){
@@ -243,7 +228,7 @@
       if(t==='emisoras'){ const l = auGrupo('aml', auLeer('emisoras', [])); c.innerHTML = l.length ? l.map(x=>radioFila(x,'aml')).join('') : vacio('Toca el corazón de una emisora y la tendrás aquí.', 'abrirRadioMood()', 'Ir a RadioMood'); }
       else if(t==='podcasts'){ const l = auLeer('podcasts', []); c.innerHTML = l.length ? `<div class="au-rejilla">${l.map(p=>podCard(p)).join('')}</div>` : vacio('Los podcasts que sigas saldrán aquí.', 'abrirPodcastMood()', 'Ir a PodcastMood'); }
       else if(t==='guardados'){ const l = auLeer('guardados', []); c.innerHTML = l.length ? epFilas(l, true) : vacio('Abre un episodio y toca «Mi lista» para dejarlo para luego.', 'abrirPodcastMood()', 'Ir a PodcastMood'); }
-      else if(t==='canciones'){ const l = auLeer('canciones', []); c.innerHTML = l.length ? l.map((x,i)=>`<div class="au-fila"><a class="au-fila-b" href="https://open.spotify.com/search/${encodeURIComponent(x.a+' '+x.c)}" target="_blank" rel="noopener">${auArte({n:x.c, l:x.l})}<span class="au-fila-t"><b>${_escHtml(x.c)}</b><small>${_escHtml(x.a)} · ${_escHtml(x.e)}</small></span></a><button type="button" class="au-ico" aria-label="Quitar ${_escHtml(x.c)}" onclick="amlQuitarCancion(${i})">${_auIco('x')}</button></div>`).join('') : vacio('Cuando suene algo que te guste, toca «Guardar canción» en el reproductor.', 'abrirRadioMood()', 'Ir a RadioMood'); }
+      else if(t==='canciones'){ const l = auLeer('canciones', []); c.innerHTML = l.length ? l.map((x,i)=>`<div class="au-fila"><a class="au-fila-b" href="${_escHtml(auMusicaUrl(x))}" target="_blank" rel="noopener" aria-label="Abrir ${_escHtml(x.c)} en Apple Music">${auArte({n:x.c, l:x.l})}<span class="au-fila-t"><b>${_escHtml(x.c)}</b><small>${_escHtml(x.a)} · ${_escHtml(x.e)}</small></span></a><button type="button" class="au-ico" aria-label="Quitar ${_escHtml(x.c)}" onclick="amlQuitarCancion(${i})">${_auIco('x')}</button></div>`).join('') : vacio('Cuando suene algo que te guste, toca «Guardar canción» en el reproductor.', 'abrirRadioMood()', 'Ir a RadioMood'); }
       else { const l = await auDescargas(); if(window._amlT!=='descargas') return; const mb = l.reduce((a,x)=>a+x.tam,0)/1048576; c.innerHTML = l.length ? `<p class="au-sub">${l.length} ${l.length===1 ? 'episodio' : 'episodios'} · ${mb<1024 ? Math.round(mb)+' MB' : (mb/1024).toFixed(1).replace('.',',')+' GB'} en este aparato</p>`+l.map(x=>{ auApuntar([x.item]); return epFila(x.item, true).replace(/<\/div>$/, `<button type="button" class="au-ico" data-bajar="${_escHtml(x.id)}" onclick="auBajar1(_auReg.get('${_escHtml(x.id)}'))">${auBajadaIco(x.id)}</button></div>`); }).join('') : vacio('Descarga un episodio y podrás oírlo sin conexión.', 'abrirPodcastMood()', 'Ir a PodcastMood'); }
       _auPintar();
     }

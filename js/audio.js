@@ -16,7 +16,7 @@
       nota:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', radio:'<rect x="3" y="8" width="18" height="12" rx="2.500"/><path d="M7 8l10-4.500"/><circle cx="8.500" cy="14" r="2.500"/><path d="M14.500 12h3.500M14.500 16h3.500"/>',
       micro:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3M9 21h6"/>', lupa:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', mundo:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
       azar:'<path d="M3 7h3.500l10 10H20M3 17h3.500l3.200-3.200M14.500 7H20"/><path d="M17.500 4.200L20.500 7l-3 2.800M17.500 14.200l3 2.800-3 2.800"/>', reloj:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>', menos:'<path d="M5 12h14"/>',
-      ant:'<path d="M18 6v12L9 12zM6 6v12"/>', sig:'<path d="M6 6v12l9-6zM18 6v12"/>', papelera:'<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>', mas:'<path d="M12 5v14M5 12h14"/>'
+      ant:'<path d="M18 6v12L9 12zM6 6v12"/>', sig:'<path d="M6 6v12l9-6zM18 6v12"/>', papelera:'<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>', mas:'<path d="M12 5v14M5 12h14"/>', fuera:'<path d="M14 4.500h5.500V10M19.500 4.500L11 13M17 14v4.500a1.500 1.500 0 01-1.500 1.500h-10A1.500 1.500 0 014 18.500v-10A1.500 1.500 0 015.500 7H10"/>', campana:'<path d="M6 16.500V11a6 6 0 0112 0v5.500l1.500 2h-15zM10 21h4"/>'
     };
     const _auIco = (k, c) => `<svg viewBox="0 0 24 24" aria-hidden="true"${c ? ` class="${c}"` : ''}>${_AUI[k]}</svg>`;
 
@@ -62,8 +62,18 @@
     function auArte(x, clase){
       let h = 0; for(const c of String(x.n||'')) h = (h*31 + c.charCodeAt(0)) % 360;
       const src = clase==='grande' || clase==='disco' ? x.l : String(x.l||'').replace(/\/\d+x\d+bb/, '/300x300bb');   // en pequeño, portada pequeña
-      const img = /^(https:|blob:)/.test(src||'') ? `<img src="${_escHtml(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('ok');if(this.naturalWidth<150)this.parentNode.classList.add('peq')" onerror="this.remove()">` : '';
-      return `<span class="au-arte ${clase||''}" style="--ah:${h}"><b aria-hidden="true">${_escHtml(_auIniciales(x.pod || x.n).toUpperCase())}</b>${img}</span>`;
+      // Emisoras: si su logo no carga o es muy pequeño, el icono de su web; si tampoco, una carátula con su nombre
+      let otro = ''; if(x.t==='r' && x.w) try{ const w = new URL(x.w).hostname; if(w.includes('.')) otro = `https://www.google.com/s2/favicons?domain=${w}&sz=128`; }catch(e){}
+      const bien = /^(https:|blob:)/.test(src||''), u = bien ? src : otro;
+      const img = u ? `<img src="${_escHtml(u)}"${bien && otro ? ` data-otro="${_escHtml(otro)}"` : bien ? '' : ' data-fin="1"'} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="_auLogo(this,1)" onerror="_auLogo(this,0)">` : '';
+      return `<span class="au-arte ${clase||''}" style="--ah:${h}"><b aria-hidden="true">${_escHtml(_auIniciales(x.pod || x.n).toUpperCase())}</b><em aria-hidden="true">${_escHtml(String(x.pod || x.n || '').slice(0,40))}</em>${img}</span>`;
+    }
+    function _auLogo(im, ok){
+      const p = im.parentNode, d = im.dataset, w = im.naturalWidth; if(!p) return;
+      if(d.otro && (!ok || (w && w<96))){ d.prev = ok ? im.src : ''; const o = d.otro; delete d.otro; d.fin = '1'; im.src = o; return; }
+      if(d.fin && (!ok || (w && w<48) || (d.prev && w<=64))){ delete d.fin; if(d.prev){ im.src = d.prev; return; } im.remove(); return; }
+      if(!ok){ im.remove(); return; }
+      im.classList.add('ok'); p.classList.toggle('peq', w>0 && w<150);
     }
     function auDur(s){ s = Math.max(0, Math.round(s||0)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), g = s%60; return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(g).padStart(2,'0'); }
     function auMin(s){ const m = Math.round((s||0)/60); return !m ? '' : m<60 ? m+' min' : Math.floor(m/60)+' h'+(m%60 ? ' '+(m%60)+' min' : ''); }
@@ -265,7 +275,7 @@
     async function _auAhoraPoner(it, d){
       const c = auCancion(d.titulo, it.n), g = d.programa?.ahora, antes = AU.ahora || {};
       const n = {programa: g?.t || '', con: g?.d || '', hi: g?.hi, hf: g?.hf, luego: d.programa?.luego?.t || '', ...(c||{})};
-      if(c && c.cancion===antes.cancion && c.artista===antes.artista){ n.arte = antes.arte; n.album = antes.album; }
+      if(c && c.cancion===antes.cancion && c.artista===antes.artista){ n.arte = antes.arte; n.album = antes.album; n.musica = antes.musica; }
       const cambia = JSON.stringify(n)!==JSON.stringify(antes); AU.ahora = n;
       if(c && !(c.cancion===antes.cancion && c.artista===antes.artista)){ const h = auLeer('sonado', []); if(!(h[0] && h[0].c===c.cancion && h[0].id===it.id)) auGuardar('sonado', [{c:c.cancion, a:c.artista, id:it.id, e:it.n, t:Date.now()}, ...h].slice(0,80)); }
       if(cambia){ _auPintar(); _auSesion(); }
@@ -273,18 +283,20 @@
         n.arte = '';
         try{ const r = await auApple('search', {media:'music', entity:'song', limit:1, country:'ES', term:`${c.artista.split(',')[0]} ${c.cancion}`}, 864e5); const s = r.results?.[0];
           const N = x=>String(x||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
-          if(s && AU.ahora===n && (N(s.trackName).includes(N(c.cancion).slice(0,8)) || N(c.cancion).includes(N(s.trackName).slice(0,8)))){ n.arte = String(s.artworkUrl100||'').replace('100x100','600x600'); n.album = s.collectionName||''; _auPintar(); _auSesion(); } }catch(e){}
+          if(s && AU.ahora===n && (N(s.trackName).includes(N(c.cancion).slice(0,8)) || N(c.cancion).includes(N(s.trackName).slice(0,8)))){ n.arte = String(s.artworkUrl100||'').replace('100x100','600x600'); n.album = s.collectionName||''; n.musica = /^https:\/\/(music|itunes)\.apple\.com\//.test(s.trackViewUrl||'') ? s.trackViewUrl : ''; { const h = auLeer('sonado', []); if(h[0]?.c===c.cancion){ h[0].l = n.arte; h[0].u = n.musica; auGuardar('sonado', h); } } _auPintar(); _auSesion(); } }catch(e){}
       }
     }
+    // Apple Music: la canción exacta si Apple la ha reconocido; si no, su búsqueda
+    function auMusicaUrl(x){ return x.u || 'https://music.apple.com/es/search?term='+encodeURIComponent(`${x.a} ${x.c}`); }
     function auGuardarSonada(i){
       const x = (window._auSonadas||[])[i]; if(!x) return; const l = auLeer('canciones', []), k = l.findIndex(y=>y.c===x.c && y.a===x.a);
-      if(k>=0) l.splice(k,1); else l.unshift({c:x.c, a:x.a, l:'', e:x.e, t:Date.now()}); auGuardar('canciones', l.slice(0,200)); _aviso(k>=0 ? 'Canción quitada de tu lista.' : 'Canción guardada en RadioMood.'); _auPintar();
+      if(k>=0) l.splice(k,1); else l.unshift({c:x.c, a:x.a, l:x.l||'', u:x.u||'', e:x.e, t:Date.now()}); auGuardar('canciones', l.slice(0,500)); _aviso(k>=0 ? 'Canción quitada de tu lista.' : 'Canción guardada en RadioMood.'); _auPintar();
     }
     function auGuardarCancion(){
       const a = AU.ahora; if(!a || !a.cancion) return;
       const l = auLeer('canciones', []), i = l.findIndex(x=>x.c===a.cancion && x.a===a.artista);
-      if(i>=0) l.splice(i,1); else l.unshift({c:a.cancion, a:a.artista, l:a.arte||'', e:AU.item.n, t:Date.now()});
-      auGuardar('canciones', l.slice(0,200)); _aviso(i>=0 ? 'Canción quitada de tu lista.' : 'Canción guardada en RadioMood.'); _auPintar();
+      if(i>=0) l.splice(i,1); else l.unshift({c:a.cancion, a:a.artista, l:a.arte||'', u:a.musica||'', e:AU.item.n, t:Date.now()});
+      auGuardar('canciones', l.slice(0,500)); _aviso(i>=0 ? 'Canción quitada de tu lista.' : 'Canción guardada en RadioMood.'); _auPintar();
     }
 
     // ══ APPLE (directorio de podcasts y carátulas): sin clave, pero corta si se le pregunta mucho seguido ══
@@ -397,10 +409,10 @@
         <div class="au-extras">
           <button type="button" onclick="auAbrirTemp()" id="au-temp"></button>
           ${ep ? `<button type="button" onclick="auAbrirVel()"><b class="au-vel">${String(AU.vel).replace('.',',')}×</b><span>Velocidad</span></button><button type="button" onclick="auAbrirCola()">${_auIco('cola')}<span>Cola${enCola ? ' · '+enCola : ''}</span></button><button type="button" data-bajar="${_escHtml(String(it.id))}" data-txt="1" onclick="auBajar1(AU.item)"></button>`
-            : `<button type="button" onclick="auGuardarCancion()"${a.cancion ? '' : ' disabled'} class="${guardada ? 'on' : ''}">${_auIco('nota')}<span>${guardada ? 'Guardada' : 'Guardar canción'}</span></button>`}
+            : `<button type="button" onclick="auGuardarCancion()"${a.cancion ? '' : ' disabled'} class="${guardada ? 'on' : ''}">${_auIco('nota')}<span>${guardada ? 'Guardada' : 'Guardar canción'}</span></button>${a.cancion ? `<a href="${_escHtml(auMusicaUrl({u:a.musica, a:a.artista, c:a.cancion}))}" target="_blank" rel="noopener">${_auIco('fuera')}<span>Apple Music</span></a>` : ''}`}
           <button type="button" onclick="auCompartir()">${_auIco('compartir')}<span>Compartir</span></button>
         </div>
-        ${sonadas.length ? `<h3 class="au-h">Ha sonado</h3><div class="au-sonado">${sonadas.map((x,i)=>{ const g = auLeer('canciones', []).some(y=>y.c===x.c && y.a===x.a); return `<div><time>${new Date(x.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</time><span><b>${_escHtml(x.c)}</b><small>${_escHtml(x.a)}</small></span><button type="button" class="au-ico au-fav${g ? ' on' : ''}" aria-pressed="${g}" aria-label="Guardar ${_escHtml(x.c)}" onclick="auGuardarSonada(${i})">${_auIco('corazon')}</button></div>`; }).join('')}</div>` : ''}
+        ${sonadas.length ? `<h3 class="au-h">Ha sonado</h3><div class="au-sonado">${sonadas.map((x,i)=>{ const g = auLeer('canciones', []).some(y=>y.c===x.c && y.a===x.a); return `<div><time>${new Date(x.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</time><a href="${_escHtml(auMusicaUrl(x))}" target="_blank" rel="noopener" aria-label="Abrir ${_escHtml(x.c)} en Apple Music"><b>${_escHtml(x.c)}</b><small>${_escHtml(x.a)}</small></a><button type="button" class="au-ico au-fav${g ? ' on' : ''}" aria-pressed="${g}" aria-label="Guardar ${_escHtml(x.c)}" onclick="auGuardarSonada(${i})">${_auIco('corazon')}</button></div>`; }).join('')}</div>` : ''}
         ${caps.length ? `<h3 class="au-h">Capítulos</h3><div class="au-caps">${caps.map(x=>`<button type="button" onclick="auIrA(${x.s})"><span>${auDur(x.s)}</span>${_escHtml(x.t)}</button>`).join('')}</div>` : ''}
         ${ep && it.desc ? `<h3 class="au-h">Sobre el episodio</h3><p class="au-desc">${_escHtml(it.desc)}</p>` : ''}`;
       sc.scrollTop = pos;

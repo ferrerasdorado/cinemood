@@ -21,6 +21,7 @@
     function radiosEs(){
       return _radioEsP || (_radioEsP = fetch('datos/radios-es.json').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
         .then(j=>j.emisoras.map(e=>({t:'r', id:'es:'+e.i, n:e.n, l:e.l||'', u:e.u, h:e.h||0, g:_RADIO_COM.includes(e.g) ? _comNombre(e.g) : e.g==='Internacional' ? 'Internacional' : 'España', grupo:e.g, w:e.w||'', tdt:e.n, p:e.p||''})))
+        .then(l=>{ window._radioLogos = new Map(l.filter(x=>x.l).map(x=>[_radioClave(x.n), x.l])); return l; })
         .catch(e=>{ _radioEsP = null; throw e; }));
     }
     const _rbCache = new Map();
@@ -31,11 +32,12 @@
       throw err;
     }
     function _paisNombre(c){ try{ return new Intl.DisplayNames(['es'], {type:'region'}).of(c); }catch(e){ return c; } }
-    const _TAG_ES = Object.fromEntries(RADIO_GENEROS.map(([n,t])=>[t,n]));
+    const _TAG_ES = {...Object.fromEntries(RADIO_GENEROS.map(([n,t])=>[t,n])), '60s':'Años 60', '70s':'Años 70', '00s':'Años 2000'};
     function _rbItem(s){
       const tag = String(s.tags||'').split(',').map(x=>x.trim().toLowerCase()).map(x=>_TAG_ES[x]).find(Boolean);
       const n = String(s.name||'').replace(/^[\s_#\-.*|]+|[\s_|]+$/g,'').replace(/\s+/g,' ');
-      return {t:'r', id:'rb:'+s.stationuuid, n:n||'Emisora', l:/^https:/.test(s.favicon||'') ? s.favicon : '', u:String(s.url_resolved||s.url||'').replace(/^http:/,'https:'), h:s.hls?1:0, g:[s.countrycode ? _paisNombre(s.countrycode) : '', tag].filter(Boolean).join(' · '), w:/^https?:/.test(s.homepage||'') ? s.homepage : ''};
+      const nuestro = s.countrycode==='ES' && window._radioLogos?.get(_radioClave(n));   // las españolas conocidas, con su logo bueno
+      return {t:'r', id:'rb:'+s.stationuuid, n:n||'Emisora', l:nuestro || (/^https:/.test(s.favicon||'') ? s.favicon : ''), u:String(s.url_resolved||s.url||'').replace(/^http:/,'https:'), h:s.hls?1:0, g:[s.countrycode ? _paisNombre(s.countrycode) : '', tag].filter(Boolean).join(' · '), w:/^https?:/.test(s.homepage||'') ? s.homepage : ''};
     }
     const _radioClave = n => String(n).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'').replace(/(fm|radio|hd|128|192|320|kbps|mp3|aac)/g,'');
     function _radioUnicas(l){ const v = new Set(); return l.filter(x=>{ const k = _radioClave(x.n)||x.id; if(!x.u || v.has(k)) return false; v.add(k); return true; }); }

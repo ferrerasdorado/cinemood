@@ -1046,6 +1046,8 @@
         else if(accion==='lista') tabIr('milista');
         else if(accion==='cines') abrirEspecial('cines-es');
         else if(accion==='descargas') abrirMisDescargas();
+        else if(accion==='podcasts') abrirPodcastMood();
+        else if(accion==='podcast' && /^\d{1,15}$/.test(params.get('pod')||'')){ abrirPodcastMood(); setTimeout(()=>podAbrir(params.get('pod')), 350); }
         return;
       }
       const id = params.get('id');

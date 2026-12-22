@@ -83,8 +83,14 @@ pantalla de bloqueo y descargas en IndexedDB); `js/radiomood.js` y `js/podcastmo
 - **Podcasts:** directorio de Apple, sin clave. Corta si se le pregunta mucho seguido, por eso se guarda lo ya consultado.
 - **Qué suena, programa y descargas de SER:** función `supabase/functions/audio-info`, que hay que desplegar una vez.
   Sin ella la radio suena igual, pero no dice la canción ni el programa.
-- **En la cuenta** (`user_metadata.cm_audio`, por perfil) van solo los identificadores de emisoras favoritas y podcasts
-  seguidos. Episodios guardados, canciones, progreso y descargas se quedan en cada aparato.
+- **En la cuenta** (por perfil): los identificadores de emisoras favoritas y podcasts seguidos en `user_metadata.cm_audio`; el
+  progreso, los episodios guardados, la cola, las canciones y los gustos en la tabla `mi_audio` (`supabase/audio.sql`, ejecutar
+  una vez). `js/audio-nube.js` sincroniza y `js/audio-fusion.js` decide qué gana (con pruebas). Sin la tabla, todo queda en el
+  aparato. Las descargas nunca salen de él.
+- **Explorar:** portadas, logos y colores de `datos/explora.json`; regenerar de vez en cuando con `python herramientas/explora.py`
+  (necesita Pillow).
+- **Películas y series:** `js/audio-cine.js` elige qué episodios hablan de cada título (con pruebas).
+- **Aviso de episodios nuevos:** `supabase/functions/cinemood-avisos/podcasts.ts`; un aviso al día, solo a quien lo activa.
 - **Portadas y barra propias:** `js/audio-casa.js` y `css/audio-casa.css` (dial, ánimos, recomendaciones, sesión a medida, Catas).
   Dentro de cada una no se ve la barra de CineMood; se sale con la flecha de su portada.
 - **Globo:** `js/radiomundo.js` (canvas, sin librerías) con `datos/mundo.json`, generado con `python herramientas/mundo.py`

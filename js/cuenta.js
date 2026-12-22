@@ -251,10 +251,12 @@
     }
     // ══ AVISOS EN EL MÓVIL (Web Push): episodios de hoy, novedades que te van a encantar y el estreno del finde ══
     const VAPID_PUBLICO = 'BInIGCCADygEMmBV-jFsbqkZV4vjoBmt2Yg6aacYn5Ts6d_MsKhWZLQk7j2uAA2c7XYWgphnU5wx1ZT3GGx7Css';
-    const _avisosTipos = [['episodios','Cuando salga un episodio nuevo de tus series'],['llegadas','Cuando llegue a una plataforma algo que te va a encantar'],['estrenos','Los viernes, el estreno de cine que más encaja contigo']];
+    const _avisosTipos = [['episodios','Cuando salga un episodio nuevo de tus series'],['llegadas','Cuando llegue a una plataforma algo que te va a encantar'],['estrenos','Los viernes, el estreno de cine que más encaja contigo'],['podcasts','Cuando salgan episodios nuevos de los podcasts que sigues']];
     // Aviso de descarga terminada en el NAS: activado salvo que se desactive (se guarda como «sin-descargas»,
     // así las cuentas que ya tenían sus tipos guardados lo reciben sin tener que volver a marcarlo)
     const _AVISO_DESCARGAS = ['descargas','Cuando termine una descarga en el NAS'];
+    const _AVISOS_BASE = ['episodios','llegadas','estrenos'];   // los que vienen activados
+    function _lsPonAvisosPod(on){ try{ on ? localStorage.setItem('cm:avisosPod','1') : localStorage.removeItem('cm:avisosPod'); }catch(e){} }
     const _avisosOn = () => { try{ return localStorage.getItem('cm:avisosOn')==='1'; }catch(e){ return false; } };
     const _esIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
     const _instalada = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true;
@@ -281,11 +283,11 @@
       let sub = null; try{ const reg = await navigator.serviceWorker.getRegistration(); sub = reg ? await reg.pushManager.getSubscription() : null; }catch(e){}
       if(!sub || Notification.permission!=='granted'){
         try{ localStorage.removeItem('cm:avisosOn'); }catch(e){}
-        box.innerHTML = `<p>Te aviso solo de lo que te interesa: cuando sale un episodio de tus series, cuando llega a cualquier plataforma (o solo a las que elijas) algo que le pondrías un 8 o más, y el estreno del finde que más encaja contigo. Como mucho, 3 avisos al día.</p>
+        box.innerHTML = `<p>Te aviso solo de lo que te interesa: cuando sale un episodio de tus series, cuando llega a cualquier plataforma (o solo a las que elijas) algo que le pondrías un 8 o más, y el estreno del finde que más encaja contigo. Como mucho, 3 avisos al día, y uno más con tus podcasts si lo activas.</p>
           ${Notification.permission==='denied' ? '<p><b>Los avisos están bloqueados.</b> Actívalos en Ajustes del iPhone → Notificaciones → CineMood.</p>' : '<button type="button" class="cta-btn" onclick="activarAvisos(this)">Activar avisos</button>'}`;
         return;
       }
-      const perfil = await _avisosPerfilLeer() || {}, tipos = perfil.tipos || _avisosTipos.map(x=>x[0]), plats = perfil.plats || [];
+      const perfil = await _avisosPerfilLeer() || {}, tipos = perfil.tipos || _AVISOS_BASE, plats = perfil.plats || [];
       box.innerHTML = `<div class="avisos-ok">Avisos activados en este móvil</div>
         ${_avisosTipos.map(([k,t])=>`<label class="ml-preferencia"><input type="checkbox" ${tipos.includes(k)?'checked':''} onchange="avisosTipo('${k}', this.checked)"> ${t}</label>`).join('')}
         ${_conNas() ? `<label class="ml-preferencia"><input type="checkbox" ${tipos.includes('sin-descargas')?'':'checked'} onchange="avisosTipo('descargas', this.checked)"> ${_AVISO_DESCARGAS[1]}</label>` : ''}
@@ -312,7 +314,7 @@
       _avisosPintar();
     }
     async function avisosTipo(k, on){
-      const p = await _avisosPerfilLeer() || {}; let t = p.tipos || _avisosTipos.map(x=>x[0]);
+      const p = await _avisosPerfilLeer() || {}; let t = p.tipos || _AVISOS_BASE; if(k==='podcasts') _lsPonAvisosPod(on);
       if(k==='descargas'){ k = 'sin-descargas'; on = !on; }
       t = on ? [...new Set([...t, k])] : t.filter(x=>x!==k);
       try{ await sb.from('push_perfil').upsert({user_id:sesionActual.user.id, tipos:t}, {onConflict:'user_id'}); }catch(e){}

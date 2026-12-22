@@ -1,0 +1,12 @@
+const test = require('node:test'), A = require('node:assert');
+const {cineElegir:C} = require('../js/audio-cine.js');
+let i = 0; const ep = (n, pod, desc, x)=>({id:String(++i), n, pod, podId:'p'+i, d:3000, f:'2026-01-01', gen:'', desc:desc||'Un repaso de la historia, los personajes y el final que nos dejó a todos con la boca abierta.', ...x});
+const nom = (l, info)=>C(l, info).map(x=>x.n);
+const friends = {tit:'Friends', orig:'Friends', anio:'1994', serie:true, dir:['Marta Kauffman'], reparto:['Matthew Perry'], papeles:['Chandler Bing']};
+const origen = {tit:'Origen', orig:'Inception', anio:'2010', serie:false, dir:['Christopher Nolan'], reparto:['Leonardo DiCaprio'], papeles:['Dom Cobb']};
+const padrino = {tit:'El padrino', orig:'The Godfather', anio:'1972', serie:false, dir:['Francis Ford Coppola'], reparto:['Marlon Brando'], papeles:['Vito Corleone']};
+test('series con nombre corriente: fuera los podcasts que se llaman parecido', ()=>A.deepEqual(nom([ep('Serie: Identidad y compromiso | Friends Iglesia','Friends Iglesia'), ep('CLOSE FRIENDS ep. 20 la serie','CLOSE FRIENDS'), ep('🔴 Friends (serie) - Crítica','El Ámbito')], friends), ['🔴 Friends (serie) - Crítica']));
+test('una palabra suelta no basta', ()=>A.deepEqual(nom([ep('El origen de la película perfecta','Cine'), ep('Origen (Inception) - Análisis de la película','Cine')], origen), ['Origen (Inception) - Análisis de la película']));
+test('la segunda parte queda por detrás de la primera', ()=>{ const l = nom([ep('El Padrino Parte 2, la película (Francis Ford Coppola)','A'), ep('El Padrino, la película (Francis Ford Coppola)','B')], padrino); A.equal(l[0], 'El Padrino, la película (Francis Ford Coppola)'); });
+test('solo en español', ()=>A.deepEqual(nom([ep('O Padrinho e El padrino: o filme','Só Cinema','Uma análise do filme com os personagens da série que você não pode perder, não é?')], padrino), []));
+test('«antes de verla» solo si dice que no destripa', ()=>{ const l = C([ep('El padrino, la película: crítica SIN SPOILERS','A'), ep('El padrino, la película: sin spoilers y con spoilers','B')], padrino); A.deepEqual(l.map(x=>x.antes).sort(), [0,1]); });
