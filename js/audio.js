@@ -281,13 +281,38 @@
       if(cambia){ _auPintar(); _auSesion(); }
       if(c && !('arte' in n)){
         n.arte = '';
-        try{ const r = await auApple('search', {media:'music', entity:'song', limit:1, country:'ES', term:`${c.artista.split(',')[0]} ${c.cancion}`}, 864e5); const s = r.results?.[0];
-          const N = x=>String(x||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
-          if(s && AU.ahora===n && (N(s.trackName).includes(N(c.cancion).slice(0,8)) || N(c.cancion).includes(N(s.trackName).slice(0,8)))){ n.arte = String(s.artworkUrl100||'').replace('100x100','600x600'); n.album = s.collectionName||''; n.musica = /^https:\/\/(music|itunes)\.apple\.com\//.test(s.trackViewUrl||'') ? s.trackViewUrl : ''; { const h = auLeer('sonado', []); if(h[0]?.c===c.cancion){ h[0].l = n.arte; h[0].u = n.musica; auGuardar('sonado', h); } } _auPintar(); _auSesion(); } }catch(e){}
+        let m = null; try{ m = await auMusicaBuscar(c.artista, c.cancion); }catch(e){}
+        const y = AU.ahora; if(!y || y.cancion!==c.cancion || y.artista!==c.artista) return;
+        y.musica = m ? musicaEnlace(m) : '';
+        if(m){ y.arte = _auCaratula(m); y.album = m.collectionName||''; const h = auLeer('sonado', []); if(h[0]?.c===c.cancion){ h[0].l = y.arte; h[0].u = y.musica; auGuardar('sonado', h); } }
+        _auPintar(); _auSesion();
       }
     }
-    // Apple Music: la canción exacta si Apple la ha reconocido; si no, su búsqueda
-    function auMusicaUrl(x){ return x.u || 'https://music.apple.com/es/search?term='+encodeURIComponent(`${x.a} ${x.c}`); }
+    // Apple Music: enlace a la canción exacta (js/audio-musica.js). La app del iPhone no hace caso a los enlaces de
+    // búsqueda, se abre vacía: si Apple no reconoce la canción, se copia el título para pegarlo en su buscador.
+    const _auCaratula = m => String(m.artworkUrl100||'').replace('100x100','600x600');
+    async function auMusicaBuscar(a, c){
+      for(const term of musicaBusquedas(a, c)){ const m = musicaElegir((await auApple('search', {media:'music', entity:'song', limit:25, country:'ES', term}, 864e5)).results, a, c); if(m) return m; }
+      return null;
+    }
+    function auMusicaAttrs(x){
+      const t = `${x.a} ${x.c}`;
+      return x.u ? `href="${_escHtml(x.u)}" target="_blank" rel="noopener"`
+        : `href="https://music.apple.com/es/search?term=${_escHtml(encodeURIComponent(t))}" target="_blank" rel="noopener" data-t="${_escHtml(t)}" onclick="auMusicaCopiar(this.dataset.t)"`;
+    }
+    function auMusicaCopiar(t){ try{ navigator.clipboard.writeText(t).then(()=>_aviso('Apple no da el enlace de esta canción. Título copiado: pégalo en el buscador de Apple Music.'), ()=>{}); }catch(e){} }
+    // Las que se guardaron sin enlace se buscan al enseñarlas, una vez por sesión
+    const _auMusicaVistas = new Set();
+    async function auMusicaCompletar(clave, l, pintar){
+      const id = x=>x.a+'|'+x.c, faltan = l.filter(x=>!x.u && x.a && x.c && !_auMusicaVistas.has(id(x))).slice(0,8); if(!faltan.length) return;
+      faltan.forEach(x=>_auMusicaVistas.add(id(x))); let hay = false;
+      for(const x of faltan){
+        let m; try{ m = await auMusicaBuscar(x.a, x.c); }catch(e){ faltan.forEach(y=>_auMusicaVistas.delete(id(y))); break; }
+        if(!m) continue;
+        const g = auLeer(clave, []); g.forEach(y=>{ if(id(y)===id(x) && !y.u){ y.u = musicaEnlace(m); y.l = y.l || _auCaratula(m); hay = true; } }); auGuardar(clave, g);
+      }
+      if(hay) pintar();
+    }
     function auGuardarSonada(i){
       const x = (window._auSonadas||[])[i]; if(!x) return; const l = auLeer('canciones', []), k = l.findIndex(y=>y.c===x.c && y.a===x.a);
       if(k>=0) l.splice(k,1); else l.unshift({c:x.c, a:x.a, l:x.l||'', u:x.u||'', e:x.e, t:Date.now()}); auGuardar('canciones', l.slice(0,500)); _aviso(k>=0 ? 'Canción quitada de tu lista.' : 'Canción guardada en RadioMood.'); _auPintar();
@@ -391,6 +416,7 @@
       const guardada = a.cancion && auLeer('canciones', []).some(x=>x.c===a.cancion && x.a===a.artista);
       const ya = Date.now()/1000, enCola = auLeer('cola', []).length;
       const caps = ep ? podCapitulos(it.desc) : [], sonadas = window._auSonadas = ep ? [] : auLeer('sonado', []).filter(x=>x.id===it.id && !(x.c===a.cancion && Date.now()-x.t<6e5)).slice(0,8);
+      if(sonadas.length) auMusicaCompletar('sonado', sonadas, _auPintar);
       const arteK = String(arte||'')+it.id, ar = document.getElementById('au-full-arte');
       if(ar.dataset.k!==arteK){ ar.dataset.k = arteK; ar.innerHTML = `<span class="au-aro" aria-hidden="true"><i></i><i></i><i></i></span>${auArte({...it, l:arte}, 'grande')}`; }
       sc.classList.toggle('late', AU.estado==='suena'); sc.classList.toggle('es-ep', ep);
@@ -409,10 +435,10 @@
         <div class="au-extras">
           <button type="button" onclick="auAbrirTemp()" id="au-temp"></button>
           ${ep ? `<button type="button" onclick="auAbrirVel()"><b class="au-vel">${String(AU.vel).replace('.',',')}×</b><span>Velocidad</span></button><button type="button" onclick="auAbrirCola()">${_auIco('cola')}<span>Cola${enCola ? ' · '+enCola : ''}</span></button><button type="button" data-bajar="${_escHtml(String(it.id))}" data-txt="1" onclick="auBajar1(AU.item)"></button>`
-            : `<button type="button" onclick="auGuardarCancion()"${a.cancion ? '' : ' disabled'} class="${guardada ? 'on' : ''}">${_auIco('nota')}<span>${guardada ? 'Guardada' : 'Guardar canción'}</span></button>${a.cancion ? `<a href="${_escHtml(auMusicaUrl({u:a.musica, a:a.artista, c:a.cancion}))}" target="_blank" rel="noopener">${_auIco('fuera')}<span>Apple Music</span></a>` : ''}`}
+            : `<button type="button" onclick="auGuardarCancion()"${a.cancion ? '' : ' disabled'} class="${guardada ? 'on' : ''}">${_auIco('nota')}<span>${guardada ? 'Guardada' : 'Guardar canción'}</span></button>${a.cancion ? `${a.musica===undefined ? `<button type="button" disabled>${_auIco('fuera')}<span>Buscando…</span></button>` : `<a ${auMusicaAttrs({u:a.musica, a:a.artista, c:a.cancion})}>${_auIco('fuera')}<span>Apple Music</span></a>`}` : ''}`}
           <button type="button" onclick="auCompartir()">${_auIco('compartir')}<span>Compartir</span></button>
         </div>
-        ${sonadas.length ? `<h3 class="au-h">Ha sonado</h3><div class="au-sonado">${sonadas.map((x,i)=>{ const g = auLeer('canciones', []).some(y=>y.c===x.c && y.a===x.a); return `<div><time>${new Date(x.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</time><a href="${_escHtml(auMusicaUrl(x))}" target="_blank" rel="noopener" aria-label="Abrir ${_escHtml(x.c)} en Apple Music"><b>${_escHtml(x.c)}</b><small>${_escHtml(x.a)}</small></a><button type="button" class="au-ico au-fav${g ? ' on' : ''}" aria-pressed="${g}" aria-label="Guardar ${_escHtml(x.c)}" onclick="auGuardarSonada(${i})">${_auIco('corazon')}</button></div>`; }).join('')}</div>` : ''}
+        ${sonadas.length ? `<h3 class="au-h">Ha sonado</h3><div class="au-sonado">${sonadas.map((x,i)=>{ const g = auLeer('canciones', []).some(y=>y.c===x.c && y.a===x.a); return `<div><time>${new Date(x.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</time><a ${auMusicaAttrs(x)} aria-label="Abrir ${_escHtml(x.c)} en Apple Music"><b>${_escHtml(x.c)}</b><small>${_escHtml(x.a)}</small></a><button type="button" class="au-ico au-fav${g ? ' on' : ''}" aria-pressed="${g}" aria-label="Guardar ${_escHtml(x.c)}" onclick="auGuardarSonada(${i})">${_auIco('corazon')}</button></div>`; }).join('')}</div>` : ''}
         ${caps.length ? `<h3 class="au-h">Capítulos</h3><div class="au-caps">${caps.map(x=>`<button type="button" onclick="auIrA(${x.s})"><span>${auDur(x.s)}</span>${_escHtml(x.t)}</button>`).join('')}</div>` : ''}
         ${ep && it.desc ? `<h3 class="au-h">Sobre el episodio</h3><p class="au-desc">${_escHtml(it.desc)}</p>` : ''}`;
       sc.scrollTop = pos;

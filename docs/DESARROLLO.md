@@ -89,6 +89,7 @@ pantalla de bloqueo y descargas en IndexedDB); `js/radiomood.js` y `js/podcastmo
   aparato. Las descargas nunca salen de él.
 - **Explorar:** portadas, logos y colores de `datos/explora.json`; regenerar de vez en cuando con `python herramientas/explora.py`
   (necesita Pillow).
+- **Apple Music:** `js/audio-musica.js` elige la canción exacta (con pruebas). Los enlaces de búsqueda no sirven: la app del iPhone se abre vacía.
 - **Películas y series:** `js/audio-cine.js` elige qué episodios hablan de cada título (con pruebas).
 - **Aviso de episodios nuevos:** `supabase/functions/cinemood-avisos/podcasts.ts`; un aviso al día, solo a quien lo activa.
 - **Portadas y barra propias:** `js/audio-casa.js` y `css/audio-casa.css` (dial, ánimos, recomendaciones, sesión a medida, Catas).
