@@ -100,6 +100,7 @@
       for(const [id,cerrar] of [['video-visor',()=>cerrarVideo()],['juntos-hoja',()=>cerrarJuntos()],['galeria-visor',()=>cerrarGaleria()],['feed-overlay',()=>cerrarFeedTrailers()],['col-overlay',()=>cerrarColOverlay()],['maraton-overlay',()=>cerrarMaraton()]]){
         const el = vis(id); if(el) return {el, cerrar};
       }
+      if(document.getElementById('au-full')?.classList.contains('activo')) return {el:document.getElementById('au-full'), cerrar:auCerrarGrande};   // reproductor de audio (js/audio.js)
       return null;
     }
     // Pestañas de abajo: el historial se queda en «Inicio → pestaña», así «atrás» no recorre todo lo que has visitado

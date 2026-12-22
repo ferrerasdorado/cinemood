@@ -225,7 +225,7 @@
       };
       window._navCapaGuarda = { consumir(){ if(guarda){ guarda = false; return true; } return false; }, ignorar(){ if(ignorar){ ignorar = false; return true; } return false; } };
       let t = null; const obs = new MutationObserver(()=>{ clearTimeout(t); t = setTimeout(revisar, 60); });
-      ['visor','fuentes-modal','video-visor','lp-menu','juntos-hoja','galeria-visor','feed-overlay','col-overlay','maraton-overlay','propina-overlay'].forEach(id=>{
+      ['visor','au-full','fuentes-modal','video-visor','lp-menu','juntos-hoja','galeria-visor','feed-overlay','col-overlay','maraton-overlay','propina-overlay'].forEach(id=>{
         const el = document.getElementById(id); if(el) obs.observe(el, {attributes:true, attributeFilter:['class','style']}); });
       obs.observe(document.body, {childList:true});   // los diálogos se añaden al final de la página
     })();

@@ -73,6 +73,24 @@ segunda. Con eso se clasifica cada torrent (`_fteTipoTorrent` en `js/fuentes.js`
 - Géneros de series que TMDB no traduce («Action & Adventure»…) se traducen al recibirlos (`js/app.js`).
 - Contraste mínimo de 4,5 en textos, en modo claro y oscuro.
 
+## RadioMood y PodcastMood
+
+Se entra desde «Tú». `js/audio.js` es el reproductor común (mini, pantalla completa, temporizador, cola, velocidad,
+pantalla de bloqueo y descargas en IndexedDB); `js/radiomood.js` y `js/podcastmood.js`, las pantallas; `css/audio.css`, el estilo.
+
+- **Emisoras españolas:** `datos/radios-es.json`, generado con `python herramientas/radios-es.py` desde TDTChannels
+  (prueba cada una y quita las que no responden; conviene repetirlo cada cierto tiempo). **Del mundo:** Radio Browser.
+- **Podcasts:** directorio de Apple, sin clave. Corta si se le pregunta mucho seguido, por eso se guarda lo ya consultado.
+- **Qué suena, programa y descargas de SER:** función `supabase/functions/audio-info`, que hay que desplegar una vez.
+  Sin ella la radio suena igual, pero no dice la canción ni el programa.
+- **En la cuenta** (`user_metadata.cm_audio`, por perfil) van solo los identificadores de emisoras favoritas y podcasts
+  seguidos. Episodios guardados, canciones, progreso y descargas se quedan en cada aparato.
+- **Portadas y barra propias:** `js/audio-casa.js` y `css/audio-casa.css` (dial, ánimos, recomendaciones, sesión a medida, Catas).
+  Dentro de cada una no se ve la barra de CineMood; se sale con la flecha de su portada.
+- **Globo:** `js/radiomundo.js` (canvas, sin librerías) con `datos/mundo.json`, generado con `python herramientas/mundo.py`
+  (costas de Natural Earth y posiciones de Radio Browser). Las emisoras de cada sitio se piden en directo.
+- **Probar en el ordenador, con todo:** `node herramientas/servidor-local.mjs` (Node 24) → http://localhost:8842
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.

@@ -162,7 +162,7 @@
         <span class="video-n">${_escHtml(v.nombre)}</span></button>`).join('')}</div>`;
     }
     function abrirVideo(i){
-      const v = (window._videosFicha||[])[i]; if(!v) return;
+      const v = (window._videosFicha||[])[i]; if(!v) return; auPausar();
       let o = document.getElementById('video-visor');
       if(!o){ o = document.createElement('div'); o.id = 'video-visor'; o.className = 'video-visor'; o.setAttribute('role','dialog'); o.onclick = e=>{ if(e.target===o) cerrarVideo(); }; document.body.appendChild(o); }
       o.innerHTML = `<div class="video-caja"><div class="video-cab"><span><b>${_escHtml(v.tipo)}</b>${v.nombre ? ' · '+_escHtml(v.nombre) : ''}</span><button type="button" onclick="cerrarVideo()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
