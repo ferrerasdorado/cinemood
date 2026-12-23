@@ -35,7 +35,91 @@
     }
     const _libDe = m=>({id:String(m.id), n:String(m.name||''), a:String(m.autor||''), l:/^https:/.test(m.poster||'') ? m.poster : '', y:m.anio||0});
     async function libCatalogo(cat, extra){ const q = Object.entries(extra||{}).filter(x=>x[1]).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'), j = await _libJson(`/catalog/libro/${cat}${q ? '/'+q : ''}.json`); return {l:_libApuntar((j.metas||[]).map(_libDe)), sig:j.siguiente||0}; }
-    function libFuentes(id){ const p = _libJson(`/stream/libro/${encodeURIComponent(id)}.json`); p.then(j=>{ if(j.fallos?.length) _libC.delete(`/stream/libro/${encodeURIComponent(id)}.json`); }).catch(()=>{}); return p; }
+    let _libWorker, _libSec = 0;
+    function _libEpl(x){
+      return new Promise((ok,mal)=>{
+        const w = _libWorker ||= new Worker('js/libros-epl.js'), serial = ++_libSec;
+        const fin = filas=>{
+          clearTimeout(reloj);
+          w.removeEventListener('message', recibir);
+          w.removeEventListener('error', fallo);
+          filas ? ok(filas) : mal(Error('ePubLibre'));
+        };
+        const recibir = ({data})=>{ if(data.serial===serial) fin(data.encontrados); };
+        const fallo = ()=>{ if(_libWorker===w){ w.terminate(); _libWorker=null; } fin(); };
+        const reloj = setTimeout(fallo, 18000);
+        w.addEventListener('message', recibir);
+        w.addEventListener('error', fallo);
+        w.postMessage({serial,n:x.n,a:x.a});
+      });
+    }
+    const _libCatalogos = ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive'];
+    const _libPuede = f=>!f.infoHash || !!_adbClaveTorrents();
+    async function libFuentes(id){
+      const [base,epl] = await Promise.allSettled([_libOriginal(id),_libEpl(_libReg.get(id))]);
+      const d = base.status==='fulfilled' ? base.value : {fallos:_libCatalogos.slice(1)};
+      const fallos = [...(d.fallos||[])];
+      if(epl.status==='rejected') fallos.push('ePubLibre');
+      const streams = [...(epl.value||[]),...(d.streams||[])];
+      // Preferir el archivo directo a igualdad de idioma, formato y calidad.
+      const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
+      streams.sort((a,b)=>puntos(b)-puntos(a));
+      return {...d,streams,fallos};
+    }
+    function _libResumen(d){
+      return '<h3 class="au-h">Catálogos</h3><div class="au-ops">'+_libCatalogos.map(nombre=>{
+        const cantidad = d.streams.filter(f=>f.fuente===nombre).length;
+        const estado = d.fallos.includes(nombre) ? 'Sin respuesta' : cantidad ? cantidad+(cantidad===1?' edición':' ediciones') : 'Sin coincidencias';
+        return '<div class="au-op">'+nombre+'<small>'+estado+'</small></div>';
+      }).join('')+'</div><p class="lib-nota">ePubLibre · Índice archivado de Armarius. Los torrents se procesan con AllDebrid al descargar. Usa solo ediciones que puedas descargar con permiso.</p>';
+    }
+    async function _libTorrent(f,est,id){
+      const signal = est.corte.signal;
+      if(!/^[a-f0-9]{40}$/i.test(f.infoHash) || !_adbClaveTorrents()) throw Error('clave');
+      const pedir = async (ruta,p)=>{
+        signal.throwIfAborted();
+        const version = ['/magnet/status','/magnet/files'].includes(ruta) ? 'v4.1' : 'v4';
+        const r = await fetch('https://api.alldebrid.com/'+version+ruta+'?agent=cinemood',{
+          method:'POST',signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+          headers:{Authorization:'Bearer '+_adbClaveTorrents()},body:new URLSearchParams(p)
+        });
+        const j = await r.json();
+        if(!r.ok || j.status!=='success') throw Error('torrent');
+        const d = j.data;
+        signal.throwIfAborted();
+        return d;
+      };
+      est.fase='AllDebrid'; _libPintarB(id);
+      const m = (await pedir('/magnet/upload',{'magnets[]':f.infoHash})).magnets?.[0];
+      if(!m?.id || m.error) throw Error('torrent');
+      const mid = String(m.id), limite = Date.now()+120000;
+      while(!m.ready){
+        if(Date.now()>limite) throw Error('espera');
+        await new Promise(ok=>setTimeout(ok,2500));
+        const {magnets} = await pedir('/magnet/status',{});
+        const s = Array.isArray(magnets) ? magnets.find(x=>String(x.id)===mid) : magnets;
+        if(!s || s.statusCode>4) throw Error('torrent');
+        if(+s.statusCode===4) break;
+        est.fase='Torrent'+(s.size && s.downloaded ? ' '+Math.floor(100*s.downloaded/s.size)+' %' : '');
+        _libPintarB(id);
+      }
+      const fs = await pedir('/magnet/files',{'id[]':mid}), epubs=[];
+      function recorrer(lista){
+        for(const x of lista||[]){
+          if(Array.isArray(x.e)) recorrer(x.e);
+          else if(x.l && /\.epub$/i.test(x.n)) epubs.push(x);
+        }
+      }
+      recorrer(fs.magnets?.[0]?.files);
+      if(epubs.length!==1 || epubs[0].s>100*1024*1024) throw Error('epub');
+      const {link} = await pedir('/link/unlock',{link:epubs[0].l});
+      if(!/^https:\/\//i.test(link)) throw Error('enlace');
+      est.fase=''; _libPintarB(id);
+      const r = await fetch(link,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!r.ok || !r.body) throw Error('enlace');
+      return r;
+    }
+    function _libOriginal(id){ const p = _libJson(`/stream/libro/${encodeURIComponent(id)}.json`); p.then(j=>{ if(j.fallos?.length) _libC.delete(`/stream/libro/${encodeURIComponent(id)}.json`); }).catch(()=>{}); return p; }
     const _libTam = b=>!b ? '' : b<1048576 ? Math.max(1, Math.round(b/1024))+' KB' : (b/1048576).toFixed(1).replace('.',',')+' MB';
 
     // ══ DESCARGAS: el archivo se queda en este aparato ═══════════════════
@@ -44,8 +128,8 @@
     async function _libDbHacer(modo, f){ const db = await _libDb(); return new Promise((ok, mal)=>{ const tx = db.transaction('libros', modo), r = f(tx.objectStore('libros')); tx.oncomplete = ()=>ok(r && r.result); tx.onerror = tx.onabort = ()=>mal(tx.error); }); }
     const _libClave = id=>_lsPerfil('')+id;
     async function libDescargas(){ try{ const l = (await _libDbHacer('readonly', s=>s.getAll())||[]).filter(x=>x.de===_lsPerfil('')); _libBajados.clear(); l.forEach(x=>_libBajados.set(x.libro.id, x)); return l.sort((a,b)=>b.t-a.t); }catch(e){ return []; } }
-    // La fuente que se elige sola: la primera en español que no sea escaneada
-    const _libMejor = l=>(l||[]).find(f=>f.idioma==='Español' && !f.escaneado);
+    // La fuente que se elige sola: la mejor edición en español que se pueda descargar
+    const _libMejor = l=>(l||[]).find(f=>f.idioma==='Español' && _libPuede(f));
 
     // Tocar el botón de un libro: lo baja y lo manda a Libros; si no hay una fuente clara, enseña el panel
     async function libTocar(id){
@@ -55,6 +139,7 @@
       const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _libPintarB(id);
       // Los de «Al momento» ya se sabe que están en Gutenberg y en español: directos, sin preguntar a las tres webs
       let f = null; const g = /^gut:(\d+)$/.exec(id); if(g) f = {fuente:'Project Gutenberg', formato:'EPUB', idioma:'Español', bytes:0, archivo:'/archivo/gutenberg/'+g[1]}; else try{ f = _libMejor((await libFuentes(id)).streams); }catch(e){}
+      if(_libBajando.get(id)!==est) return;
       if(est.corte.signal.aborted || !f){ _libBajando.delete(id); _libPintarB(id); if(!est.corte.signal.aborted) libPanel(id); return; }
       await _libBajar(x, f, est);
     }
@@ -63,18 +148,21 @@
       _libBajando.get(id)?.corte.abort(); const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _fhCerrar('lib-hoja'); _libPintarB(id); await _libBajar(x, f, est);
     }
     async function _libBajar(x, f, est){
-      const id = x.id; let bien = false;
+      const id = x.id, perfil = _lsPerfil(''); let bien = false;
       try{
         navigator.storage?.persist?.().catch(()=>{});
-        const r = await _libPedir(f.archivo, est.corte.signal), total = Number(r.headers.get('content-length')) || f.bytes || 0, lector = r.body.getReader(), trozos = []; let n = 0, t = 0;
-        for(;;){ const {value, done} = await lector.read(); if(done) break; trozos.push(value); n += value.length; est.n = n; est.p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(Date.now()-t>120){ t = Date.now(); _libPintarB(id); } }
+        const r = f.infoHash ? await _libTorrent(f,est,id) : await _libPedir(f.archivo, est.corte.signal), total = Number(r.headers.get('content-length')) || f.bytes || 0, lector = r.body.getReader(), trozos = []; let n = 0, t = 0;
+        for(;;){ const {value, done} = await lector.read(); if(done) break; if(f.infoHash && n+value.length>100*1024*1024){ await lector.cancel(); throw Error('epub'); } trozos.push(value); n += value.length; est.n = n; est.p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(Date.now()-t>120){ t = Date.now(); _libPintarB(id); } }
         const pdf = f.formato==='PDF', blob = new Blob(trozos, {type: pdf ? 'application/pdf' : 'application/epub+zip'}), ini = await blob.slice(0,4).text();
+        if(f.infoHash && !(await blob.slice(0,256).text()).includes('application/epub+zip')) throw Error('roto');
         if(n<500 || !(pdf ? ini.startsWith('%PDF') : ini.startsWith('PK'))) throw new Error('roto');
         const nombre = [x.n, x.a].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0,110)+(pdf ? '.pdf' : '.epub');
-        const d = {k:_libClave(id), de:_lsPerfil(''), libro:x, fuente:f.fuente, formato:f.formato, idioma:f.idioma, nombre, blob, tam:n, t:Date.now()};
+        if(_lsPerfil('')!==perfil) throw new DOMException('Perfil cambiado','AbortError');
+        const d = {k:_libClave(id), de:perfil, libro:x, fuente:f.fuente, formato:f.formato, idioma:f.idioma, nombre, blob, tam:n, t:Date.now()};
         if(_libBajando.get(id)!==est) return;
-        _libBajados.set(id, d); bien = true; await _libDbHacer('readwrite', s=>s.put(d)).catch(e=>{ if(e?.name==='QuotaExceededError') _aviso('No queda espacio para guardarlo en CineMood, pero puedes mandarlo a Libros ahora.', true); });
-      }catch(e){ if(e.name!=='AbortError' && _libBajando.get(id)===est) _aviso(navigator.onLine===false ? 'Sin conexión.' : e.message==='roto' ? 'Ese archivo no está bien. Prueba con otra fuente.' : 'La descarga se ha cortado. Prueba otra vez o elige otra fuente.', true); }
+        est.corte.signal.throwIfAborted();
+        _libBajados.set(id, d); bien = true; await _libDbHacer('readwrite', s=>s.put(d)).catch(e=>{ if(e?.name==='QuotaExceededError') _aviso('No queda espacio para guardarlo en CineMood, pero puedes guardar el archivo ahora.', true); });
+      }catch(e){ if(e.name!=='AbortError' && _libBajando.get(id)===est) _aviso(navigator.onLine===false ? 'Sin conexión.' : e.message==='espera' ? 'El torrent sigue en AllDebrid. Vuelve a intentarlo más tarde.' : e.message==='epub' ? 'Se necesita un único EPUB de hasta 100 MB.' : e.message==='torrent' ? 'AllDebrid no ha podido preparar el torrent. Comprueba tu cuenta o elige otra fuente.' : e.message==='roto' ? 'Ese archivo no está bien. Prueba con otra fuente.' : 'La descarga se ha cortado. Prueba otra vez o elige otra fuente.', true); }
       if(_libBajando.get(id)===est) _libBajando.delete(id); _libPintarB(id); if(!bien) return;
       libMiosPintar(); libEnviar(id, true);
     }
@@ -94,7 +182,7 @@
     function _libListo(d){
       const i = _escHtml(d.libro.id);
       _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(d.libro)}<div><b>${_escHtml(d.libro.n)}</b><small>${[d.libro.a, d.formato, _libTam(d.tam), d.fuente].filter(Boolean).map(_escHtml).join(' · ')}</small></div></div>
-        <button type="button" class="cta-btn ep-play" onclick="libEnviar('${i}')">Abrir en Libros</button><p class="lib-nota">Se abre el menú de compartir: toca Libros y se queda en tu biblioteca.</p>`, 'au-alta', {tit:'Descargado', ico:_AUI.hecho, color:'#3ecf8e'});
+        <button type="button" class="cta-btn ep-play" onclick="libEnviar('${i}')">Abrir o compartir</button><p class="lib-nota">Elige tu lector favorito o guarda el archivo en el dispositivo.</p>`, 'au-alta', {tit:'Descargado', ico:_AUI.hecho, color:'#3ecf8e'});
     }
     async function libBorrar(id){
       const d = _libBajados.get(id); if(!d || !await _confirmar(`¿Quitar «${d.libro.n}» de tus descargas? Si ya está en Libros, allí se queda.`, {aceptar:'Quitar', peligro:true})) return;
@@ -102,8 +190,8 @@
     }
     // El botón, igual en todas partes
     function _libBTxt(id){
-      const b = _libBajando.get(id); if(b) return `${_auIco('x')}${b.p ? b.p+' %' : b.n ? _libTam(b.n) : 'Buscando'}`;
-      return _libBajados.has(id) ? `${_auIco('libro')}${_libMovil() ? 'Abrir en Libros' : 'Guardar archivo'}` : `${_auIco('bajar')}Descargar`;
+      const b = _libBajando.get(id); if(b) return `${_auIco('x')}${b.p ? b.p+' %' : b.n ? _libTam(b.n) : b.fase || 'Buscando'}`;
+      return _libBajados.has(id) ? `${_auIco('libro')}${_libMovil() ? 'Abrir o compartir' : 'Guardar archivo'}` : `${_auIco('bajar')}Descargar`;
     }
     const libBoton = (id, clase)=>`<button type="button" class="${clase} lib-b" data-lib-b="${_escHtml(id)}" onclick="event.stopPropagation();libTocar('${_escHtml(id)}')"><span>${_libBTxt(id)}</span></button>`;
     function _libPintarB(id){ document.querySelectorAll(`[data-lib-b="${CSS.escape(id)}"]`).forEach(b=>{ b.firstElementChild.innerHTML = _libBTxt(id); b.setAttribute('aria-label', _libBajando.has(id) ? 'Cancelar la descarga' : b.textContent); }); }
@@ -111,7 +199,7 @@
     // ══ PANEL DE FUENTES: el mismo que el de las películas ═══════════════
     async function libPanel(id){
       const x = _libReg.get(id); if(!x) return; const P = window._libPan = {id, d:null, f:'todas'};
-      _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(x)}<div><b>${_escHtml(x.n)}</b><small>${_escHtml([x.a, x.y>0 ? x.y : ''].filter(Boolean).join(' · '))}</small></div></div><div id="lib-pan"><div class="fte-cargando" role="status"><span class="fte-spin" aria-hidden="true"></span><span>Buscando en Gutenberg, Wikisource e Internet Archive</span></div></div>`, 'au-alta', {tit:'Elegir fuente', ico:_AUI.libro, color:'#3ecf8e'});
+      _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(x)}<div><b>${_escHtml(x.n)}</b><small>${_escHtml([x.a, x.y>0 ? x.y : ''].filter(Boolean).join(' · '))}</small></div></div><div id="lib-pan"><div class="fte-cargando" role="status"><span class="fte-spin" aria-hidden="true"></span><span>Buscando en ePubLibre, Gutenberg, Wikisource e Internet Archive</span></div></div>`, 'au-alta', {tit:'Elegir fuente', ico:_AUI.libro, color:'#3ecf8e'});
       try{ const d = await libFuentes(id); if(window._libPan!==P) return; P.d = d; _libPanPintar(); }
       catch(e){ if(window._libPan===P) document.getElementById('lib-pan').innerHTML = _auFallo(e, `libPanel('${_escHtml(id)}')`); }
     }
@@ -119,9 +207,12 @@
       const P = window._libPan, el = document.getElementById('lib-pan'); if(!P?.d || !el) return; const l = P.d.streams||[], i = _escHtml(P.id);
       const F = [['todas','Todas',()=>true],['es','Español',f=>f.idioma==='Español'],['EPUB','EPUB',f=>f.formato==='EPUB'],['PDF','PDF',f=>f.formato==='PDF']].map(([k,n,t])=>[k,n,t,l.filter(t).length]).filter(x=>x[3] && (x[0]==='todas' || x[3]<l.length));
       const pasa = (F.find(x=>x[0]===P.f)||[0,0,()=>true])[2], mejor = _libMejor(l);
-      el.innerHTML = (l.length ? `${F.length>1 ? `<div class="fte-chips lib-chips" role="group" aria-label="Filtrar">${F.map(([k,n,,c])=>`<button type="button" class="fte-chip${k===P.f ? ' on' : ''}" aria-pressed="${k===P.f}" onclick="window._libPan.f='${k}';_libPanPintar()">${n} ${c}</button>`).join('')}</div>` : ''}<div class="lib-fuentes">${l.map((f,k)=>pasa(f) ? `<article class="fte-card${f===mejor ? ' mejor' : ''}"><div class="fte-tags">${f===mejor ? '<span class="fte-tag ok">Recomendada</span>' : ''}<span class="fte-tag q">${_escHtml(f.formato)}</span><span class="fte-tag${f.idioma==='Español' ? ' es' : ''}">${_escHtml(f.idioma)}</span>${f.bytes ? `<span class="fte-tag">${_libTam(f.bytes)}</span>` : ''}${f.escaneado ? '<span class="fte-tag">Escaneado</span>' : ''}</div><h4 class="fte-card-tit">${_escHtml(f.titulo)}</h4><p class="fte-card-origen">${_escHtml(f.fuente)}</p><div class="fte-card-acc"><button type="button" class="cta-btn" onclick="libBajarFuente('${i}',${k})">Descargar</button>${/^https:/.test(f.web||'') ? `<a class="lib-web" href="${_escHtml(f.web)}" target="_blank" rel="noopener">Ver en la web</a>` : ''}</div></article>` : '').join('')}</div>` : `<p class="au-vacio">No hay una edición libre de este libro. Puedes comprarlo o pedirlo prestado.</p>`)
+      el.innerHTML = _libResumen(P.d) + (l.length ? `${F.length>1 ? `<div class="fte-chips lib-chips" role="group" aria-label="Filtrar">${F.map(([k,n,,c])=>`<button type="button" class="fte-chip${k===P.f ? ' on' : ''}" aria-pressed="${k===P.f}" onclick="window._libPan.f='${k}';_libPanPintar()">${n} ${c}</button>`).join('')}</div>` : ''}<div class="lib-fuentes">${l.map((f,k)=>pasa(f) ? `<article class="fte-card${f===mejor ? ' mejor' : ''}"><div class="fte-tags">${f===mejor ? '<span class="fte-tag ok">Recomendada</span>' : ''}<span class="fte-tag q">${_escHtml(f.formato)}</span><span class="fte-tag${f.idioma==='Español' ? ' es' : ''}">${_escHtml(f.idioma)}</span>${f.bytes ? `<span class="fte-tag">${_libTam(f.bytes)}</span>` : ''}${f.escaneado ? '<span class="fte-tag">Escaneado</span>' : ''}</div><h4 class="fte-card-tit">${_escHtml(f.titulo)}</h4><p class="fte-card-origen">${_escHtml(f.fuente)}${f.infoHash ? ' · Torrent · AllDebrid' : ''}</p><div class="fte-card-acc">${_libPuede(f) ? `<button type="button" class="cta-btn" onclick="libBajarFuente('${i}',${k})">Descargar</button>` : '<span>Configura AllDebrid en Tú → Mis vídeos</span>'}${/^https:/.test(f.web||'') ? `<a class="lib-web" href="${_escHtml(f.web)}" target="_blank" rel="noopener">Ver en la web</a>` : ''}</div></article>` : '').join('')}</div>` : `<p class="au-vacio">No se ha encontrado ninguna descarga.</p>`)
         + (P.d.fallos?.length ? `<p class="lib-nota">Sin respuesta de ${_escHtml(P.d.fallos.join(' y '))}. <button type="button" class="au-todo" onclick="libPanel('${i}')">Reintentar</button></p>` : '')
-        + `<h3 class="au-h">Comprar o pedir prestado</h3><div class="au-ops">${(P.d.enlaces||[]).filter(e=>/^https:/.test(e.url)).map(e=>`<a class="au-op" href="${_escHtml(e.url)}" target="_blank" rel="noopener">${_escHtml(e.donde)}<small>${_escHtml(e.texto)} ›</small></a>`).join('')}</div>`;
+        + `<h3 class="au-h">Otros catálogos en español</h3><div class="au-ops">
+          <a class="au-op" href="https://www.elejandria.com/" target="_blank" rel="noopener">Elejandría<small>Buscar en su web ↗</small></a>
+          <a class="au-op" href="https://bnedigital.bne.es/" target="_blank" rel="noopener">Biblioteca Nacional de España<small>Buscar en su web ↗</small></a>
+        </div><h3 class="au-h">Préstamo</h3><div class="au-ops">${(P.d.enlaces||[]).filter(e=>e.tipo==='prestamo' && /^https:/.test(e.url)).map(e=>`<a class="au-op" href="${_escHtml(e.url)}" target="_blank" rel="noopener">${_escHtml(e.donde)}<small>${_escHtml(e.texto)} ›</small></a>`).join('')}</div>`;
     }
 
     // ══ MIS LIBROS ═══════════════════════════════════════════════════════
@@ -139,7 +230,7 @@
       const vacio = x=>`<div class="au-fallo"><p>${x}</p><button type="button" class="ml-secundario" onclick="casaIr('ya')">Ver libros para descargar</button></div>`;
       if(t!=='baj'){ const l = _libApuntar(auLeer('libros', []).filter(x=>x.e===t)); c.innerHTML = l.length ? `<div class="au-rejilla">${l.map(x=>libCard(x)).join('')}</div>` : vacio('Marca un libro en su ficha y lo tendrás aquí.'); return; }
       const l = await libDescargas(); if((window._libT||'baj')!=='baj') return; _libApuntar(l.map(x=>x.libro));
-      c.innerHTML = l.length ? `<p class="au-sub">${l.length} ${l.length===1 ? 'libro' : 'libros'} · ${_libTam(l.reduce((a,x)=>a+x.tam,0))} en este aparato</p>${l.map(d=>{ const i = _escHtml(d.libro.id); return `<div class="au-fila lib-fila"><button type="button" class="au-fila-b" onclick="libroAbrir('${i}')">${libArte(d.libro)}<span class="au-fila-t"><b>${_escHtml(d.libro.n)}</b><small>${[d.libro.a, d.formato, _libTam(d.tam)].filter(Boolean).map(_escHtml).join(' · ')}</small></span></button><button type="button" class="au-ico au-redondo" aria-label="${_libMovil() ? 'Abrir en Libros' : 'Guardar archivo'}" onclick="libEnviar('${i}')">${_auIco('compartir')}</button><button type="button" class="au-ico" aria-label="Quitar ${_escHtml(d.libro.n)}" onclick="libBorrar('${i}')">${_auIco('x')}</button></div>`; }).join('')}` : vacio('Los libros que descargues se quedan aquí, también sin conexión.');
+      c.innerHTML = l.length ? `<p class="au-sub">${l.length} ${l.length===1 ? 'libro' : 'libros'} · ${_libTam(l.reduce((a,x)=>a+x.tam,0))} en este aparato</p>${l.map(d=>{ const i = _escHtml(d.libro.id); return `<div class="au-fila lib-fila"><button type="button" class="au-fila-b" onclick="libroAbrir('${i}')">${libArte(d.libro)}<span class="au-fila-t"><b>${_escHtml(d.libro.n)}</b><small>${[d.libro.a, d.formato, _libTam(d.tam)].filter(Boolean).map(_escHtml).join(' · ')}</small></span></button><button type="button" class="au-ico au-redondo" aria-label="${_libMovil() ? 'Abrir o compartir' : 'Guardar archivo'}" onclick="libEnviar('${i}')">${_auIco('compartir')}</button><button type="button" class="au-ico" aria-label="Quitar ${_escHtml(d.libro.n)}" onclick="libBorrar('${i}')">${_auIco('x')}</button></div>`; }).join('')}` : vacio('Los libros que descargues se quedan aquí, también sin conexión.');
     }
 
     // ══ PIEZAS ═══════════════════════════════════════════════════════════
@@ -223,10 +314,11 @@
         <div class="au-chips lib-est" role="group" aria-label="Mis libros">${LIB_ESTADOS.map(([k,t])=>`<button type="button" class="noche-chip${s===k ? ' activo' : ''}" data-lib-e="${i}" data-e="${k}" aria-pressed="${s===k}" onclick="libMarcar('${i}','${k}')">${t}</button>`).join('')}</div>
         <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><div id="lf-mas"></div>`;
       const ok = ()=>n===_lfN;
-      libFuentes(id).then(d=>{ if(!ok()) return; const l = d.streams||[], es = l.filter(f=>f.idioma==='Español').length, e = document.getElementById('lf-fuentes'), ap = (d.enlaces||[]).find(y=>y.tipo==='comprar'), b = c.querySelector('.pa-acc .lib-b');
-        e.textContent = es ? `${es} ${es===1 ? 'fuente' : 'fuentes'} en español` : l.length ? `Sin edición libre en español. Hay ${l.length} en otro idioma.` : 'Sin edición libre.';
-        // Con derechos: el botón lleva a comprarlo, no a una descarga que no existe
-        if(!l.length && ap && b && !_libBajados.has(id) && /^https:/.test(ap.url)) b.outerHTML = `<a class="cta-btn lib-b" href="${_escHtml(ap.url)}" target="_blank" rel="noopener"><span>Apple Books · ${_escHtml(ap.texto)}</span></a>`;
+      libFuentes(id).then(d=>{ if(!ok()) return; const l = d.streams||[], es = l.filter(f=>f.idioma==='Español').length, e = document.getElementById('lf-fuentes');
+        const mejor = _libMejor(l);
+        e.textContent = mejor ? [mejor.fuente,mejor.formato,mejor.idioma,mejor.infoHash?'AllDebrid':'Descarga directa'].join(' · ') :
+          es ? 'Configura AllDebrid en Tú → Mis vídeos.' : l.length ? 'Otros idiomas en Elegir fuente.' :
+          d.fallos.length ? 'Búsqueda incompleta. Reintenta en Elegir fuente.' : 'Sin descarga disponible en estos catálogos.';
       }).catch(e=>{ if(ok()) document.getElementById('lf-fuentes').textContent = auError(e); });
       _libJson(`/meta/libro/${encodeURIComponent(id)}.json`).then(({meta:m})=>{ if(!ok()) return; const t = m.sinopsis||{}, e = document.getElementById('lf-sin');
         document.getElementById('lf-dato').textContent = [m.anio>0 ? m.anio : '', m.original ? `Título original: ${m.original}` : ''].filter(Boolean).join(' · ');
