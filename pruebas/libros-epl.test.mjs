@@ -213,3 +213,61 @@ test('Preferencia local usa una o ambas vías según configuración',async()=>{
   await c.libTocar('x');assert.equal(modo.carrera,true);
   c._adbClaveTorrents=()=>''; await c.libTocar('x');assert.equal(modo.directo,true);
 });
+
+test('AllDebrid pendiente y reintento tras recarga sin crear otra transferencia',async()=>{
+  const datos=new Map(),localStorage={getItem:k=>datos.get(k),setItem:(k,v)=>datos.set(k,v)};
+  const x={id:'ap:9',n:'Prueba',a:'Autora'};
+  let envios=0,esperas=0;
+  for(const primera of [true,false]){
+    const c=entorno(),est={corte:new AbortController()};
+    c.localStorage=localStorage;c._libApuntar([x]);c.bajando.set(x.id,est);
+    c.fetch=async(u,o)=>{
+      const ok=data=>Response.json({status:'success',data});
+      if(u.includes('/magnet/upload')){envios++;return ok({magnets:[{id:33,ready:true}]})}
+      if(u.includes('/magnet/status')){assert.equal(o.body.get('id'),'33');return ok({magnets:{id:33,statusCode:4}})}
+      if(u.includes('/magnet/files'))return ok({magnets:[{id:33,files:[{n:'test.epub',l:'l'}]}]});
+      if(u.includes('/link/unlock'))return ok({delayed:47});
+      if(u.includes('/link/delayed')){
+        assert.equal(o.body.get('id'),'47');
+        if(++esperas===1)return ok({status:1});
+        return ok({status:2,link:'http://example.org/privado'});
+      }
+      assert.equal(u,'https://example.org/privado');
+      if(primera)throw new TypeError('fetch');
+      return new Response('PK...application/epub+zip'+'a'.repeat(600));
+    };
+    await c._libBajar(x,torrent,est);
+    assert.equal(c.bajados.has(x.id),!primera);
+    if(primera){
+      assert.equal(c._libHistorial()[0].mid,'33');
+      assert.match(c._libHistorial()[0].mensaje,/navegador/);
+      assert.doesNotMatch([...datos.values()].join(''),/privado|demo/);
+    }else assert.equal(c._libHistorial().length,0);
+  }
+  assert.equal(envios,1);assert.equal(esperas,3);
+});
+
+test('El aviso Abrir solo aparece después de guardar y nunca si falta espacio',async()=>{
+  for(const espacio of [true,false]){
+    const c=entorno(),est={corte:new AbortController()};
+    let guardado=false,hoja;
+    Object.assign(c,{matchMedia:()=>({matches:true}),_escHtml:String,auArte:()=>'',_fhAbrir:(id,html,clase,cab)=>{assert.ok(guardado);hoja={html,cab}}});
+    c._libDbHacer=async()=>{if(!espacio)throw new DOMException('quota','QuotaExceededError');guardado=true};
+    c._libPedir=async()=>new Response('PK...application/epub+zip'+'a'.repeat(600));
+    c.bajando.set('x',est);
+    await c._libBajar({id:'x',n:'Prueba'},{formato:'EPUB',fuente:'Prueba'},est);
+    assert.equal(c.bajados.has('x'),espacio);
+    if(espacio){assert.equal(hoja.cab.tit,'Se ha descargado');assert.match(hoja.html,/>Abrir<\/button>/)}
+    else {assert.equal(hoja,undefined);assert.match(c._libHistorial()[0].mensaje,/espacio/)}
+  }
+});
+
+test('Si ambas vías fallan se conserva el rechazo de AllDebrid sin inventar un ID',async()=>{
+  const c=entorno(),est={corte:new AbortController(),carrera:true};
+  c.fetch=async()=>Response.json({status:'error',error:{code:'AUTH_BAD_APIKEY'}});
+  c._libDirecto=async()=>{throw Error('webrtc')};
+  c.bajando.set('x',est);
+  await c._libBajar({id:'x',n:'Prueba'},torrent,est);
+  const r=c._libHistorial()[0];assert.match(r.mensaje,/rechazado/);assert.equal(r.mid,undefined);
+  assert.equal(c.bajados.size,0);
+});
