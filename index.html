@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="css/colecciones-inteligentes.css?v=a5ab8797">
   <link rel="stylesheet" href="css/audio.css?v=bf022a54">
   <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
+  <link rel="stylesheet" href="css/libromood.css?v=62ea1c94">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
 </head>
@@ -807,10 +808,11 @@
         <button type="button" class="tu-milista" onclick="abrirMisSeries()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg></span><span class="tu-milista-t"><b>Mis series</b><span>Por dónde vas y qué sale nuevo</span></span><span class="tu-milista-f">›</span></button>
         <button type="button" id="tu-perfiles" class="tu-milista" onclick="abrirPerfiles()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="tu-milista-t"><b>Perfiles</b><span id="tu-perfiles-sub">Cada uno con su lista y sus gustos</span></span><span class="tu-milista-f">›</span></button>
         <button type="button" id="tu-colecciones" class="tu-milista" onclick="abrirMisColecciones()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span class="tu-milista-t"><b>Mis colecciones</b><span>Manuales e inteligentes</span></span><span class="tu-milista-f">›</span></button>
-        <div class="tu-sec">Para escuchar</div>
+        <div class="tu-sec">Para escuchar y leer</div>
         <div class="tu-audio">
           <button type="button" style="--dc:#ff3b30" onclick="abrirRadioMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4.5"/><circle cx="8.5" cy="14" r="2.5"/><path d="M14.5 12H18M14.5 16H18"/></svg><b>RadioMood</b><span>Emisoras de España y del mundo</span></button>
           <button type="button" style="--dc:#ff9f43" onclick="abrirPodcastMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6"/></svg><b>PodcastMood</b><span>Podcasts en español y de tus películas</span></button>
+          <button type="button" class="tu-libros" style="--dc:#3ecf8e" onclick="abrirLibroMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.700 4 5v13c3-.3 6 0 8 1.500 2-1.500 5-1.800 8-1.500V5c-3-.3-6 0-8 1.500zM12 6.500v13"/></svg><b>LibroMood</b><span>Libros para descargar y llevar a tu biblioteca</span></button>
         </div>
         <div class="tu-sec">Tu gusto</div>
         <div class="tu-grid">
@@ -975,6 +977,66 @@
       </div>
       <div class="au-atajos" id="aml-tabs" role="group" aria-label="Qué ver"></div>
       <div id="aml-lista"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p casa" id="p-libros">
+    <div class="wrap">
+      <section class="dial" id="lib-dial" aria-label="Libros para descargar"></section>
+      <div id="lib-cuerpo"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-libros-ya">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Al momento</h2>
+        <span></span>
+      </div>
+      <p class="lib-nota">En español y listos para descargar.</p>
+      <div class="au-rejilla" id="ly-r"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-libros-explora">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Explorar libros</h2>
+        <span></span>
+      </div>
+      <div class="au-buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input class="auth-input" id="lx-q" type="search" aria-label="Buscar libro o autor" placeholder="Título o autor" autocomplete="off" enterkeyhint="search" oninput="libBuscar(this.value)"></div>
+      <div id="lx-res"></div>
+      <div id="lx-resto"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-libro">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="auAtras()">‹ Atrás</span>
+        <h2>Libro</h2>
+        <span></span>
+      </div>
+      <div id="lf-cuerpo"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-libros-lista">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="auAtras()">‹ Atrás</span>
+        <h2 id="ll-tit"></h2>
+        <span></span>
+      </div>
+      <div id="ll-lista"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-libros-mios">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Mis libros</h2>
+        <span></span>
+      </div>
+      <div class="au-atajos" id="lm-tabs" role="group" aria-label="Qué ver"></div>
+      <div id="lm-lista"></div>
     </div>
   </div>
 
@@ -1504,7 +1566,8 @@
   <script src="js/radiomood.js?v=6ece2bd0"></script>
   <script src="js/podcastmood.js?v=8d9c8cb7"></script>
   <script src="js/radiomundo.js?v=23aa9413"></script>
-  <script src="js/audio-casa.js?v=ac155675"></script>
+  <script src="js/audio-casa.js?v=991611fe"></script>
+  <script src="js/libromood.js?v=d98fc4f1"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
   <script src="js/modo-tv.js?v=6a74530e"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>

@@ -9,6 +9,12 @@
     const _CASA_DE = {'p-radio':'radio','p-mundo':'radio','p-radio-explora':'radio','p-radio-lista':'radio','p-podcasts':'pod','p-catas':'pod','p-podcast-explora':'pod','p-podcast':'pod','p-podcast-lista':'pod','p-audio-lista':'*'};
     const _CASA_TAB = {'p-radio':'inicio','p-podcasts':'inicio','p-mundo':'mundo','p-catas':'catas','p-radio-explora':'explora','p-radio-lista':'explora','p-podcast-explora':'explora','p-podcast':'explora','p-podcast-lista':'explora','p-audio-lista':'lista'};
     Object.keys(_CASA_DE).forEach(k=>{ _TAB_DE_PANTALLA[k] = 'cuenta'; });
+    const _CASA_PINTA = {};   // pantallas de otras casas (js/libromood.js)
+    const _CASA_BARRA = {
+      radio:['RadioMood', [['inicio','Inicio'],['mundo','Mundo'],['explora','Explorar'],['lista','Mi lista']]],
+      pod:['PodcastMood', [['inicio','Inicio'],['catas','Catas'],['explora','Explorar'],['lista','Mi lista']]],
+      libro:['LibroMood', [['inicio','Inicio'],['ya','Al momento'],['explora','Explorar'],['lista','Mis libros']]]
+    };
     let _casa = 'radio';
     const _CASA_ICO = {
       inicio:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.500v-6h-5v6H4a1 1 0 0 1-1-1z"/>', mundo:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 2.700 4 5.700 4 9s-1.200 6.300-4 9c-2.800-2.700-4-5.700-4-9s1.200-6.300 4-9z"/>',
@@ -16,11 +22,11 @@
     };
     function _casaBarra(id){
       const de = _CASA_DE[id], b = document.body; if(de && de!=='*') _casa = de;
-      b.classList.toggle('en-audio', !!de); b.classList.toggle('en-catas', id==='p-catas'); b.classList.toggle('en-pod', !!de && _casa==='pod'); b.classList.toggle('en-radio', !!de && _casa==='radio');
+      b.classList.toggle('en-audio', !!de); b.classList.toggle('en-catas', id==='p-catas'); b.classList.toggle('en-pod', !!de && _casa==='pod'); b.classList.toggle('en-radio', !!de && _casa==='radio'); b.classList.toggle('en-libro', !!de && _casa==='libro');
       if(id!=='p-mundo') radioMundoCerrar(); if(id!=='p-catas') cataParar();
       _casaTeaser(id==='p-radio'); if(!de) return;
-      const act = _CASA_TAB[id], nav = document.getElementById('au-tabbar'), T = _casa==='radio' ? [['inicio','Inicio'],['mundo','Mundo'],['explora','Explorar'],['lista','Mi lista']] : [['inicio','Inicio'],['catas','Catas'],['explora','Explorar'],['lista','Mi lista']];
-      nav.setAttribute('aria-label', _casa==='radio' ? 'RadioMood' : 'PodcastMood');
+      const act = _CASA_TAB[id], nav = document.getElementById('au-tabbar'), [nombre, T] = _CASA_BARRA[_casa];
+      nav.setAttribute('aria-label', nombre);
       if(nav.dataset.de!==_casa){ nav.dataset.de = _casa; nav.innerHTML = T.map(([k,n])=>`<button class="tab" type="button" data-k="${k}" onclick="casaIr('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${_CASA_ICO[k]}</svg><span>${n}</span></button>`).join(''); }
       nav.querySelectorAll('.tab').forEach(x=>{ const si = x.dataset.k===act; x.classList.toggle('activo', si); if(si) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current'); });
     }
@@ -29,7 +35,7 @@
     function casaIr(k){
       const id = _CASA[_casa][k], act = document.querySelector('.pantalla.activa')?.id; if(!id) return;
       if(act===id){ scrollTo({top:0, behavior:'smooth'}); if(k==='explora') document.querySelector('#'+id+' input')?.focus(); return; }
-      const n = _navEstado(), casa = _casa==='radio' ? 'p-radio' : 'p-podcasts', raiz = act!==casa && Object.values(_CASA[_casa]).includes(act);
+      const n = _navEstado(), casa = _CASA[_casa].inicio, raiz = act!==casa && Object.values(_CASA[_casa]).includes(act);
       // Desde cualquier pestaña, «atrás» vuelve a la portada de la app
       if(raiz && id===casa && n.pila[n.i-1]?.p===casa){ history.back(); setTimeout(()=>{ if(document.getElementById(casa).classList.contains('activa')) _casaPintar(casa); }, 120); return; }
       if(raiz && n.i>0){ window._animForzada = 'anim-fundido'; irA(id, true, true); n.pila.length = n.i+1; n.pila[n.i] = {p:id, f:''}; try{ history.replaceState({cm:1, p:id, f:'', i:n.i}, '', _navUrl(id, '')); }catch(e){} }
@@ -40,6 +46,7 @@
     function _casaPintar(id){
       if(id==='p-radio') _radioPintar(); else if(id==='p-podcasts') _podPintar(); else if(id==='p-mundo') radioMundoAbrir(); else if(id==='p-catas') cataAbrir();
       else if(id==='p-radio-explora') _radioExplora(); else if(id==='p-podcast-explora') _podExplora(); else if(id==='p-audio-lista'){ if(!_amlDe().some(x=>x[0]===window._amlT)) window._amlT = _amlDe()[0][0]; amlPintar(); }
+      else if(_CASA_PINTA[id]) _CASA_PINTA[id]();
     }
     window.addEventListener('popstate', ()=>setTimeout(()=>{ const id = document.querySelector('.pantalla.activa')?.id; if(id==='p-mundo'||id==='p-catas') _casaPintar(id); }, 60));
     function abrirRadioMood(){ _casa = 'radio'; irA('p-radio'); _radioPintar(); auBajar().then(c=>{ if(c) _radioPintarMias(); }); }
@@ -55,7 +62,7 @@
     // Carrusel que sigue al dedo; lo que queda en el centro es lo sintonizado.
     function auDial(raiz, l, op){
       const p = raiz.querySelector('.dial-pista'), regla = raiz.querySelector('.dial-regla i'); raiz._l = l; raiz._op = op; raiz._i = -1;
-      p.innerHTML = l.map((x,i)=>`<button type="button" class="dial-c" data-i="${i}" aria-label="${_escHtml(x.n)}"><span class="dial-d">${auArte(x,'disco')}</span></button>`).join('');
+      p.innerHTML = l.map((x,i)=>`<button type="button" class="dial-c" data-i="${i}" aria-label="${_escHtml(x.n)}"><span class="dial-d">${op.arte ? op.arte(x) : auArte(x,'disco')}</span></button>`).join('');
       const cs = [...p.children], ds = cs.map(c=>c.firstElementChild); let raf = 0, sT = 0, mano = false;
       const paso = ()=>cs.length>1 ? cs[1].offsetLeft-cs[0].offsetLeft : 1;
       const pintar = ()=>{
@@ -79,7 +86,7 @@
       va.style.backgroundImage = (/^https:/.test(l) ? `url("${l.replace(/["\\\n]/g, encodeURIComponent)}"),` : '')+`linear-gradient(145deg,hsl(${h} 55% 48%),hsl(${(h+45)%360} 50% 26%))`; va.classList.add('on'); fu.classList.remove('on');
     }
     const _dialHtml = (id, app)=>`<div class="dial-bg" aria-hidden="true"><i></i><i></i></div>
-        <header class="casa-cab"><button type="button" class="casa-salir" onclick="casaSalir()" aria-label="Salir">${_auIco('atras')}</button><h1>${app==='radio' ? 'Radio' : 'Podcast'}<em>Mood</em></h1><button type="button" onclick="${app==='radio' ? 'abrirPodcastMood()' : 'abrirRadioMood()'}">${_auIco(app==='radio' ? 'micro' : 'radio')}${app==='radio' ? 'Podcasts' : 'Radio'}</button></header>
+        <header class="casa-cab"><button type="button" class="casa-salir" onclick="casaSalir()" aria-label="Salir">${_auIco('atras')}</button><h1>${app==='radio' ? 'Radio' : app==='libro' ? 'Libro' : 'Podcast'}<em>Mood</em></h1><button type="button" onclick="${app==='pod' ? 'abrirRadioMood()' : 'abrirPodcastMood()'}">${_auIco(app==='pod' ? 'radio' : 'micro')}${app==='pod' ? 'Radio' : 'Podcasts'}</button></header>
         <p class="dial-sal" id="${id}-sal"></p>
         <div class="dial-caja"><button type="button" class="dial-f izq" onclick="document.getElementById('${id}')._mueve(-1)" aria-label="Anterior">${_auIco('atras')}</button><div class="dial-pista"></div><button type="button" class="dial-f der" onclick="document.getElementById('${id}')._mueve(1)" aria-label="Siguiente">${_auIco('delante')}</button></div>
         ${app==='radio' ? '<div class="dial-regla" aria-hidden="true"><i></i></div>' : ''}<div class="dial-info" id="${id}-info"></div>`;

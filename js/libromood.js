@@ -1,0 +1,236 @@
+// CineMood · LibroMood: libros para descargar y mandar a Libros (Apple Books), con su addon (supabase/functions/libros-addon)
+// (Parte de index.html; se carga como script clásico, después de js/audio-casa.js: todo comparte el mismo ámbito global.)
+
+    // ══ SU CASA: barra y pantallas propias, como RadioMood y PodcastMood ══
+    _AUI.libro = '<path d="M12 6.500C10 5 7 4.700 4 5v13c3-.3 6 0 8 1.500 2-1.500 5-1.800 8-1.500V5c-3-.3-6 0-8 1.500zM12 6.500v13"/>';
+    _CASA_ICO.ya = _AUI.bajar;
+    _CASA.libro = {inicio:'p-libros', ya:'p-libros-ya', explora:'p-libros-explora', lista:'p-libros-mios'};
+    Object.assign(_CASA_DE, {'p-libros':'libro', 'p-libros-ya':'libro', 'p-libros-explora':'libro', 'p-libros-mios':'libro', 'p-libro':'libro', 'p-libros-lista':'libro'});
+    Object.assign(_CASA_TAB, {'p-libros':'inicio', 'p-libros-ya':'ya', 'p-libros-explora':'explora', 'p-libros-mios':'lista', 'p-libro':'explora', 'p-libros-lista':'explora'});
+    ['p-libros','p-libros-ya','p-libros-explora','p-libros-mios','p-libro','p-libros-lista'].forEach(k=>{ _TAB_DE_PANTALLA[k] = 'cuenta'; });
+    Object.assign(_CASA_PINTA, {'p-libros':()=>_libPintar(), 'p-libros-ya':()=>_libYa(), 'p-libros-explora':()=>_libExplora(), 'p-libros-mios':()=>libMiosPintar()});
+    function abrirLibroMood(){ _casa = 'libro'; irA('p-libros'); _libPintar(); }
+
+    const LIB_ANIMOS = [
+      {k:'enganchar', n:'Engancharme', s:'Suspense', g:'thrillers', c:'#ff5a52', i:'<path d="M13 3L5 13.500h6L10 21l8.500-11h-6z"/>'},
+      {k:'enamorar', n:'Enamorarme', s:'Romance', g:'romance', c:'#ff7ab8', i:_AUI.corazon},
+      {k:'sonar', n:'Irme lejos', s:'Fantasía', g:'fantasy', c:'#8f9bff', i:_AUI.luna},
+      {k:'futuro', n:'Ver el futuro', s:'Ciencia ficción', g:'science fiction', c:'#6fd3d0', i:'<path d="M12 3c3.500 2.500 5 6 5 10l-2 4H9l-2-4c0-4 1.500-7.500 5-10zM9.500 20.500h5"/><circle cx="12" cy="10" r="1.800"/>'},
+      {k:'miedo', n:'Pasar miedo', s:'Terror', g:'horror', c:'#b06bff', i:'<path d="M5 20V11a7 7 0 0114 0v9l-2.500-2-2.200 2-2.300-2-2.300 2-2.200-2zM9.500 11h.01M14.500 11h.01"/>'},
+      {k:'pasado', n:'Viajar al pasado', s:'Novela histórica', g:'historical fiction', c:'#ffb020', i:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>'},
+      {k:'reir', n:'Reírme', s:'Humor', g:'humor', c:'#ff9f43', i:'<circle cx="12" cy="12" r="8.500"/><path d="M8 13.500a4.500 4.500 0 008 0M9 9.500h.01M15 9.500h.01"/>'},
+      {k:'pensar', n:'Pensar', s:'Filosofía', g:'philosophy', c:'#5be8a4', i:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900V15h7v-1.100A6 6 0 0012 3z"/>'}
+    ];
+    const LIB_TEMAS = [['Novela','fiction'],['Policíaca','detective and mystery stories'],['Aventuras','adventure and adventurers'],['Fantasía','fantasy'],['Ciencia ficción','science fiction'],['Terror','horror'],['Romántica','romance'],['Histórica','historical fiction'],['Poesía','poetry'],['Teatro','drama'],['Cuentos','short stories'],['Biografías','biography'],['Historia','history'],['Ciencia','science'],['Filosofía','philosophy'],['Infantil','juvenile fiction']];
+
+    // ══ EL ADDON ═════════════════════════════════════════════════════════
+    async function _libPedir(ruta, senal){
+      const cab = {}; if(!_AU_LOCAL){ const {data} = await sb.auth.getSession(); if(!data?.session) throw new Error('sesion'); cab.Authorization = 'Bearer '+data.session.access_token; cab.apikey = SUPABASE_KEY; }
+      const r = await fetch((_AU_LOCAL ? '/libros-addon' : SUPABASE_URL+'/functions/v1/libros-addon')+ruta, {headers:cab, signal:senal}); if(!r.ok) throw new Error('HTTP '+r.status); return r;
+    }
+    const _libReg = new Map(), _libC = new Map();
+    const _libApuntar = l=>{ l.forEach(x=>_libReg.set(x.id, x)); return l; };
+    function _libJson(ruta){
+      const c = _libC.get(ruta); if(c && Date.now()-c.t<18e5) return c.p; const p = _libPedir(ruta).then(r=>r.json()); _libC.set(ruta, {t:Date.now(), p}); p.catch(()=>_libC.delete(ruta)); return p;
+    }
+    const _libDe = m=>({id:String(m.id), n:String(m.name||''), a:String(m.autor||''), l:/^https:/.test(m.poster||'') ? m.poster : '', y:m.anio||0});
+    async function libCatalogo(cat, extra){ const q = Object.entries(extra||{}).filter(x=>x[1]).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'), j = await _libJson(`/catalog/libro/${cat}${q ? '/'+q : ''}.json`); return {l:_libApuntar((j.metas||[]).map(_libDe)), sig:j.siguiente||0}; }
+    function libFuentes(id){ const p = _libJson(`/stream/libro/${encodeURIComponent(id)}.json`); p.then(j=>{ if(j.fallos?.length) _libC.delete(`/stream/libro/${encodeURIComponent(id)}.json`); }).catch(()=>{}); return p; }
+    const _libTam = b=>!b ? '' : b<1048576 ? Math.max(1, Math.round(b/1024))+' KB' : (b/1048576).toFixed(1).replace('.',',')+' MB';
+
+    // ══ DESCARGAS: el archivo se queda en este aparato ═══════════════════
+    let _libBD = null; const _libBajados = new Map(), _libBajando = new Map();
+    function _libDb(){ return _libBD || (_libBD = new Promise((ok, mal)=>{ const r = indexedDB.open('cinemood-libros', 1); r.onupgradeneeded = ()=>r.result.createObjectStore('libros', {keyPath:'k'}); r.onsuccess = ()=>ok(r.result); r.onerror = ()=>{ _libBD = null; mal(r.error); }; })); }
+    async function _libDbHacer(modo, f){ const db = await _libDb(); return new Promise((ok, mal)=>{ const tx = db.transaction('libros', modo), r = f(tx.objectStore('libros')); tx.oncomplete = ()=>ok(r && r.result); tx.onerror = tx.onabort = ()=>mal(tx.error); }); }
+    const _libClave = id=>_lsPerfil('')+id;
+    async function libDescargas(){ try{ const l = (await _libDbHacer('readonly', s=>s.getAll())||[]).filter(x=>x.de===_lsPerfil('')); _libBajados.clear(); l.forEach(x=>_libBajados.set(x.libro.id, x)); return l.sort((a,b)=>b.t-a.t); }catch(e){ return []; } }
+    // La fuente que se elige sola: la primera en español que no sea escaneada
+    const _libMejor = l=>(l||[]).find(f=>f.idioma==='Español' && !f.escaneado);
+
+    // Tocar el botón de un libro: lo baja y lo manda a Libros; si no hay una fuente clara, enseña el panel
+    async function libTocar(id){
+      const x = _libReg.get(id); if(!x) return;
+      if(_libBajados.has(id)) return libEnviar(id);
+      const b = _libBajando.get(id); if(b){ b.corte.abort(); return; }
+      const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _libPintarB(id);
+      // Los de «Al momento» ya se sabe que están en Gutenberg y en español: directos, sin preguntar a las tres webs
+      let f = null; const g = /^gut:(\d+)$/.exec(id); if(g) f = {fuente:'Project Gutenberg', formato:'EPUB', idioma:'Español', bytes:0, archivo:'/archivo/gutenberg/'+g[1]}; else try{ f = _libMejor((await libFuentes(id)).streams); }catch(e){}
+      if(est.corte.signal.aborted || !f){ _libBajando.delete(id); _libPintarB(id); if(!est.corte.signal.aborted) libPanel(id); return; }
+      await _libBajar(x, f, est);
+    }
+    async function libBajarFuente(id, i){
+      const x = _libReg.get(id), f = window._libPan?.id===id && window._libPan.d?.streams?.[i]; if(!x || !f) return;
+      _libBajando.get(id)?.corte.abort(); const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _fhCerrar('lib-hoja'); _libPintarB(id); await _libBajar(x, f, est);
+    }
+    async function _libBajar(x, f, est){
+      const id = x.id; let bien = false;
+      try{
+        navigator.storage?.persist?.().catch(()=>{});
+        const r = await _libPedir(f.archivo, est.corte.signal), total = Number(r.headers.get('content-length')) || f.bytes || 0, lector = r.body.getReader(), trozos = []; let n = 0, t = 0;
+        for(;;){ const {value, done} = await lector.read(); if(done) break; trozos.push(value); n += value.length; est.n = n; est.p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(Date.now()-t>120){ t = Date.now(); _libPintarB(id); } }
+        const pdf = f.formato==='PDF', blob = new Blob(trozos, {type: pdf ? 'application/pdf' : 'application/epub+zip'}), ini = await blob.slice(0,4).text();
+        if(n<500 || !(pdf ? ini.startsWith('%PDF') : ini.startsWith('PK'))) throw new Error('roto');
+        const nombre = [x.n, x.a].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0,110)+(pdf ? '.pdf' : '.epub');
+        const d = {k:_libClave(id), de:_lsPerfil(''), libro:x, fuente:f.fuente, formato:f.formato, idioma:f.idioma, nombre, blob, tam:n, t:Date.now()};
+        if(_libBajando.get(id)!==est) return;
+        _libBajados.set(id, d); bien = true; await _libDbHacer('readwrite', s=>s.put(d)).catch(e=>{ if(e?.name==='QuotaExceededError') _aviso('No queda espacio para guardarlo en CineMood, pero puedes mandarlo a Libros ahora.', true); });
+      }catch(e){ if(e.name!=='AbortError' && _libBajando.get(id)===est) _aviso(navigator.onLine===false ? 'Sin conexión.' : e.message==='roto' ? 'Ese archivo no está bien. Prueba con otra fuente.' : 'La descarga se ha cortado. Prueba otra vez o elige otra fuente.', true); }
+      if(_libBajando.get(id)===est) _libBajando.delete(id); _libPintarB(id); if(!bien) return;
+      libMiosPintar(); libEnviar(id, true);
+    }
+    // En el iPhone, el menú Compartir lo mete en Libros. iOS solo deja abrirlo justo después de un toque:
+    // si la descarga ha tardado, se enseña la hoja con el botón.
+    const _libMovil = ()=>matchMedia('(pointer:coarse)').matches;
+    async function libEnviar(id, sola){
+      const d = _libBajados.get(id); if(!d) return; const a = new File([d.blob], d.nombre, {type:d.blob.type});
+      if(_libMovil() && navigator.canShare && navigator.canShare({files:[a]})){
+        if(sola && navigator.userActivation && !navigator.userActivation.isActive) return _libListo(d);
+        try{ await navigator.share({files:[a]}); _fhCerrar('lib-hoja'); }catch(e){ if(e.name!=='AbortError') _libListo(d); }
+        return;
+      }
+      if(sola && _libMovil()) return _libListo(d);
+      const u = URL.createObjectURL(a), e = document.createElement('a'); e.href = u; e.download = d.nombre; document.body.append(e); e.click(); e.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); _aviso('Guardado en tus descargas.');
+    }
+    function _libListo(d){
+      const i = _escHtml(d.libro.id);
+      _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(d.libro)}<div><b>${_escHtml(d.libro.n)}</b><small>${[d.libro.a, d.formato, _libTam(d.tam), d.fuente].filter(Boolean).map(_escHtml).join(' · ')}</small></div></div>
+        <button type="button" class="cta-btn ep-play" onclick="libEnviar('${i}')">Abrir en Libros</button><p class="lib-nota">Se abre el menú de compartir: toca Libros y se queda en tu biblioteca.</p>`, 'au-alta', {tit:'Descargado', ico:_AUI.hecho, color:'#3ecf8e'});
+    }
+    async function libBorrar(id){
+      const d = _libBajados.get(id); if(!d || !await _confirmar(`¿Quitar «${d.libro.n}» de tus descargas? Si ya está en Libros, allí se queda.`, {aceptar:'Quitar', peligro:true})) return;
+      try{ await _libDbHacer('readwrite', s=>s.delete(_libClave(id))); }catch(e){} _libBajados.delete(id); _libPintarB(id); libMiosPintar();
+    }
+    // El botón, igual en todas partes
+    function _libBTxt(id){
+      const b = _libBajando.get(id); if(b) return `${_auIco('x')}${b.p ? b.p+' %' : b.n ? _libTam(b.n) : 'Buscando'}`;
+      return _libBajados.has(id) ? `${_auIco('libro')}${_libMovil() ? 'Abrir en Libros' : 'Guardar archivo'}` : `${_auIco('bajar')}Descargar`;
+    }
+    const libBoton = (id, clase)=>`<button type="button" class="${clase} lib-b" data-lib-b="${_escHtml(id)}" onclick="event.stopPropagation();libTocar('${_escHtml(id)}')"><span>${_libBTxt(id)}</span></button>`;
+    function _libPintarB(id){ document.querySelectorAll(`[data-lib-b="${CSS.escape(id)}"]`).forEach(b=>{ b.firstElementChild.innerHTML = _libBTxt(id); b.setAttribute('aria-label', _libBajando.has(id) ? 'Cancelar la descarga' : b.textContent); }); }
+
+    // ══ PANEL DE FUENTES: el mismo que el de las películas ═══════════════
+    async function libPanel(id){
+      const x = _libReg.get(id); if(!x) return; const P = window._libPan = {id, d:null, f:'todas'};
+      _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(x)}<div><b>${_escHtml(x.n)}</b><small>${_escHtml([x.a, x.y>0 ? x.y : ''].filter(Boolean).join(' · '))}</small></div></div><div id="lib-pan"><div class="fte-cargando" role="status"><span class="fte-spin" aria-hidden="true"></span><span>Buscando en Gutenberg, Wikisource e Internet Archive</span></div></div>`, 'au-alta', {tit:'Elegir fuente', ico:_AUI.libro, color:'#3ecf8e'});
+      try{ const d = await libFuentes(id); if(window._libPan!==P) return; P.d = d; _libPanPintar(); }
+      catch(e){ if(window._libPan===P) document.getElementById('lib-pan').innerHTML = _auFallo(e, `libPanel('${_escHtml(id)}')`); }
+    }
+    function _libPanPintar(){
+      const P = window._libPan, el = document.getElementById('lib-pan'); if(!P?.d || !el) return; const l = P.d.streams||[], i = _escHtml(P.id);
+      const F = [['todas','Todas',()=>true],['es','Español',f=>f.idioma==='Español'],['EPUB','EPUB',f=>f.formato==='EPUB'],['PDF','PDF',f=>f.formato==='PDF']].map(([k,n,t])=>[k,n,t,l.filter(t).length]).filter(x=>x[3] && (x[0]==='todas' || x[3]<l.length));
+      const pasa = (F.find(x=>x[0]===P.f)||[0,0,()=>true])[2], mejor = _libMejor(l);
+      el.innerHTML = (l.length ? `${F.length>1 ? `<div class="fte-chips lib-chips" role="group" aria-label="Filtrar">${F.map(([k,n,,c])=>`<button type="button" class="fte-chip${k===P.f ? ' on' : ''}" aria-pressed="${k===P.f}" onclick="window._libPan.f='${k}';_libPanPintar()">${n} ${c}</button>`).join('')}</div>` : ''}<div class="lib-fuentes">${l.map((f,k)=>pasa(f) ? `<article class="fte-card${f===mejor ? ' mejor' : ''}"><div class="fte-tags">${f===mejor ? '<span class="fte-tag ok">Recomendada</span>' : ''}<span class="fte-tag q">${_escHtml(f.formato)}</span><span class="fte-tag${f.idioma==='Español' ? ' es' : ''}">${_escHtml(f.idioma)}</span>${f.bytes ? `<span class="fte-tag">${_libTam(f.bytes)}</span>` : ''}${f.escaneado ? '<span class="fte-tag">Escaneado</span>' : ''}</div><h4 class="fte-card-tit">${_escHtml(f.titulo)}</h4><p class="fte-card-origen">${_escHtml(f.fuente)}</p><div class="fte-card-acc"><button type="button" class="cta-btn" onclick="libBajarFuente('${i}',${k})">Descargar</button>${/^https:/.test(f.web||'') ? `<a class="lib-web" href="${_escHtml(f.web)}" target="_blank" rel="noopener">Ver en la web</a>` : ''}</div></article>` : '').join('')}</div>` : `<p class="au-vacio">No hay una edición libre de este libro. Puedes comprarlo o pedirlo prestado.</p>`)
+        + (P.d.fallos?.length ? `<p class="lib-nota">Sin respuesta de ${_escHtml(P.d.fallos.join(' y '))}. <button type="button" class="au-todo" onclick="libPanel('${i}')">Reintentar</button></p>` : '')
+        + `<h3 class="au-h">Comprar o pedir prestado</h3><div class="au-ops">${(P.d.enlaces||[]).filter(e=>/^https:/.test(e.url)).map(e=>`<a class="au-op" href="${_escHtml(e.url)}" target="_blank" rel="noopener">${_escHtml(e.donde)}<small>${_escHtml(e.texto)} ›</small></a>`).join('')}</div>`;
+    }
+
+    // ══ MIS LIBROS ═══════════════════════════════════════════════════════
+    const LIB_ESTADOS = [['pend','Pendiente'],['ley','Leyendo'],['fin','Leído']];
+    const libEstado = id=>auLeer('libros', []).find(x=>x.id===id)?.e || '';
+    function libMarcar(id, e){
+      const x = _libReg.get(id); if(!x) return; const l = auLeer('libros', []), i = l.findIndex(y=>y.id===id), quita = i>=0 && l[i].e===e; if(i>=0) l.splice(i,1); if(!quita) l.unshift({...x, e, t:Date.now()});
+      auGuardar('libros', l.slice(0,500)); _aviso(quita ? 'Quitado de Mis libros.' : `En Mis libros: ${LIB_ESTADOS.find(y=>y[0]===e)[1].toLowerCase()}.`); const s = libEstado(id);
+      document.querySelectorAll(`[data-lib-e="${CSS.escape(id)}"]`).forEach(b=>{ const si = b.dataset.e ? b.dataset.e===s : !!s; b.classList.toggle(b.dataset.e ? 'activo' : 'on', si); b.setAttribute('aria-pressed', String(si)); }); _libPintarMios(); libMiosPintar();
+    }
+    const libCorazon = id=>libMarcar(id, libEstado(id)||'pend');
+    async function libMiosPintar(){
+      const s = document.getElementById('p-libros-mios'); if(!s?.classList.contains('activa')) return; const T = [['baj','Descargados'],...LIB_ESTADOS.map(([k,n])=>[k, k==='ley' ? n : n+'s'])], t = window._libT||'baj', c = document.getElementById('lm-lista');
+      document.getElementById('lm-tabs').innerHTML = T.map(([k,n])=>`<button type="button" class="noche-chip${k===t ? ' activo' : ''}" aria-pressed="${k===t}" onclick="window._libT='${k}';libMiosPintar()">${n}</button>`).join('');
+      const vacio = x=>`<div class="au-fallo"><p>${x}</p><button type="button" class="ml-secundario" onclick="casaIr('ya')">Ver libros para descargar</button></div>`;
+      if(t!=='baj'){ const l = _libApuntar(auLeer('libros', []).filter(x=>x.e===t)); c.innerHTML = l.length ? `<div class="au-rejilla">${l.map(x=>libCard(x)).join('')}</div>` : vacio('Marca un libro en su ficha y lo tendrás aquí.'); return; }
+      const l = await libDescargas(); if((window._libT||'baj')!=='baj') return; _libApuntar(l.map(x=>x.libro));
+      c.innerHTML = l.length ? `<p class="au-sub">${l.length} ${l.length===1 ? 'libro' : 'libros'} · ${_libTam(l.reduce((a,x)=>a+x.tam,0))} en este aparato</p>${l.map(d=>{ const i = _escHtml(d.libro.id); return `<div class="au-fila lib-fila"><button type="button" class="au-fila-b" onclick="libroAbrir('${i}')">${libArte(d.libro)}<span class="au-fila-t"><b>${_escHtml(d.libro.n)}</b><small>${[d.libro.a, d.formato, _libTam(d.tam)].filter(Boolean).map(_escHtml).join(' · ')}</small></span></button><button type="button" class="au-ico au-redondo" aria-label="${_libMovil() ? 'Abrir en Libros' : 'Guardar archivo'}" onclick="libEnviar('${i}')">${_auIco('compartir')}</button><button type="button" class="au-ico" aria-label="Quitar ${_escHtml(d.libro.n)}" onclick="libBorrar('${i}')">${_auIco('x')}</button></div>`; }).join('')}` : vacio('Los libros que descargues se quedan aquí, también sin conexión.');
+    }
+
+    // ══ PIEZAS ═══════════════════════════════════════════════════════════
+    const libArte = (x, clase)=>`<span class="lib-p ${clase||''}">${auArte({n:x.n, l:clase==='disco' || clase==='media' ? x.l : x.l.replace(/-L\.jpg$/, '-M.jpg')}, clase==='disco' ? 'disco' : '')}</span>`;
+    const libCard = x=>`<div class="au-card lib" role="button" tabindex="0" onclick="libroAbrir('${_escHtml(x.id)}')" aria-label="${_escHtml(x.n)}, de ${_escHtml(x.a)}">${libArte(x)}<b>${_escHtml(x.n)}</b><small>${_escHtml(x.a)}</small></div>`;
+    const _libHuecos = n=>'<span class="au-hueco lib"></span>'.repeat(n);
+    // Cuadrícula sin fin
+    async function _libRejilla(el, cat, extra, vigente){
+      const {l, sig} = await libCatalogo(cat, extra); if(!vigente()) return; const clave = x=>_pN(x.n)+'|'+_pN(x.a).split(' ').slice(-1)[0], v = new Set(l.map(clave)); let salto = sig;
+      if(!l.length){ el.outerHTML = '<p class="au-vacio">No hay libros aquí.</p>'; return; }
+      el.innerHTML = l.map(libCard).join('');
+      auMas(el, async ()=>{ const r = await libCatalogo(cat, {...extra, skip:salto}); if(!vigente()) return true; salto = r.sig; const n = r.l.filter(x=>!v.has(clave(x)) && v.add(clave(x))); el.insertAdjacentHTML('beforeend', n.map(libCard).join('')); return !r.l.length; });
+    }
+
+    // ══ PORTADA ══════════════════════════════════════════════════════════
+    async function _libFila(el, tit, cat, extra, rank, accion){
+      el.innerHTML = `<div class="desc-fila">${auFilaCab(tit)}<div class="desc-scroll">${_libHuecos(5)}</div></div>`;
+      try{ const {l} = await libCatalogo(cat, extra); el.innerHTML = l.length ? `<div class="desc-fila">${auFilaCab(tit, '', accion)}<div class="desc-scroll${rank ? ' rank' : ''}">${l.slice(0, rank ? 10 : 24).map((x,k)=>rank ? `<div class="rank-c"><i aria-hidden="true">${k+1}</i>${libCard(x)}</div>` : libCard(x)).join('')}</div></div>` : ''; }catch(e){ el.innerHTML = ''; }
+    }
+    async function _libPintar(){
+      const d = document.getElementById('lib-dial'), c = document.getElementById('lib-cuerpo'); _casaPerfil(d, 'lib-cuerpo');
+      if(!d.childElementCount) d.innerHTML = _dialHtml('lib-dial','libro');
+      document.getElementById('lib-dial-sal').textContent = _saludo()+'. Elige y llévatelo.';
+      if(!c.childElementCount){
+        c.innerHTML = `<div id="lib-mios"></div><div class="desc-fila">${auFilaCab('¿Qué te apetece leer?')}<div class="animos">${LIB_ANIMOS.map(m=>_animo(m,'libAnimo')).join('')}</div></div>
+          <div id="lib-top"></div><div id="lib-leidos"></div><div id="lib-poesia"></div><div id="lib-teatro"></div>
+          <p class="au-pie">Libros de <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a>, <a href="https://es.wikisource.org" target="_blank" rel="noopener">Wikisource</a> e <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>. Fichas y portadas de <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> y Apple Books.</p>`;
+        _libFila(document.getElementById('lib-leidos'), 'Los más vendidos', 'leidos', {}, false, "libTema('','Los más vendidos')");
+        auPerezosa(document.getElementById('lib-poesia'), el=>_libFila(el, 'Poesía', 'tema', {genre:'poetry'}, false, "libTema('poetry','Poesía')"));
+        auPerezosa(document.getElementById('lib-teatro'), el=>_libFila(el, 'Cuentos', 'tema', {genre:'short stories'}, false, "libTema('short stories','Cuentos')"));
+      }
+      libDescargas().then(l=>{ l.forEach(x=>{ if(!_libReg.has(x.libro.id)) _libReg.set(x.libro.id, x.libro); _libPintarB(x.libro.id); }); _libPintarMios(); });
+      if(d.dataset.k===_hoyISO()) return; d.dataset.k = _hoyISO();
+      try{
+        const {l} = await libCatalogo('libres'); if(!l.length) throw new Error('vacio');
+        // El dial cambia cada día; el Top, no
+        const R = _azarDia('libros'), q = l.map((x,i)=>[x, i*.6+R()*14]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,14);
+        auDial(d, q, {i:0, arte:x=>libArte(x,'disco'), centro:x=>_libInfo(x), toca:x=>libroAbrir(x.id)});
+        document.getElementById('lib-top').innerHTML = `<div class="desc-fila">${auFilaCab('Los más descargados', 'Clásicos en español, listos para tu biblioteca', "casaIr('ya')")}<div class="desc-scroll rank">${l.slice(0,10).map((x,k)=>`<div class="rank-c"><i aria-hidden="true">${k+1}</i>${libCard(x)}</div>`).join('')}</div></div>`;
+      }catch(e){ d.dataset.k = ''; document.getElementById('lib-dial-info').innerHTML = _auFallo(e, '_libPintar()'); }
+    }
+    function _libInfo(x){
+      const i = _escHtml(x.id), g = !!libEstado(x.id);
+      document.getElementById('lib-dial-info').innerHTML = `<h2 onclick="libroAbrir('${i}')">${_escHtml(x.n)}</h2><p>${_escHtml(x.a)}</p><div class="dial-bot"><button type="button" class="au-ico au-fav${g ? ' on' : ''}" data-lib-e="${i}" aria-pressed="${g}" aria-label="Guardar en Mis libros" onclick="libCorazon('${i}')">${_auIco('corazon')}</button>${libBoton(x.id,'dial-play')}<button type="button" class="au-ico" aria-label="Elegir fuente" onclick="libPanel('${i}')">${_auIco('lista')}</button></div>`;
+    }
+    function _libPintarMios(){
+      const e = document.getElementById('lib-mios'); if(!e) return; const v = new Set(), l = _libApuntar([...auLeer('libros', []).filter(x=>x.e==='ley'), ...[..._libBajados.values()].sort((a,b)=>b.t-a.t).map(x=>x.libro), ...auLeer('libros', []).filter(x=>x.e==='pend')].filter(x=>!v.has(x.id) && v.add(x.id)).slice(0,20));
+      e.innerHTML = l.length ? `<div class="desc-fila">${auFilaCab('Tus libros', '', "casaIr('lista')")}<div class="desc-scroll">${l.map(libCard).join('')}</div></div>` : '';
+    }
+
+    // ══ AL MOMENTO, TEMAS Y EXPLORAR ═════════════════════════════════════
+    async function _libYa(){
+      const e = document.getElementById('ly-r'); if(e.dataset.ok) return; e.dataset.ok = '1'; e.innerHTML = _libHuecos(9);
+      try{ await _libRejilla(e, 'libres', {}, ()=>true); }catch(x){ delete e.dataset.ok; e.innerHTML = `<div class="lib-todo">${_auFallo(x, '_libYa()')}</div>`; }
+    }
+    let _ltN = 0;
+    async function libTema(g, n){
+      const t = ++_ltN; if(!document.getElementById('p-libros-lista').classList.contains('activa')) irA('p-libros-lista'); document.getElementById('ll-tit').textContent = n;
+      const c = document.getElementById('ll-lista'); c.querySelectorAll('.au-rejilla').forEach(auMasFin); c.innerHTML = `<div class="au-rejilla" id="ll-r">${_libHuecos(9)}</div>`;
+      try{ await _libRejilla(document.getElementById('ll-r'), g ? 'tema' : 'leidos', g ? {genre:g} : {}, ()=>t===_ltN); }catch(x){ if(t===_ltN) c.innerHTML = _auFallo(x, `libTema('${g}','${n}')`); }
+    }
+    function libAnimo(k){ const m = LIB_ANIMOS.find(x=>x.k===k); libTema(m.g, m.n); }
+    let _expLib = null;
+    async function _libExplora(){
+      const c = document.getElementById('lx-resto'); if(c.childElementCount) return; const X = await (_expLib || (_expLib = fetch('datos/explora-libros.json').then(r=>r.ok ? r.json() : {}).catch(()=>{ _expLib = null; return {}; })));
+      c.innerHTML = `<div class="desc-fila">${auFilaCab('Temas')}<div class="temas lib-temas">${LIB_TEMAS.map(([n,g],i)=>_tema(n, X[g], `libTema('${g}','${n}')`, i, i===0 ? 'ancho' : '')).join('')}</div></div>`;
+    }
+    let _lqT = 0, _lqN = 0;
+    function libBuscar(q){
+      clearTimeout(_lqT); q = q.trim(); const res = document.getElementById('lx-res'), resto = document.getElementById('lx-resto'), n = ++_lqN; res.querySelectorAll('.au-rejilla').forEach(auMasFin);
+      if(q.length<2){ res.innerHTML = ''; resto.hidden = false; return; }
+      _lqT = setTimeout(async ()=>{ resto.hidden = true; res.innerHTML = `<div class="au-rejilla" id="lx-r">${_libHuecos(9)}</div>`; try{ await _libRejilla(document.getElementById('lx-r'), 'buscar', {search:q}, ()=>n===_lqN); }catch(e){ if(n===_lqN) res.innerHTML = `<p class="au-vacio">${auError(e)}</p>`; } }, 450);
+    }
+
+    // ══ FICHA ════════════════════════════════════════════════════════════
+    let _lfN = 0;
+    async function libroAbrir(id){
+      const x = _libReg.get(id); if(!x) return; const n = ++_lfN, i = _escHtml(id), s = libEstado(id), c = document.getElementById('lf-cuerpo'); irA('p-libro'); scrollTo(0,0);
+      c.innerHTML = `<div class="pa-cab lib-cab">${x.l ? `<img class="au-hero-f" src="${_escHtml(x.l)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${libArte(x,'media')}<div><h2>${_escHtml(x.n)}</h2><p>${_escHtml(x.a)}</p><small id="lf-dato">${x.y>0 ? x.y : ''}</small></div></div>
+        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div><p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p>
+        <div class="au-chips lib-est" role="group" aria-label="Mis libros">${LIB_ESTADOS.map(([k,t])=>`<button type="button" class="noche-chip${s===k ? ' activo' : ''}" data-lib-e="${i}" data-e="${k}" aria-pressed="${s===k}" onclick="libMarcar('${i}','${k}')">${t}</button>`).join('')}</div>
+        <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><div id="lf-mas"></div>`;
+      const ok = ()=>n===_lfN;
+      libFuentes(id).then(d=>{ if(!ok()) return; const l = d.streams||[], es = l.filter(f=>f.idioma==='Español').length, e = document.getElementById('lf-fuentes'), ap = (d.enlaces||[]).find(y=>y.tipo==='comprar'), b = c.querySelector('.pa-acc .lib-b');
+        e.textContent = es ? `${es} ${es===1 ? 'fuente' : 'fuentes'} en español` : l.length ? `Sin edición libre en español. Hay ${l.length} en otro idioma.` : 'Sin edición libre.';
+        // Con derechos: el botón lleva a comprarlo, no a una descarga que no existe
+        if(!l.length && ap && b && !_libBajados.has(id) && /^https:/.test(ap.url)) b.outerHTML = `<a class="cta-btn lib-b" href="${_escHtml(ap.url)}" target="_blank" rel="noopener"><span>Apple Books · ${_escHtml(ap.texto)}</span></a>`;
+      }).catch(e=>{ if(ok()) document.getElementById('lf-fuentes').textContent = auError(e); });
+      _libJson(`/meta/libro/${encodeURIComponent(id)}.json`).then(({meta:m})=>{ if(!ok()) return; const t = m.sinopsis||{}, e = document.getElementById('lf-sin');
+        document.getElementById('lf-dato').textContent = [m.anio>0 ? m.anio : '', m.original ? `Título original: ${m.original}` : ''].filter(Boolean).join(' · ');
+        e.innerHTML = t.texto ? `<h3>De qué va</h3><p class="lib-sin" onclick="this.classList.add('abierta')">${_escHtml(t.texto)}</p>${/^https:/.test(t.url) ? `<a class="lib-web" href="${_escHtml(t.url)}" target="_blank" rel="noopener">Seguir en ${_escHtml(t.de)}</a>` : ''}` : '';
+      }).catch(()=>{ if(ok()) document.getElementById('lf-sin').innerHTML = ''; });
+      if(x.a && x.a!=='Anónimo') libCatalogo('buscar', {search:x.a}).then(({l})=>{ if(!ok()) return; const k = _pN(x.a).split(' ').slice(-1)[0], v = new Set([_pN(x.n)]), r = l.filter(y=>y.id!==id && _pN(y.a).includes(k) && !_pN(y.n).startsWith(_pN(x.n)) && !v.has(_pN(y.n)) && v.add(_pN(y.n))); if(r.length>1) document.getElementById('lf-mas').innerHTML = `<div class="desc-fila">${auFilaCab('Más de '+x.a)}<div class="desc-scroll">${r.map(libCard).join('')}</div></div>`; }).catch(()=>{});
+    }

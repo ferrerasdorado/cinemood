@@ -98,6 +98,24 @@ pantalla de bloqueo y descargas en IndexedDB); `js/radiomood.js` y `js/podcastmo
   (costas de Natural Earth y posiciones de Radio Browser). Las emisoras de cada sitio se piden en directo.
 - **Probar en el ordenador, con todo:** `node herramientas/servidor-local.mjs` (Node 24) → http://localhost:8842
 
+## LibroMood
+
+Tercera app de «Tú», con las piezas de RadioMood y PodcastMood. `js/libromood.js` y `css/libromood.css` son las pantallas; usa la barra,
+el dial y las portadas de `js/audio-casa.js`, y las tarjetas del panel de fuentes del cine.
+
+- **El addon:** `supabase/functions/libros-addon`, con las rutas de un addon de Stremio (`manifest`, `catalog`, `meta`, `stream`) y tipo
+  propio «libro», que Stremio no tiene. Hay que desplegarlo una vez. Sin él, LibroMood no funciona en cinemood.es.
+- **Catálogo:** Open Library (todo) y Apple Books España (los más vendidos y los autores actuales). Si una falla, sigue la otra.
+- **Tres técnicas:** Open Library e Internet Archive por API, Project Gutenberg por su catálogo OPDS y Wikisource leyendo el HTML.
+- **Solo libros que se pueden repartir.** De Internet Archive, solo fondos digitalizados por bibliotecas. Los que tienen derechos
+  llevan a Apple Books, Open Library o eBiblio.
+- **`/archivo/…`** hace de puente porque Gutenberg y Wikisource no dejan bajar desde otra web (CORS). Construye la dirección a partir
+  de un identificador; nunca acepta una dirección de fuera.
+- **Pasarlo a Libros:** iOS no deja que una web meta archivos en Libros por su cuenta: se abre el menú Compartir y se elige Libros.
+- **Guardado:** los archivos, en IndexedDB (`cinemood-libros`); pendientes, leyendo y leídos, en localStorage por perfil. No se sincroniza aún.
+- **Temas de «Explorar»:** `node herramientas/explora-libros.mjs` renueva `datos/explora-libros.json`.
+- **Pruebas:** `node --test pruebas/libros-addon.test.mjs`
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.
