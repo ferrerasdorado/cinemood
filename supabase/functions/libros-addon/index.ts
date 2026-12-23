@@ -8,7 +8,7 @@
 //
 // De dónde sale cada cosa, a propósito con técnicas distintas:
 //   Open Library, Apple Books e Internet Archive (API) · Project Gutenberg (catálogo OPDS, XML) · Wikisource (se lee el HTML de la página)
-// Solo libros que se pueden repartir: dominio público o con licencia libre. El puente de archivos solo acepta esas tres webs.
+// Solo libros que se pueden repartir: dominio público o con licencia libre. El puente de archivos solo acepta los dominios autorizados.
 // Como audio-info: solo responde a una sesión válida de una cuenta autorizada. No se guarda ni se registra nada de nadie.
 //
 // Puesta en marcha (una vez): Supabase → Edge Functions → Deploy a new function → nombre «libros-addon» → pega este archivo → Deploy
@@ -26,7 +26,7 @@ const PAGINA = 24;
 
 export const MANIFEST = {
   id: "es.cinemood.libros", version: "1.0.0", name: "Libros libres",
-  description: "Clásicos y libros de dominio público en EPUB, de Project Gutenberg, Wikisource e Internet Archive.",
+  description: "Clásicos y libros de dominio público en EPUB, de Project Gutenberg, Wikisource, Textos.info e Internet Archive.",
   types: ["libro"], idPrefixes: ["ol:", "ap:", "gut:"],
   resources: ["catalog", "meta", "stream"],
   catalogs: [
@@ -339,9 +339,37 @@ async function sinopsis(b: Buscado): Promise<{ texto: string; de: string; url: s
 
 // Una web lenta no hace esperar a las demás
 const conTope = <T>(p: Promise<T>, ms = 9000) => Promise.race([p, new Promise<T>((_, mal) => setTimeout(() => mal(new Error("tarda")), ms))]);
+// Textos.info publica una ficha de descarga por autor y obra.
+const TEXTOS = "https://www.textos.info";
+const slugTexto = (s: string) => llano(s).replace(/ +/g, "-");
+const codigoTexto = /^[a-z0-9-]{1,120}~[a-z0-9-]{1,180}$/;
+export async function enTextos(b: Buscado): Promise<Fuente[]> {
+  const autor = slugTexto(b.autor.replace(/^([^,]+),\s*([^,]+)$/, "$2 $1"));
+  const titulo = b.titulos[0] || "";
+  const obra = slugTexto(titulo.replace(/\s*\([^)]*\)\s*$/, ""));
+  const id = autor + "~" + obra;
+  if (!codigoTexto.test(id)) return [];
+  const web = TEXTOS + "/" + autor + "/" + obra;
+  return conCache("textos:" + id, 6 * 3600e3, async (): Promise<Fuente[]> => {
+    const r = await fetch(web + "/descargar-epub", { headers: UA, redirect: "manual", signal: AbortSignal.timeout(6000) });
+    if (!r.ok) {
+      await r.body?.cancel();
+      if (r.status === 404 || r.status === 410) return [];
+      throw Error("Textos.info");
+    }
+    const html = await r.text();
+    const h = llano(sinHtml(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] || ""));
+    if (!h.includes(obra.replaceAll("-", " ")) || !h.includes(autor.replaceAll("-", " "))) return [];
+    const enlaces = [...html.matchAll(/<a\b[^>]*\shref\s*=\s*["']([^"']+)["']/gi)];
+    if (!enlaces.some(m => new URL(m[1], TEXTOS + "/").href === web + "/epub")) return [];
+    return [{ id: "textos-" + id, fuente: "Textos.info", tecnica: "HTML", titulo, autor: b.autor,
+      formato: "EPUB", idioma: "Español", bytes: 0, archivo: "/archivo/textos/" + id + "/epub", web }];
+  });
+}
+
 export async function fuentes(b: Buscado) {
-  const nombres = ["Project Gutenberg", "Wikisource", "Internet Archive"];
-  const [ap, ...r] = await Promise.allSettled([conTope(enApple(b)), conTope(enGutenberg(b)), conTope(enWikisource(b)), conTope(enArchive(b))] as const);
+  const nombres = ["Project Gutenberg", "Wikisource", "Internet Archive", "Textos.info"];
+  const [ap, ...r] = await Promise.allSettled([conTope(enApple(b)), conTope(enGutenberg(b)), conTope(enWikisource(b)), conTope(enArchive(b)), conTope(enTextos(b))] as const);
   const l = (r as PromiseSettledResult<Fuente[]>[]).flatMap((x) => (x.status === "fulfilled" ? x.value : []));
   // Primero en español, luego EPUB, luego el texto limpio antes que el escaneado
   const v = (f: Fuente) => (f.idioma === "Español" ? 100 : 0) + (f.formato === "EPUB" ? 20 : 0) + (f.escaneado ? 0 : 10) + (f.fuente === "Project Gutenberg" ? 2 : 0);
@@ -349,7 +377,7 @@ export async function fuentes(b: Buscado) {
   const enlaces: Enlace[] = ap.status === "fulfilled" ? [...ap.value] : [];
   enlaces.push({ donde: "Open Library", tipo: "prestamo", texto: "Ver si se presta", url: b.ol ? `${OL}/works/${b.ol}` : `${OL}/search?${new URLSearchParams({ q: `${b.titulos.slice(-1)[0]} ${b.autor}` })}` });
   enlaces.push({ donde: "eBiblio", tipo: "prestamo", texto: "Con tu carné de biblioteca", url: "https://ebiblio.es/inicio.html" });
-  return { streams: l, enlaces, fallos: nombres.filter((_, i) => r[i].status === "rejected") };
+  return { streams: l, enlaces, catalogos: nombres, fallos: nombres.filter((_, i) => r[i].status === "rejected") };
 }
 
 // ── Rutas ──
@@ -394,6 +422,7 @@ const MAX_BYTES = 120 * 1024 * 1024;
 export async function urlArchivo(ruta: string): Promise<string> {
   const [, , fuente, crudo, fmt] = ruta.split("/");
   let id = ""; try { id = decodeURIComponent(crudo || ""); } catch { return ""; }
+  if (fuente === "textos" && codigoTexto.test(id) && fmt === "epub") return TEXTOS + "/" + id.replace("~", "/") + "/epub";
   if (fuente === "gutenberg" && /^\d{1,7}$/.test(id)) { const u = (await fichaGut(id)).epub?.url || ""; return u; }
   if (fuente === "wikisource" && id.length < 200 && !/[\/#?|<>\[\]{}]/.test(id)) return `https://ws-export.wmcloud.org/?${new URLSearchParams({ format: "epub", lang: "es", page: id.replace(/ /g, "_") })}`;
   if (fuente === "archive" && /^[\w.-]{3,100}$/.test(id) && /^(epub|pdf)$/.test(fmt || "")) {
@@ -409,7 +438,7 @@ export async function archivo(ruta: string): Promise<Response | null> {
   let u = await urlArchivo(ruta);
   for (let i = 0; i < 6 && u; i++) {
     const x = new URL(u);
-    if (!HOST_OK.test(x.hostname)) return null;
+    if (ruta.startsWith("/archivo/textos/") ? x.origin !== TEXTOS : !HOST_OK.test(x.hostname)) return null;
     x.protocol = "https:";
     // El tiempo límite es para empezar a recibir, no para la descarga entera
     const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
