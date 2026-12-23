@@ -86,18 +86,24 @@ const adaptacionesLibro = (()=>{
     marca.textContent=sub; nombre.textContent=titulo; texto.append(marca,nombre);el.append(texto);
     el.addEventListener('click',accion);return el;
   }
-  let turno=0;
+  let turno=0, tarjeta=null;
+  function enTarjeta(p,o){
+    return tarjeta?.p===p && o.prop==='P144' && norm(o.n)===norm(tarjeta.b.n) &&
+      (!o.autores?.length || o.autores.some(a=>norm(a)===norm(tarjeta.b.a)));
+  }
   async function cine(p){
     const t=++turno, caja=document.getElementById('d-libromood');
     if(!caja) return;
-    caja.hidden=true;caja.replaceChildren();
+    tarjeta=null;caja.hidden=true;caja.replaceChildren();
     await _fichaTrasMostrar();
     if(turno!==t) return;
     const b=await origen(p);if(!b||turno!==t) return;
     const x=await catalogo(b);if(!x||turno!==t||peliculaActual!==p) return;
     obras.set(x.id,b);
     caja.append(boton(b.n+' · '+b.a,'Basada en el libro  ·  LibroMood',()=>libroAbrir(x.id)));
+    tarjeta={p,b};
     caja.hidden=false;
+    if(typeof _basadaEn==='function' && window._basada?.p===p) _basadaEn(p,{});
   }
   async function libro(x,actual){
     const caja=document.getElementById('lf-adaptaciones');
@@ -126,5 +132,5 @@ const adaptacionesLibro = (()=>{
     const ids=await todas;
     if(ids.length>inicial.length) await pintar(ids);
   }
-  return {cine,libro,origen,relacionadas,igual};
+  return {cine,libro,origen,relacionadas,igual,enTarjeta};
 })();
