@@ -72,3 +72,19 @@ test('El selector muestra los cuatro catálogos y excluye compras',()=>{
   for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Sin respuesta','Descargar']) assert.ok(el.innerHTML.includes(texto));
   assert.ok(!el.innerHTML.includes('Apple Books'));
 });
+
+test('Textos.info solo ofrece la obra confirmada y admite autores invertidos',async t=>{
+  const {enTextos,urlArchivo,archivo}=await import('../supabase/functions/libros-addon/index.ts');
+  const b={autor:'García Lorca, Federico',titulos:['La casa de Bernarda Alba']};
+  const web='https://www.textos.info/federico-garcia-lorca/la-casa-de-bernarda-alba';
+  t.mock.method(globalThis,'fetch',async u=>{
+    if(u===web+'/epub') return new Response('PK...', {headers:{'Content-Type':'application/epub+zip'}});
+    return new Response('<h1>Descargar ePub «La Casa de Bernarda Alba», de Federico García Lorca</h1><a href="./federico-garcia-lorca/la-casa-de-bernarda-alba/epub">Descargar ePub</a>');
+  });
+  const [f]=await enTextos(b);
+  assert.equal(f.fuente,'Textos.info');
+  assert.equal(await urlArchivo(f.archivo),web+'/epub');
+  assert.equal((await archivo(f.archivo)).headers.get('Content-Type'),'application/epub+zip');
+  assert.deepEqual(await enTextos({...b,autor:'Otro autor'}),[]);
+  assert.equal(await urlArchivo('/archivo/textos/a~..%2Fb/epub'),'');
+});
