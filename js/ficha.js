@@ -560,6 +560,7 @@
       window.temporadasSeriesActual = null;
       window.episodiosVistosGuardado = {};
       irA('p-detalle', false, desdeHistorial);
+      if(typeof adaptacionesLibro!=='undefined') adaptacionesLibro.cine(p).catch(()=>{});
       if(typeof _telePintar==='function') _telePintar();
       { const n = document.getElementById('d-indice'); if(n){ n.hidden = true; n.innerHTML = ''; n.dataset.claves = ''; } }
       [1200, 3000, 6000].forEach(ms=>setTimeout(()=>{ if(peliculaActual===p) _indicePintar(); }, ms));   // las secciones van apareciendo según llegan los datos
