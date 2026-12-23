@@ -220,6 +220,9 @@ test('AllDebrid pendiente y reintento tras recarga sin crear otra transferencia'
   let envios=0,esperas=0;
   for(const primera of [true,false]){
     const c=entorno(),est={corte:new AbortController()};
+    const enlace={},boton={};
+    c._escHtml=String;
+    c._fhAbrir=(id,html)=>{assert.equal(id,'lib-externo');assert.match(html,/Descargar EPUB/);return {querySelector:k=>k==='a'?enlace:boton}};
     c.localStorage=localStorage;c._libApuntar([x]);c.bajando.set(x.id,est);
     c.fetch=async(u,o)=>{
       const ok=data=>Response.json({status:'success',data});
@@ -239,6 +242,8 @@ test('AllDebrid pendiente y reintento tras recarga sin crear otra transferencia'
     await c._libBajar(x,torrent,est);
     assert.equal(c.bajados.has(x.id),!primera);
     if(primera){
+      assert.equal(enlace.href,'https://example.org/privado');
+      assert.equal(typeof boton.onclick,'function');
       assert.equal(c._libHistorial()[0].mid,'33');
       assert.match(c._libHistorial()[0].mensaje,/navegador/);
       assert.doesNotMatch([...datos.values()].join(''),/privado|demo/);
@@ -270,4 +275,22 @@ test('Si ambas vías fallan se conserva el rechazo de AllDebrid sin inventar un 
   await c._libBajar({id:'x',n:'Prueba'},torrent,est);
   const r=c._libHistorial()[0];assert.match(r.mensaje,/rechazado/);assert.equal(r.mid,undefined);
   assert.equal(c.bajados.size,0);
+});
+
+test('Importar el EPUB guardado desde el navegador no vuelve a llamar a AllDebrid',async()=>{
+  const c=entorno(),input={},x={id:'ap:9',n:'Libro',l:''};
+  const epub=new File(['PK\x03\x04...application/epub+zip'+'a'.repeat(600)],'libro.epub');
+  let envios=0,guardados=0;
+  c._libApuntar([x]);
+  c.fetch=()=>{envios++;throw Error('red')};
+  c.document={createElement:()=>input};input.click=()=>{};input.files=[epub];
+  c._fhCerrar=()=>{};c._libDbHacer=async()=>guardados++;
+  c._libAnotar(x.id,{externo:true,mid:'33'});
+  c.libImportar(x.id);
+  await input.onchange();
+  assert.equal(guardados,1);assert.equal(envios,0);assert.equal(c._libHistorial().length,0);
+  assert.equal(c.bajados.get(x.id).blob.type,'application/epub+zip');
+  assert.equal(c.bajados.get(x.id).tam,epub.size);
+  await assert.rejects(c._libArchivo(new File(['<html>'+'a'.repeat(600)],'falso.epub')),/roto/);
+  await assert.rejects(c._libArchivo(new File([epub],'otro.zip')),/epub/);
 });
