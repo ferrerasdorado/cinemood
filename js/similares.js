@@ -563,13 +563,13 @@
       if(!window._basada || window._basada.p!==p) window._basada = {p};
       Object.assign(window._basada, datos);
       const el = document.getElementById('d-basada'), b = window._basada; if(!el || peliculaActual!==p) return;
-      const lineas = (b.obras||[]).map(o=>{
+      const lineas = (b.obras||[]).filter(o=>typeof adaptacionesLibro==='undefined' || !adaptacionesLibro.enTarjeta(p,o)).map(o=>{
         const tipo = _OBRAS.find(([r])=>o.tipos.some(t=>r.test(t))) || [null,'la obra'];
         if(tipo[1]==='la película') return `Nueva versión de <b>«${_escHtml(o.n)}»</b>${o.y ? ` (${o.y})` : ''}`;
         const autor = o.autores.slice(0,2).join(' y ');
         return `${o.prop==='P941' ? 'Inspirada en' : 'Basada en'} ${tipo[1]} <b>«${_escHtml(o.n)}»</b>${autor ? ` de ${_escHtml(autor)}` : ''}${o.y ? ` (${o.y})` : ''}`;
       });
-      if(!lineas.length && b.hechos) lineas.push('Basada en hechos reales');
+      if(!(b.obras||[]).length && b.hechos) lineas.push('Basada en hechos reales');
       el.innerHTML = lineas.map(x=>`<div>${x}</div>`).join('');
       el.style.display = lineas.length ? 'block' : 'none';
       _fichaExtraVisible();
