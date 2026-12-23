@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="css/colecciones-inteligentes.css?v=a5ab8797">
   <link rel="stylesheet" href="css/audio.css?v=bf022a54">
   <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
+  <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=62ea1c94">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
@@ -738,6 +739,7 @@
       <div class="d-nivel-row" id="d-nivel-row" style="display:none"></div>
       <div class="d-motivos" id="d-motivos" style="display:none"></div>
       <!-- Lo que llega tarde (Wikidata, OMDb) va aquí, bajo la nota: así no empuja la tarjeta ni los botones -->
+      <div id="d-libromood" hidden></div>
       <div class="detalle-box ficha-extra" id="d-extra" hidden>
         <div class="detalle-basada" id="d-basada" style="display:none"></div>
         <div class="nota-gap" id="d-notas-gap" hidden></div>
@@ -1516,7 +1518,7 @@
   <script src="js/navegacion.js?v=dbfb1858"></script>
   <script src="js/animo.js?v=8088efa7"></script>
   <script src="js/descubre.js?v=492c5a14"></script>
-  <script src="js/ficha.js?v=267ea3a9"></script>
+  <script src="js/ficha.js?v=d3bfcdd1"></script>
   <script src="js/similares.js?v=1c2b0a85"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=4661a030"></script>
@@ -1567,7 +1569,8 @@
   <script src="js/podcastmood.js?v=8d9c8cb7"></script>
   <script src="js/radiomundo.js?v=23aa9413"></script>
   <script src="js/audio-casa.js?v=991611fe"></script>
-  <script src="js/libromood.js?v=d8d78340"></script>
+  <script src="js/libromood.js?v=9064e14e"></script>
+  <script src="js/adaptaciones.js?v=72914559"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
   <script src="js/modo-tv.js?v=6a74530e"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>
