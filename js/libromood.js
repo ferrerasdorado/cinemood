@@ -38,16 +38,16 @@
     let _libWorker, _libSec = 0;
     function _libEpl(x){
       return new Promise((ok,mal)=>{
-        const w = _libWorker ||= new Worker('js/libros-epl.js'), serial = ++_libSec;
+        const w = _libWorker ||= new Worker('js/libros-epl.js?v=c6c8038a'), serial = ++_libSec;
         const fin = filas=>{
           clearTimeout(reloj);
           w.removeEventListener('message', recibir);
           w.removeEventListener('error', fallo);
           filas ? ok(filas) : mal(Error('ePubLibre'));
         };
-        const recibir = ({data})=>{ if(data.serial===serial) fin(data.encontrados); };
+        const recibir = ({data})=>{ if(data.serial===serial){ if(data.encontrados) data.encontrados.estado=data.estado; fin(data.encontrados); } };
         const fallo = ()=>{ if(_libWorker===w){ w.terminate(); _libWorker=null; } fin(); };
-        const reloj = setTimeout(fallo, 18000);
+        const reloj = setTimeout(fallo, 45000);
         w.addEventListener('message', recibir);
         w.addEventListener('error', fallo);
         w.postMessage({serial,n:x.n,a:x.a});
@@ -68,14 +68,14 @@
       // ePubLibre tiene prioridad entre las ediciones disponibles en el mismo idioma.
       const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(f.fuente==='ePubLibre' && f.infoHash?40:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
       streams.sort((a,b)=>puntos(b)-puntos(a));
-      return {...d,streams,fallos,catalogos:['ePubLibre',...(d.catalogos||_libCatalogos.slice(1))]};
+      return {...d,streams,fallos,estadoEpl:epl.value?.estado,catalogos:['ePubLibre',...(d.catalogos||_libCatalogos.slice(1))]};
     }
     function _libResumen(d){
       return '<h3 class="au-h">Catálogos</h3><div class="au-ops">'+(d.catalogos||_libCatalogos).map(nombre=>{
         const cantidad = d.streams.filter(f=>f.fuente===nombre).length;
         const estado = d.fallos.includes(nombre) ? 'Sin respuesta' : cantidad ? cantidad+(cantidad===1?' edición':' ediciones') : 'Sin coincidencias';
         return '<div class="au-op">'+nombre+'<small>'+estado+'</small></div>';
-      }).join('')+'</div><p class="lib-nota">ePubLibre · Índice archivado de Armarius. Los torrents se procesan con AllDebrid al descargar. Usa solo ediciones que puedas descargar con permiso.</p>';
+      }).join('')+'</div><p class="lib-nota">ePubLibre · '+_escHtml(d.estadoEpl||'Sin datos')+'. AllDebrid procesa el torrent al descargar. Usa solo ediciones que puedas descargar con permiso.</p>';
     }
     async function _libTorrent(f,est,id){
       const signal = est.corte.signal;
@@ -138,12 +138,12 @@
     // Tocar el botón de un libro: lo baja y lo manda a Libros; si no hay una fuente clara, enseña el panel
     async function libTocar(id){
       const x = _libReg.get(id); if(!x) return;
-      if(_libBajados.has(id)) return libEnviar(id);
+      if(_libBajados.has(id)) return _libMovil() ? _libListo(_libBajados.get(id)) : libEnviar(id);
       const b = _libBajando.get(id); if(b){ b.corte.abort(); return; }
       const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _libPintarB(id);
       // Misma selección que en la ficha, también para los identificadores de Gutenberg.
       let f = null;
-      try{ f = _libMejor((await libFuentes(id)).streams); }catch(e){}
+      try{ const l=(await libFuentes(id)).streams; f=_libMejor(l); est.alternativas=l.filter(y=>y!==f && !y.infoHash && y.formato==='EPUB' && y.idioma==='Español'); }catch(e){}
       if(_libBajando.get(id)!==est) return;
       if(est.corte.signal.aborted || !f){ _libBajando.delete(id); _libPintarB(id); if(!est.corte.signal.aborted) libPanel(id); return; }
       await _libBajar(x, f, est);
@@ -167,27 +167,35 @@
         if(_libBajando.get(id)!==est) return;
         est.corte.signal.throwIfAborted();
         _libBajados.set(id, d); bien = true; await _libDbHacer('readwrite', s=>s.put(d)).catch(e=>{ if(e?.name==='QuotaExceededError') _aviso('No queda espacio para guardarlo en CineMood, pero puedes guardar el archivo ahora.', true); });
-      }catch(e){ if(e.name!=='AbortError' && _libBajando.get(id)===est) _aviso(navigator.onLine===false ? 'Sin conexión.' : e.message==='espera' ? 'El torrent sigue en AllDebrid. Vuelve a intentarlo más tarde.' : e.message==='epub' ? 'Se necesita un único EPUB de hasta 100 MB.' : e.message==='torrent' ? 'AllDebrid no ha podido preparar el torrent. Comprueba tu cuenta o elige otra fuente.' : e.message==='roto' ? 'Ese archivo no está bien. Prueba con otra fuente.' : 'La descarga se ha cortado. Prueba otra vez o elige otra fuente.', true); }
+      }catch(e){
+        if(!est.corte.signal.aborted && e.name!=='AbortError' && _libBajando.get(id)===est && perfil===_lsPerfil('') && est.alternativas?.length && navigator.onLine!==false){
+          const siguiente=est.alternativas.shift();
+          est.p=est.n=0; est.fase='Otra fuente'; _libPintarB(id);
+          _aviso('Probando con '+siguiente.fuente+'…');
+          return _libBajar(x,siguiente,est);
+        }
+        if(e.name!=='AbortError' && _libBajando.get(id)===est) _aviso(navigator.onLine===false ? 'Sin conexión.' : e.message==='espera' ? 'El torrent sigue en AllDebrid. Vuelve a intentarlo más tarde.' : e.message==='epub' ? 'Se necesita un único EPUB de hasta 100 MB.' : e.message==='torrent' ? 'AllDebrid no ha podido preparar el torrent. Comprueba tu cuenta o elige otra fuente.' : e.message==='roto' ? 'Ese archivo no está bien. Prueba con otra fuente.' : 'La descarga se ha cortado. Prueba otra vez o elige otra fuente.', true); }
       if(_libBajando.get(id)===est) _libBajando.delete(id); _libPintarB(id); if(!bien) return;
-      libMiosPintar(); libEnviar(id, true);
+      libMiosPintar(); if(_libMovil()) _libListo(_libBajados.get(id)); else libEnviar(id, true);
     }
     // En el iPhone, el menú Compartir lo mete en Libros. iOS solo deja abrirlo justo después de un toque:
     // si la descarga ha tardado, se enseña la hoja con el botón.
     const _libMovil = ()=>matchMedia('(pointer:coarse)').matches;
-    async function libEnviar(id, sola){
+    async function libEnviar(id, sola, guardar=false){
       const d = _libBajados.get(id); if(!d) return; const a = new File([d.blob], d.nombre, {type:d.blob.type});
-      if(_libMovil() && navigator.canShare && navigator.canShare({files:[a]})){
+      if(!guardar && _libMovil() && navigator.canShare && navigator.canShare({files:[a]})){
         if(sola && navigator.userActivation && !navigator.userActivation.isActive) return _libListo(d);
         try{ await navigator.share({files:[a]}); _fhCerrar('lib-hoja'); }catch(e){ if(e.name!=='AbortError') _libListo(d); }
         return;
       }
       if(sola && _libMovil()) return _libListo(d);
-      const u = URL.createObjectURL(a), e = document.createElement('a'); e.href = u; e.download = d.nombre; document.body.append(e); e.click(); e.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); _aviso('Guardado en tus descargas.');
+      const u = URL.createObjectURL(a), e = document.createElement('a'); e.href = u; e.download = d.nombre; document.body.append(e); e.click(); e.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); _aviso('Descarga solicitada.');
     }
     function _libListo(d){
       const i = _escHtml(d.libro.id);
       _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(d.libro)}<div><b>${_escHtml(d.libro.n)}</b><small>${[d.libro.a, d.formato, _libTam(d.tam), d.fuente].filter(Boolean).map(_escHtml).join(' · ')}</small></div></div>
-        <button type="button" class="cta-btn ep-play" onclick="libEnviar('${i}')">Abrir o compartir</button><p class="lib-nota">Elige tu lector favorito o guarda el archivo en el dispositivo.</p>`, 'au-alta', {tit:'Descargado', ico:_AUI.hecho, color:'#3ecf8e'});
+        <button type="button" class="cta-btn ep-play" onclick="libEnviar('${i}',false,true)">Guardar ${_escHtml(d.formato)} en el dispositivo</button>
+        <button type="button" class="cta-btn cta-sec" onclick="libEnviar('${i}')">Compartir archivo</button><p class="lib-nota">En iPhone también puedes pulsar Compartir archivo y elegir Guardar en Archivos. Después podrás enviarlo a Libros.</p>`, 'au-alta', {tit:'Descargado', ico:_AUI.hecho, color:'#3ecf8e'});
     }
     async function libBorrar(id){
       const d = _libBajados.get(id); if(!d || !await _confirmar(`¿Quitar «${d.libro.n}» de tus descargas? Si ya está en Libros, allí se queda.`, {aceptar:'Quitar', peligro:true})) return;
@@ -196,7 +204,7 @@
     // El botón, igual en todas partes
     function _libBTxt(id){
       const b = _libBajando.get(id); if(b) return `${_auIco('x')}${b.p ? b.p+' %' : b.n ? _libTam(b.n) : b.fase || 'Buscando'}`;
-      return _libBajados.has(id) ? `${_auIco('libro')}${_libMovil() ? 'Abrir o compartir' : 'Guardar archivo'}` : `${_auIco('bajar')}Descargar`;
+      return _libBajados.has(id) ? `${_auIco('libro')}Guardar archivo` : `${_auIco('bajar')}Descargar`;
     }
     const libBoton = (id, clase)=>`<button type="button" class="${clase} lib-b" data-lib-b="${_escHtml(id)}" onclick="event.stopPropagation();libTocar('${_escHtml(id)}')"><span>${_libBTxt(id)}</span></button>`;
     function _libPintarB(id){ document.querySelectorAll(`[data-lib-b="${CSS.escape(id)}"]`).forEach(b=>{ b.firstElementChild.innerHTML = _libBTxt(id); b.setAttribute('aria-label', _libBajando.has(id) ? 'Cancelar la descarga' : b.textContent); }); }
