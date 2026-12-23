@@ -145,3 +145,71 @@ test('Guardar en móvil descarga el archivo sin iniciar el lector ni compartirlo
   await c.enviarReal('x',false,true);
   assert.equal(descargas,1);assert.equal(compartidos,0);
 });
+
+test('AllDebrid distingue cola, cero semillas, progreso y preparación',()=>{
+  const c=entorno(),est={};
+  c._libEstadoAD({statusCode:0},est,'x');
+  assert.match(est.detalle,/En cola/);assert.equal(est.porcentaje,null);
+  c._libEstadoAD({statusCode:1,size:1000,downloaded:0,seeders:0,downloadSpeed:0},est,'x');
+  assert.match(est.detalle,/0 %.*0 B\/s.*0 semillas/);
+  c._libEstadoAD({statusCode:1,size:1000,downloaded:245,seeders:2,downloadSpeed:11200},est,'x');
+  assert.equal(est.porcentaje,24);assert.match(est.detalle,/2 semillas/);
+  c._libEstadoAD({statusCode:2},est,'x');assert.match(est.detalle,/Preparando/);
+});
+test('P2P sin AllDebrid, solo un EPUB, progreso y cierre de cliente',async()=>{
+  const c=entorno();let cerrado=false,seleccion=false,intervalo;
+  Object.assign(c,{Response,setInterval:fn=>{intervalo=fn;return 5},clearInterval:()=>{},_adbClaveTorrents:()=>'',fetch:()=>assert.fail('No tocar AllDebrid')});
+  const file={name:'Libro.epub',length:600,downloaded:150,select(){seleccion=true},blob:async()=>new Blob(['PK'+'a'.repeat(598)])};
+  c._libMotor=async()=>class {
+    on(){}
+    add(h,opts,fn){assert.equal(h,hash);assert.ok(opts.deselect);assert.ok(opts.announce.every(x=>x.startsWith('wss://')));
+      const tor={files:[file],length:600,numPeers:1,downloadSpeed:321,on(){}};
+      fn(tor);return tor}
+    destroy(){cerrado=true}
+  };
+  const est={corte:new AbortController()};
+  const p=c._libDirecto(torrent,est,'x');
+  await new Promise(ok=>setImmediate(ok));
+  assert.equal(est.porcentaje,25);assert.equal(seleccion,true);
+  file.downloaded=600;file.done=true;intervalo();
+  assert.equal((await (await p).blob()).size,600);assert.equal(cerrado,true);
+  cerrado=false;file.downloaded=0;file.done=false;
+  const cancel=c._libDirecto(torrent,est,'x');
+  await new Promise(ok=>setImmediate(ok));est.corte.abort();
+  await assert.rejects(cancel,{name:'AbortError'});assert.equal(cerrado,true);
+});
+test('En iPhone el botón de compartir entrega el EPUB al menú del sistema',async()=>{
+  const c=entorno();let nombre;
+  Object.assign(c,{File,matchMedia:()=>({matches:true}),_fhCerrar:()=>{},navigator:{canShare:()=>true,share:async({files})=>nombre=files[0].name}});
+  c.bajados.set('x',{nombre:'demo.epub',blob:new Blob(['demo'],{type:'application/epub+zip'})});
+  await c.enviarReal('x');assert.equal(nombre,'demo.epub');
+});
+
+test('El más rápido valida antes de elegir y libera la otra vía',async()=>{
+  for(const ganador of ['P2P','AllDebrid']){
+    const c=entorno(),est={corte:new AbortController(),carrera:true};let cortada=false,guardados=0;
+    c._libDbHacer=async()=>{guardados++};
+    const lento=(f,v)=>new Promise((ok,mal)=>v.corte.signal.addEventListener('abort',()=>{cortada=true;mal(v.corte.signal.reason)}));
+    const rapido=async()=>new Response('PK...application/epub+zip'+'a'.repeat(600));
+    c._libTorrent=ganador==='P2P'?lento:rapido;c._libDirecto=ganador==='P2P'?rapido:lento;
+    c.bajando.set('x',est);
+    await c._libBajar({id:'x',n:'Test'},torrent,est);
+    assert.ok(cortada);assert.equal(guardados,1);assert.equal(c.bajados.get('x').fuente,'ePubLibre · '+ganador);
+  }
+});
+test('Una respuesta HTML rápida no gana frente al EPUB válido',async()=>{
+  const c=entorno(),est={corte:new AbortController(),carrera:true};
+  c._libTorrent=async()=>new Response('<html>error</html>');
+  c._libDirecto=async()=>{await new Promise(ok=>setImmediate(ok));return new Response('PK...application/epub+zip'+'a'.repeat(600))};
+  c.bajando.set('x',est);
+  await c._libBajar({id:'x',n:'Test'},torrent,est);
+  assert.equal(c.bajados.get('x').fuente,'ePubLibre · P2P');
+});
+test('Preferencia local usa una o ambas vías según configuración',async()=>{
+  const c=entorno(); c.localStorage={getItem:()=> '1'}; c._libApuntar([{id:'x',n:'Test'}]);
+  c.libFuentes=async()=>({streams:[torrent]});
+  let modo;
+  c._libBajar=async(x,f,est)=>{modo=est;c.bajando.delete(x.id)};
+  await c.libTocar('x');assert.equal(modo.carrera,true);
+  c._adbClaveTorrents=()=>''; await c.libTocar('x');assert.equal(modo.directo,true);
+});
