@@ -61,8 +61,12 @@
       const fallos = [...(d.fallos||[])];
       if(epl.status==='rejected') fallos.push('ePubLibre');
       const streams = [...(epl.value||[]),...(d.streams||[])];
-      // Preferir el archivo directo a igualdad de idioma, formato y calidad.
-      const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
+      const gut = /^gut:(\d+)$/.exec(id);
+      if(gut && !streams.some(f=>f.fuente==='Project Gutenberg') && fallos.includes('Project Gutenberg')){
+        streams.push({titulo:_libReg.get(id)?.n||'',fuente:'Project Gutenberg',formato:'EPUB',idioma:'Español',bytes:0,archivo:'/archivo/gutenberg/'+gut[1]});
+      }
+      // ePubLibre tiene prioridad entre las ediciones disponibles en el mismo idioma.
+      const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(f.fuente==='ePubLibre' && f.infoHash?40:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
       streams.sort((a,b)=>puntos(b)-puntos(a));
       return {...d,streams,fallos,catalogos:['ePubLibre',...(d.catalogos||_libCatalogos.slice(1))]};
     }
@@ -137,8 +141,9 @@
       if(_libBajados.has(id)) return libEnviar(id);
       const b = _libBajando.get(id); if(b){ b.corte.abort(); return; }
       const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _libPintarB(id);
-      // Los de «Al momento» ya se sabe que están en Gutenberg y en español: directos, sin preguntar a las tres webs
-      let f = null; const g = /^gut:(\d+)$/.exec(id); if(g) f = {fuente:'Project Gutenberg', formato:'EPUB', idioma:'Español', bytes:0, archivo:'/archivo/gutenberg/'+g[1]}; else try{ f = _libMejor((await libFuentes(id)).streams); }catch(e){}
+      // Misma selección que en la ficha, también para los identificadores de Gutenberg.
+      let f = null;
+      try{ f = _libMejor((await libFuentes(id)).streams); }catch(e){}
       if(_libBajando.get(id)!==est) return;
       if(est.corte.signal.aborted || !f){ _libBajando.delete(id); _libPintarB(id); if(!est.corte.signal.aborted) libPanel(id); return; }
       await _libBajar(x, f, est);
@@ -203,13 +208,23 @@
       try{ const d = await libFuentes(id); if(window._libPan!==P) return; P.d = d; _libPanPintar(); }
       catch(e){ if(window._libPan===P) document.getElementById('lib-pan').innerHTML = _auFallo(e, `libPanel('${_escHtml(id)}')`); }
     }
+    async function libCopiarTitulo(){
+      const titulo = _libReg.get(window._libPan?.id)?.n;
+      if(!titulo) return;
+      try{ await navigator.clipboard.writeText(titulo); _aviso('Título copiado.'); }
+      catch{ _aviso('No se pudo copiar el título.',true); }
+    }
     function _libPanPintar(){
       const P = window._libPan, el = document.getElementById('lib-pan'); if(!P?.d || !el) return; const l = P.d.streams||[], i = _escHtml(P.id);
       const F = [['todas','Todas',()=>true],['es','Español',f=>f.idioma==='Español'],['EPUB','EPUB',f=>f.formato==='EPUB'],['PDF','PDF',f=>f.formato==='PDF']].map(([k,n,t])=>[k,n,t,l.filter(t).length]).filter(x=>x[3] && (x[0]==='todas' || x[3]<l.length));
       const pasa = (F.find(x=>x[0]===P.f)||[0,0,()=>true])[2], mejor = _libMejor(l);
       el.innerHTML = _libResumen(P.d) + (l.length ? `${F.length>1 ? `<div class="fte-chips lib-chips" role="group" aria-label="Filtrar">${F.map(([k,n,,c])=>`<button type="button" class="fte-chip${k===P.f ? ' on' : ''}" aria-pressed="${k===P.f}" onclick="window._libPan.f='${k}';_libPanPintar()">${n} ${c}</button>`).join('')}</div>` : ''}<div class="lib-fuentes">${l.map((f,k)=>pasa(f) ? `<article class="fte-card${f===mejor ? ' mejor' : ''}"><div class="fte-tags">${f===mejor ? '<span class="fte-tag ok">Recomendada</span>' : ''}<span class="fte-tag q">${_escHtml(f.formato)}</span><span class="fte-tag${f.idioma==='Español' ? ' es' : ''}">${_escHtml(f.idioma)}</span>${f.bytes ? `<span class="fte-tag">${_libTam(f.bytes)}</span>` : ''}${f.escaneado ? '<span class="fte-tag">Escaneado</span>' : ''}</div><h4 class="fte-card-tit">${_escHtml(f.titulo)}</h4><p class="fte-card-origen">${_escHtml(f.fuente)}${f.infoHash ? ' · Torrent · AllDebrid' : ''}</p><div class="fte-card-acc">${_libPuede(f) ? `<button type="button" class="cta-btn" onclick="libBajarFuente('${i}',${k})">Descargar</button>` : '<span>Configura AllDebrid en Tú → Mis vídeos</span>'}${/^https:/.test(f.web||'') ? `<a class="lib-web" href="${_escHtml(f.web)}" target="_blank" rel="noopener">Ver en la web</a>` : ''}</div></article>` : '').join('')}</div>` : `<p class="au-vacio">No se ha encontrado ninguna descarga.</p>`)
         + (P.d.fallos?.length ? `<p class="lib-nota">Sin respuesta de ${_escHtml(P.d.fallos.join(' y '))}. <button type="button" class="au-todo" onclick="libPanel('${i}')">Reintentar</button></p>` : '')
-        + `<h3 class="au-h">Otros catálogos en español</h3><div class="au-ops">
+        + `<h3 class="au-h">Búsqueda manual en español</h3>
+        <button type="button" class="au-todo" onclick="libCopiarTitulo()">Copiar título</button>
+        <div class="au-ops">
+          <a class="au-op" href="https://ww3.lectulandia.co/" target="_blank" rel="noopener noreferrer">Lectulandia<small>Buscar en su web ↗</small></a>
+          <a class="au-op" href="https://ebiblioteca.org/lecturas/" target="_blank" rel="noopener noreferrer">eBiblioteca<small>Buscar en su web ↗</small></a>
           <a class="au-op" href="https://www.elejandria.com/" target="_blank" rel="noopener">Elejandría<small>Buscar en su web ↗</small></a>
           <a class="au-op" href="https://bnedigital.bne.es/" target="_blank" rel="noopener">Biblioteca Nacional de España<small>Buscar en su web ↗</small></a>
         </div><h3 class="au-h">Préstamo</h3><div class="au-ops">${(P.d.enlaces||[]).filter(e=>e.tipo==='prestamo' && /^https:/.test(e.url)).map(e=>`<a class="au-op" href="${_escHtml(e.url)}" target="_blank" rel="noopener">${_escHtml(e.donde)}<small>${_escHtml(e.texto)} ›</small></a>`).join('')}</div>`;
