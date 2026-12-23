@@ -362,16 +362,80 @@ export async function enTextos(b: Buscado): Promise<Fuente[]> {
   });
 }
 
+const ELE = "https://www.elejandria.com", GP = "https://gansoypulpo.com";
+const coincideLibro = (b: Buscado, titulo: string, autor: string) =>
+  b.titulos.some(t => mismoTitulo(t, titulo)) && mismoAutor(b.autor, autor);
+
+// Listado alfabético de Elejandría. No se envían búsquedas ni datos del lector.
+export async function enElejandria(b: Buscado): Promise<Fuente[]> {
+  const letra = llano(b.titulos[0] || "")[0];
+  if (!b.autor || !/^[a-z]$/.test(letra || "")) return [];
+  const lista = await conCache("ele:" + letra, 12 * 3600e3, async () => {
+    const html = await texto(ELE + "/libros/" + letra, 5000);
+    const filas = [...html.matchAll(/<a\b[^>]*href="https:\/\/www\.elejandria\.com\/libro\/([\w-]+\/[\w-]+\/(\d+))"[^>]*title="Libro ([^"]+)"[^>]*>[^<]+<\/a>\s*<\/p>\s*<p[^>]*>\s*<a[^>]*href="https:\/\/www\.elejandria\.com\/autor\/[^"]+"[^>]*>([^<]+)<\/a>/gi)];
+    if (!filas.length) throw Error("Elejandría");
+    return filas.map(([,ruta,id,t,a]) => ({ ruta, id, titulo:sinEnt(t), autor:sinEnt(a) }));
+  });
+  const libro = lista.find(x => coincideLibro(b,x.titulo,x.autor));
+  if (!libro) return [];
+  const {ruta,id,titulo,autor} = libro, web = ELE + "/libro/" + ruta;
+  const formato = await conCache("ele:f:" + id, 6 * 3600e3, async () => {
+    const ficha = await texto(web, 4000);
+    if (!ficha.includes("/libro/descargar/")) throw Error("Elejandría");
+    for (const [,destino,contenido] of ficha.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+      if (destino.startsWith(ELE + "/libro/descargar/" + ruta + "/") && /\bepub\b/i.test(sinHtml(contenido))) {
+        const k = destino.split("/").pop() || "";
+        if (/^\d{1,8}$/.test(k)) return k;
+      }
+    }
+    return "";
+  });
+  return formato ? [{ id:"ele-"+id, fuente:"Elejandría", tecnica:"HTML", titulo, autor, formato:"EPUB", idioma:"Español",
+    bytes:0, archivo:"/archivo/elejandria/"+id+"~"+formato+"/epub", web }] : [];
+}
+
+// El feed de novedades solo permite descargar adjuntos publicados por la editorial.
+export function leerGanso(xml: string) {
+  const salida: {titulo:string; autor:string; web:string; url:string; clave:string}[] = [];
+  if (!/<(?:rss|feed)\b/i.test(xml)) throw Error("Ganso y Pulpo");
+  for (const [,item] of xml.matchAll(/<(?:item|entry)\b[^>]*>([\s\S]*?)<\/(?:item|entry)>/gi)) {
+    const campo = (tag:string) => sinHtml((new RegExp("<"+tag+"\\b[^>]*>([\\s\\S]*?)</"+tag+">","i").exec(item)?.[1] || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1"));
+    const [titulo, firma] = campo("title").split(/\s+[—–-]\s+/);
+    const autor = firma || campo("name") || campo("dc:creator") || campo("author");
+    const web = campo("link");
+    for (const [,href] of item.matchAll(/(?:url|href)=["'](https:\/\/gansoypulpo\.com\/[\w./%-]+\.epub)["']/gi)) {
+      if (!titulo || !autor || /%|\.\.\//.test(href) || !href.startsWith(GP+"/") || !/^https:\/\/gansoypulpo\.com\//.test(web)) continue;
+      const clave = href.split("/").pop() || "";
+      if (/^[\w.-]{1,160}\.epub$/i.test(clave)) salida.push({titulo,autor,web,url:href,clave});
+    }
+  }
+  if (!salida.length) throw Error("Ganso y Pulpo");
+  return salida;
+}
+let pausaGP = 0;
+const novedadesGP = () => conCache("gp:feed", 3600e3, async () => {
+  if (Date.now() < pausaGP) throw Error("Ganso y Pulpo");
+  try { return leerGanso(await texto(GP + "/feed/", 3000)); }
+  catch(e) { pausaGP = Date.now()+60000; throw e; }
+});
+export async function enGanso(b: Buscado): Promise<Fuente[]> {
+  if (!b.autor) return [];
+  const lista = await novedadesGP();
+  return lista.filter(x => coincideLibro(b,x.titulo,x.autor)).map(({clave,titulo,autor,web}) => ({
+    id:"gp-"+clave, fuente:"Ganso y Pulpo", tecnica:"RSS", titulo, autor, formato:"EPUB", idioma:"Español",
+    bytes:0, archivo:"/archivo/ganso/"+clave+"/epub", web
+  }));
+}
+
 export async function fuentes(b: Buscado) {
-  const nombres = ["Project Gutenberg", "Wikisource", "Internet Archive", "Textos.info"];
-  const r = await Promise.allSettled([conTope(enGutenberg(b)), conTope(enWikisource(b)), conTope(enArchive(b)), conTope(enTextos(b))] as const);
+  const nombres = ["Project Gutenberg", "Wikisource", "Internet Archive", "Textos.info", "Elejandría", "Ganso y Pulpo"];
+  const r = await Promise.allSettled([conTope(enGutenberg(b)), conTope(enWikisource(b)), conTope(enArchive(b)), conTope(enTextos(b)), conTope(enElejandria(b)), conTope(enGanso(b))] as const);
   const l = (r as PromiseSettledResult<Fuente[]>[]).flatMap((x) => (x.status === "fulfilled" ? x.value : []));
   // Primero en español, luego EPUB, luego el texto limpio antes que el escaneado
   const v = (f: Fuente) => (f.idioma === "Español" ? 100 : 0) + (f.formato === "EPUB" ? 20 : 0) + (f.escaneado ? 0 : 10) + (f.fuente === "Project Gutenberg" ? 2 : 0);
   l.sort((x, y) => v(y) - v(x));
   const enlaces: Enlace[] = [];
   enlaces.push({ donde: "Open Library", tipo: "prestamo", texto: "Ver si se presta", url: b.ol ? `${OL}/works/${b.ol}` : `${OL}/search?${new URLSearchParams({ q: `${b.titulos.slice(-1)[0]} ${b.autor}` })}` });
-  enlaces.push({ donde: "eBiblio", tipo: "prestamo", texto: "Con tu carné de biblioteca", url: "https://ebiblio.es/inicio.html" });
   return { streams: l, enlaces, catalogos: nombres, fallos: nombres.filter((_, i) => r[i].status === "rejected") };
 }
 
@@ -417,6 +481,8 @@ const MAX_BYTES = 120 * 1024 * 1024;
 export async function urlArchivo(ruta: string): Promise<string> {
   const [, , fuente, crudo, fmt] = ruta.split("/");
   let id = ""; try { id = decodeURIComponent(crudo || ""); } catch { return ""; }
+  if (fuente === "elejandria" && /^\d{1,8}~\d{1,8}$/.test(id) && fmt === "epub") return ELE + "/libro/link_descarga_libro/" + id.replace("~","/");
+  if (fuente === "ganso" && /^[\w.-]{1,160}\.epub$/i.test(id) && fmt === "epub") return (await novedadesGP()).find(x=>x.clave===id)?.url || "";
   if (fuente === "textos" && codigoTexto.test(id) && fmt === "epub") return TEXTOS + "/" + id.replace("~", "/") + "/epub";
   if (fuente === "gutenberg" && /^\d{1,7}$/.test(id)) { const u = (await fichaGut(id)).epub?.url || ""; return u; }
   if (fuente === "wikisource" && id.length < 200 && !/[\/#?|<>\[\]{}]/.test(id)) return `https://ws-export.wmcloud.org/?${new URLSearchParams({ format: "epub", lang: "es", page: id.replace(/ /g, "_") })}`;
@@ -433,7 +499,8 @@ export async function archivo(ruta: string): Promise<Response | null> {
   let u = await urlArchivo(ruta);
   for (let i = 0; i < 6 && u; i++) {
     const x = new URL(u);
-    if (ruta.startsWith("/archivo/textos/") ? x.origin !== TEXTOS : !HOST_OK.test(x.hostname)) return null;
+    const origen = ruta.startsWith("/archivo/textos/") ? TEXTOS : ruta.startsWith("/archivo/elejandria/") ? ELE : ruta.startsWith("/archivo/ganso/") ? GP : "";
+    if (origen ? x.origin !== origen || !!x.username || !!x.password : !HOST_OK.test(x.hostname)) return null;
     x.protocol = "https:";
     // El tiempo límite es para empezar a recibir, no para la descarga entera
     const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
