@@ -22,7 +22,7 @@ test('Índice local, título, autor y acentos',async()=>{
 function entorno(){
   const ctx={URLSearchParams,AbortController,Blob, navigator:{},_adbClaveTorrents:()=> 'demo',setTimeout:fn=>fn(),_lsPerfil:()=>'',_aviso:()=>{}};
   for(const k of ['_AUI','_CASA_ICO','_CASA','_CASA_DE','_CASA_TAB','_TAB_DE_PANTALLA','_CASA_PINTA'])ctx[k]={};
-  vm.runInNewContext(codigo('libromood')+'\nthis.mejor=_libMejor;this.bajados=_libBajados;this.bajando=_libBajando;',ctx);
+  vm.runInNewContext(codigo('libromood')+'\nthis._libApuntar=_libApuntar;this.mejor=_libMejor;this.bajados=_libBajados;this.bajando=_libBajando;',ctx);
   ctx._libPintarB=ctx.libEnviar=ctx.libMiosPintar=()=>{};
   ctx._libDbHacer=async()=>{};
   return ctx;
@@ -69,7 +69,7 @@ test('El selector muestra los cuatro catálogos y excluye compras',()=>{
   c.document={getElementById:()=>el};
   c._escHtml=String;
   c._libPanPintar();
-  for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Sin respuesta','Descargar']) assert.ok(el.innerHTML.includes(texto));
+  for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Sin respuesta','Descargar','Lectulandia','eBiblioteca']) assert.ok(el.innerHTML.includes(texto));
   assert.ok(!el.innerHTML.includes('Apple Books'));
 });
 
@@ -87,4 +87,27 @@ test('Textos.info solo ofrece la obra confirmada y admite autores invertidos',as
   assert.equal((await archivo(f.archivo)).headers.get('Content-Type'),'application/epub+zip');
   assert.deepEqual(await enTextos({...b,autor:'Otro autor'}),[]);
   assert.equal(await urlArchivo('/archivo/textos/a~..%2Fb/epub'),'');
+});
+
+test('Descargar da prioridad a ePubLibre desde cualquier ficha, con alternativa sin clave',async()=>{
+  const c=entorno(), directo={fuente:'Project Gutenberg',formato:'EPUB',idioma:'Español'};
+  const elegidas=[];
+  c._libOriginal=async()=>({streams:[directo],enlaces:[{tipo:'comprar',texto:'8,99 €'}]});
+  c._libEpl=async()=>[torrent];
+  c._libBajar=async(x,f)=>{ elegidas.push(f); c.bajando.delete(x.id); };
+  for(const id of ['ap:123','gut:123','ol:OL123W']){
+    c._libApuntar([{id,n:'Test',a:'Autor'}]);
+    await c.libTocar(id);
+    assert.equal(elegidas.at(-1),torrent);
+  }
+  c._adbClaveTorrents=()=>'';
+  await c.libTocar('ap:123');
+  assert.equal(elegidas.at(-1),directo);
+  c._libOriginal=async()=>({streams:[],enlaces:[{tipo:'comprar',texto:'8,99 €'}]});
+  c._libEpl=async()=>[];
+  let panel;
+  c.libPanel=id=>{panel=id};
+  await c.libTocar('ap:123');
+  assert.equal(panel,'ap:123');
+  assert.equal(elegidas.length,4);
 });
