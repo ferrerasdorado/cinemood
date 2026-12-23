@@ -3,7 +3,7 @@
 //   /manifest.json                              qué ofrece
 //   /catalog/libro/<catálogo>/<extra>.json      listas y búsqueda (extra: search=…&skip=…)
 //   /meta/libro/<id>.json                       ficha: sinopsis, año, temas
-//   /stream/libro/<id>.json                     fuentes: de dónde se puede bajar (EPUB o PDF) y dónde se compra o se presta
+//   /stream/libro/<id>.json                     fuentes: de dónde se puede bajar (EPUB o PDF) y dónde se presta
 //   /archivo/<fuente>/<id>                      el archivo. Gutenberg y Wikisource no dejan bajarlo desde otra web (CORS), así que pasa por aquí
 //
 // De dónde sale cada cosa, a propósito con técnicas distintas:
@@ -292,13 +292,8 @@ type ArchivoIA = { name: string; size?: string; format?: string; private?: strin
 const archivosIA = (id: string) => conCache("ia:" + id, 24 * 3600e3, async () => (await json(`${IA}/metadata/${encodeURIComponent(id)}/files`)).result as ArchivoIA[]);
 export const elegirIA = (l: ArchivoIA[], formato: string) => l.filter((f) => f.private !== "true" && (formato === "EPUB" ? /\.epub$/i : /\.pdf$/i).test(f.name) && !/_bw\.pdf$|encrypted|lcp/i.test(f.name + (f.format || ""))).sort((a, b) => +(a.size || 0) - +(b.size || 0))[0];
 
-// ── Dónde comprarlo o pedirlo prestado (para lo que tiene derechos) ──
-const enlaceAp = (x: LibroAp): Enlace | undefined => (/^https:\/\/books\.apple\.com\//.test(x.trackViewUrl) ? { donde: "Apple Books", tipo: "comprar", texto: x.formattedPrice || "Ver precio", url: x.trackViewUrl } : undefined);
-async function enApple(b: Buscado): Promise<Enlace[]> {
-  if (b.apple) return [b.apple];
-  const x = (await itunes("search", { term: `${b.titulos[0]} ${b.autor}`, media: "ebook", limit: "15" })).find((r) => mismoTitulo(b.titulos[0], r.trackName) && mismoAutor(b.autor, r.artistName)), e = x && enlaceAp(x);
-  return e ? [e] : [];
-}
+// ── Atribución de la sinopsis de Apple Books ──
+const enlaceAp = (x: LibroAp): Enlace | undefined => (/^https:\/\/books\.apple\.com\//.test(x.trackViewUrl) ? { donde: "Apple Books", tipo: "comprar", texto: "Apple Books", url: x.trackViewUrl } : undefined);
 
 // ── Del identificador a lo que hay que buscar ──
 export type Buscado = { titulos: string[]; autor: string; gut: string[]; ol: string; anio?: number; temas: string[]; poster: string; apple?: Enlace; texto?: string };
@@ -369,12 +364,12 @@ export async function enTextos(b: Buscado): Promise<Fuente[]> {
 
 export async function fuentes(b: Buscado) {
   const nombres = ["Project Gutenberg", "Wikisource", "Internet Archive", "Textos.info"];
-  const [ap, ...r] = await Promise.allSettled([conTope(enApple(b)), conTope(enGutenberg(b)), conTope(enWikisource(b)), conTope(enArchive(b)), conTope(enTextos(b))] as const);
+  const r = await Promise.allSettled([conTope(enGutenberg(b)), conTope(enWikisource(b)), conTope(enArchive(b)), conTope(enTextos(b))] as const);
   const l = (r as PromiseSettledResult<Fuente[]>[]).flatMap((x) => (x.status === "fulfilled" ? x.value : []));
   // Primero en español, luego EPUB, luego el texto limpio antes que el escaneado
   const v = (f: Fuente) => (f.idioma === "Español" ? 100 : 0) + (f.formato === "EPUB" ? 20 : 0) + (f.escaneado ? 0 : 10) + (f.fuente === "Project Gutenberg" ? 2 : 0);
   l.sort((x, y) => v(y) - v(x));
-  const enlaces: Enlace[] = ap.status === "fulfilled" ? [...ap.value] : [];
+  const enlaces: Enlace[] = [];
   enlaces.push({ donde: "Open Library", tipo: "prestamo", texto: "Ver si se presta", url: b.ol ? `${OL}/works/${b.ol}` : `${OL}/search?${new URLSearchParams({ q: `${b.titulos.slice(-1)[0]} ${b.autor}` })}` });
   enlaces.push({ donde: "eBiblio", tipo: "prestamo", texto: "Con tu carné de biblioteca", url: "https://ebiblio.es/inicio.html" });
   return { streams: l, enlaces, catalogos: nombres, fallos: nombres.filter((_, i) => r[i].status === "rejected") };
