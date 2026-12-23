@@ -53,7 +53,7 @@
         w.postMessage({serial,n:x.n,a:x.a});
       });
     }
-    const _libCatalogos = ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive'];
+    const _libCatalogos = ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Textos.info','Elejandría','Ganso y Pulpo'];
     const _libRapido=()=>{try{return localStorage.getItem(_lsPerfil('libros:rapido'))==='1';}catch{return false;}};
     const _libPuede = f=>!f.infoHash || !!_adbClaveTorrents() || _libRapido();
     async function libModoRapido(){
@@ -77,8 +77,8 @@
       if(gut && !streams.some(f=>f.fuente==='Project Gutenberg') && fallos.includes('Project Gutenberg')){
         streams.push({titulo:_libReg.get(id)?.n||'',fuente:'Project Gutenberg',formato:'EPUB',idioma:'Español',bytes:0,archivo:'/archivo/gutenberg/'+gut[1]});
       }
-      // ePubLibre tiene prioridad entre las ediciones disponibles en el mismo idioma.
-      const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(f.fuente==='ePubLibre' && f.infoHash?40:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
+      // Priorizar EPUB directos en español y conservar el torrent como alternativa.
+      const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(!f.infoHash && f.formato==='EPUB'?40:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
       streams.sort((a,b)=>puntos(b)-puntos(a));
       return {...d,streams,fallos,estadoEpl:epl.value?.estado,catalogos:['ePubLibre',...(d.catalogos||_libCatalogos.slice(1))]};
     }
@@ -86,7 +86,7 @@
       return '<h3 class="au-h">Catálogos</h3><div class="au-ops">'+(d.catalogos||_libCatalogos).map(nombre=>{
         const cantidad = d.streams.filter(f=>f.fuente===nombre).length;
         const estado = d.fallos.includes(nombre) ? 'Sin respuesta' : cantidad ? cantidad+(cantidad===1?' edición':' ediciones') : 'Sin coincidencias';
-        return '<div class="au-op">'+nombre+'<small>'+estado+'</small></div>';
+        return '<div class="au-op">'+_escHtml(nombre)+(nombre==='Ganso y Pulpo'?' · Novedades':'')+'<small>'+estado+'</small></div>';
       }).join('')+'</div><p class="lib-nota">ePubLibre · '+_escHtml(d.estadoEpl||'Sin datos')+'. P2P directo requiere fuentes WebRTC. AllDebrid admite torrents convencionales. Usa solo ediciones que puedas descargar con permiso.</p>';
     }
     function _libAvance(est,id,fase,bytes,total,velocidad,pares){
@@ -269,7 +269,7 @@
       const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _libPintarB(id);
       // Misma selección que en la ficha, también para los identificadores de Gutenberg.
       let f = null;
-      try{ const l=(await libFuentes(id)).streams; f=_libMejor(l); est.alternativas=l.filter(y=>y!==f && !y.infoHash && y.formato==='EPUB' && y.idioma==='Español'); }catch(e){}
+      try{ const l=(await libFuentes(id)).streams; f=_libMejor(l); est.alternativas=l.filter(y=>y!==f && (!y.infoHash || !f.infoHash) && _libPuede(y) && y.formato==='EPUB' && y.idioma==='Español'); }catch(e){}
       if(_libBajando.get(id)!==est) return;
       if(est.corte.signal.aborted || !f){ _libBajando.delete(id); _libPintarB(id); if(!est.corte.signal.aborted) libPanel(id); return; }
       if(f.infoHash && _libRapido()){est.carrera=!!_adbClaveTorrents();est.directo=!est.carrera;}
@@ -287,7 +287,7 @@
         const r = est.directo ? await _libDirecto(f,est,id) : f.infoHash ? await _libTorrent(f,est,id) : await _libPedir(f.archivo, est.corte.signal), total = Number(r.headers.get('content-length')) || f.bytes || 0, lector = r.body.getReader(), trozos = []; let n = 0, t = 0;
         for(;;){ const {value, done} = await lector.read(); if(done) break; if(f.infoHash && n+value.length>100*1024*1024){ await lector.cancel(); throw Error('epub'); } trozos.push(value); n += value.length; est.n = n; est.p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(Date.now()-t>120){ t = Date.now(); _libAvance(est,id,est.directo ? "Guardando EPUB" : "Descargando al dispositivo",n,total); } }
         const pdf = f.formato==='PDF', blob = new Blob(trozos, {type: pdf ? 'application/pdf' : 'application/epub+zip'}), ini = await blob.slice(0,4).text();
-        if(f.infoHash && !(await blob.slice(0,256).text()).includes('application/epub+zip')) throw Error('roto');
+        if((f.infoHash || ['Elejandría','Ganso y Pulpo'].includes(f.fuente)) && !(await blob.slice(0,256).text()).includes('application/epub+zip')) throw Error('roto');
         if(n<500 || !(pdf ? ini.startsWith('%PDF') : ini.startsWith('PK'))) throw new Error('roto');
         est.corte.signal.throwIfAborted();
         return {blob,pdf,n,via:f.infoHash ? (est.directo?'P2P':'AllDebrid') : ''};
@@ -387,7 +387,9 @@
         if(/^AD_(MAGNET_INVALID_ID|ESTADO_)/.test(e.message)) est.recibo=null;
         if(!['espacio','almacen'].includes(e.message) && !est.corte.signal.aborted && e.name!=='AbortError' && _libBajando.get(id)===est && perfil===_lsPerfil('') && est.alternativas?.length && navigator.onLine!==false){
           const siguiente=est.alternativas.shift();
-          est.directo=est.carrera=false;est.p=est.n=0; est.detalle='';est.porcentaje=null; est.fase='Otra fuente'; _libPintarB(id);
+          est.directo=est.carrera=false;
+          if(siguiente.infoHash && _libRapido()){est.carrera=!!_adbClaveTorrents();est.directo=!est.carrera;}
+          est.p=est.n=0; est.detalle='';est.porcentaje=null; est.fase='Otra fuente'; _libPintarB(id);
           _aviso('Probando con '+siguiente.fuente+'…');
           return _libBajar(x,siguiente,est);
         }
@@ -507,6 +509,7 @@
           <a class="au-op" href="https://ww3.lectulandia.co/" target="_blank" rel="noopener noreferrer">Lectulandia<small>Buscar en su web ↗</small></a>
           <a class="au-op" href="https://ebiblioteca.org/lecturas/" target="_blank" rel="noopener noreferrer">eBiblioteca<small>Buscar en su web ↗</small></a>
           <a class="au-op" href="https://www.elejandria.com/" target="_blank" rel="noopener">Elejandría<small>Buscar en su web ↗</small></a>
+          <a class="au-op" href="https://gansoypulpo.com/" target="_blank" rel="noopener noreferrer">Ganso y Pulpo<small>Catálogo completo ↗</small></a>
           <a class="au-op" href="https://bnedigital.bne.es/" target="_blank" rel="noopener">Biblioteca Nacional de España<small>Buscar en su web ↗</small></a>
         </div><h3 class="au-h">Préstamo</h3><div class="au-ops">${(P.d.enlaces||[]).filter(e=>e.tipo==='prestamo' && /^https:/.test(e.url)).map(e=>`<a class="au-op" href="${_escHtml(e.url)}" target="_blank" rel="noopener">${_escHtml(e.donde)}<small>${_escHtml(e.texto)} ›</small></a>`).join('')}</div>`;
     }
