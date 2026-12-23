@@ -64,10 +64,10 @@
       // Preferir el archivo directo a igualdad de idioma, formato y calidad.
       const puntos = f=>(_libPuede(f)?1000:0)+(f.idioma==='Español'?100:0)+(f.formato==='EPUB'?20:0)+(f.escaneado?0:10)+(f.infoHash?0:1);
       streams.sort((a,b)=>puntos(b)-puntos(a));
-      return {...d,streams,fallos};
+      return {...d,streams,fallos,catalogos:['ePubLibre',...(d.catalogos||_libCatalogos.slice(1))]};
     }
     function _libResumen(d){
-      return '<h3 class="au-h">Catálogos</h3><div class="au-ops">'+_libCatalogos.map(nombre=>{
+      return '<h3 class="au-h">Catálogos</h3><div class="au-ops">'+(d.catalogos||_libCatalogos).map(nombre=>{
         const cantidad = d.streams.filter(f=>f.fuente===nombre).length;
         const estado = d.fallos.includes(nombre) ? 'Sin respuesta' : cantidad ? cantidad+(cantidad===1?' edición':' ediciones') : 'Sin coincidencias';
         return '<div class="au-op">'+nombre+'<small>'+estado+'</small></div>';
@@ -199,7 +199,7 @@
     // ══ PANEL DE FUENTES: el mismo que el de las películas ═══════════════
     async function libPanel(id){
       const x = _libReg.get(id); if(!x) return; const P = window._libPan = {id, d:null, f:'todas'};
-      _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(x)}<div><b>${_escHtml(x.n)}</b><small>${_escHtml([x.a, x.y>0 ? x.y : ''].filter(Boolean).join(' · '))}</small></div></div><div id="lib-pan"><div class="fte-cargando" role="status"><span class="fte-spin" aria-hidden="true"></span><span>Buscando en ePubLibre, Gutenberg, Wikisource e Internet Archive</span></div></div>`, 'au-alta', {tit:'Elegir fuente', ico:_AUI.libro, color:'#3ecf8e'});
+      _fhAbrir('lib-hoja', `<div class="ep-h lib-h">${libArte(x)}<div><b>${_escHtml(x.n)}</b><small>${_escHtml([x.a, x.y>0 ? x.y : ''].filter(Boolean).join(' · '))}</small></div></div><div id="lib-pan"><div class="fte-cargando" role="status"><span class="fte-spin" aria-hidden="true"></span><span>Buscando ediciones en los catálogos</span></div></div>`, 'au-alta', {tit:'Elegir fuente', ico:_AUI.libro, color:'#3ecf8e'});
       try{ const d = await libFuentes(id); if(window._libPan!==P) return; P.d = d; _libPanPintar(); }
       catch(e){ if(window._libPan===P) document.getElementById('lib-pan').innerHTML = _auFallo(e, `libPanel('${_escHtml(id)}')`); }
     }
