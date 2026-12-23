@@ -64,13 +64,13 @@ test('Cancelación y rechazo de paquetes ambiguos',async()=>{
   est.corte.abort();
   await assert.rejects(c._libTorrent(torrent,est,'x'),{name:'AbortError'});
 });
-test('El selector muestra los cuatro catálogos y excluye compras',()=>{
+test('El selector muestra los catálogos y excluye compras',()=>{
   const c=entorno(),el={};
   c.window={_libPan:{id:'x',f:'todas',d:{streams:[{...torrent,titulo:'Test'}],fallos:['Wikisource'],enlaces:[{tipo:'comprar',url:'https://books.apple.com/',donde:'Apple Books'}]}}};
   c.document={getElementById:()=>el};
   c._escHtml=String;
   c._libPanPintar();
-  for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Sin respuesta','Descargar','Lectulandia','eBiblioteca']) assert.ok(el.innerHTML.includes(texto));
+  for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Elejandría','Ganso y Pulpo','Sin respuesta','Descargar','Lectulandia','eBiblioteca']) assert.ok(el.innerHTML.includes(texto));
   assert.ok(!el.innerHTML.includes('Apple Books'));
 });
 
@@ -90,7 +90,7 @@ test('Textos.info solo ofrece la obra confirmada y admite autores invertidos',as
   assert.equal(await urlArchivo('/archivo/textos/a~..%2Fb/epub'),'');
 });
 
-test('Descargar da prioridad a ePubLibre desde cualquier ficha, con alternativa sin clave',async()=>{
+test('Descargar prioriza EPUB directo desde cualquier ficha, con o sin clave',async()=>{
   const c=entorno(), directo={fuente:'Project Gutenberg',formato:'EPUB',idioma:'Español'};
   const elegidas=[];
   c._libOriginal=async()=>({streams:[directo],enlaces:[{tipo:'comprar',texto:'8,99 €'}]});
@@ -99,7 +99,7 @@ test('Descargar da prioridad a ePubLibre desde cualquier ficha, con alternativa 
   for(const id of ['ap:123','gut:123','ol:OL123W']){
     c._libApuntar([{id,n:'Test',a:'Autor'}]);
     await c.libTocar(id);
-    assert.equal(elegidas.at(-1),torrent);
+    assert.equal(elegidas.at(-1),directo);
   }
   c._adbClaveTorrents=()=>'';
   await c.libTocar('ap:123');
@@ -293,4 +293,39 @@ test('Importar el EPUB guardado desde el navegador no vuelve a llamar a AllDebri
   assert.equal(c.bajados.get(x.id).tam,epub.size);
   await assert.rejects(c._libArchivo(new File(['<html>'+'a'.repeat(600)],'falso.epub')),/roto/);
   await assert.rejects(c._libArchivo(new File([epub],'otro.zip')),/epub/);
+});
+
+test('Elejandría exige autor y título, escoge EPUB y limita las redirecciones',async t=>{
+  const {enElejandria,urlArchivo,archivo}=await import('../supabase/functions/libros-addon/index.ts');
+  const origen='https://www.elejandria.com', ruta='don-quijote-de-la-mancha/cervantes-miguel/77';
+  const b={titulos:['Don Quijote de la Mancha'],autor:'Cervantes Saavedra, Miguel de'};
+  let consultas=0;
+  t.mock.method(globalThis,'fetch',async u=>{
+    consultas++;
+    if(u===origen+'/libros/d')return new Response(`<p><a href="${origen}/libro/${ruta}" title="Libro Don Quijote de la Mancha">DON QUIJOTE</a></p>
+      <p><a href="${origen}/autor/cervantes-miguel/50">MIGUEL DE CERVANTES</a></p>`);
+    if(u===origen+'/libro/'+ruta)return new Response(`<a href="${origen}/libro/descargar/${ruta}/20">PDF</a>
+      <a href="${origen}/libro/descargar/${ruta}/1135"><span></span> Descargar en ePub</a>`);
+    return Response.redirect('https://example.org/fuera.epub');
+  });
+  assert.deepEqual(await enElejandria({...b,autor:'Otro autor'}),[]);
+  assert.deepEqual(await enElejandria({...b,titulos:['Don Juan']}),[]);
+  const [f]=await enElejandria(b);
+  assert.equal(await urlArchivo(f.archivo),origen+'/libro/link_descarga_libro/77/1135');
+  assert.equal(await archivo(f.archivo),null);
+  assert.equal(consultas,3);
+  assert.equal(await urlArchivo('/archivo/elejandria/77~..%2F123/epub'),'');
+});
+
+test('Ganso y Pulpo solo admite EPUB del feed propio y distingue caída de catálogo vacío',async t=>{
+  const {enGanso,urlArchivo,leerGanso}=await import('../supabase/functions/libros-addon/index.ts');
+  const xml='<rss><channel><item><title><![CDATA[El árbol]]></title><dc:creator>María Luz</dc:creator><link>https://gansoypulpo.com/obra/</link><enclosure url="https://gansoypulpo.com/obra.epub"/></item></channel></rss>';
+  t.mock.method(globalThis,'fetch',async()=>new Response(xml));
+  const b={titulos:['El arbol'],autor:'Luz, María'};
+  assert.throws(()=>leerGanso('<html>Error</html>'));
+  assert.throws(()=>leerGanso(xml.replace('gansoypulpo.com/obra.epub','example.org/obra.epub')));
+  assert.deepEqual(await enGanso({...b,autor:'Otro autor'}),[]);
+  const [f]=await enGanso(b);
+  assert.equal(await urlArchivo(f.archivo),'https://gansoypulpo.com/obra.epub');
+  assert.equal(await urlArchivo('/archivo/ganso/otra.epub/epub'),'');
 });
