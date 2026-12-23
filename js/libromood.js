@@ -326,6 +326,45 @@
         detener();
       }
     }
+    // El navegador puede guardar un enlace externo aunque no deje leer sus bytes a la web.
+    function _libExterno(x){
+      const url=_libEnlaces.get(_libClave(x.id));
+      if(!url || !/^https:\/\//i.test(url)) return;
+      const h=_fhAbrir('lib-externo',`<h3 class="au-h">${_escHtml(x.n)}</h3>
+        <p class="lib-nota">El navegador no ha podido recibir el EPUB dentro de CineMood. Pulsa Descargar EPUB y confirma la descarga en el navegador.</p>
+        <a class="cta-btn ep-play" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Descargar EPUB</a>
+        <p class="lib-nota">En iPhone, abre Archivos → Descargas y toca el EPUB para leerlo en Libros. También puedes añadirlo aquí.</p>
+        <button type="button" class="cta-btn cta-sec">Importar desde Archivos</button>`, 'au-alta',{tit:'Enlace de AllDebrid disponible'});
+      h.querySelector('a').href=url;
+      h.querySelector('button.cta-sec').onclick=()=>libImportar(x.id);
+    }
+    function libImportar(id){
+      const x=_libReg.get(id), perfil=_lsPerfil('');
+      if(!x || _libBajando.has(id)) return;
+      const input=document.createElement('input');
+      input.type='file'; input.accept='.epub,application/epub+zip';
+      input.onchange=async()=>{
+        const archivo=input.files?.[0];
+        if(!archivo || perfil!==_lsPerfil('') || _libBajando.has(id)) return;
+        try{
+          const recibido=await _libArchivo(archivo);
+          if(perfil!==_lsPerfil('') || _libBajando.has(id)) return;
+          if(_libBajados.has(id) && !await _confirmar('¿Sustituir la copia guardada de «'+x.n+'» por el archivo seleccionado?',{aceptar:'Sustituir'})) return;
+          if(perfil!==_lsPerfil('') || _libBajando.has(id)) return;
+          _fhCerrar('lib-externo');
+          const est={corte:new AbortController(),fase:'Guardando EPUB',recibido};
+          _libBajando.set(id,est); _libPintarB(id);
+          await _libBajar(x,{fuente:'Archivos',formato:'EPUB',idioma:''},est);
+        }catch{ _aviso('Selecciona un EPUB válido de hasta 100 MB.',true); }
+      };
+      input.click();
+    }
+    async function _libArchivo(archivo){
+      if(!/\.epub$/i.test(archivo.name) || archivo.size<500 || archivo.size>100*1024*1024) throw Error('epub');
+      const inicio=await archivo.slice(0,256).text();
+      if(!inicio.startsWith('PK\x03\x04') || !inicio.includes('application/epub+zip')) throw Error('roto');
+      return {blob:archivo.slice(0,archivo.size,'application/epub+zip'),pdf:false,n:archivo.size,via:''};
+    }
     async function _libBajar(x, f, est){
       const id = x.id, perfil = _lsPerfil(''); let bien = false;
       est.perfil=perfil;
@@ -333,7 +372,7 @@
       libMiosPintar();
       try{
         navigator.storage?.persist?.().catch(()=>{});
-        const {blob,pdf,n,via}=await (est.carrera ? _libCompetir(f,est,id) : _libRecibir(f,est,id));
+        const {blob,pdf,n,via}=est.recibido || await (est.carrera ? _libCompetir(f,est,id) : _libRecibir(f,est,id));
         const nombre = [x.n, x.a].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0,110)+(pdf ? '.pdf' : '.epub');
         if(_lsPerfil('')!==perfil) throw new DOMException('Perfil cambiado','AbortError');
         const d = {k:_libClave(id), de:perfil, libro:x, fuente:f.fuente+(via?' · '+via:''), formato:f.formato, idioma:f.idioma, nombre, blob, tam:n, t:Date.now()};
@@ -357,14 +396,16 @@
           else {
             const mensaje=_libMotivo(e,est);
             const recibo=est.recibo;
-            _libAnotar(id,{n:x.n,a:x.a,...recibo,mensaje});
-            if(est.enlace) _libEnlaces.set(_libClave(id),est.enlace);
-            _aviso(mensaje,true);
+            _libAnotar(id,{n:x.n,a:x.a,...recibo,externo:!!est.enlace,mensaje});
+            if(est.enlace){
+              _libEnlaces.set(_libClave(id),est.enlace);
+              _libExterno(x);
+            }else _aviso(mensaje,true);
           }
         }
       }
       if(_libBajando.get(id)===est) _libBajando.delete(id); _libPintarB(id); libMiosPintar(); if(!bien) return;
-      if(_libMovil()) _libListo(_libBajados.get(id)); else { _aviso('Se ha descargado. Disponible en Mis libros.'); libEnviar(id,true); }
+      if(_libMovil()) _libListo(_libBajados.get(id)); else if(est.recibido) _aviso('EPUB guardado en Mis libros.'); else { _aviso('Se ha descargado. Disponible en Mis libros.'); libEnviar(id,true); }
     }
     function _libMotivo(e,est){
       if(navigator.onLine===false) return 'Sin conexión. Vuelve a intentarlo cuando tengas red.';
@@ -373,7 +414,7 @@
         AD_ESTADO_15:'AllDebrid no ha encontrado usuarios que compartan el archivo.',
         AD_AUTH_BAD_APIKEY:'AllDebrid ha rechazado la clave.', AD_MAGNET_TOO_MANY_ACTIVE:'Se ha alcanzado el límite de descargas de AllDebrid.',
         AD_MAGNET_MUST_BE_PREMIUM:'AllDebrid requiere una cuenta premium.', AD_MUST_BE_PREMIUM:'AllDebrid requiere una cuenta premium.',
-        navegador:'El navegador no ha podido recibir el EPUB. Puedes intentar guardarlo fuera de CineMood.',
+        navegador:'El navegador no ha podido recibir el EPUB dentro de CineMood. Usa la descarga externa o importa el archivo.',
         enlace:'AllDebrid no ha entregado un enlace válido.', espera:'Sigue pendiente en AllDebrid. Pulsa Descargar para volver a comprobarlo.',
         espacio:'No queda espacio para guardar el libro.', almacen:'No se ha podido guardar el libro en este dispositivo.',
         sinpares:'P2P sin avance durante 45 s. Prueba otra fuente.', webrtc:'Este navegador no ha podido iniciar WebTorrent.',
@@ -423,12 +464,18 @@
       if(bloque && bloque.dataset.libId===id){
         const b=_libBajando.get(id), barra=bloque.querySelector('progress');
         const r=_libHistorial().find(r=>r.id===id), mid=b?.recibo?.mid||r?.mid;
-        const texto=b ? b.detalle||b.fase||'Buscando fuentes…' : r?.mensaje||(_libBajados.has(id)?'Se ha descargado · Mis libros':'');
+        const caducado=r?.externo&&!_libEnlaces.has(_libClave(id));
+        const texto=b ? b.detalle||b.fase||'Buscando fuentes…' : (caducado?'Pulsa Descargar para renovar el enlace o importa el EPUB si ya lo guardaste.':r?.mensaje)||(_libBajados.has(id)?'Se ha descargado · Mis libros':'');
         bloque.hidden=!texto;
         bloque.querySelector('span').textContent=[texto,mid?'AllDebrid #'+mid:''].filter(Boolean).join(' · ');
         barra.style.display=b?'block':'none';
         const a=bloque.querySelector('a'), url=_libEnlaces.get(_libClave(id));
+        bloque.querySelector('button').hidden=!!b||!r;
         a.hidden=!!b||!url;
+        a.style.display=a.hidden?'none':'';
+        const importar=bloque.querySelector('button');
+        importar.style.display=importar.hidden?'none':'';
+        a.parentElement.style.display=a.hidden&&importar.hidden?'none':'';
         if(!a.hidden) a.href=url; else a.removeAttribute('href');
         if(b?.porcentaje==null) barra.removeAttribute('value');else barra.value=b.porcentaje;
         document.getElementById('lf-fuentes').hidden=!!texto;
@@ -573,7 +620,7 @@
     async function libroAbrir(id){
       const x = _libReg.get(id); if(!x) return; const n = ++_lfN, i = _escHtml(id), s = libEstado(id), c = document.getElementById('lf-cuerpo'); irA('p-libro'); scrollTo(0,0);
       c.innerHTML = `<div class="pa-cab lib-cab">${x.l ? `<img class="au-hero-f" src="${_escHtml(x.l)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${libArte(x,'media')}<div><h2>${_escHtml(x.n)}</h2><p>${_escHtml(x.a)}</p><small id="lf-dato">${x.y>0 ? x.y : ''}</small></div></div>
-        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div><p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p><div id="lf-avance" data-lib-id="${i}" class="lib-nota" hidden><span role="status"></span><progress aria-label="Progreso de la descarga" max="100" style="display:block;width:100%;accent-color:#3ecf8e;margin-top:8px"></progress><a class="lib-web" hidden rel="noopener noreferrer" target="_blank">Guardar desde AllDebrid</a></div>
+        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div><p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p><div id="lf-avance" data-lib-id="${i}" class="lib-nota" hidden><span role="status"></span><progress aria-label="Progreso de la descarga" max="100" style="display:block;width:100%;accent-color:#3ecf8e;margin-top:8px"></progress><div class="pa-acc" style="margin-top:10px"><a class="cta-btn" hidden rel="noopener noreferrer" target="_blank">Descargar EPUB</a><button type="button" hidden class="cta-btn cta-sec" onclick="libImportar('${i}')">Importar desde Archivos</button></div></div>
         <div class="au-chips lib-est" role="group" aria-label="Mis libros">${LIB_ESTADOS.map(([k,t])=>`<button type="button" class="noche-chip${s===k ? ' activo' : ''}" data-lib-e="${i}" data-e="${k}" aria-pressed="${s===k}" onclick="libMarcar('${i}','${k}')">${t}</button>`).join('')}</div>
         <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><section id="lf-adaptaciones" hidden></section><div id="lf-mas"></div>`;
       _libPintarB(id);
