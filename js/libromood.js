@@ -327,8 +327,9 @@
       c.innerHTML = `<div class="pa-cab lib-cab">${x.l ? `<img class="au-hero-f" src="${_escHtml(x.l)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${libArte(x,'media')}<div><h2>${_escHtml(x.n)}</h2><p>${_escHtml(x.a)}</p><small id="lf-dato">${x.y>0 ? x.y : ''}</small></div></div>
         <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div><p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p>
         <div class="au-chips lib-est" role="group" aria-label="Mis libros">${LIB_ESTADOS.map(([k,t])=>`<button type="button" class="noche-chip${s===k ? ' activo' : ''}" data-lib-e="${i}" data-e="${k}" aria-pressed="${s===k}" onclick="libMarcar('${i}','${k}')">${t}</button>`).join('')}</div>
-        <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><div id="lf-mas"></div>`;
+        <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><section id="lf-adaptaciones" hidden></section><div id="lf-mas"></div>`;
       const ok = ()=>n===_lfN;
+      if(typeof adaptacionesLibro!=='undefined') adaptacionesLibro.libro(x,ok).catch(()=>{});
       libFuentes(id).then(d=>{ if(!ok()) return; const l = d.streams||[], es = l.filter(f=>f.idioma==='Español').length, e = document.getElementById('lf-fuentes');
         const mejor = _libMejor(l);
         e.textContent = mejor ? [mejor.fuente,mejor.formato,mejor.idioma,mejor.infoHash?'AllDebrid':'Descarga directa'].join(' · ') :
