@@ -23,7 +23,11 @@ test('Wikidata dinámico, duplicados y navegación de ida y vuelta',async()=>{
   const nodo=()=>({children:[],append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},addEventListener(k,f){this.click=f}});
   const cine=nodo(),libro=nodo();
   Object.assign(c,{document:{createElement:nodo,getElementById:id=>id==='d-libromood'?cine:libro},_libReg:new Map([[x.id,x]]),_fichaTrasMostrar:async()=>{},peliculaActual:p,libroAbrir:id=>c.abierto=id,abrirDetalle:v=>c.pantalla=v,_tmdbCacheado:async path=>path.startsWith('/tv/')?{id:42,name:'Serie',first_air_date:'2024-01-01'}:{id:55,title:'Peli'}});
-  await c.api.cine(p);cine.children[0].click();assert.equal(c.abierto,x.id);
+  await c.api.cine(p);
+  assert.equal(c.api.enTarjeta(p,{prop:'P144',n:x.n,autores:[x.a]}),true);
+  assert.equal(c.api.enTarjeta(p,{prop:'P144',n:x.n,autores:['Otro']}),false);
+  assert.equal(c.api.enTarjeta(p,{prop:'P941',n:x.n,autores:[x.a]}),false);
+  cine.children[0].click();assert.equal(c.abierto,x.id);
   await c.api.libro(x,()=>true);assert.equal(libro.children[1].children.length,2);
   libro.children[1].children[0].click();assert.equal(c.pantalla._tipo,'tv');assert.equal(c.pantalla.id,42);
   await c.api.cine({id:999});assert.equal(cine.children.length,0);
