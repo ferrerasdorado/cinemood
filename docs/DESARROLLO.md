@@ -161,6 +161,32 @@ El de **Clint Eastwood** (`EASTWOOD`) tiene 62 títulos en orden de estreno, por
 40 como director y 12 claves. Los ids de TMDB salen de Wikidata (propiedad P4947); «Rawhide» se resuelve al abrir la
 lista. Para añadir otro homenaje basta con otra lista con `rol` en cada título y su ficha con `homenaje:true`.
 
+## Máquina del tiempo
+
+«La historia del mundo contada por el cine». Pantalla `p-viaje`, código en `js/viaje.js` y `css/viaje.css`,
+datos en `datos/viaje.json` (se descarga al abrirla y el service worker la guarda).
+
+- **Globo de puntos** dibujado en un `canvas` con proyección ortográfica propia (sin librerías). Los
+  continentes son ~6.900 puntos de Natural Earth; cada película es una luz en su lugar. Se puede girar con el dedo.
+- **Barra del tiempo** (`vj-dial`): un dial que se arrastra con inercia; la aguja se queda en el centro.
+  La escala va por tramos (`SEGS`): más sitio donde hay más cine (el siglo XX) y menos en la prehistoria.
+  Las barritas son cuántas películas pasan en cada momento.
+- **Al pasar de hoy** la cámara se aleja: la Tierra se encoge, aparecen la Luna y Marte, y las películas
+  del espacio flotan arriba. Las de un futuro que ya pasó («Blade Runner», 2019) salen en azul con la etiqueta
+  «Futuro imaginado en 1982». **Al final de la barra**, los mundos imaginarios (`MUNDOS` en los datos).
+- **Viaje guiado** (`PARADAS`): 37 paradas, unos 3 minutos, con un arco que vuela de un lugar a otro.
+  Cada texto está comprobado; si se cambia una parada, `pruebas/viaje.test.js` vigila que la película exista
+  y que el año caiga en su época.
+- Búsqueda por título o año, «Mis viajes» (solo las vistas, con `idsVistosSet`) y tarjetas con póster y
+  título español de TMDB (`_tmdbJson`, como mucho 4 peticiones a la vez). Primer toque: elige y gira el globo;
+  segundo toque: abre la ficha.
+- **Entradas**: tarjeta en Descubre (debajo de los accesos) y tarjeta en Inicio (`#inicio-viaje`, se puede
+  quitar con Deshacer; queda en `cm:viajeInicioQuitado`). La bienvenida sale la primera vez (`cm:viajeVisto`).
+- La pantalla oculta la barra de pestañas con `body:has(#p-viaje.activa)` y para la animación cuando no está
+  a la vista.
+- Cómo se generan y corrigen los datos: `herramientas/viaje/LEEME.md`. Ojo con los años a. C. de Wikidata
+  (vienen con año 0).
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.

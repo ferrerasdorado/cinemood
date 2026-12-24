@@ -1,0 +1,7 @@
+SELECT ?f ?tmdb ?links ?sub ?sIni ?sFin ?sPt ?nac ?mue WHERE {
+  ?f wdt:P840 ?lugar ; wdt:P4947 ?tmdb ; wikibase:sitelinks ?links ; wdt:P921 ?sub .
+  FILTER(?links >= 15)
+  FILTER NOT EXISTS { ?f wdt:P2408 ?x }
+  OPTIONAL { ?sub wdt:P580 ?sIni } OPTIONAL { ?sub wdt:P582 ?sFin } OPTIONAL { ?sub wdt:P585 ?sPt }
+  OPTIONAL { ?sub wdt:P569 ?nac } OPTIONAL { ?sub wdt:P570 ?mue }
+}

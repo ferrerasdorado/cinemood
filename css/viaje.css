@@ -1,0 +1,155 @@
+/* ══ MÁQUINA DEL TIEMPO ══ (pantalla siempre oscura: es el espacio) */
+body:has(#p-viaje.activa) #tabbar, body:has(#p-viaje.activa) .tele-flotante{ display:none !important; }
+body:has(#p-viaje.activa){ overflow:hidden; }
+#p-viaje.activa{ display:block; position:fixed; inset:0; z-index:800; overflow:hidden; color:#f3efe6; outline:none;
+  background:radial-gradient(120% 80% at 50% 40%, #0b1224 0%, #05070e 55%, #020308 100%); -webkit-user-select:none; user-select:none;
+  -webkit-tap-highlight-color:transparent; overscroll-behavior:none; touch-action:none; }
+#p-viaje .vj-cielo{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+#p-viaje .vj-cielo:active{ cursor:grabbing; }
+
+/* Cabecera: atrás, año gigante y acciones */
+.vj-cab{ position:absolute; left:0; right:0; top:0; padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0; display:grid;
+  grid-template-columns:44px 1fr auto; align-items:start; gap:6px; pointer-events:none; z-index:3; }
+.vj-cab > *{ pointer-events:auto; }
+.vj-ic{ width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12); color:#f3efe6; cursor:pointer; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); padding:0; }
+.vj-ic svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.vj-ic:hover{ background:rgba(255,255,255,.14); }
+.vj-ic.activo{ background:#ffe3a3; color:#1c1406; border-color:#ffe3a3; }
+.vj-acc{ display:flex; gap:7px; }
+.vj-anio-bloque{ text-align:center; padding-top:2px; pointer-events:none; }
+.vj-titulo{ font-size:10.5px; font-weight:700; letter-spacing:.24em; text-transform:uppercase; color:rgba(255,226,170,.75); }
+.vj-anio{ font-size:clamp(40px, 12.5vw, 70px); line-height:1.02; font-weight:250; letter-spacing:-.02em; font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg, #fff6dc 10%, #ffc56b 95%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 0 40px rgba(255,190,90,.18); margin-top:2px; white-space:nowrap; }
+.vj-anio.largo{ font-size:clamp(30px, 9vw, 52px); }
+.vj-era{ font-size:13px; font-weight:600; color:rgba(240,236,226,.78); margin-top:2px; min-height:17px; }
+#p-viaje.vj-futuro .vj-anio{ background-image:linear-gradient(180deg, #e9fbff 10%, #6fe4ff 95%); }
+#p-viaje.vj-mundos .vj-anio{ background-image:linear-gradient(180deg, #fbefff 10%, #d49cff 95%); }
+
+/* Parte de abajo: contador, tarjetas y barra */
+.vj-abajo{ position:absolute; left:0; right:0; bottom:0; padding-bottom:env(safe-area-inset-bottom,0px); z-index:3; pointer-events:none;
+  background:linear-gradient(180deg, rgba(5,7,14,0) 0%, rgba(5,7,14,.82) 30%, #05070e 60%); }
+.vj-abajo > *{ pointer-events:auto; }
+.vj-cuenta{ text-align:center; font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,226,170,.72); padding:0 0 8px; pointer-events:none; }
+.vj-cartas{ display:flex; gap:10px; overflow-x:auto; padding:2px 16px 12px; scroll-snap-type:x proximity; scrollbar-width:none; min-height:178px; align-items:flex-start; touch-action:pan-x; }
+.vj-cartas::-webkit-scrollbar{ display:none; }
+.vj-carta{ flex:0 0 auto; width:96px; padding:0; border:0; background:none; color:inherit; text-align:left; cursor:pointer; scroll-snap-align:center; position:relative; font:inherit; }
+.vj-carta-img{ display:block; position:relative; width:96px; height:138px; border-radius:11px; background:#141b2e center/cover no-repeat;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.08); overflow:hidden; transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+.vj-carta-img b{ position:absolute; inset:0; display:flex; align-items:flex-end; padding:9px; font-size:12px; line-height:1.2; font-weight:700;
+  background:linear-gradient(160deg, #2a3350, #121829); color:rgba(255,240,215,.92); }
+.vj-carta.fut .vj-carta-img b{ background:linear-gradient(160deg, #173a4a, #0b1822); }
+.vj-carta-t{ display:block; margin-top:7px; font-size:12px; font-weight:650; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.vj-carta-s{ display:block; margin-top:2px; font-size:10.5px; color:rgba(235,230,220,.58); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vj-carta.sel .vj-carta-img{ transform:translateY(-4px); box-shadow:0 0 0 2px #ffe3a3, 0 14px 30px -12px rgba(255,200,110,.55); }
+.vj-carta-abrir{ position:absolute; left:6px; right:6px; top:104px; text-align:center; padding:6px 4px; border-radius:999px; font-size:11px; font-weight:700;
+  background:#ffe3a3; color:#1c1406; box-shadow:0 6px 16px -6px rgba(0,0,0,.7); }
+.vj-check{ position:absolute; right:6px; top:6px; width:20px; height:20px; border-radius:50%; background:#ffd76a; box-shadow:0 2px 8px rgba(0,0,0,.5); }
+.vj-check::after{ content:''; position:absolute; left:7px; top:4px; width:5px; height:9px; border:solid #1c1406; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.vj-carta-fi{ position:absolute; left:0; right:0; top:0; padding:4px 6px; font-size:9.5px; font-weight:700; line-height:1.2; background:rgba(20,90,120,.88); color:#e7fbff; }
+.vj-vacio{ margin:auto; padding:24px 20px; text-align:center; font-size:13px; color:rgba(240,236,226,.6); max-width:340px; }
+.vj-dial{ display:block; width:100%; height:96px; touch-action:none; cursor:ew-resize; }
+
+/* Viaje guiado */
+.vj-guia{ position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 100px); width:min(560px, calc(100% - 24px)); transform:translate(-50%, 20px);
+  opacity:0; visibility:hidden; pointer-events:none; z-index:4; transition:opacity .35s, transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s;
+  background:rgba(12,16,30,.82); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border:1px solid rgba(255,230,170,.16);
+  border-radius:20px; padding:12px; box-shadow:0 20px 50px -20px rgba(0,0,0,.9); }
+#p-viaje.vj-en-guia .vj-guia{ opacity:1; visibility:visible; transform:translate(-50%, 0); pointer-events:auto; transition-delay:0s; }
+#p-viaje.vj-en-guia .vj-cartas, #p-viaje.vj-en-guia .vj-cuenta{ visibility:hidden; }
+.vj-g-cuerpo{ display:flex; gap:12px; align-items:center; min-height:96px; cursor:pointer; }
+.vj-g-img{ flex:0 0 auto; width:66px; height:96px; border-radius:9px; background:#1a2238 center/cover no-repeat; position:relative; overflow:hidden; transition:transform .5s cubic-bezier(.2,.8,.2,1); }
+.vj-g-img.vacio b{ position:absolute; inset:0; display:flex; align-items:flex-end; padding:6px; font-size:10px; line-height:1.15; background:linear-gradient(160deg,#2a3350,#121829); }
+.vj-guia.llegado .vj-g-img{ transform:scale(1.04); }
+.vj-g-txt{ min-width:0; display:flex; flex-direction:column; gap:3px; }
+.vj-g-cuando{ font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#ffcf7d; }
+.vj-g-t{ font-size:18px; line-height:1.2; font-weight:750; }
+.vj-g-frase{ font-size:14px; line-height:1.35; color:rgba(240,236,226,.82); }
+.vj-g-pie{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+.vj-g-prog{ flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.12); position:relative; overflow:hidden; }
+.vj-g-prog::after{ content:''; position:absolute; left:0; top:0; bottom:0; width:var(--p,0%); background:linear-gradient(90deg,#ffb547,#ffe3a3); transition:width .6s; }
+.vj-g-num{ font-size:11px; color:rgba(240,236,226,.55); font-variant-numeric:tabular-nums; min-width:44px; text-align:center; }
+.vj-g-b{ width:34px; height:34px; border-radius:50%; border:0; background:rgba(255,255,255,.1); color:#f3efe6; display:grid; place-items:center; cursor:pointer; padding:0; }
+.vj-g-b svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.vj-g-pausa .ic-seguir{ display:none; } .vj-g-pausa.pausado .ic-seguir{ display:block; } .vj-g-pausa.pausado .ic-pausa{ display:none; }
+
+/* Intro */
+.vj-intro{ position:absolute; inset:0; z-index:6; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; text-align:center;
+  padding:24px 24px calc(env(safe-area-inset-bottom,0px) + 40px); background:linear-gradient(180deg, rgba(3,4,9,.2) 0%, rgba(3,4,9,.25) 40%, rgba(3,4,9,.94) 78%);
+  opacity:0; transition:opacity .45s; }
+.vj-intro.visible{ opacity:1; }
+.vj-intro[hidden]{ display:none; }
+.vj-intro-sup{ font-size:11px; font-weight:700; letter-spacing:.3em; text-transform:uppercase; color:#ffcf7d; }
+.vj-intro h1{ margin:8px 0 0; font-size:clamp(34px, 10vw, 58px); line-height:1; font-weight:250; letter-spacing:-.02em;
+  background:linear-gradient(180deg,#fff6dc,#ffc56b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.vj-intro p{ margin:12px auto 0; max-width:380px; font-size:15px; line-height:1.45; color:rgba(240,236,226,.82); }
+.vj-intro-tuyo{ font-size:13px !important; color:#ffe3a3 !important; min-height:0; }
+.vj-intro-botones{ display:flex; flex-direction:column; gap:10px; width:min(340px, 100%); margin-top:22px; }
+.vj-btn{ display:flex; align-items:center; justify-content:center; gap:9px; height:50px; border-radius:999px; border:0; font:inherit; font-size:15.5px; font-weight:700; cursor:pointer;
+  background:rgba(255,255,255,.1); color:#f3efe6; border:1px solid rgba(255,255,255,.14); padding:0 22px; }
+.vj-btn.prin{ background:linear-gradient(135deg,#ffd27e,#ff9d3c); color:#1c1406; border-color:transparent; box-shadow:0 14px 36px -14px rgba(255,170,70,.8); }
+.vj-btn svg{ width:18px; height:18px; fill:currentColor; }
+.vj-btn small{ font-weight:600; opacity:.7; font-size:12.5px; }
+.vj-intro-fuente{ margin-top:16px !important; font-size:11px !important; color:rgba(240,236,226,.42) !important; }
+
+/* Búsqueda */
+.vj-buscar{ position:absolute; inset:0; z-index:7; background:rgba(3,5,12,.86); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 16px; display:flex; flex-direction:column; touch-action:pan-y; }
+.vj-buscar[hidden]{ display:none; }
+.vj-buscar-fila{ display:flex; gap:8px; align-items:center; max-width:560px; width:100%; margin:0 auto; }
+.vj-buscar input{ flex:1; height:46px; border-radius:14px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#fff;
+  font:inherit; font-size:16px; padding:0 14px; outline:none; -webkit-user-select:text; user-select:text; }
+.vj-buscar input:focus{ border-color:#ffcf7d; }
+.vj-res{ max-width:560px; width:100%; margin:12px auto 0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+.vj-res button{ text-align:left; padding:11px 14px; border-radius:12px; border:0; background:rgba(255,255,255,.06); color:inherit; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+.vj-res button:hover{ background:rgba(255,255,255,.11); }
+.vj-res b{ font-size:15px; } .vj-res span{ font-size:12.5px; color:rgba(240,236,226,.6); }
+.vj-res-ayuda{ font-size:13.5px; color:rgba(240,236,226,.6); text-align:center; margin-top:18px; }
+
+.vj-cargando{ position:absolute; inset:0; z-index:8; display:grid; place-items:center; text-align:center; padding:30px; font-size:14px; color:rgba(240,236,226,.75); }
+.vj-cargando[hidden]{ display:none; }
+.vj-aviso{ position:absolute; left:50%; top:calc(env(safe-area-inset-top,0px) + 150px); transform:translate(-50%,-8px); width:max-content; max-width:calc(100% - 40px);
+  padding:10px 16px; border-radius:14px; font-size:13.5px; line-height:1.35; text-align:center; background:rgba(255,227,163,.95); color:#1c1406; font-weight:600;
+  opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; z-index:5; box-shadow:0 12px 30px -12px rgba(0,0,0,.8); }
+.vj-aviso.visible{ opacity:1; transform:translate(-50%,0); }
+
+@media (min-width:900px){
+  .vj-carta:first-child{ margin-left:auto; } .vj-carta:last-child{ margin-right:auto; }
+  .vj-carta, .vj-carta-img{ width:108px; } .vj-carta-img{ height:156px; } .vj-carta-abrir{ top:120px; }
+  .vj-dial{ height:104px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .vj-carta-img, .vj-guia, .vj-intro, .vj-aviso{ transition:none; }
+}
+
+/* Entrada en Descubre */
+.desc-viaje{ position:relative; display:flex; align-items:center; gap:14px; width:100%; margin:14px 0 4px; padding:16px 16px 16px 18px; border:0; border-radius:20px; cursor:pointer;
+  text-align:left; color:#f3efe6; font:inherit; overflow:hidden; background:radial-gradient(120% 140% at 85% 50%, #18284b 0%, #0a1024 45%, #05070e 100%);
+  box-shadow:0 16px 36px -20px rgba(10,20,60,.9), inset 0 0 0 1px rgba(255,255,255,.06); }
+.desc-viaje-txt{ flex:1; min-width:0; position:relative; z-index:1; }
+.desc-viaje-sup{ font-size:10.5px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:#ffcf7d; }
+.desc-viaje-t{ display:block; font-size:21px; font-weight:750; line-height:1.15; margin-top:3px; }
+.desc-viaje-s{ display:block; font-size:13px; line-height:1.35; color:rgba(240,236,226,.72); margin-top:4px; }
+.desc-viaje-anio{ display:inline-block; margin-top:9px; font-size:22px; font-weight:250; font-variant-numeric:tabular-nums; color:#ffd27e; min-width:6ch; }
+.desc-viaje-globo{ flex:0 0 auto; width:92px; height:92px; border-radius:50%; position:relative;
+  background:radial-gradient(circle at 35% 30%, #2a3f6e 0%, #0c1530 60%, #050913 100%); box-shadow:0 0 0 1px rgba(120,170,255,.18), 0 0 34px rgba(80,150,255,.35); overflow:hidden; }
+.desc-viaje-globo::before{ content:''; position:absolute; inset:0; border-radius:50%; opacity:.75;
+  background-image:radial-gradient(rgba(180,210,255,.7) 1px, transparent 1.3px); background-size:7px 7px; animation:dvGira 16s linear infinite;
+  -webkit-mask-image:radial-gradient(circle at 45% 45%, #000 45%, transparent 72%); mask-image:radial-gradient(circle at 45% 45%, #000 45%, transparent 72%); }
+.desc-viaje-globo i{ position:absolute; width:8px; height:8px; border-radius:50%; background:#ffcf7d; box-shadow:0 0 10px 3px rgba(255,190,90,.7); animation:dvLuz 2.4s ease-in-out infinite; }
+.desc-viaje-globo i:nth-child(1){ left:30%; top:38%; } .desc-viaje-globo i:nth-child(2){ left:58%; top:30%; animation-delay:.8s; } .desc-viaje-globo i:nth-child(3){ left:48%; top:62%; animation-delay:1.6s; background:#6fe4ff; box-shadow:0 0 10px 3px rgba(110,228,255,.7); }
+@keyframes dvGira{ from{ background-position:0 0; } to{ background-position:-140px 0; } }
+@keyframes dvLuz{ 0%,100%{ opacity:.35; transform:scale(.8); } 50%{ opacity:1; transform:scale(1.15); } }
+@media (prefers-reduced-motion: reduce){ .desc-viaje-globo::before, .desc-viaje-globo i{ animation:none; } }
+
+/* Entrada en Inicio */
+.ini-viaje{ position:relative; margin:14px 0 6px; }
+.ini-viaje .desc-viaje{ margin:0; padding-right:44px; }
+.ini-viaje .desc-viaje-t{ font-size:20px; }
+.ini-viaje-guiado{ display:inline-flex; align-items:center; margin-top:11px; padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:700;
+  background:linear-gradient(135deg,#ffd27e,#ff9d3c); color:#1c1406; cursor:pointer; }
+.ini-viaje-x{ position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.1); color:#f3efe6;
+  display:grid; place-items:center; cursor:pointer; padding:0; z-index:2; }
+.ini-viaje-x svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+.ini-viaje .desc-viaje-globo{ width:78px; height:78px; align-self:flex-start; margin-top:18px; }

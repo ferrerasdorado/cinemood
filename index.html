@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=6c11ffdf">
+  <link rel="stylesheet" href="css/viaje.css?v=f172c61b">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
 </head>
@@ -163,6 +164,7 @@
       <div id="inicio-ci-arriba" class="ci-ini-pos"></div>
       <div id="inicio-maraton"></div>
       <div id="inicio-homenaje"></div>
+      <div id="inicio-viaje"></div>
       <div id="inicio-oscar"></div>
       <div id="tu-semana" style="display:none"></div>
       <div id="para-ti-wrap" style="display:none">
@@ -454,6 +456,10 @@
         <button type="button" class="desc-h" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
         <button type="button" class="desc-h" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Colecciones</span></button>
       </div>
+      <button type="button" class="desc-viaje" onclick="abrirViaje()">
+        <span class="desc-viaje-txt"><span class="desc-viaje-sup">Nuevo</span><b class="desc-viaje-t">Máquina del tiempo</b><span class="desc-viaje-s">Viaja por la historia del mundo a través del cine, de la prehistoria a otros planetas.</span><span class="desc-viaje-anio" id="desc-viaje-anio">480 a. C.</span></span>
+        <span class="desc-viaje-globo" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
       <div id="desc-dir"></div>
       <div class="desc-grupo" id="desc-g-pt" hidden>Para ti</div>
       <div id="desc-colecciones"></div>
@@ -1287,6 +1293,51 @@
     </div>
   </div>
 
+  <div class="pantalla" id="p-viaje" tabindex="-1" aria-label="Máquina del tiempo">
+    <canvas id="vj-cielo" class="vj-cielo" role="img" aria-label="Globo terráqueo con las películas de la época elegida"></canvas>
+    <div class="vj-cab">
+      <button type="button" class="vj-ic" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="vj-anio-bloque"><div class="vj-titulo">Máquina del tiempo</div><div class="vj-anio" id="vj-anio" aria-live="polite">1944</div><div class="vj-era" id="vj-era"></div></div>
+      <div class="vj-acc">
+        <button type="button" class="vj-ic" onclick="viajeBuscar()" aria-label="Buscar película o año"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+        <button type="button" class="vj-ic" id="vj-solo" onclick="viajeSolo()" aria-pressed="false" aria-label="Solo las películas que he visto" title="Mis viajes"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.4-6.5-11a6.5 6.5 0 0113 0c0 5.6-6.5 11-6.5 11z"/><path d="M9.4 10.2l1.9 1.9 3.4-3.6"/></svg></button>
+        <button type="button" class="vj-ic" onclick="viajeGuiado()" aria-label="Viaje guiado" title="Viaje guiado"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+    <div class="vj-abajo">
+      <div class="vj-cuenta" id="vj-cuenta"></div>
+      <div class="vj-cartas" id="vj-cartas"></div>
+      <canvas id="vj-dial" class="vj-dial" role="slider" aria-label="Barra del tiempo: arrástrala para viajar" tabindex="0"></canvas>
+    </div>
+    <div class="vj-guia" id="vj-guia" aria-live="polite">
+      <div class="vj-g-cuerpo" onclick="viajeGuiaFicha()" title="Abrir la ficha"></div>
+      <div class="vj-g-pie">
+        <button type="button" class="vj-g-b" onclick="viajeGuiaAnt()" aria-label="Parada anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="vj-g-b vj-g-pausa" onclick="viajeGuiaPausa()" aria-label="Pausa"><svg class="ic-pausa" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><svg class="ic-seguir" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
+        <button type="button" class="vj-g-b" onclick="viajeGuiaSig()" aria-label="Siguiente parada"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="vj-g-prog"></div><span class="vj-g-num"></span>
+        <button type="button" class="vj-g-b" onclick="viajeGuiaSalir()" aria-label="Salir del viaje guiado"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="vj-intro" id="vj-intro" hidden>
+      <div class="vj-intro-sup">Máquina del tiempo</div>
+      <h1>La historia del mundo contada por el cine</h1>
+      <p><b id="vj-total">1.961</b> películas colocadas en el año y el lugar donde pasan: de la prehistoria al futuro, y más allá.</p>
+      <p class="vj-intro-tuyo" id="vj-intro-tuyo"></p>
+      <div class="vj-intro-botones">
+        <button type="button" class="vj-btn prin" onclick="viajeGuiado()"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Viaje guiado <small>· 3 minutos</small></button>
+        <button type="button" class="vj-btn" onclick="viajeExplorar()">Explorar por mi cuenta</button>
+      </div>
+      <p class="vj-intro-fuente">Épocas y lugares: Wikidata, revisados a mano. Mapa: Natural Earth.</p>
+    </div>
+    <div class="vj-buscar" id="vj-buscar" hidden>
+      <div class="vj-buscar-fila"><input id="vj-q" type="search" placeholder="Película o año" autocomplete="off" enterkeyhint="search" aria-label="Buscar película o año"><button type="button" class="vj-ic" onclick="viajeCerrarBuscar()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="vj-res" id="vj-res"></div>
+    </div>
+    <div class="vj-cargando" id="vj-cargando" hidden>Preparando la máquina del tiempo…</div>
+    <div class="vj-aviso" id="vj-aviso" role="status"></div>
+  </div>
+
   <div class="pantalla" id="p-mapa-cine">
     <div class="wrap">
       <div class="pantalla-header">
@@ -1576,6 +1627,7 @@
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
   <script src="js/modo-tv.js?v=6a74530e"></script>
+  <script src="js/viaje.js?v=e056369a"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>
 </body>
 </html>
