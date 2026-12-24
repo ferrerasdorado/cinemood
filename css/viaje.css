@@ -47,6 +47,20 @@ body:has(#p-viaje.activa){ overflow:hidden; }
   background:#ffe3a3; color:#1c1406; box-shadow:0 6px 16px -6px rgba(0,0,0,.7); }
 .vj-check{ position:absolute; right:6px; top:6px; width:20px; height:20px; border-radius:50%; background:#ffd76a; box-shadow:0 2px 8px rgba(0,0,0,.5); }
 .vj-check::after{ content:''; position:absolute; left:7px; top:4px; width:5px; height:9px; border:solid #1c1406; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.vj-carta-marcas{ position:absolute; left:4px; top:4px; display:flex; flex-wrap:wrap; gap:3px; }
+.vj-carta-fi ~ .vj-carta-marcas{ top:auto; bottom:4px; }
+.vj-carta.sel .vj-carta-fi ~ .vj-carta-marcas{ display:none; }
+.vj-carta-serie, .vj-carta-epocas{ font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:2px 5px; border-radius:5px; line-height:1.2; }
+.vj-carta-serie{ background:rgba(140,90,230,.92); color:#fff; }
+.vj-carta-epocas{ background:rgba(255,210,120,.95); color:#2a1d05; }
+.vj-carta.visitante .vj-carta-fi{ background:rgba(90,90,100,.9); color:#fff; }
+.vj-otras{ display:flex; gap:6px; align-items:center; justify-content:center; flex-wrap:wrap; padding:0 12px 8px; font-size:12px; color:rgba(255,236,200,.8); }
+.vj-otras[hidden]{ display:none; }
+.vj-otras span{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vj-otras button{ font:inherit; font-weight:700; color:#2a1d05; background:linear-gradient(180deg,#ffe3a3,#f0b95a); border:0; border-radius:999px; padding:5px 11px; cursor:pointer; }
+#p-viaje.vj-en-guia .vj-otras{ visibility:hidden; }
+.vj-res-sec{ margin:14px 4px 6px; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,226,170,.6); }
+#vj-res button.fuera b{ color:rgba(235,235,240,.85); }
 .vj-carta-fi{ position:absolute; left:0; right:0; top:0; padding:4px 6px; font-size:9.5px; font-weight:700; line-height:1.2; background:rgba(20,90,120,.88); color:#e7fbff; }
 .vj-vacio{ margin:auto; padding:24px 20px; text-align:center; font-size:13px; color:rgba(240,236,226,.6); max-width:340px; }
 .vj-dial{ display:block; width:100%; height:96px; touch-action:none; cursor:ew-resize; }

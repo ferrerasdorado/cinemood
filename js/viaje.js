@@ -99,26 +99,38 @@
       function hash(n){ n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; }
       function cuerpoDe(p){
         if(p.c !== 'f') return 'tierra';
-        if((p.x||[]).some(n => /marte|mars|acidalia|hellas|olympus/i.test(n)) || p.id===861) return 'marte';
+        if((p.x||[]).some(n => /marte|mars|acidalia|hellas|olympus/i.test(n)) || (p.id===861 && !p.s)) return 'marte';
         if(p.a > HOY && !p.l.length) return 'espacio';
         return p.l.length ? 'tierra' : 'espacio';
       }
       function cargar(){
-        return cargando || (cargando = fetch('datos/viaje.json').then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(d => {
+        return cargando || (cargando = fetch('datos/viaje.json?v=230e81db').then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(d => {
           D = d;
           const t = d.tierra; TIERRA = new Float32Array(t.length/2*3);
           for(let i=0, j=0; i<t.length; i+=2, j+=3){ const v = vec(t[i]/10, t[i+1]/10); TIERRA[j]=v[0]; TIERRA[j+1]=v[1]; TIERRA[j+2]=v[2]; }
-          PEL = d.pel.map(p => {
-            const q = Object.assign({}, p);
-            q.v = p.l.map(l => vec(l[1], l[2]));
-            q.cuerpo = cuerpoDe(p);
-            if(q.cuerpo === 'marte'){ const h1 = hash(p.id), h2 = hash(p.id*7+3); q.vm = vec(-40 + 80*h1, -180 + 360*h2); }
-            if(q.cuerpo === 'espacio'){ q.ang = hash(p.id)*2*PI; q.rad = .55 + .4*hash(p.id*13+1); }
-            q.n = _norm(p.t);
+          // cada título tiene una clave única («105» película, «tv1891» serie); si pasa en varias épocas,
+          // cada época es una aparición más en el globo que comparte la clave y la lista «viajes»
+          const preparar = (q, semilla) => {
+            q.v = q.l.map(l => vec(l[1], l[2]));
+            q.cuerpo = cuerpoDe(q);
+            if(q.cuerpo === 'marte'){ const h1 = hash(semilla), h2 = hash(semilla*7+3); q.vm = vec(-40 + 80*h1, -180 + 360*h2); }
+            if(q.cuerpo === 'espacio'){ q.ang = hash(semilla)*2*PI; q.rad = .55 + .4*hash(semilla*13+1); }
             return q;
-          });
-          PEL.forEach(p => POR_ID.set(p.id, p));
+          };
+          PEL = [];
+          for(const p of d.pel){
+            const q = preparar(Object.assign({}, p), p.id + (p.s ? 7777 : 0));
+            q.u = clave(p); q.n = _norm(p.t);
+            const viajes = [q];
+            (p.o || []).forEach((o, i) => {
+              const r = preparar(Object.assign({}, q, {a:o[0], b:o[1], c:o[2], l:o[3], e:o[4] || '', x:undefined, o:undefined, alt:true}), p.id*31 + i + 1);
+              viajes.push(r);
+            });
+            for(const v of viajes){ v.viajes = viajes; PEL.push(v); }
+            POR_ID.set(q.u, q);
+          }
           MUNDOS = d.mundos;
+          for(const m of MUNDOS) for(const q of m.pel) q.u = clave(q);
           // densidad por tramos de 4 píxeles para dibujar la barra
           const nb = Math.ceil(ANCHO_BARRA/4); HIST = new Float32Array(nb);
           for(const p of PEL){
@@ -131,27 +143,32 @@
           return d;
         }).catch(e => { cargando = null; throw e; }));
       }
+      function clave(p){ return (p.s ? 'tv' : '') + p.id; }
+      const esSerie = u => String(u).startsWith('tv');
+      const tmdbId = u => +String(u).replace('tv', '');
+      function vistoU(vistos, u){ return vistos.has(tmdbId(u) + (esSerie(u) ? '-tv' : '-movie')); }
       function _norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
 
       // ── Información de TMDB (título en español y póster), con pocas peticiones a la vez ──
       const INFO = new Map(); const cola = []; let activas = 0;
       const haySesion = () => typeof sesionActual !== 'undefined' && !!sesionActual; // la sesión es un «let» global, no está en window
-      function pedirInfo(ids){
+      function pedirInfo(us){
         if(typeof _tmdbJson !== 'function' || !haySesion()) return;
-        for(const id of ids){ if(INFO.has(id)) continue; INFO.set(id, null); cola.push(id); }
+        for(const u of us){ if(INFO.has(u)) continue; INFO.set(u, null); cola.push(u); }
         bombear();
       }
       function bombear(){
         while(activas < 4 && cola.length){
-          const id = cola.shift(); activas++;
-          _tmdbJson(`/movie/${id}&language=es-ES`).then(d => {
-            INFO.set(id, {t: d.title || '', p: d.poster_path || '', f: d.release_date || ''});
-            pintarInfoCarta(id);
+          const u = cola.shift(); activas++;
+          _tmdbJson(`/${esSerie(u) ? 'tv' : 'movie'}/${tmdbId(u)}&language=es-ES`).then(d => {
+            INFO.set(u, {t: d.title || d.name || '', p: d.poster_path || '', f: d.release_date || d.first_air_date || ''});
+            pintarInfoCarta(u);
           }).catch(() => {}).finally(() => { activas--; bombear(); });
         }
       }
-      const T_PARADA = new Map(PARADAS.map(P => [P.id, P.t]));
-      const titulo = p => (INFO.get(p.id) && INFO.get(p.id).t) || T_PARADA.get(p.id) || p.t;
+      PARADAS.forEach(P => { P.u = String(P.id); });
+      const T_PARADA = new Map(PARADAS.map(P => [P.u, P.t]));
+      const titulo = p => (INFO.get(p.u) && INFO.get(p.u).t) || T_PARADA.get(p.u) || p.t;
 
       // ── Estado ──
       const S = {
@@ -159,7 +176,7 @@
         lon: -20, lat: 30, tLon: -20, tLat: 30, manualHasta: 0,
         intro: 0, sel: null, mundo: null, solo: false,
         tour: null, ventana: [], marcas: [], firma: '', ultimoT: 0, ancho: 0, alto: 0, dpr: 1,
-        arrastre: null, planetasPos: [],
+        arrastre: null, planetasPos: [], visitante: null,
       };
       let EL = {}, ctx = null, dctx = null, rafId = 0, montado = false;
 
@@ -173,7 +190,7 @@
         try { await cargar(); }
         catch(e){ EL.cargando.innerHTML = '<p>No hemos podido cargar la máquina del tiempo. Comprueba tu conexión e inténtalo de nuevo.</p><button type="button" class="vj-btn" onclick="abrirViaje()">Reintentar</button>'; return; }
         EL.cargando.hidden = true;
-        EL.total.textContent = PEL.length.toLocaleString('es-ES');
+        EL.total.textContent = String(POR_ID.size).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         if(opts.anio != null){ S.x = xDeAnio(opts.anio); }
         recalcular(true);
         if(opts.guiado) empezarTour();
@@ -186,7 +203,7 @@
         const $ = id => document.getElementById(id);
         EL = { raiz:$('p-viaje'), cielo:$('vj-cielo'), dial:$('vj-dial'), anio:$('vj-anio'), era:$('vj-era'), cuenta:$('vj-cuenta'),
                cartas:$('vj-cartas'), intro:$('vj-intro'), guia:$('vj-guia'), buscar:$('vj-buscar'), q:$('vj-q'), res:$('vj-res'),
-               cargando:$('vj-cargando'), total:$('vj-total'), solo:$('vj-solo'), aviso:$('vj-aviso') };
+               cargando:$('vj-cargando'), total:$('vj-total'), solo:$('vj-solo'), aviso:$('vj-aviso'), otras:$('vj-otras') };
         ctx = EL.cielo.getContext('2d'); dctx = EL.dial.getContext('2d');
         new ResizeObserver(medir).observe(EL.raiz);
         new MutationObserver(() => { if(EL.raiz.classList.contains('activa')) arrancar(); }).observe(EL.raiz, {attributes:true, attributeFilter:['class']});
@@ -194,9 +211,11 @@
         eventosDial(); eventosCielo();
         EL.cartas.addEventListener('click', e => {
           const b = e.target.closest('.vj-carta'); if(!b) return;
-          const id = +b.dataset.id, p = POR_ID.get(id) || {id, t: b.dataset.t};
-          if(S.sel === id){ abrirFicha(p); return; }
-          seleccionar(id, true);
+          const u = b.dataset.id;
+          if(u === 'visitante' && S.visitante){ abrirFicha(S.visitante); return; }
+          const p = POR_ID.get(u) || mundoTitulo(u) || {u, id: tmdbId(u), s: esSerie(u) ? 1 : 0, t: b.dataset.t};
+          if(S.sel === u){ abrirFicha(p); return; }
+          seleccionar(u, true);
         });
         EL.raiz.addEventListener('keydown', e => {
           if(e.target.closest('input')) return;
@@ -205,13 +224,21 @@
           else if(e.key==='Escape' && S.tour) pararTour();
         });
         EL.q.addEventListener('input', buscarPintar);
+        EL.otras.addEventListener('click', e => {
+          const b = e.target.closest('button[data-a]'); if(!b) return;
+          const u = S.sel; irAX(xDeAnio(+b.dataset.a), () => seleccionar(u, true));
+        });
         EL.q.addEventListener('keydown', e => { if(e.key==='Enter'){ const b = EL.res.querySelector('button'); if(b) b.click(); } if(e.key==='Escape') viajeCerrarBuscar(); });
         EL.res.addEventListener('click', e => {
           const b = e.target.closest('button'); if(!b) return;
           viajeCerrarBuscar();
           if(b.dataset.anio){ irAX(xDeAnio(+b.dataset.anio)); return; }
-          const p = POR_ID.get(+b.dataset.id); if(!p) return;
-          irAX(xDeAnio(p.a===p.b ? p.a : Math.max(p.a, Math.min(p.b, (p.a+p.b)/2))), () => seleccionar(p.id, true));
+          if(b.dataset.fuera){ visitar(JSON.parse(b.dataset.fuera)); return; }
+          const u = b.dataset.id;
+          const mt = mundoTitulo(u);
+          if(mt && !POR_ID.get(u)){ irAX(xDeAnio(Infinity), () => { S.mundo = mt.mundo; seleccionar(u, false); }); return; }
+          const p = POR_ID.get(u); if(!p) return;
+          irAEpoca(p);
         });
         medir();
       }
@@ -282,21 +309,24 @@
         const mitad = 34/ANCHO_BARRA, y0 = anioDeX(Math.max(0, S.x - mitad)), y1 = anioDeX(Math.min(X_MUNDOS-1e-6, S.x + mitad));
         const ancho = Math.max(1, y1 - y0);
         const ven = [];
+        const mejor = new Map();
         for(const p of PEL){
           if(p.b < y0 || p.a > y1) continue;
-          const visto = vistos.has(p.id+'-movie');
+          const visto = vistoU(vistos, p.u);
           if(S.solo && !visto) continue;
           const span = p.b - p.a;
           // épocas muy vagas («siglo XX»): solo cuando la aguja está en el centro de su periodo
           if(span > Math.max(60, ancho*4) && Math.abs((p.a+p.b)/2 - y) > Math.max(ancho, span*.06)) continue;
           const dentro = (p.a <= y && p.b >= y) ? 1 : .55;
           const s = (20 + Math.min(p.k, 150)) * dentro / (1 + span/Math.max(6, ancho*1.5));
-          ven.push({p, s, visto});
+          // si un título pasa en dos épocas cercanas, solo cuenta la que mejor encaja
+          const ya = mejor.get(p.u); if(ya && ya.s >= s) continue;
+          const m = {p, s, visto}; if(ya) ven[ven.indexOf(ya)] = m; else ven.push(m); mejor.set(p.u, m);
         }
         ven.sort((a,b) => b.s - a.s);
         S.ventana = ven;
         S.marcas = ven.slice(0, 70);
-        EL.cuenta.textContent = ven.length ? `${ven.length} ${ven.length===1?'película':'películas'}` : (S.solo ? 'Ninguna que hayas visto' : 'Ninguna película aquí');
+        EL.cuenta.textContent = ven.length ? cuentaTxt(ven) : (S.solo ? 'Ninguna que hayas visto' : 'Ninguna película aquí');
         // a dónde mira el globo: media de las más importantes
         let sx=0, sy=0, sz=0;
         for(const m of S.marcas.slice(0, 8)){
@@ -312,10 +342,12 @@
       // ── Tarjetas de películas ──
       function pintarCartas(){
         const top = S.ventana.slice(0, 24);
-        const firma = top.map(m => m.p.id).join(',') + '|' + S.sel;
+        const vis = visitanteAqui();
+        const firma = top.map(m => m.p.u).join(',') + '|' + S.sel + '|' + (vis ? 'v' : '');
         if(firma === S.firma) return; S.firma = firma;
-        EL.cartas.innerHTML = top.map(m => cartaHtml(m.p, m.visto)).join('') || `<p class="vj-vacio">${S.solo ? 'No has visto ninguna película de esta época todavía.' : 'Sigue moviendo la barra: aquí no pasa ninguna película.'}</p>`;
-        pedirInfo(top.slice(0, 14).map(m => m.p.id));
+        EL.cartas.innerHTML = (vis ? visitanteHtml() : '') + (top.map(m => cartaHtml(m.p, m.visto)).join('') || (vis ? '' : `<p class="vj-vacio">${S.solo ? 'No has visto ninguna película de esta época todavía.' : 'Sigue moviendo la barra: aquí no pasa ninguna película.'}</p>`));
+        pedirInfo(top.slice(0, 14).map(m => m.p.u));
+        pintarOtras();
       }
       function lugarCorto(p){
         if(p.cuerpo === 'marte') return 'Marte';
@@ -331,51 +363,99 @@
         return `${a}–${b}`;
       }
       function cartaHtml(p, visto){
-        const i = INFO.get(p.id), img = i && i.p ? ` style="background-image:url(https://image.tmdb.org/t/p/w185${i.p})"` : '';
+        const i = INFO.get(p.u), img = i && i.p ? ` style="background-image:url(https://image.tmdb.org/t/p/w185${i.p})"` : '';
         const fi = p.c==='f' && p.a <= HOY ? `<span class="vj-carta-fi">Futuro imaginado en ${p.y}</span>` : '';
-        return `<button type="button" class="vj-carta${S.sel===p.id?' sel':''}${visto?' vista':''}${p.c==='f'?' fut':''}" data-id="${p.id}" data-t="${_esc(p.t)}">
-          <span class="vj-carta-img"${img}>${img?'':`<b>${_esc(titulo(p))}</b>`}${visto?'<i class="vj-check" aria-label="Vista"></i>':''}${fi}</span>
+        const n = p.viajes && p.viajes.length > 1 ? p.viajes.length : 0;
+        const marcas = (p.s ? '<span class="vj-carta-serie">Serie</span>' : '') + (n ? `<span class="vj-carta-epocas">${n} épocas</span>` : '');
+        return `<button type="button" class="vj-carta${S.sel===p.u?' sel':''}${visto?' vista':''}${p.c==='f'?' fut':''}" data-id="${p.u}" data-t="${_esc(p.t)}">
+          <span class="vj-carta-img"${img}>${img?'':`<b>${_esc(titulo(p))}</b>`}${visto?'<i class="vj-check" aria-label="Vista"></i>':''}${fi}${marcas ? `<span class="vj-carta-marcas">${marcas}</span>` : ''}</span>
           <span class="vj-carta-t">${_esc(titulo(p))}</span>
           <span class="vj-carta-s">${_esc(anioCorto(p))}${lugarCorto(p)?' · '+_esc(lugarCorto(p)):''}</span>
-          ${S.sel===p.id?'<span class="vj-carta-abrir">Abrir ficha ›</span>':''}
+          ${S.sel===p.u?'<span class="vj-carta-abrir">Abrir ficha ›</span>':''}
         </button>`;
       }
-      function pintarInfoCarta(id){
-        const b = EL.cartas && EL.cartas.querySelector(`.vj-carta[data-id="${id}"]`);
-        const p = POR_ID.get(id);
-        if(b && p){ const tmp = document.createElement('div'); tmp.innerHTML = cartaHtml(p, b.classList.contains('vista')); b.replaceWith(tmp.firstElementChild); }
-        if(S.tour && S.tour.paradaId === id) pintarGuia();
+      function pintarInfoCarta(u){
+        const b = EL.cartas && EL.cartas.querySelector(`.vj-carta[data-id="${u}"]`);
+        if(b && (S.mundo || anioDeX(S.x) === Infinity)){ S.firma = ''; pintarMundosCartas(); }
+        else if(b){
+          // la tarjeta muestra la época que está a la vista, no siempre la principal
+          const m = S.ventana.find(m => m.p.u === u), p = m ? m.p : POR_ID.get(u);
+          if(p){ const tmp = document.createElement('div'); tmp.innerHTML = cartaHtml(p, b.classList.contains('vista')); b.replaceWith(tmp.firstElementChild); }
+        }
+        if(S.tour && S.tour.paradaId === u) pintarGuia();
       }
       function pintarMundosCartas(){
         const m = MUNDOS.find(x => x.id === S.mundo);
         const firma = 'mundos|' + (S.mundo||'') + '|' + S.sel;
-        EL.cuenta.textContent = m ? `${m.n} · ${m.pel.length} ${m.pel.length===1?'película':'películas'}` : 'Toca un mundo';
+        EL.cuenta.textContent = m ? `${m.n} · ${cuentaTxt(m.pel.map(q => ({p:q})))}` : 'Toca un mundo';
         if(firma === S.firma) return; S.firma = firma;
         if(!m){ EL.cartas.innerHTML = `<p class="vj-vacio">Fuera de la historia: ${MUNDOS.length} mundos que solo existen en el cine. Toca uno.</p>`; return; }
         const vistos = window.idsVistosSet || new Set();
         EL.cartas.innerHTML = m.pel.map(q => {
-          const p = POR_ID.get(q.id) || {id:q.id, t:q.t, a:0, b:0, l:[], c:'m'};
-          const i = INFO.get(q.id), img = i && i.p ? ` style="background-image:url(https://image.tmdb.org/t/p/w185${i.p})"` : '';
-          const visto = vistos.has(q.id+'-movie');
-          return `<button type="button" class="vj-carta${S.sel===q.id?' sel':''}${visto?' vista':''}" data-id="${q.id}" data-t="${_esc(q.t)}">
-            <span class="vj-carta-img"${img}>${img?'':`<b>${_esc((i&&i.t)||q.t)}</b>`}${visto?'<i class="vj-check" aria-label="Vista"></i>':''}</span>
+          const i = INFO.get(q.u), img = i && i.p ? ` style="background-image:url(https://image.tmdb.org/t/p/w185${i.p})"` : '';
+          const visto = vistoU(vistos, q.u);
+          return `<button type="button" class="vj-carta${S.sel===q.u?' sel':''}${visto?' vista':''}" data-id="${q.u}" data-t="${_esc(q.t)}">
+            <span class="vj-carta-img"${img}>${img?'':`<b>${_esc((i&&i.t)||q.t)}</b>`}${visto?'<i class="vj-check" aria-label="Vista"></i>':''}${q.s?'<span class="vj-carta-marcas"><span class="vj-carta-serie">Serie</span></span>':''}</span>
             <span class="vj-carta-t">${_esc((i&&i.t)||q.t)}</span><span class="vj-carta-s">${_esc(m.n)}</span>
-            ${S.sel===q.id?'<span class="vj-carta-abrir">Abrir ficha ›</span>':''}</button>`;
+            ${S.sel===q.u?'<span class="vj-carta-abrir">Abrir ficha ›</span>':''}</button>`;
         }).join('');
-        pedirInfo(m.pel.map(q => q.id));
+        pedirInfo(m.pel.map(q => q.u));
+        pintarOtras();
       }
-      function seleccionar(id, centrar){
-        S.sel = id; S.firma = '';
-        const p = POR_ID.get(id);
+      function seleccionar(u, centrar){
+        S.sel = u; S.firma = '';
+        const enVista = S.ventana.find(m => m.p.u === u), p = enVista ? enVista.p : POR_ID.get(u);
         if(p && centrar && p.cuerpo === 'tierra' && p.v[0]){ const v = p.v[0]; S.tLat = Math.max(-35, Math.min(58, Math.asin(v[2])/RAD - 4)); S.tLon = Math.atan2(v[1], v[0])/RAD; S.manualHasta = 0; }
         if(S.mundo || anioDeX(S.x) === Infinity) pintarMundosCartas(); else pintarCartas();
         const b = EL.cartas.querySelector('.vj-carta.sel');
         if(b) b.scrollIntoView({behavior: reduceMov ? 'auto' : 'smooth', inline:'center', block:'nearest'});
       }
       function abrirFicha(p){
-        const i = INFO.get(p.id) || {};
+        const u = p.u || clave(p), i = INFO.get(u) || {};
         if(S.tour) pararTour();
-        abrirDetalle({id:p.id, _tipo:'movie', title:i.t || p.t, poster_path:i.p || '', release_date:i.f || (p.y ? p.y+'-01-01' : '')});
+        const t = i.t || p.t, f = i.f || (p.y ? p.y+'-01-01' : '');
+        if(esSerie(u)) abrirDetalle({id:tmdbId(u), _tipo:'tv', name:t, title:t, poster_path:i.p || p.poster || '', first_air_date:f, release_date:f});
+        else abrirDetalle({id:tmdbId(u), _tipo:'movie', title:t, poster_path:i.p || p.poster || '', release_date:f});
+      }
+      // películas y series que viven en un mundo imaginario (no tienen año)
+      function mundoTitulo(u){
+        for(const m of MUNDOS){ const q = m.pel.find(q => q.u === u); if(q) return Object.assign({mundo: m.id}, q); }
+        return null;
+      }
+      function centroDe(p){ return p.a === p.b ? p.a : Math.max(p.a, Math.min(p.b, (p.a+p.b)/2)); }
+      function irAEpoca(p){ irAX(xDeAnio(centroDe(p)), () => seleccionar(p.u, true)); }
+      function cuentaTxt(lista){
+        const ns = lista.filter(m => m.p.s).length, np = lista.length - ns;
+        const a = np ? `${np} ${np===1?'película':'películas'}` : '', b = ns ? `${ns} ${ns===1?'serie':'series'}` : '';
+        return a && b ? `${a} · ${b}` : (a || b);
+      }
+      // Botones «También en…» para los títulos que pasan en varias épocas
+      function pintarOtras(){
+        const el = EL.otras; if(!el) return;
+        const p = S.sel && POR_ID.get(S.sel);
+        if(!p || !p.viajes || p.viajes.length < 2 || S.tour){ el.hidden = true; el.innerHTML = ''; return; }
+        const y = anioDeX(S.x);
+        const aqui = S.ventana.find(m => m.p.u === p.u);
+        const otras = p.viajes.filter(v => !aqui || v !== aqui.p).sort((a,b) => a.a - b.a);
+        el.innerHTML = `<span>${_esc(titulo(p))} también pasa en</span>` + otras.map(v => `<button type="button" data-a="${centroDe(v)}">${_esc(anioCorto(v))}</button>`).join('');
+        el.hidden = false;
+      }
+      // Un título que no está en la máquina (casi siempre porque pasa en su propio presente): se viaja a su año de estreno
+      function visitar(f){
+        S.visitante = f; S.firma = '';
+        irAX(xDeAnio(Math.max(-80000, Math.min(HOY, f.y))), () => { S.firma = ''; recalcular(true); });
+        aviso(`«${f.t}» no está en la máquina del tiempo. Te llevo a ${f.y}, el año en que se estrenó.`);
+      }
+      function visitanteAqui(){
+        const v = S.visitante; if(!v) return false;
+        return Math.abs(anioDeX(S.x) - v.y) <= Math.max(1, (anioDeX(Math.min(X_MUNDOS-1e-6, S.x + 34/ANCHO_BARRA)) - anioDeX(Math.max(0, S.x - 34/ANCHO_BARRA)))/2);
+      }
+      function visitanteHtml(){
+        const v = S.visitante, img = v.poster ? ` style="background-image:url(https://image.tmdb.org/t/p/w185${v.poster})"` : '';
+        return `<button type="button" class="vj-carta visitante" data-id="visitante" data-t="${_esc(v.t)}">
+          <span class="vj-carta-img"${img}>${img?'':`<b>${_esc(v.t)}</b>`}<span class="vj-carta-fi">Año de estreno</span></span>
+          <span class="vj-carta-t">${_esc(v.t)}</span><span class="vj-carta-s">${v.y} · ${v.s ? 'Serie' : 'Película'}</span>
+          <span class="vj-carta-abrir">Abrir ficha ›</span></button>`;
       }
       function irAX(x, alLlegar){ S.vx = 0; S.objetivoX = Math.max(0, Math.min(.999, x)); S._alLlegar = alLlegar || null; }
 
@@ -482,7 +562,7 @@
         S.marcas.forEach((m, i) => {
           const p = m.p; if(p.cuerpo !== 'tierra') return;
           const col = m.visto ? COL.visto : p.c==='f' ? COL.futuro : COL.pasado;
-          const imp = Math.min(1, m.s/120), sel = S.sel === p.id;
+          const imp = Math.min(1, m.s/120), sel = S.sel === p.u;
           p.v.forEach((v, j) => {
             const q = pr(v); if(q[2] <= 0) return;
             const tam = (sel ? 30 + 10*pulso : 12 + 16*imp) * d * Math.min(1, R/(G.base*.8)) * (j ? .7 : 1);
@@ -586,7 +666,7 @@
         ctx.globalCompositeOperation = 'lighter';
         const pulso = .5 + .5*Math.sin(t/260), et = [];
         S.marcas.forEach((m, i) => {
-          const p = m.p, sel = S.sel === p.id; let x, y;
+          const p = m.p, sel = S.sel === p.u; let x, y;
           if(p.cuerpo === 'marte'){
             const lo = Math.atan2(p.vm[1], p.vm[0]) + rot, la = Math.asin(p.vm[2]);
             x = Mx + Mr*Math.sin(lo)*Math.cos(la); y = My - Mr*Math.sin(la);
@@ -767,7 +847,7 @@
           }
           let mejor = null, md = 26*S.dpr;
           for(const m of S.marcas){ if(!m._xy || m._xy[2] <= 0) continue; const dd = Math.hypot(m._xy[0]-x, m._xy[1]-y); if(dd < md){ md = dd; mejor = m; } }
-          if(mejor){ if(S.tour) pararTour(); seleccionar(mejor.p.id, false); }
+          if(mejor){ if(S.tour) pararTour(); seleccionar(mejor.p.u, false); }
         };
         el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', () => { ini = null; });
       }
@@ -788,16 +868,16 @@
         T.i += dir;
         if(T.i >= PARADAS.length){ finTour(); return; }
         if(T.i < 0) T.i = 0;
-        const P = PARADAS[T.i], p = POR_ID.get(P.id);
-        T.fase = 'viaje'; T.t = 0; T.desdeX = S.x; T.haciaX = xDeAnio(P.y); T.paradaId = P.id;
+        const P = PARADAS[T.i], p = POR_ID.get(P.u);
+        T.fase = 'viaje'; T.t = 0; T.desdeX = S.x; T.haciaX = xDeAnio(P.y); T.paradaId = P.u;
         T.dur = Math.min(2.1, Math.max(1.2, Math.abs(T.haciaX - T.desdeX)*14));
-        const vAnt = ant && POR_ID.get(ant.id) && POR_ID.get(ant.id).cuerpo==='tierra' ? POR_ID.get(ant.id).v[0] : null;
+        const pa = ant && POR_ID.get(ant.u), vAnt = pa && pa.cuerpo==='tierra' ? pa.v[0] : null;
         const vNue = p && p.cuerpo === 'tierra' ? p.v[0] : null;
         T.arco = (vAnt && vNue && !P.mundo) ? {a: vAnt, b: vNue, prog: 0} : null;
         if(vNue){ S.tLat = Math.max(-35, Math.min(58, Math.asin(vNue[2])/RAD - 6)); S.tLon = Math.atan2(vNue[1], vNue[0])/RAD; S.manualHasta = 0; }
-        S.sel = P.id; S.firma = '';
+        S.sel = P.u; S.firma = '';
         if(P.mundo) S.mundo = P.mundo;
-        pedirInfo([P.id]);
+        pedirInfo([P.u]);
         pintarGuia();
       }
       function pasoTour(dt){
@@ -817,7 +897,7 @@
       }
       function pintarGuia(){
         const T = S.tour; if(!T) return;
-        const P = PARADAS[T.i], p = POR_ID.get(P.id), i = INFO.get(P.id);
+        const P = PARADAS[T.i], p = POR_ID.get(P.u), i = INFO.get(P.u);
         const img = i && i.p ? `<span class="vj-g-img" style="background-image:url(https://image.tmdb.org/t/p/w185${i.p})"></span>` : `<span class="vj-g-img vacio"><b>${_esc(P.t)}</b></span>`;
         const lugar = P.mundo ? 'Una galaxia muy lejana' : p ? lugarCorto(p) : '';
         EL.guia.querySelector('.vj-g-cuerpo').innerHTML = `${img}<span class="vj-g-txt">
@@ -840,16 +920,16 @@
       window.viajeGuiaSig = () => { if(!S.tour) return; S.tour.pausa = false; EL.guia.classList.remove('llegado'); siguienteParada(1); };
       window.viajeGuiaAnt = () => { if(!S.tour) return; S.tour.pausa = false; EL.guia.classList.remove('llegado'); siguienteParada(S.tour.i > 0 ? -1 : 0); };
       window.viajeGuiaSalir = () => pararTour();
-      window.viajeGuiaFicha = () => { if(!S.tour) return; const P = PARADAS[S.tour.i], p = POR_ID.get(P.id) || {id:P.id, t:P.t}; abrirFicha(p); };
+      window.viajeGuiaFicha = () => { if(!S.tour) return; const P = PARADAS[S.tour.i], p = POR_ID.get(P.u) || {u:P.u, id:P.id, t:P.t}; abrirFicha(p); };
 
       // ── Intro, búsqueda, «Mis viajes» ──
       function mostrarIntro(){
         S.intro = 0; EL.intro.hidden = false;
         requestAnimationFrame(() => EL.intro.classList.add('visible'));
         const vistos = window.idsVistosSet || new Set();
-        const mias = PEL.filter(p => vistos.has(p.id+'-movie'));
+        const mias = [...POR_ID.values()].filter(p => vistoU(vistos, p.u));
         const eras = new Set(mias.map(p => eraDe(p.a)));
-        document.getElementById('vj-intro-tuyo').textContent = mias.length ? `Has visto ${mias.length} de estas películas, repartidas por ${eras.size} ${eras.size===1?'época':'épocas'}.` : '';
+        document.getElementById('vj-intro-tuyo').textContent = mias.length ? `Has visto ${mias.length} de estos títulos, repartidos por ${eras.size} ${eras.size===1?'época':'épocas'}.` : '';
       }
       function ocultarIntro(){
         localStorage.setItem('cm:viajeVisto', '1');
@@ -860,22 +940,61 @@
       window.viajeIntro = () => mostrarIntro();
       window.viajeBuscar = () => { EL.buscar.hidden = false; EL.q.value = ''; buscarPintar(); setTimeout(() => EL.q.focus(), 30); };
       window.viajeCerrarBuscar = () => { EL.buscar.hidden = true; };
+      let buscarT = 0, buscarN = 0;
       function buscarPintar(){
         const q = _norm(EL.q.value);
-        if(!q){ EL.res.innerHTML = `<p class="vj-res-ayuda">Escribe una película («Gladiator») o un año («1492», «480 a. C.»).</p>`; return; }
-        const out = [];
-        const m = /^(\d{1,5})\s*(a\s*c|ac|antes)?/.exec(q);
+        clearTimeout(buscarT); buscarN++;
+        if(!q){ EL.res.innerHTML = `<p class="vj-res-ayuda">Escribe una película o serie («Gladiator», «Vikingos») o un año («1492», «480 a. C.»).</p>`; return; }
+        const out = [], puestos = new Set();
+        const m = /^(\d{1,5})\s*(a\s*c|ac|antes)?$/.exec(q);
         if(m){ let y = +m[1]; if(m[2]) y = -y; if(y >= -80000 && y <= 4000 && y !== 0) out.push(`<button type="button" data-anio="${y}"><b>Viajar a ${_esc(fmtAnio(y))}</b><span>${_esc(eraDe(y))}</span></button>`); }
-        const res = PEL.filter(p => p.n.includes(q) || _norm(titulo(p)).includes(q)).sort((a,b) => b.k - a.k).slice(0, 12);
-        for(const p of res) out.push(`<button type="button" data-id="${p.id}"><b>${_esc(titulo(p))}</b><span>${_esc(anioCorto(p))}${lugarCorto(p)?' · '+_esc(lugarCorto(p)):''}</span></button>`);
-        EL.res.innerHTML = out.join('') || '<p class="vj-res-ayuda">No está en la máquina del tiempo. Solo aparecen películas cuya época y lugar se conocen.</p>';
+        const res = [...POR_ID.values()].filter(p => p.n.includes(q) || _norm(titulo(p)).includes(q)).sort((a,b) => b.k - a.k).slice(0, 12);
+        for(const p of res){ out.push(filaRes(p)); puestos.add(p.u); }
+        for(const mu of MUNDOS) for(const t of mu.pel){
+          if(puestos.has(t.u) || !_norm(t.t).includes(q)) continue;
+          out.push(`<button type="button" data-id="${t.u}"><b>${_esc(t.t)}${t.s?' · serie':''}</b><span>${_esc(mu.n)} · mundos imaginarios</span></button>`); puestos.add(t.u);
+        }
+        EL.res.innerHTML = out.join('') || '<p class="vj-res-ayuda" id="vj-res-espera">Buscando…</p>';
+        // En el catálogo (TMDB): títulos de la máquina escritos de otra forma y los que no están porque pasan en su propia época
+        if(q.length < 3 || !haySesion() || typeof _tmdbJson !== 'function'){
+          if(!out.length) EL.res.innerHTML = '<p class="vj-res-ayuda">No está en la máquina del tiempo: solo aparecen títulos cuya época y lugar se conocen.</p>';
+          return;
+        }
+        const n = buscarN, texto = EL.q.value.trim();
+        buscarT = setTimeout(async () => {
+          let d = null;
+          try { d = await _tmdbJson(`/search/multi&language=es-ES&query=${encodeURIComponent(texto)}`); } catch(e){}
+          if(n !== buscarN) return;
+          const rs = ((d && d.results) || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv');
+          const dentro = [], fuera = [];
+          for(const r of rs){
+            const u = (r.media_type === 'tv' ? 'tv' : '') + r.id;
+            if(puestos.has(u)) continue;
+            const p = POR_ID.get(u), mt = !p && mundoTitulo(u);
+            if(p){ dentro.push(filaRes(p)); puestos.add(u); continue; }
+            if(mt){ dentro.push(`<button type="button" data-id="${u}"><b>${_esc(r.title || r.name)}${mt.s?' · serie':''}</b><span>Mundos imaginarios</span></button>`); puestos.add(u); continue; }
+            const f = r.release_date || r.first_air_date || '', y = +f.slice(0, 4);
+            if(!y || fuera.length >= 5) continue;
+            const o = {id: r.id, s: r.media_type === 'tv' ? 1 : 0, t: r.title || r.name || '', y, poster: r.poster_path || ''}; o.u = clave(o);
+            fuera.push(`<button type="button" class="fuera" data-fuera="${_esc(JSON.stringify(o))}"><b>${_esc(o.t)}</b><span>${o.s ? 'Serie' : 'Película'} de ${y} · ir a su año de estreno</span></button>`);
+          }
+          const espera = document.getElementById('vj-res-espera'); if(espera) espera.remove();
+          let html = dentro.join('');
+          if(fuera.length) html += `<p class="vj-res-sec">No están en la máquina: no tienen una época y un lugar comprobados</p>` + fuera.join('');
+          if(!html && !out.length) html = '<p class="vj-res-ayuda">No hemos encontrado ese título.</p>';
+          EL.res.insertAdjacentHTML('beforeend', html);
+        }, 350);
+      }
+      function filaRes(p){
+        const otras = p.viajes && p.viajes.length > 1 ? ` · y ${p.viajes.length - 1} ${p.viajes.length === 2 ? 'época' : 'épocas'} más` : '';
+        return `<button type="button" data-id="${p.u}"><b>${_esc(titulo(p))}${p.s?' · serie':''}</b><span>${_esc(anioCorto(p))}${lugarCorto(p)?' · '+_esc(lugarCorto(p)):''}${otras}</span></button>`;
       }
       window.viajeSolo = () => {
         const vistos = window.idsVistosSet || new Set();
         if(!S.solo && !vistos.size){ aviso(haySesion() ? 'Todavía no has marcado películas como vistas.' : 'Inicia sesión para ver tus películas en el globo.'); return; }
         S.solo = !S.solo; EL.solo.classList.toggle('activo', S.solo); EL.solo.setAttribute('aria-pressed', S.solo);
         S.firma = ''; recalcular(true);
-        if(S.solo){ const n = PEL.filter(p => vistos.has(p.id+'-movie')).length; aviso(`Tus viajes: ${n} películas vistas con época y lugar.`); }
+        if(S.solo){ const n = [...POR_ID.values()].filter(p => vistoU(vistos, p.u)).length; aviso(`Tus viajes: ${n} ${n===1?'título visto':'títulos vistos'} con época y lugar.`); }
       };
       let avisoT = 0;
       function aviso(txt){
@@ -894,7 +1013,7 @@
         el.innerHTML = `<div class="ini-viaje">
           <button type="button" class="desc-viaje" onclick="abrirViaje({anio:${P.y}})">
             <span class="desc-viaje-txt"><span class="desc-viaje-sup">Máquina del tiempo</span><b class="desc-viaje-t">¿Viajamos a ${_esc(fmtAnio(P.y))}?</b>
-            <span class="desc-viaje-s">${_esc(P.txt.replace(/[.…]$/, ''))}, en «${_esc(P.t)}». Y cientos de películas más, cada una en el año y el lugar donde pasa.</span>
+            <span class="desc-viaje-s">${_esc(P.txt.replace(/[.…]$/, ''))}, en «${_esc(P.t)}». Y miles de películas y series más, cada una en el año y el lugar donde pasa.</span>
             <span class="ini-viaje-guiado" role="button" tabindex="0" onclick="event.stopPropagation(); viajeGuiado()">▶ Viaje guiado</span></span>
             <span class="desc-viaje-globo" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>

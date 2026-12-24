@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=6c11ffdf">
-  <link rel="stylesheet" href="css/viaje.css?v=f172c61b">
+  <link rel="stylesheet" href="css/viaje.css?v=9d3264c5">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
 </head>
@@ -1306,6 +1306,7 @@
     </div>
     <div class="vj-abajo">
       <div class="vj-cuenta" id="vj-cuenta"></div>
+      <div class="vj-otras" id="vj-otras" hidden></div>
       <div class="vj-cartas" id="vj-cartas"></div>
       <canvas id="vj-dial" class="vj-dial" role="slider" aria-label="Barra del tiempo: arrástrala para viajar" tabindex="0"></canvas>
     </div>
@@ -1322,7 +1323,7 @@
     <div class="vj-intro" id="vj-intro" hidden>
       <div class="vj-intro-sup">Máquina del tiempo</div>
       <h1>La historia del mundo contada por el cine</h1>
-      <p><b id="vj-total">1.961</b> películas colocadas en el año y el lugar donde pasan: de la prehistoria al futuro, y más allá.</p>
+      <p><b id="vj-total">2.566</b> películas y series colocadas en el año y el lugar donde pasan: de la prehistoria al futuro, y más allá.</p>
       <p class="vj-intro-tuyo" id="vj-intro-tuyo"></p>
       <div class="vj-intro-botones">
         <button type="button" class="vj-btn prin" onclick="viajeGuiado()"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Viaje guiado <small>· 3 minutos</small></button>
@@ -1627,7 +1628,7 @@
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
   <script src="js/modo-tv.js?v=6a74530e"></script>
-  <script src="js/viaje.js?v=e056369a"></script>
+  <script src="js/viaje.js?v=c2498de1"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>
 </body>
 </html>

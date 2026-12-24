@@ -13,8 +13,11 @@ for x in r1:
 por={}
 for o in c: o['fuente']='wikidata'; por[o['tmdb']]=o
 r2=json.load(open('r2.json',encoding='utf-8'))['results']['bindings']
+lt=json.load(open('lug_tema.json',encoding='utf-8')); pt=json.load(open('pub_tema.json'))
 for o in t:
     if o['tmdb'] in por: continue
+    o['lug']=list(lt.get(o['q'],{}).values()); o['pub']=pt.get(o['q'])
+    if not o['pub']: continue
     por[o['tmdb']]=o
 json.dump(list(por.values()),open('unido.json','w',encoding='utf-8'),ensure_ascii=False)
 print(len(por))

@@ -1,0 +1,8 @@
+SELECT ?f ?tmdb ?links ?per ?perLabel ?ini ?fin ?pt ?ini2 ?fin2 ?pub WHERE {
+  ?f wdt:P2408 ?per ; wdt:P4983 ?tmdb ; wikibase:sitelinks ?links .
+  FILTER(?links >= 4)
+  ?f wdt:P31/wdt:P279* wd:Q5398426 .
+  OPTIONAL { ?per wdt:P580 ?ini } OPTIONAL { ?per wdt:P582 ?fin } OPTIONAL { ?per wdt:P585 ?pt } OPTIONAL { ?per wdt:P571 ?ini2 } OPTIONAL { ?per wdt:P576 ?fin2 }
+  OPTIONAL { ?f wdt:P580 ?pub }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+}

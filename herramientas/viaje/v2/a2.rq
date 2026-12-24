@@ -1,0 +1,9 @@
+SELECT ?f ?loc ?locLabel ?coord ?globo ?pais ?paisCoord WHERE {
+  ?f wdt:P2408 ?per ; wdt:P4947 ?tmdb ; wikibase:sitelinks ?links .
+  FILTER(?links >= 4 && ?links < 12)
+  ?f wdt:P31 ?tipo . VALUES ?tipo { wd:Q11424 wd:Q24869 wd:Q202866 wd:Q229390 wd:Q506240 wd:Q1257444 wd:Q130232 }
+  ?f wdt:P840 ?loc .
+  OPTIONAL { ?loc p:P625/psv:P625 [ wikibase:geoLatitude ?lat ; wikibase:geoLongitude ?lon ; wikibase:geoGlobe ?globo ] . BIND(CONCAT(STR(?lat),",",STR(?lon)) AS ?coord) }
+  OPTIONAL { ?loc wdt:P17 ?pais . ?pais wdt:P625 ?paisCoord }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+}

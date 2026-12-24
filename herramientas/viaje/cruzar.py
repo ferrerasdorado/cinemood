@@ -56,7 +56,7 @@ for q,p in pel.items():
     cands.sort()
     span,ini,fin,lab,perq=cands[0]
     lugares=[v for v in lug.get(q,{}).values()]
-    out.append({'q':q,'tmdb':p['tmdb'],'links':p['links'],'pub':p['pub'],'ini':ini,'fin':fin,'per':lab,'perq':perq,'lug':lugares})
+    out.append({'q':q,'tmdb':p['tmdb'],'links':p['links'],'pub':p['pub'],'ini':ini,'fin':fin,'per':lab,'perq':perq,'lug':lugares,'todas':[[c[1],c[2],c[3]] for c in cands]})
 json.dump(out,open('cruce.json','w',encoding='utf-8'),ensure_ascii=False)
 print('total',len(out),'con lugar tierra',sum(1 for o in out if any(l['c'] for l in o['lug'])))
 import collections

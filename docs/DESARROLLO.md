@@ -164,7 +164,8 @@ lista. Para añadir otro homenaje basta con otra lista con `rol` en cada título
 ## Máquina del tiempo
 
 «La historia del mundo contada por el cine». Pantalla `p-viaje`, código en `js/viaje.js` y `css/viaje.css`,
-datos en `datos/viaje.json` (se descarga al abrirla y el service worker la guarda).
+datos en `datos/viaje.json` (unos 2.500 títulos entre películas y series; se descarga al abrirla con huella `?v=`,
+así que el service worker la guarda y la cambia cuando cambian los datos).
 
 - **Globo de puntos** dibujado en un `canvas` con proyección ortográfica propia (sin librerías). Los
   continentes son ~6.900 puntos de Natural Earth; cada película es una luz en su lugar. Se puede girar con el dedo.
@@ -177,6 +178,12 @@ datos en `datos/viaje.json` (se descarga al abrirla y el service worker la guard
 - **Viaje guiado** (`PARADAS`): 37 paradas, unos 3 minutos, con un arco que vuela de un lugar a otro.
   Cada texto está comprobado; si se cambia una parada, `pruebas/viaje.test.js` vigila que la película exista
   y que el año caiga en su época.
+- **Series y varias épocas**: cada título tiene una clave `u` (el id para películas, `tv` + id para series).
+  Si pasa en varias épocas, cada una es una aparición más en el globo (`viajes`); la barra «… también pasa en»
+  (`#vj-otras`) lleva a las otras. Las tarjetas marcan «Serie» y «N épocas»; la ficha se abre con `_tipo:'tv'`.
+- **Búsqueda**: primero en la máquina (títulos y mundos); después en TMDB (`/search/multi`). Si el título está
+  escrito de otra forma, lo encuentra igual por su id; si no está en la máquina (pasa en su propio presente),
+  lo ofrece aparte y viaja a su año de estreno con una tarjeta «Año de estreno».
 - Búsqueda por título o año, «Mis viajes» (solo las vistas, con `idsVistosSet`) y tarjetas con póster y
   título español de TMDB (`_tmdbJson`, como mucho 4 peticiones a la vez). Primer toque: elige y gira el globo;
   segundo toque: abre la ficha.
@@ -184,6 +191,8 @@ datos en `datos/viaje.json` (se descarga al abrirla y el service worker la guard
   quitar con Deshacer; queda en `cm:viajeInicioQuitado`). La bienvenida sale la primera vez (`cm:viajeVisto`).
 - La pantalla oculta la barra de pestañas con `body:has(#p-viaje.activa)` y para la animación cuando no está
   a la vista.
+- Al cambiar `js/viaje.js`, `css/viaje.css` o los datos, poner la huella con `python herramientas/viaje/versionar_viaje.py`
+  (solo toca esos archivos; no usar `versionar.py`, que cambia la versión de todos).
 - Cómo se generan y corrigen los datos: `herramientas/viaje/LEEME.md`. Ojo con los años a. C. de Wikidata
   (vienen con año 0).
 

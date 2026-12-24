@@ -7,7 +7,8 @@ const path = require('node:path');
 const raiz = path.join(__dirname, '..');
 const D = JSON.parse(fs.readFileSync(path.join(raiz, 'datos/viaje.json'), 'utf8'));
 const js = fs.readFileSync(path.join(raiz, 'js/viaje.js'), 'utf8');
-const porId = new Map(D.pel.map(p => [p.id, p]));
+const clave = p => (p.s ? 'tv' : '') + p.id;
+const porId = new Map(D.pel.map(p => [clave(p), p]));
 
 test('cada película tiene título, años en orden y clase válida', () => {
   for(const p of D.pel){
@@ -39,11 +40,32 @@ test('las paradas del viaje guiado existen y su año cae dentro de la época de 
   let anterior = -Infinity;
   for(const P of paradas){
     assert.ok(P.y >= anterior, `paradas fuera de orden en ${P.id}`); anterior = P.y;
-    if(P.mundo){ assert.ok(D.mundos.some(m => m.pel.some(q => q.id === P.id)), `mundo sin la película ${P.id}`); continue; }
-    const p = porId.get(P.id);
+    if(P.mundo){ assert.ok(D.mundos.some(m => m.pel.some(q => q.id === P.id && !q.s)), `mundo sin la película ${P.id}`); continue; }
+    const p = porId.get(String(P.id));
     assert.ok(p, `parada sin película en los datos: ${P.id}`);
     assert.ok(P.y >= p.a && P.y <= p.b || Math.abs(P.y - p.a) <= 40, `año de la parada ${P.y} lejos de ${p.t} (${p.a}-${p.b})`);
   }
+});
+
+test('las otras épocas de un título están bien formadas', () => {
+  let n = 0;
+  for(const p of D.pel){
+    for(const o of (p.o || [])){
+      n++;
+      const [a, b, c, l] = o;
+      assert.ok(Number.isInteger(a) && Number.isInteger(b) && a <= b && a !== 0, `época extra mal: ${p.t}`);
+      assert.ok(['p', 'f'].includes(c), `clase rara en época extra: ${p.t}`);
+      assert.ok(Array.isArray(l) && l.length > 0, `época extra sin lugar: ${p.t}`);
+      assert.ok(!(a <= p.b && b >= p.a), `época extra que se solapa con la principal: ${p.t}`);
+    }
+  }
+  assert.ok(n >= 20, 'pocas épocas extra');
+});
+
+test('las series y los títulos clave están', () => {
+  for(const k of ['105', '165', '218', '769', '597', 'tv1891', 'tv44217', 'tv65494', 'tv87108', 'tv4613']) assert.ok(porId.has(k), `falta ${k}`);
+  assert.strictEqual(porId.get('165').a, 2015, 'Regreso al futuro II debe estar en 2015');
+  assert.strictEqual(porId.get('105').a, 1955, 'Regreso al futuro debe estar en 1955');
 });
 
 test('la tierra en puntos está completa', () => {
