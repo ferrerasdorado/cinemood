@@ -276,6 +276,21 @@ Con tantas funciones nuevas, cada pantalla se ordenó por grupos sin quitar nada
   pantallas nuevas para que cada botón conserve su id y su sitio dentro de `#p-cuenta`.
 - Huellas: `python herramientas/versionar_agrupado.py` (no `versionar.py`, que sube también radio, podcast y libros). Lo vigila `pruebas/agrupado.test.js`.
 
+## Limpieza tras la auditoría (diciembre de 2026)
+
+Revisión completa con una sesión real (sin escribir nada en la cuenta). Lo que se quitó o arregló:
+
+- **El Mundial** se quitó de la app a propósito: ya no quedan su pantalla (`#p-mundial`), su código (`herramientas.js`) ni sus estilos (`.mun-*`).
+- **Emisoras caídas**: 11 de `datos/radios-es.json` no respondían (esRadio Granada, Málaga y Tudela, Nostalgia FM, Elixir FM, Gozadera FM,
+  Radio Guiniguada, Radio Carnaval Tenerife, RTVCE, Sol Radio y Radio 90FM). Si `herramientas/radios-es.py` vuelve a generar la lista, las
+  descarta solo si siguen sin responder.
+- **Imágenes con la dirección vacía**: un `<img src="">` lanza un error en cada carga, y si queda a la vista enseña el icono de imagen rota.
+  Ahora las imágenes que aún no tienen foto nacen sin `src`, se vacían con `removeAttribute('src')`, y en el reparto de la ficha una persona
+  sin foto en TMDB lleva una silueta (`.foto-vacia`).
+- Fuera también una búsqueda rápida que ya no se usaba (`buscarPorTituloRapido`) y la función `cinemood-top10`, que nunca se desplegó.
+- Huellas: `python herramientas/versionar_limpieza.py`. Lo vigila `pruebas/limpieza.test.js`.
+- En local, «Qué suena ahora» de RadioMood da 404: la página pide `/audio-info` al servidor local, que no lo tiene. En cinemood.es funciona.
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.

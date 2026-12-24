@@ -26,14 +26,14 @@
   <link rel="preconnect" href="https://image.tmdb.org">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=df615c95">
+  <link rel="stylesheet" href="css/app.css?v=f5daae89">
   <link rel="stylesheet" href="css/editorial.css?v=3ef48f11">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9ff2bbf8">
   <link rel="stylesheet" href="css/acceso.css?v=60315e9c">
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=d1f2410f">
+  <link rel="stylesheet" href="css/noir.css?v=54b310c7">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=090d2971">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
@@ -311,17 +311,6 @@
       <label class="ml-secundario esc-subir" style="margin-top:10px"><input type="file" accept="image/*" id="esc-archivo" onchange="pararEscanerVivo();escanearImagen(this.files[0])" hidden>Usar una captura o foto</label>
       <div id="esc-estado"></div>
       <div id="esc-res"></div>
-    </div>
-  </div>
-
-  <div class="pantalla" id="p-mundial">
-    <div class="wrap">
-      <div class="pantalla-header">
-        <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-biblioteca', true)">‹ Atrás</span>
-        <h2>El Mundial</h2>
-        <span></span>
-      </div>
-      <div id="mun-cont"></div>
     </div>
   </div>
 
@@ -723,7 +712,7 @@
         <span></span>
       </div>
       <div class="detalle-poster-row">
-        <div class="d-poster-wrap"><img class="detalle-poster" id="d-poster" src="" alt=""></div>
+        <div class="d-poster-wrap"><img class="detalle-poster" id="d-poster" alt=""></div>
         <div class="detalle-info">
           <img id="d-logo" class="detalle-logo" style="display:none" alt="">
           <div class="detalle-titulo" id="d-titulo"></div>
@@ -1603,7 +1592,7 @@
         <span></span>
       </div>
       <div class="persona-header-box">
-        <img class="persona-foto-grande" id="p-foto" src="" alt="">
+        <img class="persona-foto-grande" id="p-foto" alt="">
         <div>
           <div class="persona-nombre-grande" id="p-nombre"></div>
           <div class="persona-rol" id="p-rol"></div>
@@ -1640,9 +1629,9 @@
     <div class="maraton-card">
       <div class="maraton-header">Sesión doble</div>
       <div class="maraton-duo">
-        <img class="maraton-poster" id="maraton-posterA" src="" alt="">
+        <img class="maraton-poster" id="maraton-posterA" alt="">
         <div class="maraton-plus">+</div>
-        <img class="maraton-poster" id="maraton-posterB" src="" alt="" onclick="abrirSegundaDesdeMaraton()">
+        <img class="maraton-poster" id="maraton-posterB" alt="" onclick="abrirSegundaDesdeMaraton()">
       </div>
       <div class="maraton-duracion" id="maraton-duracion"></div>
       <div class="maraton-motivo" id="maraton-motivo">Buscando una buena pareja...</div>
@@ -1733,14 +1722,14 @@
   <script src="js/perfiles.js?v=1c01ea1e"></script>
   <script src="js/dialogos.js?v=585f2700"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
-  <script src="js/navegacion.js?v=a8c2f40c"></script>
-  <script src="js/animo.js?v=7533d276"></script>
+  <script src="js/navegacion.js?v=3ccf9b7a"></script>
+  <script src="js/animo.js?v=78dfc022"></script>
   <script src="js/descubre.js?v=667e85a1"></script>
-  <script src="js/ficha.js?v=fd140d36"></script>
-  <script src="js/similares.js?v=345a8bdf"></script>
+  <script src="js/ficha.js?v=aeb7d7d0"></script>
+  <script src="js/similares.js?v=7f29d16e"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=31b1adc4"></script>
-  <script src="js/colecciones.js?v=5c9da912"></script>
+  <script src="js/colecciones.js?v=5650ca66"></script>
   <script src="js/rutas.js?v=784cb90b"></script>
   <script src="js/mi-actividad.js?v=7377a0a9"></script>
   <script src="js/proximos.js?v=df25887c"></script>
@@ -1749,11 +1738,11 @@
   <script src="js/juegos.js?v=1fb45a9d"></script>
   <script src="js/estadisticas.js?v=308e5104"></script>
   <script src="js/extras-ficha.js?v=6251a421"></script>
-  <script src="js/herramientas.js?v=19276391"></script>
+  <script src="js/herramientas.js?v=21cdd730"></script>
   <script src="js/cuenta.js?v=8f1179e2"></script>
   <script src="js/premios.js?v=d69455b8"></script>
   <script src="js/esta-noche.js?v=0d29fb10"></script>
-  <script src="js/prediccion.js?v=90ec9507"></script>
+  <script src="js/prediccion.js?v=a2c348e0"></script>
   <script src="js/addons.js?v=cb813685"></script>
   <script src="js/fuentes.js?v=cf8931b8"></script>
   <script src="js/reproductor.js?v=58327b31"></script>
@@ -1770,7 +1759,7 @@
   <script src="js/directo.js?v=8f996326"></script>
   <script src="js/vincular-tv.js?v=ad571c3b"></script>
   <script src="js/nas.js?v=6b498364"></script>
-  <script src="js/mi-lista.js?v=7a4953bd"></script>
+  <script src="js/mi-lista.js?v=652ea5ff"></script>
   <script src="js/ficha-plus.js?v=eea17a58"></script>
   <script src="js/ci-motor.js?v=302fffaa"></script>
   <script src="js/ci-sync.js?v=2a21092d"></script>

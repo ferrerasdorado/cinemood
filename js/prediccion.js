@@ -960,7 +960,7 @@
       document.getElementById('maraton-motivo').textContent = 'Buscando una buena pareja...';
       document.getElementById('maraton-duracion').style.display = 'none';
       document.getElementById('maraton-posterA').src = original.poster_path?'https://image.tmdb.org/t/p/w300'+original.poster_path:'';
-      document.getElementById('maraton-posterB').src = '';
+      document.getElementById('maraton-posterB').removeAttribute('src');
       overlay.style.display = 'flex';
 
       let candidata=null, motivo='';

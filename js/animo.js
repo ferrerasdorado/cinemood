@@ -179,7 +179,6 @@
     }
 
     async function buscarDesdeNav(){const titulo=document.getElementById('pc-busqueda-input').value.trim();if(!titulo)return;const btn=document.getElementById('btnBuscar');btn.classList.add('loading');btn.textContent='Buscando...';try{irA('p-inicio');await buscarPorTitulo(titulo,true);}finally{btn.classList.remove('loading');btn.textContent='Buscar →';}}
-    async function buscarPorTituloRapido(){const titulo=document.getElementById('busqueda-rapida-input').value.trim();if(!titulo)return;const btn=document.getElementById('btnBuscar');btn.classList.add('loading');btn.textContent='Buscando...';try{await buscarPorTitulo(titulo,true);}finally{btn.classList.remove('loading');btn.textContent='Buscar →';}setTimeout(()=>document.getElementById('resultados').scrollIntoView({behavior:'smooth'}),100);}
 
     async function sorprendeme(){
       const dado=document.querySelector('.sorpresa-btn');

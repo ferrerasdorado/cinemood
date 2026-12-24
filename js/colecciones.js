@@ -451,7 +451,7 @@
           <div class="tl-content">
             ${stamp}
             <div class="especial-item-card" id="esp-item-${i}" onclick="abrirDetalleDesdeEspecial(${i})">
-              <img loading="lazy" class="especial-item-poster skeleton" id="esp-poster-${i}" src="" alt="${_escHtml(it.t)}">
+              <img loading="lazy" class="especial-item-poster skeleton" id="esp-poster-${i}" alt="${_escHtml(it.t)}">
               <div class="especial-item-info">
                 ${it.imp||NOMBRE_ROL[it.rol]?`<div class="especial-item-badges">${it.imp?`<span class="imp-badge imp-${it.imp}">${NOMBRE_IMP[it.imp]}</span>`:''}${NOMBRE_ROL[it.rol]?`<span class="rol-badge rol-${it.rol}">${NOMBRE_ROL[it.rol]}</span>`:''}</div>`:''}
                 <div class="especial-item-titulo">${_escHtml(it.t)}</div>

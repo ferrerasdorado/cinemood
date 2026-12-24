@@ -430,11 +430,6 @@
   width:17px; height:17px; stroke:currentColor; fill:none;
   stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
 }
-.mun-campeona .copa{ display:flex; align-items:center; justify-content:center; }
-.mun-campeona .copa svg{
-  width:54px; height:54px; stroke:var(--noir-amber,#FF7A3D); fill:none;
-  stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
-}
 .pq-fin-e{ display:flex; align-items:center; justify-content:center; }
 .pq-fin-e svg{
   width:48px; height:48px; stroke:var(--noir-amber,#FF7A3D); fill:none;

@@ -94,7 +94,6 @@
       _mlPrepararSelects();
       const pendiente=bibliotecaTabActual==='pendiente', uid=sesionActual?.user.id;
       btn.style.display=pendiente?'block':'none'; btn.disabled=true;
-      const bm=document.getElementById('btn-mundial'); if(bm) bm.style.display=pendiente?'block':'none';
       const opcionNota=document.querySelector('#ml-orden option[value="nota"]');
       opcionNota.disabled=pendiente;
       if(pendiente&&document.getElementById('ml-orden').value==='nota') document.getElementById('ml-orden').value='reciente';

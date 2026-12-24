@@ -538,7 +538,7 @@
       document.getElementById('d-galeria-box').style.display='none'; document.getElementById('d-galeria').innerHTML='';
       document.getElementById('d-videos').innerHTML='';
       document.getElementById('d-logo').style.display='none';
-      document.getElementById('d-logo').src='';
+      document.getElementById('d-logo').removeAttribute('src');
       document.getElementById('d-titulo').style.display='';
       document.getElementById('d-tagline').style.display='none';
       document.getElementById('d-titulo-original').style.display='none';

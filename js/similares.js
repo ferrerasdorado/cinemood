@@ -737,9 +737,9 @@
         _pintarWikipedia(tipo, id, p);
         _cargarWikidataFicha(tipo, id, p);
         window.repartoActual=cast;window.directoresActuales=dirs;
-        const pH=(arr,vn)=>arr.length?arr.map((p,i)=>`<div class="persona-row" onclick="abrirPersonaDesdeDetalle(${vn}[${i}])"><img loading="lazy" class="persona-avatar" src="${p.profile_path?'https://image.tmdb.org/t/p/w92'+p.profile_path:''}" alt="${_escHtml(p.name)}"><div><div class="persona-nombre">${_escHtml(p.name)}</div><div class="persona-rol-tag">${_escHtml(p._rol)}</div></div><span class="persona-arrow">›</span></div>`).join(''):'<span style="color:var(--k-767973);font-size:13px">No disponible</span>';
+        const pH=(arr,vn)=>arr.length?arr.map((p,i)=>`<div class="persona-row" onclick="abrirPersonaDesdeDetalle(${vn}[${i}])">${p.profile_path?`<img loading="lazy" class="persona-avatar" src="https://image.tmdb.org/t/p/w92${p.profile_path}" alt="${_escHtml(p.name)}">`:'<div class="persona-avatar foto-vacia" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></div>'}<div><div class="persona-nombre">${_escHtml(p.name)}</div><div class="persona-rol-tag">${_escHtml(p._rol)}</div></div><span class="persona-arrow">›</span></div>`).join(''):'<span style="color:var(--k-767973);font-size:13px">No disponible</span>';
         document.getElementById('d-directores').innerHTML=pH(dirs,'directoresActuales');
-        document.getElementById('d-reparto').innerHTML=cast.length?cast.map((a,i)=>`<div class="actor-card" onclick="abrirPersonaActor(${i})"><img loading="lazy" class="actor-foto" src="${a.profile_path?'https://image.tmdb.org/t/p/w92'+a.profile_path:''}" alt="${_escHtml(a.name)}"><div class="actor-nombre">${_escHtml(a.name)}</div>${a.character ? `<div class="actor-personaje">${_escHtml(String(a.character).replace(/\s*\((voice|voz|uncredited)\)/ig,''))}</div>` : ''}<div class="actor-suena" data-pid="${a.id}"></div></div>`).join(''):'<span style="color:var(--k-767973);font-size:13px">No disponible</span>';
+        document.getElementById('d-reparto').innerHTML=cast.length?cast.map((a,i)=>`<div class="actor-card" onclick="abrirPersonaActor(${i})">${a.profile_path?`<img loading="lazy" class="actor-foto" src="https://image.tmdb.org/t/p/w92${a.profile_path}" alt="${_escHtml(a.name)}">`:'<div class="actor-foto foto-vacia" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></div>'}<div class="actor-nombre">${_escHtml(a.name)}</div>${a.character ? `<div class="actor-personaje">${_escHtml(String(a.character).replace(/\s*\((voice|voz|uncredited)\)/ig,''))}</div>` : ''}<div class="actor-suena" data-pid="${a.id}"></div></div>`).join(''):'<span style="color:var(--k-767973);font-size:13px">No disponible</span>';
         _pintarDeQueMeSuena(cast, p);
       }catch(e){if(peliculaActual!==p)return;['d-directores','d-reparto'].forEach(id=>document.getElementById(id).innerHTML='<span style="color:var(--k-767973);font-size:13px">No disponible</span>');}
     }
@@ -961,7 +961,7 @@
     async function mostrarFilmografia(id,nombre,foto,rol,desdeHistorial){
       window._personaArgs = {id, nombre, foto, rol};
       document.getElementById('p-nombre').textContent=nombre;document.getElementById('p-rol').textContent=rol;
-      document.getElementById('p-foto').src=foto?'https://image.tmdb.org/t/p/w185'+foto:'';
+      { const pf=document.getElementById('p-foto'); if(foto) pf.src='https://image.tmdb.org/t/p/w185'+foto; else pf.removeAttribute('src'); }
       document.getElementById('p-progreso').textContent='';
       window._personaNac = null;
       _pintarDatosPersona(id);
