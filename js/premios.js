@@ -278,6 +278,6 @@
       try{
         const d = await _premCargar(fest, anio); if(!d){ box.innerHTML = ''; return; }
         const vistos = window.idsVistosSet || new Set(), ps = Object.values(d.pelis), n = ps.filter(x=>vistos.has(`${x.id}-movie`)).length, def = PREMIOS[fest];
-        box.innerHTML = `<button type="button" class="inicio-trailers osc-entrada" style="margin-bottom:18px" onclick="abrirPremios('${fest}', ${anio})"><span class="inicio-trailers-ic">${def.emoji}</span><span class="inicio-trailers-t"><b>${def.n} ${anio}${d.final ? (fest==='cannes' ? ' · palmarés' : ' · ganadoras') : ''}</b><span>Has visto ${n} de ${ps.length} ${fest==='cannes' ? 'a concurso' : 'nominadas'}${d.final ? '' : ' · haz tu porra'}</span></span><span class="inicio-trailers-f">›</span></button>`;
+        box.innerHTML = `<button type="button" class="inicio-trailers osc-entrada" style="margin-bottom:18px" onclick="abrirPremios('${fest}', ${anio})"><span class="inicio-trailers-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13v4M9 20h6M10 17h4"/></svg></span><span class="inicio-trailers-t"><b>${def.n} ${anio}${d.final ? (fest==='cannes' ? ' · palmarés' : ' · ganadoras') : ''}</b><span>Has visto ${n} de ${ps.length} ${fest==='cannes' ? 'a concurso' : 'nominadas'}${d.final ? '' : ' · haz tu porra'}</span></span><span class="inicio-trailers-f">›</span></button>`;
       }catch(e){ box.innerHTML = ''; }
     }
