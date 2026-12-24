@@ -196,6 +196,42 @@ así que el service worker la guarda y la cambia cuando cambian los datos).
 - Cómo se generan y corrigen los datos: `herramientas/viaje/LEEME.md`. Ojo con los años a. C. de Wikidata
   (vienen con año 0).
 
+## Experiencias: Mapa de sensaciones, Calendario de la ficción y El cielo de tu cine
+
+Tres pantallas a pantalla completa, con la misma base que la Máquina del tiempo: `css/experiencias.css`
+(estilos comunes `.xp-*` y los de cada una: `fc-*`, `ms-*`, `cie-*`) y `js/experiencias.js`, que deja en
+`window.XP` lo compartido: títulos y pósters de TMDB en cola y guardados (`XP.info`, `cm:xpInfo1`), abrir la
+ficha, «Quitar de Inicio» con Deshacer, lo visto (`XP.vistos`) y sus géneros (`XP.infoVistos`, la caché `cm:li2`).
+Ocultan la barra de pestañas con `body:has(...)` y paran la animación cuando no están a la vista.
+
+- **Calendario de la ficción** (`p-ficcion`, `js/ficcion.js`, `datos/ficcion.json`): una rueda de 366 días con
+  los títulos cuya historia pasa en una fecha concreta. Se arrastra, se toca un día o se usan las flechas;
+  «Hoy» vuelve al día de hoy; la lupa abre la agenda completa con buscador. Cada tarjeta lleva «Ver en la
+  Máquina del tiempo» si el título está allí. La ficha de un título con fecha muestra «Calendario de la ficción ·
+  fecha» (`#d-ficcion`). En Inicio, la tarjeta «Hoy en la ficción» (`#inicio-ficcion`, o el próximo día con
+  historias; se quita con `cm:ficcionInicioQuitado`). Las fechas están escritas a mano en
+  `herramientas/ficcion/construir.py`: solo entran las que salen en la propia historia o en el hecho real que
+  cuenta. Ver `herramientas/ficcion/LEEME.md`.
+- **Mapa de sensaciones** (`p-sensaciones`, `js/sensaciones.js`): un plano de calma ↔ tensión y luz ↔
+  oscuridad. Cada título sin ver de tus plataformas (TMDB discover, guardado 10 h en `cm:msCache1`) se coloca
+  según sus géneros (`V` y `PESO`, iguales para todos, con un pequeño desplazamiento fijo por id para que no se
+  amontonen). El círculo se arrastra y abajo salen los más cercanos. Las sensaciones de «¿Qué te apetece sentir?»
+  están colocadas en el plano (`SITIOS`). Lo visto deja un rastro dorado, y «Sal de tu zona» lleva al lado
+  opuesto. Filtros: tipo, «Menos de 1 h 45» y «Animación». Acceso también desde la tarjeta «Verlo en un mapa»
+  de Inicio.
+- **El cielo de tu cine** (`p-cielo`, `js/cielo.js`, `datos/cielo.json`): cada película vista es una estrella,
+  más brillante cuanto mejor nota. Las constelaciones son 79 directores y Pixar (de Wikidata, `herramientas/cielo/`)
+  más las sagas que has empezado (colecciones de TMDB, guardadas una semana en `cm:cieSagas1`). Las que faltan
+  se ven como círculos apagados unidos con línea discontinua. Proyección estereográfica propia en `canvas`;
+  se mueve con el dedo, se acerca con dos dedos o la rueda, y en móvil con el giroscopio (botón arriba a la
+  derecha; en iPhone pide permiso). Abajo, «Para cerrar constelaciones»: las empezadas, de menos a más que
+  faltan, con los pósters de lo que falta. Acceso desde Tú y Descubre.
+- **Entradas**: fila «Experiencias» en Descubre (Máquina del tiempo + las tres), tarjeta de Inicio del
+  calendario, tarjeta «Verlo en un mapa» en la fila de sensaciones de Inicio y botón en Tú.
+- Al cambiar cualquiera de estos archivos o los datos: `python herramientas/versionar_experiencias.py`
+  (pone la huella solo a ellos y a `viaje.js`, `ficha.js` y `animo.js`, que también tocan; no usar
+  `versionar.py`). `pruebas/experiencias.test.js` vigila los datos y las huellas.
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.

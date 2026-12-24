@@ -193,8 +193,11 @@
         EL.total.textContent = String(POR_ID.size).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         if(opts.anio != null){ S.x = xDeAnio(opts.anio); }
         recalcular(true);
+        // desde otra pantalla (el calendario de la ficción): se abre con esa película elegida
+        const u = opts.u && POR_ID.has(opts.u) ? opts.u : null;
+        if(u){ if(opts.anio == null){ S.x = xDeAnio(centroDe(POR_ID.get(u))); recalcular(true); } seleccionar(u, true); }
         if(opts.guiado) empezarTour();
-        else if(primera || opts.intro){ mostrarIntro(); }
+        else if(!u && (primera || opts.intro)){ mostrarIntro(); }
         arrancar();
       };
 

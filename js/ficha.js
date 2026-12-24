@@ -534,7 +534,7 @@
       document.getElementById('d-premios-box').style.display='none';
       document.getElementById('d-wiki-box').style.display='none'; document.getElementById('d-wiki').innerHTML='';
       document.getElementById('d-rodaje-box').style.display='none'; document.getElementById('d-basada').style.display='none'; window._basada=null;
-      ['d-estado-serie','d-recap','d-montajes-box','d-versiones-box'].forEach(id=>{ const e = document.getElementById(id); if(e){ e.style.display='none'; e.innerHTML=''; } });
+      ['d-estado-serie','d-ficcion','d-recap','d-montajes-box','d-versiones-box'].forEach(id=>{ const e = document.getElementById(id); if(e){ e.style.display='none'; e.innerHTML=''; } });
       document.getElementById('d-galeria-box').style.display='none'; document.getElementById('d-galeria').innerHTML='';
       document.getElementById('d-videos').innerHTML='';
       document.getElementById('d-logo').style.display='none';
@@ -868,6 +868,7 @@
         _cargarColeccion(d,tipo);
         _pintarEstadoSerie(d, tipo, p);
         _pintarHomenajeFicha(d, tipo, p);
+        if(typeof _pintarFiccionFicha==='function') _pintarFiccionFicha(d, tipo, p);
         if(tipo==='movie'){ _pintarMontajes(p); _pintarVersiones(p); }
         _cargarLogoOficial(id,tipo);
         _pintarBSO(d);

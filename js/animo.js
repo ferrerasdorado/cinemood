@@ -59,7 +59,8 @@
       const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${_EXP_IC[k]}</svg>`;
       const fila = document.getElementById('ia-cartas');
       if(fila) fila.innerHTML = EXPERIENCIAS.map(([k,t,c])=>`<button type="button" class="ia-chip ia-carta" data-mood="${k}" style="--c:${c}" onclick="animoAbrir('${k}')">${ic(k)}<span>${t}</span></button>`).join('')
-        + `<button type="button" class="ia-chip ia-carta ia-dado" style="--c:#f2f2f7" onclick="sorprendeme()">${ic('dado')}<span>Sorpréndeme</span></button>`;
+        + `<button type="button" class="ia-chip ia-carta ia-dado" style="--c:#f2f2f7" onclick="sorprendeme()">${ic('dado')}<span>Sorpréndeme</span></button>`
+        + `<button type="button" class="ia-chip ia-carta ia-mapa" style="--c:#bf5af2" onclick="abrirSensaciones()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="1.2"/></svg><span>Verlo en un mapa</span></button>`;
       const grid = document.getElementById('mood-grid');
       if(grid) grid.innerHTML = EXPERIENCIAS.map(([k,t])=>`<div class="mood-btn" data-mood="${k}" onclick="selectMood(this)"><span class="mood-text">${t}</span></div>`).join('');
     })();

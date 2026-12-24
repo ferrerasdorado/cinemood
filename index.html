@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=6c11ffdf">
   <link rel="stylesheet" href="css/viaje.css?v=9d3264c5">
+  <link rel="stylesheet" href="css/experiencias.css?v=eb829394">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
 </head>
@@ -164,6 +165,7 @@
       <div id="inicio-ci-arriba" class="ci-ini-pos"></div>
       <div id="inicio-maraton"></div>
       <div id="inicio-homenaje"></div>
+      <div id="inicio-ficcion"></div>
       <div id="inicio-viaje"></div>
       <div id="inicio-oscar"></div>
       <div id="tu-semana" style="display:none"></div>
@@ -456,10 +458,25 @@
         <button type="button" class="desc-h" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
         <button type="button" class="desc-h" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Colecciones</span></button>
       </div>
-      <button type="button" class="desc-viaje" onclick="abrirViaje()">
-        <span class="desc-viaje-txt"><span class="desc-viaje-sup">Nuevo</span><b class="desc-viaje-t">Máquina del tiempo</b><span class="desc-viaje-s">Viaja por la historia del mundo a través del cine, de la prehistoria a otros planetas.</span><span class="desc-viaje-anio" id="desc-viaje-anio">480 a. C.</span></span>
-        <span class="desc-viaje-globo" aria-hidden="true"><i></i><i></i><i></i></span>
-      </button>
+      <div class="desc-xp-cab"><span class="desc-xp-t">Experiencias</span><span class="desc-xp-s">Para descubrir cine de otra manera</span></div>
+      <div class="desc-xp" id="desc-xp">
+        <button type="button" class="desc-viaje" onclick="abrirViaje()">
+          <span class="desc-viaje-txt"><span class="desc-viaje-sup">Nuevo</span><b class="desc-viaje-t">Máquina del tiempo</b><span class="desc-viaje-s">Viaja por la historia del mundo a través del cine, de la prehistoria a otros planetas.</span><span class="desc-viaje-anio" id="desc-viaje-anio">480 a. C.</span></span>
+          <span class="desc-viaje-globo" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <button type="button" class="xp-banner xp-b-ms" onclick="abrirSensaciones()">
+          <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">Mapa de sensaciones</b><span class="xp-b-s">Pon el dedo donde te apetezca, de la calma a la tensión y de la luz a la oscuridad, y salen títulos de tus plataformas.</span></span>
+          <span class="xp-b-vis xp-b-ms-vis" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></span>
+        </button>
+        <button type="button" class="xp-banner xp-b-fc" onclick="abrirFiccion({hoy:true})">
+          <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">Calendario de la ficción</b><span class="xp-b-s" id="desc-fc-hoy">El día del año en que pasa cada historia.</span></span>
+          <span class="xp-b-vis xp-b-fc-vis" aria-hidden="true"><i></i></span>
+        </button>
+        <button type="button" class="xp-banner xp-b-ci" onclick="abrirCielo()">
+          <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">El cielo de tu cine</b><span class="xp-b-s">Cada película que has visto es una estrella. Completa las constelaciones de tus directores y sagas.</span></span>
+          <span class="xp-b-vis xp-b-ci-vis" aria-hidden="true"><svg viewBox="0 0 92 92"><path d="M14 62L32 40 52 50 70 22 80 46"/><circle cx="14" cy="62" r="2.6"/><circle cx="32" cy="40" r="3.4"/><circle cx="52" cy="50" r="2.8"/><circle cx="70" cy="22" r="3.8"/><circle class="ap" cx="80" cy="46" r="2.4"/></svg></span>
+        </button>
+      </div>
       <div id="desc-dir"></div>
       <div class="desc-grupo" id="desc-g-pt" hidden>Para ti</div>
       <div id="desc-colecciones"></div>
@@ -700,6 +717,7 @@
           <div class="detalle-estreno" id="d-estreno" style="display:none"></div>
           <div class="detalle-estado-serie" id="d-estado-serie" style="display:none"></div>
           <button type="button" class="detalle-homenaje" id="d-homenaje" style="display:none"></button>
+          <button type="button" class="detalle-homenaje detalle-ficcion" id="d-ficcion" style="display:none"></button>
           <div class="detalle-titulo-original" id="d-titulo-original" style="display:none"></div>
           <div class="detalle-tagline" id="d-tagline" style="display:none"></div>
           <div class="detalle-score-wrap d-rate">
@@ -831,6 +849,7 @@
           <button type="button" class="tu-btn" onclick="abrirWrapped()"><span><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9l18-3.2M6.5 8.4l1.2-3.1M11.5 7.5l1.2-3.1M16.5 6.6l1.2-3.1"/></svg></span>Tu año en cine</button>
           <button type="button" class="tu-btn" onclick="abrirActividad()"><span><svg viewBox="0 0 24 24"><path d="M3 13h4l3 7 4-16 3 9h4"/></svg></span>Actividad y evolución</button>
           <button type="button" class="tu-btn" onclick="abrirMapaCine()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 7v3.4M11 10.4l-5 6M13 10.4l5 6"/></svg></span>Red de tu cine</button>
+          <button type="button" class="tu-btn" onclick="abrirCielo()"><span><svg viewBox="0 0 24 24"><path d="M12 3l1.4 3.6L17 8l-3.6 1.4L12 13l-1.4-3.6L7 8l3.6-1.4z"/><circle cx="18.5" cy="16.5" r="1.3"/><circle cx="6" cy="18" r="1.1"/><path d="M6 18l12.5-1.5"/></svg></span>El cielo de tu cine</button>
           <button type="button" class="tu-btn solo-logros" onclick="abrirLogros()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/></svg></span>Logros</button>
         </div>
         <div class="tu-sec">Puntúa y ordena</div>
@@ -1339,6 +1358,74 @@
     <div class="vj-aviso" id="vj-aviso" role="status"></div>
   </div>
 
+  <div class="pantalla xp" id="p-ficcion" tabindex="-1" aria-label="Calendario de la ficción">
+    <div class="xp-cab">
+      <button type="button" class="xp-ic" onclick="XP.atras()" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="xp-tit"><div class="xp-sup">Calendario de la ficción</div><div class="xp-h">El día en que pasa cada historia</div></div>
+      <button type="button" class="xp-ic xp-ic-txt" id="fc-hoy" onclick="ficcionHoy()" aria-label="Volver a hoy">Hoy</button>
+      <button type="button" class="xp-ic" onclick="ficcionTodas()" aria-label="Todas las fechas y buscador"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    </div>
+    <div class="fc-rueda-caja">
+      <svg id="fc-rueda" class="fc-rueda" viewBox="-200 -200 400 400" role="slider" tabindex="0" aria-label="Rueda del año: arrástrala o usa las flechas para cambiar de día" aria-valuemin="1" aria-valuemax="366">
+        <defs><radialGradient id="fc-halo"><stop offset="0" stop-color="#ffcf7d" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf7d" stop-opacity="0"/></radialGradient></defs>
+        <circle r="150" fill="url(#fc-halo)"/>
+        <g id="fc-giro"></g>
+        <path class="fc-aguja" d="M0 -180L-6.5 -191H6.5Z"/>
+      </svg>
+      <div class="fc-centro" aria-hidden="true"><div class="fc-dia" id="fc-dia"></div><div class="fc-mes" id="fc-mes"></div><div class="fc-nombre" id="fc-nombre" hidden></div><div class="fc-num" id="fc-num"></div></div>
+      <button type="button" class="fc-flecha fc-ant" onclick="ficcionPaso(-1)" aria-label="Día anterior con historias"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="fc-flecha fc-sig" onclick="ficcionPaso(1)" aria-label="Siguiente día con historias"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="fc-cuerpo">
+      <h2 class="fc-tit-lista" id="fc-tit-lista"></h2>
+      <div class="fc-lista" id="fc-lista" aria-live="polite"></div>
+      <p class="xp-fuente">Fechas que aparecen en la propia historia o del hecho real que cuenta, revisadas a mano. Títulos y pósters: TMDB.</p>
+    </div>
+    <div class="fc-hoja" id="fc-hoja" role="dialog" aria-modal="true" aria-label="Todas las fechas" hidden>
+      <div class="fc-hoja-cab"><input id="fc-q" type="search" placeholder="Buscar película o serie" autocomplete="off" enterkeyhint="search" aria-label="Buscar película o serie en el calendario"><button type="button" class="xp-ic" onclick="ficcionCerrarTodas()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="fc-agenda" id="fc-agenda"></div>
+    </div>
+  </div>
+
+  <div class="pantalla xp" id="p-sensaciones" tabindex="-1" aria-label="Mapa de sensaciones">
+    <canvas id="ms-lienzo" class="ms-lienzo" role="img" aria-label="Mapa de títulos según la sensación que dejan: de la calma a la tensión y de la luz a la oscuridad"></canvas>
+    <div class="ms-ets" id="ms-ets"></div>
+    <div class="xp-cab">
+      <button type="button" class="xp-ic" onclick="XP.atras()" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="xp-tit"><div class="xp-sup">Mapa de sensaciones</div><div class="xp-h" id="ms-zona" aria-live="polite">Pon el dedo donde te apetezca</div></div>
+      <button type="button" class="xp-ic" onclick="sensacionesInfo()" aria-label="Cómo se colocan los títulos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+    </div>
+    <div class="ms-filtros" id="ms-filtros" role="group" aria-label="Filtros del mapa">
+      <div class="ms-seg" role="radiogroup" aria-label="Qué ver"><button type="button" data-tipo="todo" aria-pressed="true">Todo</button><button type="button" data-tipo="movie" aria-pressed="false">Películas</button><button type="button" data-tipo="tv" aria-pressed="false">Series</button></div>
+      <button type="button" class="ms-chip" data-f="corta" aria-pressed="false">Menos de 1 h 45</button>
+      <button type="button" class="ms-chip" data-f="anim" aria-pressed="false">Animación</button>
+      <button type="button" class="ms-chip ms-salir" data-f="salir">Sal de tu zona</button>
+    </div>
+    <div class="ms-ejes" aria-hidden="true"><span class="ms-e-arr">Luminoso</span><span class="ms-e-aba">Oscuro</span><span class="ms-e-izq">Calma</span><span class="ms-e-der">Tensión</span></div>
+    <div class="ms-abajo"><div class="ms-cuenta" id="ms-cuenta" aria-live="polite"></div><div class="ms-cartas" id="ms-cartas"></div></div>
+    <div class="xp-panel" id="ms-info" role="dialog" aria-modal="true" aria-label="Cómo se colocan los títulos" hidden>
+      <h2>Cómo se colocan</h2>
+      <p>Cada título se coloca según sus géneros en TMDB. El terror, el suspense y el crimen lo empujan hacia la tensión y la oscuridad; la comedia, la familia y el romance, hacia la calma y la luz. El primer género pesa más que los demás.</p>
+      <p>Es una guía para elegir, no una medida exacta: dos películas del mismo género pueden dejar sensaciones distintas.</p>
+      <p>Solo salen títulos que no has visto, de tus plataformas si las has elegido en Descubre. El rastro dorado es <b>tu zona</b>: dónde caen las películas y series que has visto.</p>
+      <button type="button" class="xp-btn" onclick="sensacionesInfo(false)">Entendido</button>
+    </div>
+    <div class="xp-cargando" id="ms-cargando" hidden></div>
+  </div>
+
+  <div class="pantalla xp" id="p-cielo" tabindex="-1" aria-label="El cielo de tu cine">
+    <canvas id="cie-lienzo" class="cie-lienzo" role="img" aria-label="Tu cielo: cada película vista es una estrella; las constelaciones son directores y sagas"></canvas>
+    <div class="xp-cab">
+      <button type="button" class="xp-ic" onclick="XP.atras()" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="xp-tit"><div class="xp-sup">El cielo de tu cine</div><div class="xp-h" id="cie-resumen" aria-live="polite"></div></div>
+      <button type="button" class="xp-ic" id="cie-mov" onclick="cieloMovimiento()" aria-pressed="false" aria-label="Mover el cielo con el móvil" title="Mover con el móvil"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2M3.5 9c-1 2-1 4 0 6M20.5 9c1 2 1 4 0 6"/></svg></button>
+    </div>
+    <div class="cie-ficha" id="cie-ficha" hidden></div>
+    <div class="cie-abajo" id="cie-abajo"><div class="cie-recos-t" id="cie-recos-t"></div><div class="cie-recos" id="cie-recos"></div></div>
+    <div class="xp-panel" id="cie-vacio" hidden></div>
+    <div class="xp-cargando" id="cie-cargando" hidden></div>
+  </div>
+
   <div class="pantalla" id="p-mapa-cine">
     <div class="wrap">
       <div class="pantalla-header">
@@ -1570,9 +1657,9 @@
   <script src="js/dialogos.js?v=585f2700"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=dbfb1858"></script>
-  <script src="js/animo.js?v=8088efa7"></script>
+  <script src="js/animo.js?v=7533d276"></script>
   <script src="js/descubre.js?v=492c5a14"></script>
-  <script src="js/ficha.js?v=08f37d67"></script>
+  <script src="js/ficha.js?v=6a831cd5"></script>
   <script src="js/similares.js?v=345a8bdf"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=31b1adc4"></script>
@@ -1628,7 +1715,11 @@
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
   <script src="js/modo-tv.js?v=6a74530e"></script>
-  <script src="js/viaje.js?v=c2498de1"></script>
+  <script src="js/viaje.js?v=836d68df"></script>
+  <script src="js/experiencias.js?v=2a537741"></script>
+  <script src="js/ficcion.js?v=08a56bd1"></script>
+  <script src="js/sensaciones.js?v=3a6bfb75"></script>
+  <script src="js/cielo.js?v=d4cfabed"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>
 </body>
 </html>
