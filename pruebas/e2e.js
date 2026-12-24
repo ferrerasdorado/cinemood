@@ -175,7 +175,9 @@ function instalarDbFalsa() {
   // 1b) «Tú» ordenada por secciones y «Acerca de»
   await page.evaluate(() => { irA('p-cuenta'); document.getElementById('cuenta-logged-in').style.display = 'block'; document.getElementById('cuenta-logged-out').style.display = 'none'; }); await esperar(300);
   const secciones = await page.$$eval('#p-cuenta .tu-sec', xs => xs.map(x => x.textContent));
-  ok(['Tu gusto', 'Puntúa y ordena', 'Ver y descargar', 'Ajustes', 'Tu cuenta'].every(x => secciones.includes(x)), 'Tú por secciones: ' + secciones.join(' · '));
+  ok(['Para escuchar y leer', 'Tu cine en datos', 'Más', 'Tu cuenta'].every(x => secciones.includes(x)), 'Tú por secciones: ' + secciones.join(' · '));
+  const desplegables = await page.$$eval('#p-cuenta .tu-desp > summary b', xs => xs.map(x => x.textContent));
+  ok(['Mejorar mis recomendaciones', 'En la tele', 'Vídeos y descargas', 'Ajustes y cuenta'].every(x => desplegables.includes(x)), 'Tú: «Más» en desplegables: ' + desplegables.join(' · '));
   await foto('0-tu');
   await page.click('button:has-text("Acerca de CineMood")'); await esperar(300);
   ok(/no lo respalda ni lo certifica/.test(await page.textContent('#p-acerca')), '«Acerca de» con la mención obligatoria a TMDB');
@@ -387,7 +389,7 @@ function instalarDbFalsa() {
     Object.assign(t.find(f => f.temporada === 1 && f.episodio === 4), { estado: 'descargando', progreso: 12, velocidad: 0, eta: null, tamano: 1e9, error_mensaje: 'Atascada: no descarga nada desde las 14:46' });
   });
   let total = (await db()).length;
-  await page.evaluate(() => irA('p-cuenta')); await esperar(400);
+  await page.evaluate(() => { irA('p-cuenta'); document.getElementById('tu-videos').open = true; }); await esperar(400);
   await page.click('#p-cuenta .tu-btn:has-text("Mis descargas")');
   await page.waitForFunction(() => document.querySelectorAll('#nas-lista .nas-card').length > 0, null, { timeout: 5000 }).catch(() => {});
   ok(await page.locator('#nas-lista .nas-card').count() === 2, 'Mis descargas agrupa por título (película + serie)');

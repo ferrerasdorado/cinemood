@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://image.tmdb.org">
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=f1819a44">
+  <link rel="stylesheet" href="css/app.css?v=df615c95">
   <link rel="stylesheet" href="css/editorial.css?v=3ef48f11">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9ff2bbf8">
   <link rel="stylesheet" href="css/acceso.css?v=60315e9c">
@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="css/libromood.css?v=6c11ffdf">
   <link rel="stylesheet" href="css/viaje.css?v=9d3264c5">
   <link rel="stylesheet" href="css/experiencias.css?v=9a1e81ed">
+  <link rel="stylesheet" href="css/agrupado.css?v=44fd3e25">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
 </head>
@@ -140,34 +141,33 @@
         </div>
       </div>
       <div id="inicio-noche"></div>
-      <div id="inicio-temporada"></div>
       <div class="inicio-animo-fila" id="inicio-animo-fila">
         <div class="ia-t">¿Qué te apetece sentir?</div>
         <div class="ia-chips ia-cartas" id="ia-cartas"></div>
       </div>
-      <div id="avisos-series" style="display:none"></div>
-      <div id="seguir-viendo-wrap" style="display:none;margin-top:28px">
-        <div class="section-label cv-cab" style="font-size:11px;opacity:0.75">Seguir viendo <span class="sv-nota">en este y en tus otros aparatos</span></div>
+      <div id="seguir-viendo-wrap" style="display:none">
+        <div class="section-label cv-cab">Seguir viendo <button type="button" class="d-saga-link" onclick="abrirMisSeries()">Mis series ›</button></div>
         <div class="scroll-wrap">
           <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('seguir-viendo-scroll',-1)">‹</div>
           <div class="similares-scroll sv-scroll" id="seguir-viendo-scroll"></div>
           <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('seguir-viendo-scroll',1)">›</div>
         </div>
       </div>
-      <div id="continuar-viendo-wrap" style="display:none;margin-top:28px">
-        <div class="section-label cv-cab" style="font-size:11px;opacity:0.75">Continuar viendo <button type="button" class="d-saga-link" onclick="abrirMisSeries()">Mis series ›</button></div>
-        <div class="scroll-wrap">
-          <div class="scroll-arrow left" aria-label="Desplazar hacia la izquierda" onclick="scrollCarrusel('continuar-viendo-scroll',-1)">‹</div>
-          <div class="similares-scroll" id="continuar-viendo-scroll"></div>
-          <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('continuar-viendo-scroll',1)">›</div>
-        </div>
-      </div>
+      <div id="avisos-series" style="display:none"></div>
       <div id="inicio-ci-arriba" class="ci-ini-pos"></div>
-      <div id="inicio-maraton"></div>
-      <div id="inicio-homenaje"></div>
-      <div id="inicio-ficcion"></div>
-      <div id="inicio-viaje"></div>
-      <div id="inicio-oscar"></div>
+      <section class="hoy-cm" id="hoy-cm" aria-label="Hoy en CineMood" hidden>
+        <div class="section-label hoy-cm-cab">Hoy en CineMood</div>
+        <div class="hoy-cm-pista" id="hoy-cm-pista">
+          <div id="inicio-ficcion"></div>
+          <div id="inicio-homenaje"></div>
+          <div id="inicio-viaje"></div>
+          <div id="hoy-cine" style="display:none"></div>
+          <div id="inicio-temporada"></div>
+          <div id="inicio-oscar"></div>
+          <div id="logro-destacado" style="display:none"></div>
+        </div>
+        <div class="hoy-cm-puntos" id="hoy-cm-puntos"></div>
+      </section>
       <div id="tu-semana" style="display:none"></div>
       <div id="para-ti-wrap" style="display:none">
         <div class="pt-cab">
@@ -268,8 +268,6 @@
           <button type="button" class="inicio-atajo" onclick="abrirFeedTrailers()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></span><b>Explorar tráilers</b><small>Uno tras otro</small></button>
         </div>
       </div>
-      <div id="hoy-cine" style="display:none"></div>
-      <div id="logro-destacado" style="display:none"></div>
       <div id="inicio-ci-abajo" class="ci-ini-pos"></div>
 
       
@@ -449,14 +447,14 @@
       <div class="desc-cab"><h2>Descubre</h2><div class="desc-modo" id="desc-modo" role="group" aria-label="Modo" hidden></div></div>
       <div class="desc-plataformas" id="desc-plataformas"></div>
       <div id="desc-hero"></div>
+      <div class="desc-sec-cab" id="desc-tools-cab"><span class="desc-xp-t">Busca a tu manera</span></div>
       <div class="desc-herr" id="desc-tools">
         <button type="button" class="desc-h prin" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><span>Explorador</span></button>
         <button type="button" class="desc-h" onclick="descSorprendeme()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg><span>Sorpréndeme</span></button>
         <button type="button" class="desc-h" onclick="abrirQueVemos()" aria-label="Descubrimiento rápido" title="Descubrimiento rápido"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Rápido</span></button>
-        <button type="button" class="desc-h" onclick="abrirPremios('oscar')"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5v2a3 3 0 003 3M16 5h3v2a3 3 0 01-3 3"/><path d="M10 13.5h4M9 20h6M12 13.5V16"/></svg><span>Premios</span></button>
-        <button type="button" class="desc-h" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Estrenos</span></button>
         <button type="button" class="desc-h" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
-        <button type="button" class="desc-h" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Colecciones</span></button>
+        <button type="button" class="desc-h" onclick="irA('p-comparador')"><svg viewBox="0 0 24 24"><path d="M12 4v16M6 8l-2 5a2.5 2.5 0 0 0 5 0zM18 8l-2 5a2.5 2.5 0 0 0 5 0zM7 7h10"/></svg><span>Comparar</span></button>
+        <button type="button" class="desc-h" onclick="abrirFeedTrailers()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg><span>Tráilers</span></button>
       </div>
       <div class="desc-xp-cab"><span class="desc-xp-t">Experiencias</span><span class="desc-xp-s">Para descubrir cine de otra manera</span></div>
       <div class="desc-xp" id="desc-xp">
@@ -484,6 +482,14 @@
           <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">La cartelera del día que naciste</b><span class="xp-b-s">Elige una fecha y mira qué se estrenaba en los cines esa semana.</span></span>
           <span class="xp-b-vis xp-b-ct-vis" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
+      </div>
+      <div class="desc-sec-cab desc-esp-cab" id="desc-especiales-cab"><span class="desc-xp-t">Especiales y colecciones</span><button type="button" class="d-saga-link" onclick="irA('p-especiales-hub'); renderEspecialesTiles();">Ver todos ›</button></div>
+      <div id="desc-especiales-fila" class="esp-bonita"></div>
+      <div class="desc-herr desc-herr-esp" id="desc-especiales-chips">
+        <button type="button" class="desc-h" onclick="abrirImprescindibles()"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span>Las 100 imprescindibles</span></button>
+        <button type="button" class="desc-h" onclick="abrirPremios('oscar')"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 01-8 0z"/><path d="M8 5H5v2a3 3 0 003 3M16 5h3v2a3 3 0 01-3 3"/><path d="M10 13.5h4M9 20h6M12 13.5V16"/></svg><span>Premios</span></button>
+        <button type="button" class="desc-h" onclick="abrirCalendario()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Calendario de estrenos</span></button>
+        <button type="button" class="desc-h" onclick="abrirMisColecciones()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><path d="M17 13.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z"/></svg><span>Mis colecciones</span></button>
       </div>
       <div id="desc-dir"></div>
       <div class="desc-grupo" id="desc-g-pt" hidden>Para ti</div>
@@ -843,7 +849,7 @@
           <div class="lg-meta">Toca para ver tus logros</div>
         </div>
         <button type="button" class="tu-milista" onclick="abrirMisSeries()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg></span><span class="tu-milista-t"><b>Mis series</b><span>Por dónde vas y qué sale nuevo</span></span><span class="tu-milista-f">›</span></button>
-        <button type="button" id="tu-perfiles" class="tu-milista" onclick="abrirPerfiles()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="tu-milista-t"><b>Perfiles</b><span id="tu-perfiles-sub">Cada uno con su lista y sus gustos</span></span><span class="tu-milista-f">›</span></button>
+        <button type="button" class="tu-milista" onclick="abrirCalendario('mis')"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="tu-milista-t"><b>Próximos capítulos</b><span>El calendario de tus series</span></span><span class="tu-milista-f">›</span></button>
         <button type="button" id="tu-colecciones" class="tu-milista" onclick="abrirMisColecciones()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span class="tu-milista-t"><b>Mis colecciones</b><span>Manuales e inteligentes</span></span><span class="tu-milista-f">›</span></button>
         <div class="tu-sec">Para escuchar y leer</div>
         <div class="tu-audio">
@@ -851,7 +857,7 @@
           <button type="button" style="--dc:#ff9f43" onclick="abrirPodcastMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6"/></svg><b>PodcastMood</b><span>Podcasts en español y de tus películas</span></button>
           <button type="button" class="tu-libros" style="--dc:#3ecf8e" onclick="abrirLibroMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.700 4 5v13c3-.3 6 0 8 1.500 2-1.500 5-1.800 8-1.500V5c-3-.3-6 0-8 1.500zM12 6.500v13"/></svg><b>LibroMood</b><span>Libros para descargar y llevar a tu biblioteca</span></button>
         </div>
-        <div class="tu-sec">Tu gusto</div>
+        <div class="tu-sec">Tu cine en datos</div>
         <div class="tu-grid">
           <button type="button" class="tu-btn" onclick="abrirADN()"><span><svg viewBox="0 0 24 24"><path d="M7 3c0 5 10 5 10 10M17 3c0 5-10 5-10 10M7 21c0-5 10-5 10-10M17 21c0-5-10-5-10-10M8.5 6h7M8.5 18h7M10 9.2h4M10 14.8h4"/></svg></span>Tu ADN de cine</button>
           <button type="button" class="tu-btn" onclick="abrirEstadisticas()"><span><svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-6M20 20V8"/></svg></span>Tus estadísticas</button>
@@ -859,56 +865,77 @@
           <button type="button" class="tu-btn" onclick="abrirActividad()"><span><svg viewBox="0 0 24 24"><path d="M3 13h4l3 7 4-16 3 9h4"/></svg></span>Actividad y evolución</button>
           <button type="button" class="tu-btn" onclick="abrirMapaCine()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 7v3.4M11 10.4l-5 6M13 10.4l5 6"/></svg></span>Red de tu cine</button>
           <button type="button" class="tu-btn" onclick="abrirCielo()"><span><svg viewBox="0 0 24 24"><path d="M12 3l1.4 3.6L17 8l-3.6 1.4L12 13l-1.4-3.6L7 8l3.6-1.4z"/><circle cx="18.5" cy="16.5" r="1.3"/><circle cx="6" cy="18" r="1.1"/><path d="M6 18l12.5-1.5"/></svg></span>El cielo de tu cine</button>
-          <button type="button" class="tu-btn solo-logros" onclick="abrirLogros()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/></svg></span>Logros</button>
         </div>
-        <div class="tu-sec">Puntúa y ordena</div>
-        <div class="tu-grid">
-          <button type="button" class="tu-btn" onclick="abrirPuntuar()"><span><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.3 6.8.5-5.2 4.4 1.7 6.6L12 17.8 6.1 21.3l1.7-6.6L2.6 10.3l6.8-.5z"/></svg></span>Puntuar rápido</button>
-          <button type="button" class="tu-btn" onclick="abrirLaHasVisto()"><span><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>¿La has visto?</button>
-          <button type="button" class="tu-btn" onclick="abrirImportar()"><span><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg></span>Importar historial</button>
-          <button type="button" class="tu-btn" onclick="abrirPrimerosPasos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="10" rx="1"/><rect x="14" y="4" width="7" height="10" rx="1"/><path d="M5 18h3M16 18h3"/></svg></span>Puntuar conocidas</button>
+        <div class="tu-sec">Más</div>
+        <div class="tu-mas">
+          <details class="tu-desp" id="tu-mejorar">
+            <summary><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.3 6.8.5-5.2 4.4 1.7 6.6L12 17.8 6.1 21.3l1.7-6.6L2.6 10.3l6.8-.5z"/></svg></span><span class="tu-milista-t"><b>Mejorar mis recomendaciones</b><span>Puntúa, marca lo que has visto o importa tu historial</span></span><span class="tu-desp-f" aria-hidden="true">›</span></summary>
+            <div class="tu-desp-c">
+              <div class="tu-grid">
+                <button type="button" class="tu-btn" onclick="abrirPuntuar()"><span><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.3 6.8.5-5.2 4.4 1.7 6.6L12 17.8 6.1 21.3l1.7-6.6L2.6 10.3l6.8-.5z"/></svg></span>Puntuar rápido</button>
+                <button type="button" class="tu-btn" onclick="abrirLaHasVisto()"><span><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>¿La has visto?</button>
+                <button type="button" class="tu-btn" onclick="abrirImportar()"><span><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg></span>Importar historial</button>
+                <button type="button" class="tu-btn" onclick="abrirPrimerosPasos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="10" rx="1"/><rect x="14" y="4" width="7" height="10" rx="1"/><path d="M5 18h3M16 18h3"/></svg></span>Puntuar conocidas</button>
+              </div>
+            </div>
+          </details>
+          <details class="tu-desp" id="tu-tele">
+            <summary><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span><span class="tu-milista-t"><b>En la tele</b><span>Addons, TV en directo, modo TV y vincular tu tele</span></span><span class="tu-desp-f" aria-hidden="true">›</span></summary>
+            <div class="tu-desp-c">
+              <div class="tu-grid">
+                <button type="button" class="tu-btn" onclick="abrirAddons()"><span><svg viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 1 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 1 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14H4.5a2 2 0 1 1 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/></svg></span>Mis addons</button>
+                <button type="button" class="tu-btn" onclick="abrirDirecto()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12"/></svg></span>TV en directo</button>
+                <button type="button" class="tu-btn" onclick="mtActivar(true)"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span>Modo TV</button>
+                <button type="button" class="tu-btn" onclick="abrirListasTv()"><span><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span>Listas de TV</button>
+                <button type="button" class="tu-btn" onclick="abrirVincularTv()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>Vincular una TV</button>
+                <button type="button" class="tu-btn" onclick="irA('p-guia-tv')"><span><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M8 8l-1.5-3M16 8l1.5-3"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg></span>Instalar en Android TV</button>
+              </div>
+            </div>
+          </details>
+          <details class="tu-desp" id="tu-videos">
+            <summary><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/></svg></span><span class="tu-milista-t"><b>Vídeos y descargas</b><span>Tus vídeos y lo que has descargado</span></span><span class="tu-desp-f" aria-hidden="true">›</span></summary>
+            <div class="tu-desp-c">
+              <div class="tu-grid">
+                <button type="button" class="tu-btn" onclick="abrirVideos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18M3 14.5h18M8 5v14M16 5v14"/></svg></span>Mis vídeos</button>
+                <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg></span>Mis descargas</button>
+                <button type="button" class="tu-btn" id="tu-instalar" hidden onclick="instalarApp()"><span><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span>Instalar CineMood</button>
+              </div>
+            </div>
+          </details>
+          <details class="tu-desp" id="tu-ajustes">
+            <summary><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="tu-milista-t"><b>Ajustes y cuenta</b><span>Perfiles, avisos, apariencia, tus datos y sesión</span></span><span class="tu-desp-f" aria-hidden="true">›</span></summary>
+            <div class="tu-desp-c">
+              <button type="button" id="tu-perfiles" class="tu-milista" onclick="abrirPerfiles()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="tu-milista-t"><b>Perfiles</b><span id="tu-perfiles-sub">Cada uno con su lista y sus gustos</span></span><span class="tu-milista-f">›</span></button>
+              <div class="section-label">Avisos en este móvil</div>
+              <div id="avisos-caja" class="avisos-caja"></div>
+              <hr class="section-divider">
+              <div class="section-label">Preferencias</div>
+              <label class="ml-preferencia"><input id="ml-gusto" type="checkbox" checked onchange="guardarPreferenciaGusto(this.checked)"> Afinar las recomendaciones con mi perfil de gusto</label>
+              <p class="ml-ayuda">Tus títulos y valoraciones se conservan aunque desactives esta opción.</p>
+              <button class="ml-secundario" type="button" onclick="recalcularPreferencias(this)">Recalcular con mis últimos vistos</button>
+              <p class="ml-ayuda" id="ml-preferencias-estado" role="status"></p>
+              <hr class="section-divider">
+              <div class="section-label">Apariencia</div>
+              <div class="ap-k">Color de la app</div>
+              <div class="ap-colores" id="ap-colores"></div>
+              <label class="ml-preferencia"><input id="ap-oled" type="checkbox" onchange="ponerOled(this.checked)"> Negro puro en modo oscuro (pantallas OLED, gasta menos batería)</label>
+              <hr class="section-divider">
+              <div class="section-label">Descartados</div>
+              <button class="ml-secundario" type="button" onclick="abrirOcultas()">Lo que marcaste como «No me interesa»</button>
+              <p class="ml-ayuda">Puedes volver a mostrar cualquiera de esos títulos.</p>
+              <div class="tu-sec tu-sec-sub">Tu cuenta</div>
+              <div class="section-label">Sesión iniciada como</div>
+              <div class="tu-email" id="cuenta-email"></div>
+              <div id="admin-caja" style="display:none"></div>
+              <hr class="section-divider">
+              <div class="section-label">Mis datos</div>
+              <button class="ml-secundario" type="button" onclick="descargarCopiaMiLista(this)">Descargar copia de mi lista</button>
+              <p class="ml-ayuda">Copia JSON de tus registros, incluidas notas y episodios guardados. No modifica tu cuenta y no incluye claves de addons.</p>
+              <p class="ml-ayuda" id="ml-copia-estado" role="status"></p>
+              <button type="button" class="btn-limpiar" onclick="logout()">Cerrar sesión</button>
+            </div>
+          </details>
         </div>
-        <div class="tu-sec">Ver y descargar</div>
-        <div class="tu-grid">
-          <button type="button" class="tu-btn" onclick="abrirCalendario('mis')"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Próximos capítulos</button>
-          <button type="button" class="tu-btn" onclick="abrirAddons()"><span><svg viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 1 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 1 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14H4.5a2 2 0 1 1 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/></svg></span>Mis addons</button>
-          <button type="button" class="tu-btn" onclick="abrirVideos()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18M3 14.5h18M8 5v14M16 5v14"/></svg></span>Mis vídeos</button>
-          <button type="button" class="tu-btn" onclick="abrirDirecto()"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12"/></svg></span>TV en directo</button>
-          <button type="button" class="tu-btn" onclick="mtActivar(true)"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span>Modo TV</button>
-          <button type="button" class="tu-btn" onclick="abrirListasTv()"><span><svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span>Listas de TV</button>
-          <button type="button" class="tu-btn" onclick="abrirVincularTv()"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>Vincular una TV</button>
-          <button type="button" class="tu-btn" onclick="irA('p-guia-tv')"><span><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M8 8l-1.5-3M16 8l1.5-3"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg></span>Instalar en Android TV</button>
-          <button type="button" class="tu-btn solo-nas" onclick="abrirMisDescargas()"><span><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg></span>Mis descargas</button>
-          <button type="button" class="tu-btn" id="tu-instalar" hidden onclick="instalarApp()"><span><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span>Instalar CineMood</button>
-        </div>
-        <div class="tu-sec">Ajustes</div>
-        <div class="section-label">Avisos en este móvil</div>
-        <div id="avisos-caja" class="avisos-caja"></div>
-        <hr class="section-divider">
-        <div class="section-label">Preferencias</div>
-        <label class="ml-preferencia"><input id="ml-gusto" type="checkbox" checked onchange="guardarPreferenciaGusto(this.checked)"> Afinar las recomendaciones con mi perfil de gusto</label>
-        <p class="ml-ayuda">Tus títulos y valoraciones se conservan aunque desactives esta opción.</p>
-        <button class="ml-secundario" type="button" onclick="recalcularPreferencias(this)">Recalcular con mis últimos vistos</button>
-        <p class="ml-ayuda" id="ml-preferencias-estado" role="status"></p>
-        <hr class="section-divider">
-        <div class="section-label">Apariencia</div>
-        <div class="ap-k">Color de la app</div>
-        <div class="ap-colores" id="ap-colores"></div>
-        <label class="ml-preferencia"><input id="ap-oled" type="checkbox" onchange="ponerOled(this.checked)"> Negro puro en modo oscuro (pantallas OLED, gasta menos batería)</label>
-        <hr class="section-divider">
-        <div class="section-label">Descartados</div>
-        <button class="ml-secundario" type="button" onclick="abrirOcultas()">Lo que marcaste como «No me interesa»</button>
-        <p class="ml-ayuda">Puedes volver a mostrar cualquiera de esos títulos.</p>
-        <div class="tu-sec">Tu cuenta</div>
-        <div class="section-label">Sesión iniciada como</div>
-        <div class="tu-email" id="cuenta-email"></div>
-        <div id="admin-caja" style="display:none"></div>
-        <hr class="section-divider">
-        <div class="section-label">Mis datos</div>
-        <button class="ml-secundario" type="button" onclick="descargarCopiaMiLista(this)">Descargar copia de mi lista</button>
-        <p class="ml-ayuda">Copia JSON de tus registros, incluidas notas y episodios guardados. No modifica tu cuenta y no incluye claves de addons.</p>
-        <p class="ml-ayuda" id="ml-copia-estado" role="status"></p>
-        <button type="button" class="btn-limpiar" onclick="logout()">Cerrar sesión</button>
         <div class="tu-pie">
           <button type="button" class="ml-secundario" onclick="irA('p-acerca')">Acerca de CineMood</button>
         </div>
@@ -1706,22 +1733,22 @@
   <script src="js/perfiles.js?v=1c01ea1e"></script>
   <script src="js/dialogos.js?v=585f2700"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
-  <script src="js/navegacion.js?v=dbfb1858"></script>
+  <script src="js/navegacion.js?v=a8c2f40c"></script>
   <script src="js/animo.js?v=7533d276"></script>
-  <script src="js/descubre.js?v=492c5a14"></script>
+  <script src="js/descubre.js?v=667e85a1"></script>
   <script src="js/ficha.js?v=fd140d36"></script>
   <script src="js/similares.js?v=345a8bdf"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=31b1adc4"></script>
   <script src="js/colecciones.js?v=5c9da912"></script>
   <script src="js/rutas.js?v=784cb90b"></script>
-  <script src="js/mi-actividad.js?v=87b987c7"></script>
+  <script src="js/mi-actividad.js?v=7377a0a9"></script>
   <script src="js/proximos.js?v=df25887c"></script>
   <script src="js/primeros-pasos.js?v=be2e5deb"></script>
   <script src="js/importar.js?v=77837fe3"></script>
-  <script src="js/juegos.js?v=7ad72396"></script>
+  <script src="js/juegos.js?v=1fb45a9d"></script>
   <script src="js/estadisticas.js?v=308e5104"></script>
-  <script src="js/extras-ficha.js?v=659eadd5"></script>
+  <script src="js/extras-ficha.js?v=6251a421"></script>
   <script src="js/herramientas.js?v=19276391"></script>
   <script src="js/cuenta.js?v=8f1179e2"></script>
   <script src="js/premios.js?v=d69455b8"></script>
@@ -1731,7 +1758,7 @@
   <script src="js/fuentes.js?v=cf8931b8"></script>
   <script src="js/reproductor.js?v=58327b31"></script>
   <script src="js/enviar.js?v=62c49b6a"></script>
-  <script src="js/progreso.js?v=209396cf"></script>
+  <script src="js/progreso.js?v=f887d1fc"></script>
   <script src="js/tele.js?v=37adb8c1"></script>
   <script src="js/modo-tele.js?v=25eb6040"></script>
   <script src="js/modo-tele-vivo.js?v=1b7b10c8"></script>
@@ -1748,7 +1775,7 @@
   <script src="js/ci-motor.js?v=302fffaa"></script>
   <script src="js/ci-sync.js?v=2a21092d"></script>
   <script src="js/colecciones-inteligentes.js?v=f7bc10fe"></script>
-  <script src="js/app.js?v=4052fcd1"></script>
+  <script src="js/app.js?v=0b8bcb82"></script>
   <script src="js/extensiones.js?v=8872c5fc"></script>
   <script src="js/temporadas.js?v=0057751f"></script>
   <script src="js/mi-lista-arranque.js?v=375fe791"></script>
@@ -1764,7 +1791,7 @@
   <script src="js/libromood.js?v=ed6b9e81"></script>
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
-  <script src="js/modo-tv.js?v=6a74530e"></script>
+  <script src="js/modo-tv.js?v=8778a324"></script>
   <script src="js/viaje.js?v=836d68df"></script>
   <script src="js/experiencias.js?v=2a537741"></script>
   <script src="js/ficcion.js?v=08a56bd1"></script>
@@ -1772,6 +1799,7 @@
   <script src="js/cielo.js?v=d4cfabed"></script>
   <script src="js/rodajes.js?v=c12a9155"></script>
   <script src="js/cartelera.js?v=c3a8cfd1"></script>
+  <script src="js/agrupado.js?v=2203d221"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>
 </body>
 </html>

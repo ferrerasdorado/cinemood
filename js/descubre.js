@@ -952,6 +952,7 @@
       window._descPintado = {prov, modo, t:Date.now()};
       document.getElementById('desc-hero').innerHTML = '';
       _descPintarModo();
+      if(typeof _pintarEspecialesMiLista === 'function') _pintarEspecialesMiLista();   // «Especiales y colecciones»
       const gpt = document.getElementById('desc-g-pt'); if(gpt) gpt.hidden = !(modo==='parati' && sesionActual);
       const pag = document.getElementById('p-descubre');
       if(pag){ pag.classList.toggle('desc-modo-dir', modo==='explorar'); pag.classList.toggle('desc-dir-solo', modo==='explorar' && !!sesionActual); }

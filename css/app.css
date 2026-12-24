@@ -832,7 +832,7 @@
     .modo-tv .pc-nav-actions { gap: 6px; margin-left: auto; }
     .modo-tv .pc-nav-btn[data-reiniciar] { display: none; }
     /* filas que se desplazan: sin scroll-snap ni smooth competidor para respuesta inmediata al mando */
-    .modo-tv .desc-scroll, .modo-tv .similares-scroll, .modo-tv .especiales-scroll, .modo-tv .sem-fila, .modo-tv #continuar-viendo-scroll { padding: 14px 14px 18px !important; margin: -14px -14px -18px !important; scroll-padding-inline: 28px; }
+    .modo-tv .desc-scroll, .modo-tv .similares-scroll, .modo-tv .especiales-scroll, .modo-tv .sem-fila, .modo-tv #seguir-viendo-scroll { padding: 14px 14px 18px !important; margin: -14px -14px -18px !important; scroll-padding-inline: 28px; }
     .modo-tv .scroll-wrap { overflow: visible; }
     .modo-tv .sem-fila { grid-template-columns: repeat(4, minmax(0, 200px)); gap: 18px; }
     .modo-tv .desc-scroll, .modo-tv .similares-scroll, .modo-tv .especiales-scroll, .modo-tv .sem-fila, .modo-tv .galeria-tira, .modo-tv .videos-tira { scroll-behavior: auto !important; scroll-snap-type: none !important; }

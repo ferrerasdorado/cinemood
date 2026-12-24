@@ -5,7 +5,7 @@
   (function(){
     if(!document.documentElement.classList.contains('modo-tv')) return;
     const SEL = 'a[href], button, input, select, textarea, [onclick], [role="button"], .desc-card, .similar-card, .especial-tile';
-    const HSCROLL_SEL = '.desc-scroll, .similares-scroll, .reparto-scroll, .especiales-scroll, .sem-fila, .hoy-cine-fila, .videos-tira, .galeria-tira, .d-puntuacion-row, .pc-nav, .exp-chips, .sim-filtros, .osc-ediciones, .desc-plataformas, .desc-gen-scroll, .fm-top, .fm-generos, .colab-fila, #continuar-viendo-scroll';
+    const HSCROLL_SEL = '.desc-scroll, .similares-scroll, .reparto-scroll, .especiales-scroll, .sem-fila, .hoy-cine-fila, .videos-tira, .galeria-tira, .d-puntuacion-row, .pc-nav, .exp-chips, .sim-filtros, .osc-ediciones, .desc-plataformas, .desc-gen-scroll, .fm-top, .fm-generos, .colab-fila, .hoy-cm-pista';
     const VSCROLL_SEL = '.fte-sheet, #visor-subs, .juntos-hoja, #col-overlay, #maraton-overlay, #gate';
 
     // Comprobación rápida sin recalcular estilos de cada nodo

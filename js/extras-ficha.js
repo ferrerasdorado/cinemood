@@ -49,51 +49,41 @@
       if(x.r) abrirDetalle({id:x.r.id, _tipo:x.r.tipo, title:x.it.t, release_date:x.it.f || (x.it.y ? x.it.y+'-01-01' : '')});
       else abrirEspecial(x.e.id);
     }
-    // Marvel y tus colecciones, en una fila arriba de Mi lista
+    // Homenajes, Marvel y tus colecciones: en una fila arriba de Mi lista y en «Especiales y colecciones» de Descubre
     function _pintarEspecialesMiLista(){
-      const box = document.getElementById('ml-especiales'); if(!box) return;
-      if(!sesionActual){ box.innerHTML = ''; return; }
+      const cajas = [['ml-especiales', 'Maratones y colecciones'], ['desc-especiales-fila', null]].map(([id, t])=>[document.getElementById(id), t]).filter(([b])=>b);
+      if(!cajas.length) return;
+      if(!sesionActual){ cajas.forEach(([b])=>b.innerHTML = ''); return; }
       const cont = window._espContarVistos || (()=>0);
       const cols = (window.misColecciones||[]).map(col=>_espDesdeColeccion('col-'+col.id)).filter(Boolean);
       const lista = [...ESPECIALES.filter(e=>e.homenaje && _espVisible(e)), ...ESPECIALES.filter(e=>!e.homenaje && _espVisible(e)), ...cols];   // los homenajes, primero
       const tile = e => { const v = cont(e), n = e.items.length; return `<div class="especial-tile" data-esp-id="${e.id}" onclick="abrirEspecial('${e.id}')" style="--esp-c:${e.color||'var(--acento)'};--esp-bg:${e.colorBg||'#1b1d1c'}"><span class="especial-tile-emoji">${e.emoji||''}</span><div class="especial-tile-titulo">${_escHtml(e.titulo)}</div><div class="especial-tile-sub">${v ? `${v} de ${n} vistas` : `${n} títulos`}</div>${v ? `<div class="especial-progreso-bar"><div class="especial-progreso-fill" style="width:${Math.round(v/n*100)}%;background:${e.color||'#b52c29'}"></div></div>` : ''}</div>`; };
-      box.innerHTML = `<div class="esp-sec-cab" style="margin:6px 0 8px"><div class="section-label" style="margin:0">Maratones y colecciones</div><button type="button" class="d-saga-link" onclick="irA('p-especiales-hub'); renderEspecialesTiles();">Ver todo ›</button></div>
-        <div class="especiales-scroll">${lista.map(tile).join('')}<div class="especial-tile col-nueva-tile" onclick="abrirColOverlay('crear')"><span class="especial-tile-emoji">＋</span><div class="especial-tile-titulo">Nueva colección</div><div class="especial-tile-sub">Tu propia lista</div></div></div>`;
+      const fila = `<div class="especiales-scroll">${lista.map(tile).join('')}<div class="especial-tile col-nueva-tile" onclick="abrirColOverlay('crear')"><span class="especial-tile-emoji">＋</span><div class="especial-tile-titulo">Nueva colección</div><div class="especial-tile-sub">Tu propia lista</div></div></div>`;
+      cajas.forEach(([box, titulo])=>{
+        box.innerHTML = (titulo ? `<div class="esp-sec-cab" style="margin:6px 0 8px"><div class="section-label" style="margin:0">${titulo}</div><button type="button" class="d-saga-link" onclick="irA('p-especiales-hub'); renderEspecialesTiles();">Ver todo ›</button></div>` : '') + fila;
+      });
       _resolverImagenesHeroEspeciales();
     }
-    // Inicio: tu maratón como tarjeta grande (la siguiente, el progreso, lo que te queda y cuándo acabarías)
-    // Inicio: la tarjeta del maratón que llevas y, debajo, la del homenaje (si no es ese mismo maratón)
+    // Inicio: el maratón que llevas (tarjeta de «Seguir viendo») y el homenaje (carrusel «Hoy en CineMood», si no es ese mismo maratón)
     function cargarMaratonInicio(){ _cargarMaratonInicio(); cargarHomenajeInicio(); }
     function _cargarMaratonInicio(){
-      const box = document.getElementById('inicio-maraton'); if(!box) return;
+      // el maratón que llevas va como una tarjeta más de «Seguir viendo» (js/agrupado.js)
+      const listo = m => { window._seguirMaraton = m; if(typeof _seguirPintar === 'function') _seguirPintar(); };
       window._espMaratonInicio = null;
-      if(!sesionActual){ box.innerHTML = ''; return; }
+      if(!sesionActual){ listo(null); return; }
       // solo un maratón que de verdad llevas empezado (con 0 vistas no es «tu» maratón)
       const e0 = calcularEnCurso(window._espContarVistos || (()=>0)).find(x=>_espItemsRuta(x).some(_espItemVisto));
-      if(!e0){ box.innerHTML = ''; return; }
+      if(!e0){ listo(null); return; }
       // en el orden que elegiste en el especial (cronológico o de estreno)
       const orden = e0.cronologico ? ((_espVistaLeer()[e0.id]||{}).orden==='estreno' ? 'estreno' : 'cronologico') : null;
       const e = orden==='estreno' ? _espEnOrdenEstreno(e0) : e0;
       const items = _espItemsRuta(e), vistas = items.filter(_espItemVisto).length, sig = _espSiguiente(e);
-      if(!sig){ box.innerHTML = ''; return; }
+      if(!sig){ listo(null); return; }
       const it = sig.it, r = _espResolver(it), total = items.length, pct = Math.round(vistas/total*100), quedan = total - vistas;
-      const ruta = _espRuta(e);
       window._espMaraton = {e, it, r};
       window._espMaratonInicio = e.id;
       const nombre = e.titulo.replace(/\s*\(.*?\)\s*/g,' ').trim();
-      box.innerHTML = `<div class="mt-card" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')">
-          <button type="button" class="mt-pausa" style="position:absolute;top:14px;right:14px" onclick="event.stopPropagation();maratonPausar('${e.id}')" aria-label="Pausar maratón" title="Pausar maratón"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
-          <div class="mt-in">
-            <div class="mt-k">Maratón · ${_escHtml(nombre)}</div>
-            <div class="mt-t">${_escHtml(it.t)}</div>
-            <div class="mt-barra"><i style="width:${pct}%"></i></div>
-            <div class="mt-cuenta"><span><b>${vistas}</b> de ${total} completadas</span><b>${pct} %</b></div>
-            <div class="mt-datos" id="mt-datos"><span id="mt-quedan">${quedan===1 ? 'Queda 1' : `Quedan ${quedan}`}</span>${(orden || ruta!=='todo') ? `<span>${[orden==='estreno' ? 'Orden de estreno' : orden ? 'Cronológico' : '', ruta==='esencial' ? 'sin opcionales' : ruta==='clave' ? 'solo claves' : ''].filter(Boolean).join(' · ').replace(/^./, c=>c.toUpperCase())}</span>` : ''}</div>
-            <div class="mt-b"><button type="button" class="noche-btn principal" onclick="event.stopPropagation();espVerSiguiente()">▶ Continuar maratón</button><button type="button" class="noche-btn" onclick="event.stopPropagation();abrirEspecial('${e.id}')">Ver recorrido</button></div>
-          </div>
-        </div>`;
-      _maratonFondo(box, e, r);
-      _maratonDatos(e, items.filter(x=>!_espItemVisto(x)), items.filter(_espItemVisto), quedan);
+      listo({id:e.id, e, r, nombre, titulo:it.t, color:e.color||'var(--acento)', vistas, total, pct, quedan});
     }
     // ══ HOMENAJES: tarjeta destacada en Inicio y aviso en la ficha de cada película ══
     // La tarjeta sale hasta que la quitas con la ×; si ese homenaje ya es tu maratón, manda la tarjeta del maratón.

@@ -1,0 +1,96 @@
+/* ══ Inicio, Descubre y Tú agrupados (js/agrupado.js) ══ */
+
+/* La portada «Hoy te propongo», más baja: deja ver lo siguiente sin tener que bajar */
+.noche-hero{ min-height:58vh !important; }
+
+/* ── Seguir viendo: una sola fila ── */
+#seguir-viendo-wrap{ margin:6px 0 4px; }
+#seguir-viendo-wrap .cv-cab{ align-items:center; margin-bottom:10px; }
+.sv-scroll .sv-card{ flex:0 0 min(62vw, 240px); }
+.sv-img{ border-radius:10px; }
+.sv-img img.sv-poster{ object-position:center 22%; }
+.sv-et{ position:absolute; top:7px; left:7px; z-index:1; padding:3px 7px; border-radius:6px; background:rgba(0,0,0,.62); color:#fff;
+  font:800 10px var(--ui, system-ui); letter-spacing:.08em; text-transform:uppercase; }
+.sv-mar .sv-et{ color:var(--esp-c, var(--acento)); filter:brightness(1.35); }
+.sv-mar .sv-barra i{ background:var(--esp-c, var(--acento)); }
+.sv-serie .sv-barra i{ background:#5bd38c; }
+.sv-pausa svg{ width:12px; height:12px; fill:#fff; stroke:none; }
+.sv-quitar svg{ width:12px; height:12px; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; }
+.sv-link{ display:inline-block; margin-top:4px; padding:0; border:0; background:none; color:var(--accent-texto, #ffcf7d); font:700 11.5px var(--ui, system-ui); cursor:pointer; }
+.sv-card .cv-ep{ margin-top:3px; }
+.sv-card .cv-visto{ height:26px; }
+
+/* ── Hoy en CineMood: las tarjetas del día en un carrusel ── */
+.hoy-cm{ margin:26px 0 8px; }
+.hoy-cm[hidden]{ display:none; }
+.hoy-cm-cab{ margin-bottom:10px; }
+.hoy-cm-pista{ display:flex; align-items:stretch; gap:10px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
+  scrollbar-width:none; margin:0 -20px; padding:0 20px 2px; scroll-padding:0 20px; }
+.hoy-cm-pista::-webkit-scrollbar{ display:none; }
+.hoy-cm-pista > *{ flex:0 0 calc(100% - 26px); scroll-snap-align:start; margin:0 !important; display:flex; flex-direction:column; min-width:0; }
+.hoy-cm-pista > :empty{ display:none !important; }
+/* cada tarjeta ocupa todo el alto de su hueco, para que todas midan lo mismo */
+.hoy-cm-pista > * > :first-child{ flex:1; margin:0 !important; min-height:220px; }
+.hoy-cm-pista .ini-xp .xp-banner, .hoy-cm-pista .ini-viaje .desc-viaje{ height:100%; margin:0; }
+.hoy-cm-pista .mt-card, .hoy-cm-pista .hc-card{ min-height:220px; box-shadow:none; }
+.hoy-cm-pista #hoy-cine .hoy-cine-fila{ display:none; }
+/* las tarjetas cortas (temporada, premios, logro) pasan a tarjeta completa: icono arriba, texto abajo */
+.hoy-cm-pista .inicio-trailers{ flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:10px; padding:18px; border-radius:18px; margin:0 !important; }
+.hoy-cm-pista .inicio-trailers .inicio-trailers-ic{ margin-bottom:auto; width:46px; height:46px; }
+.hoy-cm-pista .inicio-trailers-t b{ font-size:22px !important; line-height:1.15; }
+.hoy-cm-pista .inicio-trailers-t span{ font-size:13.5px; }
+.hoy-cm-pista .inicio-trailers{ position:relative; padding-right:56px; }
+.hoy-cm-pista .inicio-trailers-f{ position:absolute; right:16px; bottom:16px; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,.1); font-size:20px; line-height:1; margin:0; }
+.hoy-cm-pista .osc-entrada{ background:linear-gradient(160deg, rgba(201,162,39,.28), rgba(201,162,39,0) 65%), #141416; }
+.hoy-cm-pista .temp-entrada{ background:linear-gradient(160deg, color-mix(in srgb, var(--temp-c, #FF3B30) 30%, transparent), transparent 65%), #141416; }
+.hoy-cm-puntos{ display:flex; justify-content:center; gap:4px; margin-top:8px; }
+.hoy-cm-puntos[hidden]{ display:none; }
+.hoy-cm-puntos button{ width:22px; height:22px; padding:0; border:0; background:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+.hoy-cm-puntos button::before{ content:''; width:6px; height:6px; border-radius:3px; background:rgba(255,255,255,.28); transition:width .2s, background .2s; }
+.hoy-cm-puntos button[aria-current="true"]::before{ width:16px; background:#f3efe6; }
+.hoy-cm-puntos button:focus-visible{ outline:2px solid #ffcf7d; outline-offset:1px; border-radius:6px; }
+@media (min-width:900px){
+  .hoy-cm-pista{ margin:0; padding:0 0 2px; scroll-padding:0; }
+  .hoy-cm-pista > *{ flex-basis:calc(50% - 5px); }
+}
+@media (prefers-reduced-motion: reduce){ .hoy-cm-puntos button::before{ transition:none; } }
+
+/* ── Descubre: tres grupos (Busca a tu manera · Experiencias · Especiales y colecciones) ── */
+.desc-sec-cab{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:20px 2px 10px; }
+#desc-tools-cab{ margin-top:6px; }
+#p-descubre #desc-tools{ margin-bottom:8px; }
+#desc-especiales-fila{ margin:0 0 10px; }
+#desc-especiales-fila:empty{ display:none; }
+#desc-especiales-fila .especiales-scroll > .especial-tile{ flex-basis:196px; height:108px; }
+#p-descubre .desc-herr-esp{ margin-bottom:22px; }
+#p-descubre.desc-dir-solo #desc-especiales-cab{ margin-top:14px; }
+/* Experiencias: en el móvil, una cuadrícula de 2 × 3 en vez de una fila que hay que deslizar */
+@media (max-width: 899px){
+  .desc-xp{ display:grid; grid-template-columns:1fr 1fr; gap:10px; overflow:visible; margin:0 0 6px; padding:2px 0 10px; scroll-snap-type:none; }
+  .desc-xp > button{ flex:none; width:100%; min-height:148px; margin:0; flex-direction:column-reverse; align-items:flex-start; justify-content:space-between;
+    gap:10px; padding:14px 14px 13px; border-radius:18px; }
+  .desc-xp .xp-b-vis, .desc-xp .desc-viaje-globo{ width:54px; height:54px; align-self:flex-end; }
+  .desc-xp .xp-b-txt, .desc-xp .desc-viaje-txt{ flex:none; width:100%; }
+  .desc-xp .xp-b-t, .desc-xp .desc-viaje-t{ font-size:15.5px; line-height:1.2; }
+  .desc-xp .xp-b-s, .desc-xp .desc-viaje-s{ display:none; }
+  .desc-xp .xp-b-sup, .desc-xp .desc-viaje-sup{ font-size:9.5px; letter-spacing:.18em; }
+  .desc-xp .xp-b-ms-vis b{ width:20px; height:20px; }
+  .desc-xp .xp-b-ms-vis i{ width:4px; height:4px; }
+}
+
+/* ── Tú: «Más» en desplegables (mismo aspecto que las filas de arriba) ── */
+.tu-mas{ display:flex; flex-direction:column; gap:10px; }
+.tu-desp{ border:1px solid var(--k-dedfd8, var(--line)); border-radius:12px; background:var(--k-fffefb, var(--surface-2)); overflow:hidden; }
+.tu-desp > summary{ display:flex; align-items:center; gap:12px; padding:14px; cursor:pointer; list-style:none; -webkit-tap-highlight-color:transparent; }
+.tu-desp > summary::-webkit-details-marker{ display:none; }
+.tu-desp > summary:focus-visible{ outline:2px solid var(--acento); outline-offset:-2px; border-radius:12px; }
+.tu-desp-f{ font-size:22px; color:var(--k-767973, var(--ink-2)); transition:transform .2s ease; }
+.tu-desp[open] > summary .tu-desp-f{ transform:rotate(90deg); }
+.tu-desp-c{ padding:2px 14px 16px; }
+.tu-desp-c > .tu-grid{ margin-top:2px; }
+#tu-mejorar .tu-grid{ grid-template-columns:repeat(2, 1fr); }
+.tu-desp-c > .tu-milista{ margin-bottom:14px; }
+.tu-desp-c > .section-label:first-of-type{ margin-top:4px; }
+.tu-sec-sub{ margin-top:26px; }
+@media (prefers-reduced-motion: reduce){ .tu-desp-f{ transition:none; } }

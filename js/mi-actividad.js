@@ -187,7 +187,7 @@
             <div class="hc-t">${_escHtml(prin.t)}</div>
             <div class="hc-s" id="hc-s">El ${fecha} se estrenaba en cines.</div>
             <div class="hc-tu" id="hc-tu">${visto(prin) ? '<span>La has visto</span>' : ''}</div>
-            <div class="hc-b"><button type="button" class="noche-btn principal" onclick="event.stopPropagation();abrirHoyCine(0)">Ver ficha</button>${otrasMini.length ? `<button type="button" class="noche-btn" id="hc-mas" aria-expanded="false" onclick="event.stopPropagation();hoyCineMas()">Más aniversarios</button>` : ''}</div>
+            <div class="hc-b"><button type="button" class="noche-btn principal" onclick="event.stopPropagation();abrirHoyCine(0)">Ver ficha</button>${typeof abrirCartelera === 'function' ? `<button type="button" class="noche-btn" onclick="event.stopPropagation();abrirCartelera({fecha:'${prin.f}'})">Cartelera de ese día</button>` : ''}</div>
           </div>
         </div>
         ${otrasMini.length ? `<div class="hoy-cine-fila" id="hc-fila" hidden>${otrasMini.map(x=>`<button type="button" class="hoy-cine-mini" onclick="abrirHoyCine(${lista.indexOf(x)})" ${_lp({id:x.id,tipo:'movie',t:x.t,poster:x.poster,f:x.f})}>

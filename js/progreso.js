@@ -60,29 +60,15 @@
       cargarSeguirViendo();
     }
 
-    // Fila «Seguir viendo» de Inicio, con la barra de progreso y lo que queda
+    // Fila «Seguir viendo» de Inicio: aquí solo se traen los datos; la fila (junto con tus series y el maratón) la pinta js/agrupado.js
     async function cargarSeguirViendo(){
-      const wrap = document.getElementById('seguir-viendo-wrap'); if(!wrap) return;
-      if(!sesionActual || _progSinTabla){ wrap.style.display='none'; return; }
+      const listo = filas => { window._seguirViendo = filas; if(typeof _seguirPintar === 'function') _seguirPintar(); };
+      if(!sesionActual || _progSinTabla){ listo([]); return; }
       const {data, error} = await sb.from('mi_progreso').select('*').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).order('actualizado', {ascending:false}).limit(40);
-      if(_progEsFaltaTabla(error)){ _progSinTabla = true; wrap.style.display='none'; return; }
-      if(error || !data){ wrap.style.display='none'; return; }
+      if(_progEsFaltaTabla(error)){ _progSinTabla = true; listo([]); return; }
+      if(error || !data){ listo([]); return; }
       const vistos = new Set(), filas = data.filter(r=>{ const k = r.tipo+'-'+r.tmdb_id; if(vistos.has(k) || !(r.pos_seg>5)) return false; vistos.add(k); return true; }).slice(0,15);
-      if(!filas.length){ wrap.style.display='none'; return; }
-      window._seguirViendo = filas;
-      const quedan = r => r.dur_seg>0 ? Math.max(1, Math.round((r.dur_seg-r.pos_seg)/60)) : null;
-      const img = r => r.fondo ? 'https://image.tmdb.org/t/p/w500'+r.fondo : r.poster ? 'https://image.tmdb.org/t/p/w342'+r.poster : '';
-      document.getElementById('seguir-viendo-scroll').replaceChildren(...filas.map((r,i)=>{
-        const pct = r.dur_seg>0 ? Math.min(100, Math.max(2, r.pos_seg/r.dur_seg*100)) : 5;
-        const sub = [r.tipo==='tv' ? `T${r.temporada} · E${r.episodio}` : 'Película', quedan(r) ? `quedan ${quedan(r)} min` : ''].filter(Boolean).join(' · ');
-        return _fEl('div',{class:'sv-card',role:'button',tabindex:'0',onclick:()=>abrirDesdeSeguirViendo(i),'aria-label':`Seguir viendo ${r.titulo||''}, ${sub}`},
-          _fEl('div',{class:'sv-img'}, img(r) ? _fEl('img',{loading:'lazy',src:img(r),alt:''}) : null,
-            _fEl('div',{class:'sv-barra'}, _fEl('i',{style:`width:${pct}%`})),
-            Object.assign(_fEl('button',{type:'button',class:'sv-quitar','aria-label':'Quitar de Seguir viendo',onclick:e=>quitarSeguirViendo(r.clave, e)}),{innerHTML:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'})),
-          _fEl('div',{class:'similar-titulo',text:r.titulo||''}),
-          _fEl('div',{class:'similar-meta',text:sub}));
-      }));
-      wrap.style.display = 'block';
+      listo(filas);
     }
     async function abrirDesdeSeguirViendo(i){
       const r = (window._seguirViendo||[])[i]; if(!r) return;

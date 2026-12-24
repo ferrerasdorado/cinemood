@@ -255,6 +255,27 @@ Mismo sistema que las anteriores (`css/experiencias.css` con `rd-*` y `ct-*`, `w
 - **Entradas**: dos tarjetas más en la fila «Experiencias» de Descubre y el aviso de la ficha.
 - Versionar con `python herramientas/versionar_experiencias.py`; `pruebas/rodajes.test.js` vigila los datos y las huellas.
 
+## Inicio, Descubre y Tú agrupados
+
+Con tantas funciones nuevas, cada pantalla se ordenó por grupos sin quitar nada (`css/agrupado.css`, `js/agrupado.js`).
+
+- **Inicio**: portada más baja (58 vh), «¿Qué te apetece sentir?», **Seguir viendo**, **Hoy en CineMood**, Tu semana y Para ti.
+  - «Seguir viendo» es una sola fila con tres fuentes que antes eran tres bloques. Cada una solo trae sus datos y llama a `_seguirPintar()`:
+    `cargarSeguirViendo` (progreso.js → `window._seguirViendo`, lo que dejaste a medias), `cargarContinuarViendo` (juegos.js → `window.continuarViendoActual`,
+    tus series; el siguiente episodio y su botón «Visto» los sigue poniendo `_pintarSiguientesEpisodios` en `#cv-ep-i`) y `_cargarMaratonInicio`
+    (extras-ficha.js → `window._seguirMaraton`). Una serie que ya está a medias en el reproductor no se repite.
+  - «Hoy en CineMood» (`#hoy-cm-pista`) es un carrusel con las cajas de siempre: `inicio-ficcion`, `inicio-homenaje`, `inicio-viaje`, `hoy-cine`,
+    `inicio-temporada`, `inicio-oscar` y `logro-destacado`. Cada una la sigue pintando su código; `agrupado.js` solo cuenta las que tienen algo
+    (MutationObserver), pone los puntos y oculta el carrusel si no queda ninguna. «Tal día como hoy» lleva a la Cartelera de esa fecha.
+  - Ya no existen `#continuar-viendo-wrap` ni `#inicio-maraton`.
+- **Descubre**: «Busca a tu manera» (Explorador, Sorpréndeme, Rápido, Seis grados, Comparar, Tráilers), «Experiencias» (en el móvil, cuadrícula de 2 × 3)
+  y «Especiales y colecciones» (`#desc-especiales-fila`, que pinta `_pintarEspecialesMiLista` igual que la fila de Mi lista, y botones de Las 100
+  imprescindibles, Premios, Calendario de estrenos y Mis colecciones). Después, las listas de siempre.
+- **Tú**: Mis series, Próximos capítulos y Mis colecciones arriba; «Para escuchar y leer» (RadioMood, PodcastMood y LibroMood, sin tocar); «Tu cine en datos»;
+  y «Más», con cuatro desplegables (`<details>`): Mejorar mis recomendaciones, En la tele, Vídeos y descargas, y Ajustes y cuenta. Son desplegables y no
+  pantallas nuevas para que cada botón conserve su id y su sitio dentro de `#p-cuenta`.
+- Huellas: `python herramientas/versionar_agrupado.py` (no `versionar.py`, que sube también radio, podcast y libros). Lo vigila `pruebas/agrupado.test.js`.
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.

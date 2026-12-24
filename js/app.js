@@ -762,4 +762,4 @@
     renderEspecialesTiles();
     window.addEventListener('DOMContentLoaded',()=>initAuth(),{once:true});
     _a11yIniciar();
-    ['para-ti-pelis-scroll','para-ti-series-scroll','continuar-viendo-scroll','d-similares','d-reparto','d-puntuacion-row'].forEach(habilitarDragScroll);
+    ['para-ti-pelis-scroll','para-ti-series-scroll','seguir-viendo-scroll','d-similares','d-reparto','d-puntuacion-row'].forEach(habilitarDragScroll);

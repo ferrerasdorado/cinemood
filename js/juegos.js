@@ -391,28 +391,19 @@
 
     async function cargarContinuarViendo(){
       cargarSeguirViendo();
-      const wrap = document.getElementById('continuar-viendo-wrap');
-      if(!sesionActual){ wrap.style.display='none'; return; }
+      // los datos de tus series; la fila «Seguir viendo» la pinta js/agrupado.js
+      const listo = l => { window.continuarViendoActual = l; if(typeof _seguirPintar === 'function') _seguirPintar(); };
+      if(!sesionActual){ listo([]); return; }
       const { data, error } = await sb.from('mi_biblioteca').select('*')
         .eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).eq('tipo','tv').eq('visto', false)
         .order('actualizado_en', { ascending:false });
-      if(error || !data || !data.length){ wrap.style.display='none'; return; }
+      if(error || !data || !data.length){ listo([]); return; }
       const enProgreso = data
         .filter(row=>!esAbandonada(row.tmdb_id))
         .map(row=>{ const p = calcularProgresoSerie(row.episodios_vistos); return p ? {...row,_progreso:p} : null; })
         .filter(Boolean)
         .slice(0,10);
-      if(!enProgreso.length){ wrap.style.display='none'; return; }
-      window.continuarViendoActual = enProgreso;
-      document.getElementById('continuar-viendo-scroll').innerHTML = enProgreso.map((it,i)=>`
-        <div class="similar-card" onclick="abrirDetalleDesdeContinuar(${i})">
-          <img loading="lazy" src="${it.poster_path?'https://image.tmdb.org/t/p/w200'+it.poster_path:''}" alt="${_escHtml(it.titulo)}">
-          <div class="similar-titulo">${_escHtml(it.titulo)}</div>
-          <div class="similar-meta">Vas por T${it._progreso.temporada} · E${it._progreso.episodio}</div>
-          <div class="cv-ep" id="cv-ep-${i}"></div>
-        </div>`).join('');
-      wrap.style.display = 'block';
-      _pintarSiguientesEpisodios(enProgreso);
+      listo(enProgreso);
     }
     async function abrirDetalleDesdeContinuar(i){
       const it = window.continuarViendoActual[i];
