@@ -1,0 +1,6 @@
+SELECT DISTINCT ?f ?tmdb ?links ?loc WHERE {
+  ?parte wdt:P915 ?loc ; wdt:P179|wdt:P361 ?f .
+  ?f wdt:P4983 ?tmdb ; wikibase:sitelinks ?links .
+  FILTER(?links >= 10)
+  ?loc wdt:P625 ?c .
+}

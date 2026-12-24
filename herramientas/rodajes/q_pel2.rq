@@ -1,0 +1,5 @@
+SELECT DISTINCT ?f ?tmdb ?links ?loc WHERE {
+  ?f wdt:P4947 ?tmdb; wikibase:sitelinks ?links; wdt:P915 ?loc .
+  FILTER(?links >= 5 && ?links < 12)
+  ?loc wdt:P625 ?coord .
+}

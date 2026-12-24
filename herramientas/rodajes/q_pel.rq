@@ -1,0 +1,6 @@
+SELECT ?f ?tmdb ?links ?y ?loc ?coord WHERE {
+  ?f wdt:P4947 ?tmdb; wikibase:sitelinks ?links; wdt:P915 ?loc .
+  FILTER(?links >= 12)
+  ?loc wdt:P625 ?coord .
+  OPTIONAL { ?f wdt:P577 ?pub . BIND(YEAR(?pub) AS ?y) }
+}

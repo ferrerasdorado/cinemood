@@ -1,0 +1,6 @@
+# Consultas en bruto de Wikidata (decenas de MB): se rehacen con run.py y los .rq
+r_pel.json
+r_pel2.json
+r_tv.json
+r_temp.json
+tmp.json

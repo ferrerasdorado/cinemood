@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=6c11ffdf">
   <link rel="stylesheet" href="css/viaje.css?v=9d3264c5">
-  <link rel="stylesheet" href="css/experiencias.css?v=eb829394">
+  <link rel="stylesheet" href="css/experiencias.css?v=9a1e81ed">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
   <script>if(document.documentElement.classList.contains('modo-tv'))document.querySelectorAll('link[data-tv]').forEach(function(l){l.media='all'});</script>
 </head>
@@ -476,6 +476,14 @@
           <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">El cielo de tu cine</b><span class="xp-b-s">Cada película que has visto es una estrella. Completa las constelaciones de tus directores y sagas.</span></span>
           <span class="xp-b-vis xp-b-ci-vis" aria-hidden="true"><svg viewBox="0 0 92 92"><path d="M14 62L32 40 52 50 70 22 80 46"/><circle cx="14" cy="62" r="2.6"/><circle cx="32" cy="40" r="3.4"/><circle cx="52" cy="50" r="2.8"/><circle cx="70" cy="22" r="3.8"/><circle class="ap" cx="80" cy="46" r="2.4"/></svg></span>
         </button>
+        <button type="button" class="xp-banner xp-b-rd" onclick="abrirRodajes()">
+          <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">Cine a tu alrededor</b><span class="xp-b-s">Dónde se rodaron miles de películas y series, en un mapa centrado en ti.</span></span>
+          <span class="xp-b-vis xp-b-rd-vis" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+        </button>
+        <button type="button" class="xp-banner xp-b-ct" onclick="abrirCartelera()">
+          <span class="xp-b-txt"><span class="xp-b-sup">Nuevo</span><b class="xp-b-t">La cartelera del día que naciste</b><span class="xp-b-s">Elige una fecha y mira qué se estrenaba en los cines esa semana.</span></span>
+          <span class="xp-b-vis xp-b-ct-vis" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
       </div>
       <div id="desc-dir"></div>
       <div class="desc-grupo" id="desc-g-pt" hidden>Para ti</div>
@@ -718,6 +726,7 @@
           <div class="detalle-estado-serie" id="d-estado-serie" style="display:none"></div>
           <button type="button" class="detalle-homenaje" id="d-homenaje" style="display:none"></button>
           <button type="button" class="detalle-homenaje detalle-ficcion" id="d-ficcion" style="display:none"></button>
+          <button type="button" class="detalle-homenaje detalle-rodajes" id="d-rodajes" style="display:none"></button>
           <div class="detalle-titulo-original" id="d-titulo-original" style="display:none"></div>
           <div class="detalle-tagline" id="d-tagline" style="display:none"></div>
           <div class="detalle-score-wrap d-rate">
@@ -1426,6 +1435,47 @@
     <div class="xp-cargando" id="cie-cargando" hidden></div>
   </div>
 
+  <div class="pantalla xp" id="p-rodajes" tabindex="-1" aria-label="Cine a tu alrededor">
+    <canvas id="rd-lienzo" class="rd-lienzo" role="img" aria-label="Mapa de rodajes"></canvas>
+    <div class="xp-cab">
+      <button type="button" class="xp-ic" onclick="XP.atras()" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="xp-tit"><div class="xp-sup">Cine a tu alrededor</div><div class="xp-h" id="rd-titulo" aria-live="polite"></div></div>
+      <button type="button" class="xp-ic" onclick="rodajesBuscar(true)" aria-label="Buscar una ciudad, un sitio o una película"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button type="button" class="xp-ic" id="rd-yo" onclick="rodajesCercaDeMi()" aria-pressed="false" aria-label="Cerca de mí: usar mi ubicación"><svg viewBox="0 0 24 24"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/></svg></button>
+    </div>
+    <div class="rd-zoom"><button type="button" class="xp-ic" onclick="_rodajes.zoom(.5)" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><button type="button" class="xp-ic" onclick="_rodajes.zoom(2)" aria-label="Alejar"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button></div>
+    <div class="rd-lista" id="rd-lista" aria-live="polite"></div>
+    <div class="rd-busca" id="rd-busca" hidden>
+      <div class="rd-busca-cab"><label class="sr-only" for="rd-q">Buscar</label><input id="rd-q" type="search" autocomplete="off" placeholder="Ciudad, sitio o película"><button type="button" class="xp-ic" onclick="rodajesBuscar(false)" aria-label="Cerrar la búsqueda"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="rd-res" id="rd-res"></div>
+      <p class="xp-fuente">Lugares de rodaje de Wikidata. Hay sitios exactos (calles, edificios, estaciones) solo para una parte; del resto se sabe la ciudad o la zona.</p>
+    </div>
+    <div class="xp-cargando" id="rd-cargando" hidden></div>
+  </div>
+
+  <div class="pantalla xp" id="p-cartelera" tabindex="-1" aria-label="La cartelera del día que naciste">
+    <div class="xp-cab ct-cab">
+      <button type="button" class="xp-ic" onclick="XP.atras()" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="xp-tit"><div class="xp-sup">La cartelera</div><div class="xp-h">del día que naciste</div></div>
+    </div>
+    <div class="ct-pag">
+      <div class="ct-elige"><label for="ct-fecha">Elige una fecha</label><input type="date" id="ct-fecha" class="ct-fecha"></div>
+      <div class="ct-atajos" id="ct-atajos"></div>
+      <div class="ct-cine">
+        <div class="ct-luces" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ct-rotulo">Cine CineMood</div>
+        <div class="ct-marq" id="ct-marq">Estrenos</div>
+        <div class="ct-sem" id="ct-sem" aria-live="polite"></div>
+        <div class="ct-carteles" id="ct-carteles"></div>
+      </div>
+      <div class="ct-acera" aria-hidden="true"></div>
+      <p class="ct-nota" id="ct-nota"></p>
+      <p class="ct-vistas" id="ct-vistas" hidden></p>
+      <div class="ct-anios" id="ct-anio"></div>
+      <p class="xp-fuente">Estrenos y taquilla según TMDB (fechas de estreno en España). Óscar a mejor película según Wikidata.</p>
+    </div>
+  </div>
+
   <div class="pantalla" id="p-mapa-cine">
     <div class="wrap">
       <div class="pantalla-header">
@@ -1659,7 +1709,7 @@
   <script src="js/navegacion.js?v=dbfb1858"></script>
   <script src="js/animo.js?v=7533d276"></script>
   <script src="js/descubre.js?v=492c5a14"></script>
-  <script src="js/ficha.js?v=6a831cd5"></script>
+  <script src="js/ficha.js?v=fd140d36"></script>
   <script src="js/similares.js?v=345a8bdf"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=31b1adc4"></script>
@@ -1720,6 +1770,8 @@
   <script src="js/ficcion.js?v=08a56bd1"></script>
   <script src="js/sensaciones.js?v=3a6bfb75"></script>
   <script src="js/cielo.js?v=d4cfabed"></script>
+  <script src="js/rodajes.js?v=c12a9155"></script>
+  <script src="js/cartelera.js?v=c3a8cfd1"></script>
   <script src="js/service-worker.js?v=a26e1325"></script>
 </body>
 </html>

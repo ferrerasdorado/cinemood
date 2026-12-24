@@ -232,6 +232,29 @@ Ocultan la barra de pestañas con `body:has(...)` y paran la animación cuando n
   (pone la huella solo a ellos y a `viaje.js`, `ficha.js` y `animo.js`, que también tocan; no usar
   `versionar.py`). `pruebas/experiencias.test.js` vigila los datos y las huellas.
 
+## Experiencias: Cine a tu alrededor y La cartelera del día que naciste
+
+Mismo sistema que las anteriores (`css/experiencias.css` con `rd-*` y `ct-*`, `window.XP`, sin barra de pestañas).
+
+- **Cine a tu alrededor** (`p-rodajes`, `js/rodajes.js`, `datos/rodajes.json`): mapa de dónde se rodaron unos
+  12.300 títulos en 5.800 lugares (Wikidata, P915). Proyección azimutal equidistante en `canvas`, centrada en un
+  punto: así los anillos marcan distancias reales. Costas de Natural Earth 110m (solo de lejos: de cerca se
+  desvían varios km). Cada lugar tiene clase: **sitio exacto** (calle, edificio, estación…), **ciudad o pueblo**
+  y **zona** (región, isla, sierra; solo se pintan de lejos). Wikidata guarda casi siempre la ciudad, así que
+  los sitios exactos son minoría; las distancias solo se dan para sitios y ciudades y solo cuando el mapa está
+  centrado en ti. «Cerca de mí» pide la ubicación al pulsar y no la guarda. Lupa: ciudades, sitios y títulos.
+  Al elegir un título se ven solo sus lugares («Dónde se rodó»). La ficha muestra «Se rodó en …» (`#d-rodajes`,
+  `_pintarRodajesFicha`, se carga 0,7 s después de abrirla). Ver `herramientas/rodajes/LEEME.md`.
+- **La cartelera del día que naciste** (`p-cartelera`, `js/cartelera.js`, `datos/cartelera.json`): eliges una
+  fecha y salen los estrenos en España de esa semana (lunes a domingo) según TMDB (`region=ES`, estreno en cines).
+  Si hay menos de 4, amplía a la semana anterior y la siguiente; si aún faltan, enseña los estrenos en el mundo, y
+  la pantalla lo dice. Debajo: la más taquillera de ese año (TMDB) y el Óscar a mejor película de la gala del año
+  siguiente (Wikidata; en 1933 no hubo gala). «Es mi cumpleaños» guarda la fecha (`cm:carteleraCumple`) y la
+  pantalla se abre en ella; también recuerda la última (`cm:carteleraFecha`). «Compartir» usa el menú del móvil
+  o copia el texto.
+- **Entradas**: dos tarjetas más en la fila «Experiencias» de Descubre y el aviso de la ficha.
+- Versionar con `python herramientas/versionar_experiencias.py`; `pruebas/rodajes.test.js` vigila los datos y las huellas.
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.
