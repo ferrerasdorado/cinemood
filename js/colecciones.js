@@ -327,6 +327,14 @@
     const ESP_ABIERTOS_LS = 'cm:espAbiertos';
     function _espAbiertosLeer(){ try{ const o = JSON.parse(localStorage.getItem(ESP_ABIERTOS_LS)||'{}'); return (o && typeof o==='object') ? o : {}; }catch(e){ return {}; } }
     function _espMarcarAbierto(id){ try{ const o = _espAbiertosLeer(); o[id] = Date.now(); localStorage.setItem(ESP_ABIERTOS_LS, JSON.stringify(o)); }catch(e){} }
+    // Especiales con acento propio (esp.acento): la línea temporal, los nodos y los botones toman su color (css/editorial.css, .esp-tema)
+    function _espAplicarTema(root, esp){
+      root.classList.toggle('esp-tema', !!esp.acento);
+      if(!esp.acento) return;
+      root.style.setProperty('--esp-acento', esp.acento);
+      root.style.setProperty('--esp-acento-rgb', esp.acentoRgb);
+      root.style.setProperty('--esp-color-rgb', esp.colorRgb);
+    }
     async function abrirEspecial(id){
       window._origenEspecial = null;
       let esp = ESPECIALES.find(e=>e.id===id) || _espDesdeColeccion(id);
@@ -343,7 +351,7 @@
             if(turno!==window._espTurno) return;
             esp = completa
               ? {...esp, items, listaVista:'completa', sub:`${items.length} películas · filmografía al día`,
-                 bannerSub:'Todas sus películas como director según TMDB, también las que están por estrenar. Se actualiza sola.'}
+                 bannerSub:`Todas sus películas como ${esp.roles && esp.roles.includes('actor') ? 'actor y como director' : 'director'} según TMDB, también las que están por estrenar. Se actualiza sola.`}
               : _espFiltrarTipo({...esp, items}, esp.soloPeliculas ? 'todo' : vista.tipo);
           }catch(e){
             if(turno===window._espTurno) _pintarEspecialCargando(esp, true);
@@ -351,6 +359,7 @@
           }
         }
         if(esp.cronologico && vista.orden==='estreno') esp = _espEnOrdenEstreno(esp);
+        if(esp.roles) esp = _espFiltrarRol(esp, vista.rol);
       }
       _pintarEspecial(esp);
     }
@@ -384,6 +393,7 @@
       root.style.setProperty('--esp-color', esp.color||'#b52c29');
       root.style.setProperty('--esp-color-bg', esp.colorBg||'#1a1230');
       root.style.setProperty('--esp-color-soft', esp.colorSoft||'#f2a69f');
+      _espAplicarTema(root, esp);
       document.getElementById('esp-banner').innerHTML = `
         <div class="especial-banner-titulo">${esp.bannerTitulo}</div>
         <div class="especial-banner-sub">${esp.bannerSub}</div>
@@ -402,15 +412,17 @@
       root.style.setProperty('--esp-color', esp.color||'#b52c29');
       root.style.setProperty('--esp-color-bg', esp.colorBg||'#1a1230');
       root.style.setProperty('--esp-color-soft', esp.colorSoft||'#f2a69f');
+      _espAplicarTema(root, esp);
       document.getElementById('esp-banner').innerHTML = `
         <div class="especial-banner-titulo">${esp.bannerTitulo}</div>
         <div class="especial-banner-sub">${esp.bannerSub}</div>
         <div class="especial-tile-badge">${esp.sub}</div>
-        ${esp.items.some(x=>x.imp)?`<div class="imp-leyenda"><span><span class="imp-badge imp-c">Clave</span> imprescindible</span><span><span class="imp-badge imp-i">Importante</span> aporta contexto</span><span><span class="imp-badge imp-o">Opcional</span> se puede saltar</span></div>`:''}
+        ${esp.items.some(x=>x.imp)?`<div class="imp-leyenda"><span><span class="imp-badge imp-c">Clave</span> imprescindible</span><span><span class="imp-badge imp-i">Importante</span> ${esp.homenaje?'muy recomendable':'aporta contexto'}</span><span><span class="imp-badge imp-o">Opcional</span> ${esp.homenaje?'para completistas':'se puede saltar'}</span></div>`:''}
         ${esp.items.length?`<div class="cta-btn cta-sec" id="esp-sorpresa-btn" style="margin-top:14px" onclick="sorprendemeEnEspecial()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg> Sorpréndeme con esta lista</div>`:''}
         ${esp.cronologico?`<div class="col-orden"><span class="col-orden-k">Orden</span>${[['cronologico','Cronológico'],['estreno','Estreno']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.ordenVista||'cronologico')===k?' activo':''}" onclick="espCambiarVista('orden','${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.dinamico && !esp.soloPeliculas && !esp.tipoFijo?`<div class="col-orden"><span class="col-orden-k">Ver</span>${[['todo','Todo'],['movie','Películas'],['tv','Series']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.tipoVista||'todo')===k?' activo':''}" onclick="espCambiarVista('tipo','${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.personas?`<div class="col-orden"><span class="col-orden-k">Lista</span>${[['seleccion','Comentada'],['completa','Completa y al día']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.listaVista||'seleccion')===k?' activo':''}" onclick="espCambiarVista('lista','${k}')">${l}</button>`).join('')}</div>`:''}
+        ${esp.roles?`<div class="col-orden"><span class="col-orden-k">Faceta</span>${[['todo','Todo'],['a','Actor'],['d','Director']].map(([k,l])=>`<button type="button" class="col-orden-b${(esp.rolVista||'todo')===k?' activo':''}" onclick="espCambiarVista('rol','${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.esColeccion && esp.items.length>1?`<div class="col-orden"><span class="col-orden-k">Orden</span>${[['manual','Manual'],['estreno','Estreno'],['historia','Historia']].map(([k,l])=>`<button type="button" class="col-orden-b${esp.ordenCol===k?' activo':''}" onclick="colCambiarOrden('${k}')">${l}</button>`).join('')}</div>`:''}
         ${esp.esColeccion?`<div class="cta-btn cta-sec" style="margin-top:10px" onclick="abrirColOverlay('editar','${esp.colId}')"><svg viewBox="0 0 24 24"><path d="M4 20l1-4 11-11 3 3-11 11-4 1Z"/><path d="M14 6l3 3"/></svg> Editar colección</div>`:esp.dinamico?'':`<div class="cta-btn cta-sec encurso-btn" id="esp-encurso-btn" style="margin-top:10px" onclick="enCursoAlternarActual()"></div>`}`;
       if(!esp.esColeccion){ renderEspecialesTiles(); if(!esp.dinamico) _enCursoPintarBoton(); }
@@ -418,11 +430,13 @@
       document.getElementById('especial-lista').className = 'timeline';
       const tieneImp = esp.items.some(x=>x.imp);
       const NOMBRE_IMP = {c:'Clave',i:'Importante',o:'Opcional'};
+      const NOMBRE_ROL = {a:'Actúa',d:'Dirige',ad:'Actúa y dirige'};
+      const porPosicion = esp.ordenVista==='estreno' || esp.numPosicion;
       const eras = _tlCalcularEras(esp);
       window.tlEras = eras;
       document.getElementById('especial-lista').innerHTML = `<div class="tl-track" id="tl-track"><div class="tl-fill" id="tl-fill"></div><div class="tl-head" id="tl-head"></div></div>` + esp.items.map((it,i)=>{
         const yaVista = window.vistosNormSet && window.vistosNormSet.has(`${normalizarTitulo(it.t)}|${it.tipo}`);
-        const num = String(esp.ordenVista==='estreno' ? i+1 : it.n).padStart(2,'0');
+        const num = String(porPosicion ? i+1 : it.n).padStart(2,'0');
         const er = eras[i];
         const tam = !er.era ? '' : er.era.length>9 ? ' tl-ano-s' : er.era.length>6 ? ' tl-ano-m' : '';
         const hito = er.hito ? `
@@ -439,16 +453,16 @@
             <div class="especial-item-card" id="esp-item-${i}" onclick="abrirDetalleDesdeEspecial(${i})">
               <img loading="lazy" class="especial-item-poster skeleton" id="esp-poster-${i}" src="" alt="${_escHtml(it.t)}">
               <div class="especial-item-info">
-                ${it.imp?`<div class="especial-item-badges"><span class="imp-badge imp-${it.imp}">${NOMBRE_IMP[it.imp]}</span></div>`:''}
+                ${it.imp||NOMBRE_ROL[it.rol]?`<div class="especial-item-badges">${it.imp?`<span class="imp-badge imp-${it.imp}">${NOMBRE_IMP[it.imp]}</span>`:''}${NOMBRE_ROL[it.rol]?`<span class="rol-badge rol-${it.rol}">${NOMBRE_ROL[it.rol]}</span>`:''}</div>`:''}
                 <div class="especial-item-titulo">${_escHtml(it.t)}</div>
                 <div class="especial-item-meta" id="esp-meta-${i}">${it.y} · ${it.tipo==='tv'?'Serie':'Película'}</div>
                 <div class="especial-item-porque${it.p?'':' desde-tmdb'}" id="esp-porque-${i}">${_escHtml(it.p||'')}</div>
                 ${it.rel&&it.rel.length?`<div class="tl-rel-wrap" onclick="event.stopPropagation()">
                   <div class="tl-rel-toggle" onclick="this.parentNode.classList.toggle('abierto')"><span>Conexiones · ${it.rel.length}</span><span class="tl-rel-flecha">▾</span></div>
                   <div class="tl-rel-lista">
-                    <div class="tl-rel-aviso">Puede adelantar quién vuelve a aparecer.</div>
+                    <div class="tl-rel-aviso">${esp.homenaje ? 'Cómo se enlaza con el resto de su obra.' : 'Puede adelantar quién vuelve a aparecer.'}</div>
                     ${it.rel.map(([n,tipo,txt])=>{ const d = n!=null ? esp.items.find(x=>x.n===n) : null; const etq = {c:'Continúa',a:'Reaparece',i:'Prepara',v:'Viene de'}[tipo];
-                      return d ? `<div class="tl-rel tl-rel-link" onclick="saltarATituloTimeline(${n})"><span class="tl-rel-tipo tl-rel-${tipo}">${etq}</span><span class="tl-rel-cuerpo"><span class="tl-rel-titulo">${String(esp.ordenVista==='estreno' ? esp.items.indexOf(d)+1 : d.n).padStart(2,'0')} · ${_escHtml(d.t)}</span><span class="tl-rel-txt">${txt}</span></span><span class="tl-rel-ir">›</span></div>`
+                      return d ? `<div class="tl-rel tl-rel-link" onclick="saltarATituloTimeline(${n})"><span class="tl-rel-tipo tl-rel-${tipo}">${etq}</span><span class="tl-rel-cuerpo"><span class="tl-rel-titulo">${String(porPosicion ? esp.items.indexOf(d)+1 : d.n).padStart(2,'0')} · ${_escHtml(d.t)}</span><span class="tl-rel-txt">${txt}</span></span><span class="tl-rel-ir">›</span></div>`
                                : `<div class="tl-rel"><span class="tl-rel-tipo tl-rel-${tipo}">${etq}</span><span class="tl-rel-cuerpo"><span class="tl-rel-txt">${txt}</span></span></div>`; }).join('')}
                   </div>
                 </div>`:''}

@@ -116,6 +116,39 @@ el dial y las portadas de `js/audio-casa.js`, y las tarjetas del panel de fuente
 - **Temas de «Explorar»:** `node herramientas/explora-libros.mjs` renueva `datos/explora-libros.json`.
 - **Pruebas:** `node --test pruebas/libros-addon.test.mjs`
 
+## Especiales y homenajes
+
+Los especiales son listas para ver en orden con línea temporal (`js/colecciones.js` pinta, `js/rutas.js` lleva la ruta
+y la barra «Siguiente»). Los datos de cada lista están en `js/especiales.js` y su ficha (título, textos, colores) en el
+array `ESPECIALES` de `js/app.js`. En la app solo se ven los de `ESP_VISIBLES` (`js/especiales.js`): Marvel, X-Men y el
+homenaje a Clint Eastwood, en las secciones «Maratones» y «Homenajes» de Especiales y en la fila de Mi lista.
+
+Cada título puede llevar:
+
+| Campo | Para qué |
+|---|---|
+| `imp` | `c` clave, `i` importante, `o` opcional. Activa los filtros de ruta (Completa / Sin opcionales / Solo claves). |
+| `era`, `eraCap`, `nota` | Etapa de la línea temporal (se pone en el primer título de cada etapa) y su subtítulo; `nota` es la etiqueta sobre la ficha. |
+| `rel` | Conexiones `[n, tipo, texto]`: `c` continúa, `a` reaparece, `i` prepara, `v` viene de. Con `n` nulo es solo texto. |
+| `rol` | Solo en homenajes: `a` actúa, `d` dirige, `ad` las dos cosas. Sale como etiqueta en la ficha. |
+| `tmdb_id` | Id fijo de TMDB; si falta, se busca por título y año al abrir la lista. |
+
+**Homenajes** (`homenaje:true` en la ficha del especial):
+
+- `roles:['actor','director']` añade el selector **Faceta** (Todo / Actor / Director). Al filtrar, cada título hereda la
+  etapa de su grupo y se numera por posición (`_espFiltrarRol`).
+- `personas` y `personaId` activan **Lista: Completa y al día**, que trae de TMDB sus películas como director y, con
+  `roles` de actor, también sus papeles (sin documentales, cameos sin acreditar ni apariciones como sí mismo). Los
+  títulos que están en la lista comentada conservan su texto.
+- `color`, `colorSoft`, `colorBg`, `acento` (con `colorRgb` y `acentoRgb`) dan a la pantalla su propio color en lugar
+  del rojo de la app (`.esp-tema` en `css/editorial.css`): en modo claro se usa `acento`, el tono oscuro, por contraste.
+- `hero` elige el título cuya imagen hace de fondo de la tarjeta.
+- Los textos de la leyenda y de la ruta cambian a «muy recomendable», «para completistas» y «lo esencial de su carrera».
+
+El de **Clint Eastwood** (`EASTWOOD`) tiene 62 títulos en orden de estreno, por etapas de su carrera: 46 como actor,
+40 como director y 12 claves. Los ids de TMDB salen de Wikidata (propiedad P4947); «Rawhide» se resuelve al abrir la
+lista. Para añadir otro homenaje basta con otra lista con `rol` en cada título y su ficha con `homenaje:true`.
+
 ## App para Android TV (`android-tv/`)
 
 La versión de la tele es una **app nativa** (Kotlin + Jetpack Compose para TV + Media3), no la web metida en un navegador.

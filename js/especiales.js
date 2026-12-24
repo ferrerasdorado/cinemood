@@ -18,6 +18,74 @@
       {n:13,imp:'i',tmdb_id:533535,era:'2024',eraCap:'el salto al UCM',rel:[[null,'i','Los X-Men de Fox vuelven en «Vengadores: Doomsday» (diciembre de 2026).']],t:'Deadpool y Lobezno',y:2024,tipo:'movie',tag:'El puente con el UCM',p:'La AVT recluta a Deadpool, que arrastra a un Lobezno de otra realidad en una aventura multiversal. Lleva a los mutantes de Fox al Universo Marvel.'}
     ];
 
+    // ── Homenaje a Clint Eastwood: en orden de estreno, por etapas de su carrera.
+    //    rol: 'a' actúa, 'd' dirige, 'ad' las dos cosas. imp: c clave, i muy recomendable, o para completistas.
+    //    Ids de TMDB tomados de Wikidata (propiedad P4947); «Rawhide» se resuelve al abrir la lista.
+    const EASTWOOD = [
+      {n:1,imp:'o',rol:'a',era:'1959–1965',eraCap:'los comienzos en televisión',nota:'Rowdy Yates',rel:[[2,'i','Sergio Leone se fijó en él viendo esta serie y le llamó para «Por un puñado de dólares».']],t:'Rawhide',y:1959,tipo:'tv',tag:'Rowdy Yates',p:'Ocho temporadas como Rowdy Yates, el segundo de una caravana de ganado que cruza el Oeste. Aquí se hizo un nombre antes de dar el salto al cine.'},
+      {n:2,imp:'c',rol:'a',tmdb_id:391,era:'1964–1966',eraCap:'el hombre sin nombre',nota:'Dirige Sergio Leone',rel:[[3,'c','El hombre sin nombre vuelve en «La muerte tenía un precio».']],t:'Por un puñado de dólares',y:1964,tipo:'movie',tag:'Dirige Sergio Leone',p:'Un pistolero sin nombre llega a un pueblo de la frontera y enfrenta a las dos familias que lo dominan. Rodada en España con música de Morricone: el western a la italiana encuentra su estilo y Eastwood se convierte en estrella.'},
+      {n:3,imp:'i',rol:'a',tmdb_id:938,rel:[[4,'c','La trilogía del dólar se cierra en «El bueno, el feo y el malo».']],t:'La muerte tenía un precio',y:1965,tipo:'movie',tag:'Con Lee Van Cleef',p:'Dos cazarrecompensas, uno joven y otro veterano, se alían para atrapar a un bandido. Leone afina su estilo y el duelo final es de antología.'},
+      {n:4,imp:'c',rol:'a',tmdb_id:429,rel:[[14,'a','El forastero sin nombre vuelve, ya dirigido por él mismo, en «Infierno de cobardes».'],[36,'a','Treinta años después dedica «Sin perdón» a Sergio Leone.']],t:'El bueno, el feo y el malo',y:1966,tipo:'movie',tag:'La cumbre del western',p:'Tres hombres buscan un tesoro enterrado en plena guerra de Secesión. El duelo a tres en el cementerio de Sad Hill, rodado en Burgos, es una de las escenas más famosas del cine.'},
+      {n:5,imp:'i',rol:'a',tmdb_id:4929,era:'1968–1970',eraCap:'estrella en Hollywood',nota:'La primera de Malpaso',rel:[[null,'i','Malpaso, la productora que funda para este rodaje, estará detrás de casi toda su carrera.']],t:'Cometieron dos errores',y:1968,tipo:'movie',tag:'La primera de Malpaso',p:'Un ganadero sobrevive a su propio ahorcamiento y vuelve como agente de la ley a por los que le colgaron. Su regreso a EE. UU., con su productora recién creada.'},
+      {n:6,imp:'o',rol:'a',tmdb_id:26170,rel:[[12,'i','Su primera película con Don Siegel: este policía de pocas palabras es el borrador de Harry.']],t:'La jungla humana',y:1968,tipo:'movie',tag:'Primera con Don Siegel',p:'Un ayudante del sheriff de Arizona viaja a Nueva York a recoger a un preso y se le escapa. El vaquero en la gran ciudad.'},
+      {n:7,imp:'i',rol:'a',tmdb_id:11046,rel:[[9,'a','Vuelve a la Segunda Guerra Mundial en «Los violentos de Kelly».']],t:'El desafío de las águilas',y:1968,tipo:'movie',tag:'Con Richard Burton',p:'Un comando se infiltra en un castillo nazi de los Alpes para rescatar a un general. Aventura bélica con guion de Alistair MacLean y un teleférico inolvidable.'},
+      {n:8,imp:'o',rol:'a',tmdb_id:11916,rel:[[10,'c','Siegel y Eastwood repiten al año siguiente en «El seductor».']],t:'Dos mulas y una mujer',y:1970,tipo:'movie',tag:'Con Shirley MacLaine',p:'Un mercenario rescata en México a una monja que no es lo que parece. Western con humor, otra vez con Don Siegel.'},
+      {n:9,imp:'o',rol:'a',tmdb_id:11589,t:'Los violentos de Kelly',y:1970,tipo:'movie',tag:'Bélica con humor',p:'Un grupo de soldados estadounidenses cruza las líneas alemanas para robar un cargamento de oro nazi. Con Telly Savalas y Donald Sutherland.'},
+      {n:10,imp:'i',rol:'a',tmdb_id:31906,era:'1971–1976',eraCap:'Harry el Sucio y el salto a la dirección',nota:'Dirige Don Siegel',rel:[[12,'c','Ese mismo año, con Siegel, llega «Harry el Sucio».']],t:'El seductor',y:1971,tipo:'movie',tag:'Dirige Don Siegel',p:'Un soldado herido se refugia en un internado de chicas del Sur durante la guerra de Secesión. Un Eastwood vulnerable y turbio, muy lejos del héroe.'},
+      {n:11,imp:'c',rol:'ad',tmdb_id:15393,rel:[[14,'c','Su segunda película como director es «Infierno de cobardes».']],t:'Escalofrío en la noche',y:1971,tipo:'movie',tag:'Su debut como director',p:'Un locutor de radio nocturno tiene una aventura con una oyente que se obsesiona con él. Su primera película detrás de la cámara, con Don Siegel de camarero.'},
+      {n:12,imp:'c',rol:'a',tmdb_id:984,rel:[[16,'c','Harry vuelve en «Harry el fuerte».'],[23,'a','Siegel y Eastwood se despiden en «Fuga de Alcatraz».']],t:'Harry el Sucio',y:1971,tipo:'movie',tag:'El inspector Callahan',p:'El inspector Harry Callahan persigue a un asesino que aterroriza San Francisco, saltándose las normas que haga falta. Creó un personaje y un modelo de policía.'},
+      {n:13,imp:'o',rol:'a',tmdb_id:14881,t:'Joe Kidd',y:1972,tipo:'movie',tag:'Western de John Sturges',p:'Un antiguo cazarrecompensas acepta guiar a un terrateniente que persigue a un líder campesino mexicano. Guion de Elmore Leonard.'},
+      {n:14,imp:'i',rol:'ad',tmdb_id:11901,rel:[[20,'c','Su siguiente western como director es «El fuera de la ley».'],[30,'a','Otro forastero de origen incierto protagoniza «El jinete pálido».']],t:'Infierno de cobardes',y:1973,tipo:'movie',tag:'Su primer western como director',p:'Un forastero llega a un pueblo minero que le contrata para defenderlo de unos forajidos. Western seco y casi fantasmal: ya se nota la huella de Leone.'},
+      {n:15,imp:'o',rol:'d',tmdb_id:40374,t:'Breezy',y:1973,tipo:'movie',tag:'Dirige sin actuar',p:'Un hombre maduro y desencantado se enamora de una joven hippie. La primera vez que dirige sin salir en pantalla, con William Holden.'},
+      {n:16,imp:'o',rol:'a',tmdb_id:10648,rel:[[17,'i','Su guionista, Michael Cimino, debuta como director con él en «Un botín de 500.000 dólares».'],[19,'c','Harry sigue en «Harry el ejecutor».']],t:'Harry el fuerte',y:1973,tipo:'movie',tag:'Harry 2',p:'Harry investiga una serie de ejecuciones de delincuentes y descubre que detrás hay policías. Guion de John Milius y Michael Cimino.'},
+      {n:17,imp:'o',rol:'a',tmdb_id:8348,t:'Un botín de 500.000 dólares',y:1974,tipo:'movie',tag:'Debut de Michael Cimino',p:'Un ladrón veterano y un joven buscavidas, Jeff Bridges, intentan recuperar el dinero de un viejo golpe. Bridges fue candidato al Óscar.'},
+      {n:18,imp:'o',rol:'ad',tmdb_id:20187,t:'Licencia para matar',y:1975,tipo:'movie',tag:'Espías en el Eiger',p:'Un profesor de arte y antiguo asesino a sueldo acepta un último encargo durante la escalada del Eiger. Él mismo rodó las escenas de montaña.'},
+      {n:19,imp:'o',rol:'a',tmdb_id:10649,rel:[[28,'c','Harry vuelve en «Impacto súbito», esta vez dirigida por él.']],t:'Harry el ejecutor',y:1976,tipo:'movie',tag:'Harry 3',p:'Harry, con una compañera nueva a la que no quería, se enfrenta a un grupo terrorista en San Francisco.'},
+      {n:20,imp:'c',rol:'ad',tmdb_id:10747,rel:[[30,'c','Su siguiente western es «El jinete pálido».']],t:'El fuera de la ley',y:1976,tipo:'movie',tag:'Su gran western de los 70',p:'Un granjero de Misuri se une a la guerrilla sudista para vengar a su familia y acaba huyendo hacia el Oeste. Uno de los westerns más queridos de su carrera.'},
+      {n:21,imp:'o',rol:'ad',tmdb_id:17689,era:'1977–1990',eraCap:'Malpaso: estrella y autor',nota:'Con Sondra Locke',t:'Ruta suicida',y:1977,tipo:'movie',tag:'Con Sondra Locke',p:'Un policía gris debe llevar a una testigo de Las Vegas a Phoenix y todo el mundo quiere impedirlo. Acción pura, con el autobús acribillado como imagen final.'},
+      {n:22,imp:'o',rol:'a',tmdb_id:15417,rel:[[25,'c','La historia sigue en «La gran pelea».']],t:'Duro de pelar',y:1978,tipo:'movie',tag:'Con el orangután Clyde',p:'Un camionero que se gana la vida en peleas a puñetazos recorre el país con su orangután. Una de las más taquilleras de su carrera.'},
+      {n:23,imp:'c',rol:'a',tmdb_id:10734,rel:[[null,'v','Quinta y última película con Don Siegel.']],t:'Fuga de Alcatraz',y:1979,tipo:'movie',tag:'Su última con Siegel',p:'La fuga real de Frank Morris de la prisión de Alcatraz en 1962. Sobria, paciente y llena de tensión.'},
+      {n:24,imp:'i',rol:'ad',tmdb_id:21866,t:'Bronco Billy',y:1980,tipo:'movie',tag:'El Oeste ambulante',p:'El dueño de un espectáculo ambulante del Oeste mantiene viva, como puede, su compañía de inadaptados. Una comedia tierna sobre los sueños.'},
+      {n:25,imp:'o',rol:'a',tmdb_id:17169,t:'La gran pelea',y:1980,tipo:'movie',tag:'Clyde vuelve',p:'Segunda parte de «Duro de pelar»: el camionero y su orangután, ante un combate ilegal al que no puede negarse.'},
+      {n:26,imp:'o',rol:'ad',tmdb_id:10724,t:'Firefox, el arma definitiva',y:1982,tipo:'movie',tag:'Guerra fría',p:'Un piloto estadounidense se infiltra en la URSS para robar un caza que se maneja con el pensamiento.'},
+      {n:27,imp:'i',rol:'ad',tmdb_id:37917,t:'El aventurero de medianoche',y:1982,tipo:'movie',tag:'Con su hijo Kyle',p:'Un cantante country enfermo viaja con su sobrino en plena Gran Depresión para tener su oportunidad en el Grand Ole Opry. Íntima y melancólica.'},
+      {n:28,imp:'o',rol:'ad',tmdb_id:10650,rel:[[32,'c','Harry se despide en «La lista negra».']],t:'Impacto súbito',y:1983,tipo:'movie',tag:'La única Harry que dirige',p:'Harry sigue la pista de una mujer que se venga, uno a uno, de los hombres que la agredieron. Aquí suelta lo de «alégrame el día».'},
+      {n:29,imp:'o',rol:'a',tmdb_id:11707,t:'En la cuerda floja',y:1984,tipo:'movie',tag:'Thriller en Nueva Orleans',p:'Un inspector que persigue a un asesino de mujeres descubre que se parece a él más de lo que quisiera. Su policía más oscuro.'},
+      {n:30,imp:'i',rol:'ad',tmdb_id:8879,rel:[[36,'c','Su último western, «Sin perdón», llega siete años después.']],t:'El jinete pálido',y:1985,tipo:'movie',tag:'El predicador',p:'Un predicador misterioso defiende a unos buscadores de oro de la empresa minera que quiere echarlos. Western casi sobrenatural, en la línea de «Raíces profundas».'},
+      {n:31,imp:'o',rol:'ad',tmdb_id:10015,t:'El sargento de hierro',y:1986,tipo:'movie',tag:'Marines',p:'Un sargento veterano de los marines, a punto de retirarse, pone en forma a una unidad indisciplinada antes de la invasión de Granada.'},
+      {n:32,imp:'o',rol:'a',tmdb_id:10651,t:'La lista negra',y:1988,tipo:'movie',tag:'La última de Harry',p:'Alguien apuesta sobre qué famosos morirán antes, y Harry está en la lista. Con un joven Jim Carrey y Liam Neeson.'},
+      {n:33,imp:'i',rol:'d',tmdb_id:24679,rel:[[55,'a','Vuelve a la música en «Jersey Boys».']],t:'Bird',y:1988,tipo:'movie',tag:'Su pasión por el jazz',p:'La vida del saxofonista Charlie Parker, genio del bebop. Forest Whitaker ganó el premio al mejor actor en Cannes.'},
+      {n:34,imp:'i',rol:'ad',tmdb_id:28761,t:'Cazador blanco, corazón negro',y:1990,tipo:'movie',tag:'Cine sobre el cine',p:'Un director, trasunto de John Huston, viaja a África a rodar y solo piensa en cazar un elefante. Inspirada en el rodaje de «La reina de África».'},
+      {n:35,imp:'o',rol:'ad',tmdb_id:6723,t:'El principiante',y:1990,tipo:'movie',tag:'Policías en pareja',p:'Un policía veterano y un novato, Charlie Sheen, persiguen a una banda de ladrones de coches. Acción de los 90.'},
+      {n:36,imp:'c',rol:'ad',tmdb_id:33,era:'1992',eraCap:'el western definitivo',nota:'Cuatro Óscar',rel:[[4,'v','Dedicada «a Sergio y Don»: Leone y Siegel, sus maestros.'],[46,'a','Vuelve a ganar mejor película y mejor dirección con «Million Dollar Baby».']],t:'Sin perdón',y:1992,tipo:'movie',tag:'Cuatro Óscar',p:'Un pistolero retirado acepta un último encargo para sacar adelante a sus hijos. Desmonta el mito del Oeste que él mismo ayudó a crear. Óscar a mejor película y mejor dirección.'},
+      {n:37,imp:'i',rol:'a',tmdb_id:9386,era:'1993–2008',eraCap:'el gran director',nota:'Dirige Wolfgang Petersen',t:'En la línea de fuego',y:1993,tipo:'movie',tag:'Dirige Wolfgang Petersen',p:'Un agente del Servicio Secreto que no pudo salvar a Kennedy tiene otra oportunidad cuando un asesino amenaza al presidente. John Malkovich, inolvidable.'},
+      {n:38,imp:'i',rol:'ad',tmdb_id:9559,t:'Un mundo perfecto',y:1993,tipo:'movie',tag:'Con Kevin Costner',p:'Un preso fugado toma como rehén a un niño y entre los dos nace un vínculo inesperado. Eastwood es el ranger que les persigue por Texas.'},
+      {n:39,imp:'c',rol:'ad',tmdb_id:688,t:'Los puentes de Madison',y:1995,tipo:'movie',tag:'Con Meryl Streep',p:'Un fotógrafo y una mujer casada de Iowa viven cuatro días que les marcarán para siempre. Su gran historia de amor.'},
+      {n:40,imp:'o',rol:'ad',tmdb_id:66,t:'Poder absoluto',y:1997,tipo:'movie',tag:'Thriller político',p:'Un ladrón de guante blanco presencia un crimen en el que está implicado el presidente de EE. UU.'},
+      {n:41,imp:'o',rol:'d',tmdb_id:8197,t:'Medianoche en el jardín del bien y del mal',y:1997,tipo:'movie',tag:'Savannah',p:'Un periodista viaja a Savannah para escribir sobre una fiesta y acaba cubriendo un juicio por asesinato. Basada en el libro de John Berendt.'},
+      {n:42,imp:'o',rol:'ad',tmdb_id:10354,t:'Ejecución inminente',y:1999,tipo:'movie',tag:'Contrarreloj',p:'Un periodista tiene unas horas para demostrar que un condenado a muerte es inocente.'},
+      {n:43,imp:'o',rol:'ad',tmdb_id:5551,t:'Space Cowboys',y:2000,tipo:'movie',tag:'Veteranos en órbita',p:'Cuatro antiguos pilotos de pruebas, ya mayores, viajan por fin al espacio para reparar un satélite. Con Tommy Lee Jones, Donald Sutherland y James Garner.'},
+      {n:44,imp:'o',rol:'ad',tmdb_id:9573,t:'Deuda de sangre',y:2002,tipo:'movie',tag:'Thriller',p:'Un agente del FBI retirado, con un corazón trasplantado, investiga el asesinato de la mujer que se lo donó.'},
+      {n:45,imp:'c',rol:'d',tmdb_id:322,rel:[[46,'c','Al año siguiente gana su segundo Óscar a mejor dirección con «Million Dollar Baby».']],t:'Mystic River',y:2003,tipo:'movie',tag:'Óscar para Penn y Robbins',p:'Tres amigos de la infancia de Boston vuelven a cruzarse cuando asesinan a la hija de uno de ellos. Drama durísimo, basado en la novela de Dennis Lehane.'},
+      {n:46,imp:'c',rol:'ad',tmdb_id:70,t:'Million Dollar Baby',y:2004,tipo:'movie',tag:'Cuatro Óscar',p:'Un viejo entrenador de boxeo acepta, a regañadientes, entrenar a una camarera decidida a triunfar. Óscar a mejor película, dirección, actriz y actor de reparto.'},
+      {n:47,imp:'i',rol:'d',tmdb_id:3683,rel:[[48,'c','La misma batalla, desde el bando japonés, en «Cartas desde Iwo Jima».']],t:'Banderas de nuestros padres',y:2006,tipo:'movie',tag:'Iwo Jima · EE. UU.',p:'Los soldados de la foto más famosa de la guerra del Pacífico, convertidos en héroes a la fuerza para vender bonos de guerra.'},
+      {n:48,imp:'c',rol:'d',tmdb_id:1251,rel:[[47,'v','Es la pareja de «Banderas de nuestros padres».']],t:'Cartas desde Iwo Jima',y:2006,tipo:'movie',tag:'Iwo Jima · Japón',p:'La misma batalla, desde los soldados japoneses que la defendieron, rodada casi entera en japonés. Candidata al Óscar a mejor película.'},
+      {n:49,imp:'i',rol:'d',tmdb_id:3580,t:'El intercambio',y:2008,tipo:'movie',tag:'Con Angelina Jolie',p:'En Los Ángeles, en 1928, una madre recupera a su hijo desaparecido y sabe que el niño que le devuelve la policía no es él. Basada en hechos reales.'},
+      {n:50,imp:'c',rol:'ad',tmdb_id:13223,rel:[[12,'v','Walt Kowalski es la despedida del tipo duro que nació con Harry.'],[59,'a','Diez años después vuelve a dirigirse a sí mismo en «Mula».']],t:'Gran Torino',y:2008,tipo:'movie',tag:'Walt Kowalski',p:'Un veterano de Corea, viudo y gruñón, acaba protegiendo a sus vecinos hmong en un barrio de Detroit. Uno de los mejores papeles de su vida.'},
+      {n:51,imp:'i',rol:'d',tmdb_id:22954,era:'2009–2024',eraCap:'la etapa final',nota:'Con Morgan Freeman',t:'Invictus',y:2009,tipo:'movie',tag:'Con Morgan Freeman',p:'Nelson Mandela usa el Mundial de rugby de 1995 para unir a una Sudáfrica recién salida del apartheid. Con Matt Damon.'},
+      {n:52,imp:'o',rol:'d',tmdb_id:44603,t:'Más allá de la vida',y:2010,tipo:'movie',tag:'Tres historias',p:'Un médium, una periodista que sobrevive al tsunami de 2004 y un niño que pierde a su hermano buscan respuestas sobre la muerte.'},
+      {n:53,imp:'o',rol:'d',tmdb_id:88794,t:'J. Edgar',y:2011,tipo:'movie',tag:'Con DiCaprio',p:'Leonardo DiCaprio es J. Edgar Hoover, el hombre que dirigió el FBI durante casi cincuenta años.'},
+      {n:54,imp:'o',rol:'a',tmdb_id:87825,rel:[[59,'c','No vuelve a actuar hasta «Mula», seis años después.']],t:'Golpe de efecto',y:2012,tipo:'movie',tag:'Con Amy Adams',p:'Un ojeador de béisbol que está perdiendo la vista sale de gira con su hija para un último fichaje.'},
+      {n:55,imp:'o',rol:'d',tmdb_id:209451,t:'Jersey Boys',y:2014,tipo:'movie',tag:'Musical',p:'La historia de Frankie Valli y The Four Seasons, del barrio a la fama. Basada en el musical de Broadway.'},
+      {n:56,imp:'i',rol:'d',tmdb_id:190859,rel:[[57,'c','Sigue con los héroes de carne y hueso en «Sully».']],t:'El francotirador',y:2014,tipo:'movie',tag:'Su mayor taquilla',p:'Bradley Cooper es Chris Kyle, francotirador de los SEAL en Irak, y el precio que paga al volver a casa. La película más taquillera de su carrera.'},
+      {n:57,imp:'i',rol:'d',tmdb_id:363676,rel:[[58,'c','Otro acto de heroísmo real en «15:17 Tren a París».']],t:'Sully',y:2016,tipo:'movie',tag:'Con Tom Hanks',p:'El piloto que amerizó en el río Hudson en 2009 y salvó a todo el pasaje, ante una investigación que le cuestiona.'},
+      {n:58,imp:'o',rol:'d',tmdb_id:453201,rel:[[60,'c','El último de sus héroes reales es «Richard Jewell».']],t:'15:17 Tren a París',y:2018,tipo:'movie',tag:'Sus protagonistas reales',p:'Tres amigos frustran un atentado en un tren en 2015. Los interpretan ellos mismos.'},
+      {n:59,imp:'i',rol:'ad',tmdb_id:504172,rel:[[61,'c','Su último papel como actor, hasta hoy, es «Cry Macho».']],t:'Mula',y:2018,tipo:'movie',tag:'Vuelve a actuar',p:'Un horticultor de noventa años, arruinado, acepta llevar droga para un cártel. Basada en una historia real y con mucho de autorretrato.'},
+      {n:60,imp:'i',rol:'d',tmdb_id:292011,t:'Richard Jewell',y:2019,tipo:'movie',tag:'Atlanta 1996',p:'El guardia de seguridad que encontró la bomba de los Juegos de Atlanta pasa de héroe a sospechoso del FBI.'},
+      {n:61,imp:'i',rol:'ad',tmdb_id:749274,rel:[[62,'c','Le sigue «Jurado nº 2», solo como director.']],t:'Cry Macho',y:2021,tipo:'movie',tag:'Su último papel',p:'Una vieja estrella del rodeo viaja a México en 1979 para traer de vuelta al hijo de su antiguo jefe. Una despedida tranquila.'},
+      {n:62,imp:'i',rol:'d',tmdb_id:1106739,t:'Jurado nº 2',y:2024,tipo:'movie',tag:'Su última película',p:'Un miembro del jurado de un juicio por asesinato se da cuenta de que él puede ser el responsable. Hasta hoy, su última película como director.'}
+    ];
+
     const FAST_FURIOUS = [
       {n:1,era:'Los inicios',nota:'',t:'A todo gas',y:2001,tipo:'movie',tag:'El origen',p:'Un policía infiltrado entra en el mundo de las carreras ilegales de Los Ángeles y en la familia de Dom Toretto.'},
       {n:2,nota:'',t:'2 Fast 2 Furious',y:2003,tipo:'movie',tag:'Brian en Miami',p:'Brian O’Conner, ya fuera de la policía, colabora con aduanas para atrapar a un narcotraficante en Miami.'},
@@ -1193,6 +1261,18 @@
       const nombre = esp.soloPeliculas ? 'películas' : {todo:'títulos', movie:'películas', tv:'series'}[tipoVista];
       return {...esp, items, tipoVista, sub:`${items.length} ${nombre} · ${esp.items.subtitulo || esp.sub}`};
     }
+    // Solo como actor o solo como director (homenajes con esp.roles). Cada título hereda la etapa de su grupo,
+    // para que la línea temporal siga marcando las etapas aunque falte el título que las abría; se numera por posición.
+    function _espFiltrarRol(esp, rol){
+      if(rol!=='a' && rol!=='d') return {...esp, rolVista:'todo'};
+      let era = null, eraCap = '';
+      const items = esp.items.map(x=>{
+        if(x.era){ era = x.era; eraCap = x.eraCap||''; return x; }
+        return era ? {...x, era, eraCap, nota: x.nota!==undefined ? x.nota : (x.tag||'')} : x;
+      }).filter(x=>(x.rol||'').includes(rol));
+      const faceta = rol==='a' ? 'como actor' : 'como director';
+      return {...esp, items, rolVista:rol, numPosicion:true, sub:`${items.length} ${esp.listaVista==='completa' ? 'películas' : 'títulos'} · ${faceta}`};
+    }
     // Misma lista ordenada por fecha de estreno; se quitan las eras de la historia y se numera por posición
     function _espEnOrdenEstreno(esp){
       const items = esp.items.map((x,k)=>({x,k}))
@@ -1253,14 +1333,25 @@
     }
     // Todas las películas que ha dirigido (o dirigen, en el caso de los Coen), incluidas las que están por estrenar.
     // Conserva el texto y la etiqueta de la lista hecha a mano cuando el título coincide.
+    // Con esp.roles que incluya 'actor' se suman sus papeles (sin documentales, cameos sin acreditar ni apariciones como sí mismo)
+    // y cada película lleva rol: 'a' actúa, 'd' dirige, 'ad' las dos cosas.
     async function _espFilmografia(esp){
-      const listas = await Promise.all(esp.personas.map(async nombre=>{
-        const res = (await _tmdbJson(`/search/person&language=es-ES&query=${encodeURIComponent(nombre)}`)).results||[];
-        const persona = res.find(r=>r.known_for_department==='Directing') || res[0];
+      const conActor = (esp.roles||[]).includes('actor');
+      const listas = await Promise.all(esp.personas.map(async (nombre, k)=>{
+        let persona = (k===0 && esp.personaId) ? {id:esp.personaId} : null;
+        if(!persona){
+          const res = (await _tmdbJson(`/search/person&language=es-ES&query=${encodeURIComponent(nombre)}`)).results||[];
+          persona = res.find(r=>r.known_for_department==='Directing') || res[0];
+        }
         if(!persona) return [];
-        return ((await _tmdbJson(`/person/${persona.id}/movie_credits&language=es-ES`)).crew||[]).filter(c=>c.job==='Director' && !c.video);
+        const cr = await _tmdbJson(`/person/${persona.id}/movie_credits&language=es-ES`);
+        const dir = (cr.crew||[]).filter(c=>c.job==='Director' && !c.video).map(c=>({...c, _r:'d'}));
+        const act = !conActor ? [] : (cr.cast||[]).filter(c=>!c.video && !(c.genre_ids||[]).includes(99)
+          && !/^(himself|self|él mismo|narrator|narrador)\b|uncredited|sin acreditar/i.test(c.character||'')).map(c=>({...c, _r:'a'}));
+        return [...dir, ...act];
       }));
-      const vistos = new Set();
+      const vistos = new Set(), roles = {};
+      listas.flat().forEach(c=>{ roles[c.id] = (roles[c.id]||'') + c._r; });
       const creditos = listas.flat().filter(c=>!vistos.has(c.id) && vistos.add(c.id));
       // Se pide la ficha de cada una (queda en caché para los pósters) para descartar cortos (menos de 60 min)
       window._detalleIdCache = window._detalleIdCache || {};
@@ -1277,6 +1368,7 @@
         .sort((a,b)=>(a.release_date||'9999').localeCompare(b.release_date||'9999'))
         .map(d=>{
           const it = _itemDesdeTmdb(d,'movie', (!d.release_date || d.release_date>hoy) ? 'Próximamente' : '');
+          if(conActor){ const r = roles[d.id]||''; it.rol = (r.includes('a')?'a':'') + (r.includes('d')?'d':''); }
           const c = curadas.find(x=>x.tmdb_id===d.id) || curadas.find(x=>normalizarTitulo(x.t)===normalizarTitulo(it.t) && Math.abs((x.y||0)-(it.y||0))<=1);
           return c ? {...it, tag:c.tag||it.tag, p:c.p||it.p} : it;
         });
@@ -1368,12 +1460,13 @@
       try{ localStorage.setItem('especialIdsResueltos_v2', JSON.stringify(window.especialIdsResueltos)); }catch(e){}
     }
     const ESP_OCULTOS = new Set(['bond','terminator','mision-imposible','matrix','joyas-ocultas','clasicos-siempre','series-imprescindibles']);
-    const ESP_VISIBLES = new Set(['ucm','xmen']); // de los que trae la app, solo Marvel; además, las colecciones que crees tú
+    const ESP_VISIBLES = new Set(['ucm','xmen','eastwood']); // de los que trae la app, Marvel y el homenaje a Eastwood; además, las colecciones que crees tú
     const _espVisible = e => ESP_VISIBLES.has(e.id) || String(e.id).startsWith('col-');
     function renderEspecialesTiles(){
       const vistosSet = window.vistosNormSet || new Set();
       const SECCIONES = [
-        {cat:'saga',titulo:'Maratones'}
+        {cat:'saga',titulo:'Maratones'},
+        {cat:'homenaje',titulo:'Homenajes'}
       ];
       const ordenAlfabetico = arr => [...arr].sort((a,b)=>a.titulo.localeCompare(b.titulo,'es',{sensitivity:'base'}));
       const idsSet = window.idsVistosSet || new Set();
@@ -1428,7 +1521,7 @@
         const cached = localStorage.getItem(key);
         if(cached!==null) return cached==='__none__' ? null : cached;
       }catch(e){}
-      const it = especial.items && especial.items[0];
+      const it = especial.hero || (especial.items && especial.items[0]);   // hero: el título que hace de portada, si no es el primero
       let ruta = null;
       if(it){
         try{

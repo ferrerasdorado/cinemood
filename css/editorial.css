@@ -166,6 +166,15 @@
     .imp-c { background: var(--k-f6e6df); color: var(--k-9c2723); }
     .imp-i { background: var(--k-e7ede5); color: var(--k-3f5e4c); }
     .imp-o { background: var(--k-e9e9e3); color: var(--k-50554d); }
+    /* Faceta en los homenajes (actúa / dirige): con borde y sin fondo, para no confundirla con la importancia */
+    /* Especiales con acento propio (esp.acento, p. ej. el homenaje a Eastwood): su color sustituye al rojo de la app en toda la pantalla.
+       Claro: el acento oscuro (contraste 5:1 sobre el fondo). Oscuro: el color vivo, con texto oscuro dentro de los nodos clave. */
+    #p-especial.esp-tema { --acento: var(--esp-acento); --accent: var(--esp-acento); --acento-rgb: var(--esp-acento-rgb); --acento-osc: var(--esp-acento); --accent-hover: var(--esp-acento); --accent-ink: var(--esp-acento); --accent-texto: var(--esp-acento); --accent-light: var(--esp-color); --acento-claro: var(--esp-color); }
+    :root[data-theme="dark"] #p-especial.esp-tema { --acento: var(--esp-color); --accent: var(--esp-color); --acento-rgb: var(--esp-color-rgb); --acento-osc: var(--esp-color); --accent-hover: var(--esp-color); --accent-ink: var(--esp-color-soft); --accent-texto: var(--esp-color); --accent-light: var(--esp-color-soft); --acento-claro: var(--esp-color-soft); }
+    :root[data-theme="dark"] #p-especial.esp-tema .tl-node-c { color: #1d1408; }
+    #p-especial.esp-tema .imp-c { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-ink); }
+    #p-especial.esp-tema .tl-ef-dot { box-shadow: 0 0 0 3px rgba(var(--acento-rgb),0.25); }
+    .rol-badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; line-height: 1.5; color: var(--k-50554d); border: 1px solid var(--line); }
     .imp-leyenda { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: 11px; color: var(--dark-muted); }
     .imp-leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
     /* ═════════════ LÍNEA TEMPORAL DE ESPECIALES ═════════════ */

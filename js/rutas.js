@@ -44,8 +44,8 @@
         desc.innerHTML = modo==='todo'
           ? `Todo: <b>${n('c')} claves</b>, <b>${n('i')} importantes</b> y <b>${n('o')} opcionales</b>.`
           : modo==='esencial'
-          ? `Te saltas las <b>${n('o')} opcionales</b>, que se pueden ver aparte, sin perder contexto.`
-          : `La ruta mínima: solo las <b>${n('c')} imprescindibles</b> para seguir la historia principal.`;
+          ? (esp.homenaje ? `Te saltas las <b>${n('o')} opcionales</b>, que son para completistas.` : `Te saltas las <b>${n('o')} opcionales</b>, que se pueden ver aparte, sin perder contexto.`)
+          : (esp.homenaje ? `Lo esencial: las <b>${n('c')} imprescindibles</b> de su carrera.` : `La ruta mínima: solo las <b>${n('c')} imprescindibles</b> para seguir la historia principal.`);
       }
       document.querySelectorAll('#especial-lista .tl-row').forEach(r=>{
         const imp = r.dataset.imp;
@@ -83,7 +83,7 @@
           bar.innerHTML = `<div class="tl-sig-bar" style="width:100%"></div><div class="tl-sig-txt"><span class="tl-sig-k">Ruta completada · ${vistas}/${total}</span><span class="tl-sig-t">¡Lo has visto todo!</span></div>`;
         } else {
           const it = esp.items[+siguiente.dataset.idx];
-          bar.innerHTML = `<div class="tl-sig-bar" style="width:${pct}%"></div><div class="tl-sig-txt"><span class="tl-sig-k">${vistas?`Siguiente · ${vistas}/${total}`:`Empieza por aquí · 0/${total}`}${siguiente.dataset.era?` · ${siguiente.dataset.era}`:''}${tiempo&&tiempo.queda?` · quedan ~${formatoHoras(tiempo.queda)}`:''}</span><span class="tl-sig-t">${String(it.n).padStart(2,'0')} · ${it.t}</span></div><span class="tl-sig-btn" id="tl-sig-flecha">↓</span>`;
+          bar.innerHTML = `<div class="tl-sig-bar" style="width:${pct}%"></div><div class="tl-sig-txt"><span class="tl-sig-k">${vistas?`Siguiente · ${vistas}/${total}`:`Empieza por aquí · 0/${total}`}${siguiente.dataset.era?` · ${siguiente.dataset.era}`:''}${tiempo&&tiempo.queda?` · quedan ~${formatoHoras(tiempo.queda)}`:''}</span><span class="tl-sig-t">${String((esp.ordenVista==='estreno' || esp.numPosicion) ? +siguiente.dataset.idx+1 : it.n).padStart(2,'0')} · ${it.t}</span></div><span class="tl-sig-btn" id="tl-sig-flecha">↓</span>`;
         }
         bar.style.display='flex';
       }
