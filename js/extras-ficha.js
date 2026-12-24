@@ -55,15 +55,18 @@
       if(!sesionActual){ box.innerHTML = ''; return; }
       const cont = window._espContarVistos || (()=>0);
       const cols = (window.misColecciones||[]).map(col=>_espDesdeColeccion('col-'+col.id)).filter(Boolean);
-      const lista = [...ESPECIALES.filter(_espVisible), ...cols];
+      const lista = [...ESPECIALES.filter(e=>e.homenaje && _espVisible(e)), ...ESPECIALES.filter(e=>!e.homenaje && _espVisible(e)), ...cols];   // los homenajes, primero
       const tile = e => { const v = cont(e), n = e.items.length; return `<div class="especial-tile" data-esp-id="${e.id}" onclick="abrirEspecial('${e.id}')" style="--esp-c:${e.color||'var(--acento)'};--esp-bg:${e.colorBg||'#1b1d1c'}"><span class="especial-tile-emoji">${e.emoji||''}</span><div class="especial-tile-titulo">${_escHtml(e.titulo)}</div><div class="especial-tile-sub">${v ? `${v} de ${n} vistas` : `${n} títulos`}</div>${v ? `<div class="especial-progreso-bar"><div class="especial-progreso-fill" style="width:${Math.round(v/n*100)}%;background:${e.color||'#b52c29'}"></div></div>` : ''}</div>`; };
       box.innerHTML = `<div class="esp-sec-cab" style="margin:6px 0 8px"><div class="section-label" style="margin:0">Maratones y colecciones</div><button type="button" class="d-saga-link" onclick="irA('p-especiales-hub'); renderEspecialesTiles();">Ver todo ›</button></div>
         <div class="especiales-scroll">${lista.map(tile).join('')}<div class="especial-tile col-nueva-tile" onclick="abrirColOverlay('crear')"><span class="especial-tile-emoji">＋</span><div class="especial-tile-titulo">Nueva colección</div><div class="especial-tile-sub">Tu propia lista</div></div></div>`;
       _resolverImagenesHeroEspeciales();
     }
     // Inicio: tu maratón como tarjeta grande (la siguiente, el progreso, lo que te queda y cuándo acabarías)
-    function cargarMaratonInicio(){
+    // Inicio: la tarjeta del maratón que llevas y, debajo, la del homenaje (si no es ese mismo maratón)
+    function cargarMaratonInicio(){ _cargarMaratonInicio(); cargarHomenajeInicio(); }
+    function _cargarMaratonInicio(){
       const box = document.getElementById('inicio-maraton'); if(!box) return;
+      window._espMaratonInicio = null;
       if(!sesionActual){ box.innerHTML = ''; return; }
       // solo un maratón que de verdad llevas empezado (con 0 vistas no es «tu» maratón)
       const e0 = calcularEnCurso(window._espContarVistos || (()=>0)).find(x=>_espItemsRuta(x).some(_espItemVisto));
@@ -76,6 +79,7 @@
       const it = sig.it, r = _espResolver(it), total = items.length, pct = Math.round(vistas/total*100), quedan = total - vistas;
       const ruta = _espRuta(e);
       window._espMaraton = {e, it, r};
+      window._espMaratonInicio = e.id;
       const nombre = e.titulo.replace(/\s*\(.*?\)\s*/g,' ').trim();
       box.innerHTML = `<div class="mt-card" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')">
           <button type="button" class="mt-pausa" style="position:absolute;top:14px;right:14px" onclick="event.stopPropagation();maratonPausar('${e.id}')" aria-label="Pausar maratón" title="Pausar maratón"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
@@ -90,6 +94,75 @@
         </div>`;
       _maratonFondo(box, e, r);
       _maratonDatos(e, items.filter(x=>!_espItemVisto(x)), items.filter(_espItemVisto), quedan);
+    }
+    // ══ HOMENAJES: tarjeta destacada en Inicio y aviso en la ficha de cada película ══
+    // La tarjeta sale hasta que la quitas con la ×; si ese homenaje ya es tu maratón, manda la tarjeta del maratón.
+    const HOM_QUITADOS_LS = 'cm:homenajesQuitados';
+    function _homQuitados(){ try{ const a = JSON.parse(localStorage.getItem(HOM_QUITADOS_LS)||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+    function cargarHomenajeInicio(){
+      const box = document.getElementById('inicio-homenaje'); if(!box) return;
+      if(!sesionActual){ box.innerHTML = ''; return; }
+      const quitados = _homQuitados();
+      const e = ESPECIALES.find(x=>x.homenaje && _espVisible(x) && !quitados.includes(x.id) && x.id!==window._espMaratonInicio);
+      if(!e){ box.innerHTML = ''; return; }
+      const total = e.items.length, vistas = e.items.filter(_espItemVisto).length, pct = Math.round(vistas/total*100);
+      const nAct = e.items.filter(x=>(x.rol||'').includes('a')).length, nDir = e.items.filter(x=>(x.rol||'').includes('d')).length;
+      const claves = e.items.filter(x=>x.imp==='c').length;
+      box.innerHTML = `<div class="mt-card hom-card" style="--esp-c:${e.color||'var(--acento)'}" onclick="abrirEspecial('${e.id}')">
+          <button type="button" class="mt-pausa hom-quitar" style="position:absolute;top:14px;right:14px" onclick="event.stopPropagation();homenajeQuitar('${e.id}')" aria-label="Quitar de Inicio" title="Quitar de Inicio"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <div class="mt-in">
+            <div class="mt-k">Homenaje</div>
+            <div class="mt-t">${_escHtml(e.titulo)}</div>
+            <div class="hom-sub">${total} títulos: ${nAct} como actor y ${nDir} como director, por etapas de su carrera.</div>
+            ${vistas ? `<div class="mt-barra"><i style="width:${pct}%"></i></div><div class="mt-cuenta"><span>Has visto <b>${vistas}</b> de ${total}</span><b>${pct} %</b></div>` : ''}
+            <div class="mt-b"><button type="button" class="noche-btn principal" onclick="event.stopPropagation();abrirEspecial('${e.id}')">Ver el homenaje</button>${claves ? `<button type="button" class="noche-btn" onclick="event.stopPropagation();homenajeSoloClaves('${e.id}')">Las ${claves} claves</button>` : ''}</div>
+          </div>
+        </div>`;
+      _maratonFondo(box, e, e.hero ? {id:e.hero.tmdb_id, tipo:e.hero.tipo} : null);
+    }
+    function homenajeQuitar(id){
+      const a = _homQuitados(); if(!a.includes(id)) a.push(id);
+      try{ localStorage.setItem(HOM_QUITADOS_LS, JSON.stringify(a)); }catch(e){}
+      cargarHomenajeInicio();
+      _avisoDeshacer('Homenaje quitado de Inicio', ()=>{
+        try{ localStorage.setItem(HOM_QUITADOS_LS, JSON.stringify(_homQuitados().filter(x=>x!==id))); }catch(e){}
+        cargarHomenajeInicio();
+      });
+    }
+    // Abre el homenaje con la ruta «Solo claves» y todas las facetas
+    function homenajeSoloClaves(id){
+      try{ const o = JSON.parse(localStorage.getItem('cm:espRuta')||'{}')||{}; o[id] = 'clave'; localStorage.setItem('cm:espRuta', JSON.stringify(o)); }catch(e){}
+      try{ const m = _espVistaLeer(); m[id] = {...(m[id]||{}), rol:'todo', lista:'seleccion'}; localStorage.setItem(ESP_VISTA_LS, JSON.stringify(m)); }catch(e){}
+      abrirEspecial(id);
+    }
+    // Ficha: «Forma parte del homenaje a…», que abre la lista justo en esa película
+    function _homenajesDe(id, tipo){
+      const res = [];
+      ESPECIALES.filter(e=>e.homenaje && _espVisible(e)).forEach(e=>{
+        const k = e.items.findIndex(it=>it.tipo===tipo && (it.tmdb_id===id || ((window.especialIdsResueltos||{})[_claveIdResuelto(it)]||{}).id===id));
+        if(k>=0) res.push({e, it:e.items[k], pos:k+1});
+      });
+      return res;
+    }
+    function _pintarHomenajeFicha(d, tipo, p){
+      const el = document.getElementById('d-homenaje'); if(!el) return;
+      const h = (d && peliculaActual===p) ? _homenajesDe(d.id, tipo)[0] : null;
+      if(!h){ el.style.display = 'none'; el.innerHTML = ''; return; }
+      el.style.setProperty('--hom-c', h.e.color||'var(--acento)');
+      el.style.setProperty('--hom-rgb', h.e.colorRgb||'181,44,41');
+      el.innerHTML = `<span class="hom-k">Homenaje</span><span class="hom-t">${_escHtml(h.e.titulo)} · ${h.pos} de ${h.e.items.length}</span><span class="hom-f" aria-hidden="true">›</span>`;
+      el.setAttribute('aria-label', `Forma parte del homenaje a ${h.e.titulo}: título ${h.pos} de ${h.e.items.length}. Abrir el homenaje en esta película`);
+      el.onclick = ()=>abrirHomenajeEn(h.e.id, h.it.n);
+      el.style.display = '';
+    }
+    async function abrirHomenajeEn(id, n){
+      await abrirEspecial(id);
+      // si la faceta elegida (actor / director) deja fuera esta película, se vuelve a «Todo»
+      if(window.especialActual && !window.especialActual.items.some(x=>x.n===n)){
+        try{ const m = _espVistaLeer(); m[id] = {...(m[id]||{}), rol:'todo'}; localStorage.setItem(ESP_VISTA_LS, JSON.stringify(m)); }catch(e){}
+        await abrirEspecial(id);
+      }
+      setTimeout(()=>saltarATituloTimeline(n), 350);
     }
     function _espResolver(it){ return it.tmdb_id ? {id:it.tmdb_id, tipo:it.tipo} : (window.especialIdsResueltos||{})[_claveIdResuelto(it)] || null; }
     async function _maratonFondo(box, e, r){

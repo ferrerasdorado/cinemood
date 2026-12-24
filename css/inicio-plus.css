@@ -40,9 +40,15 @@
 .mt-card::before{ content:''; position:absolute; inset:0; z-index:-1;
   background:linear-gradient(to bottom, rgba(9,9,11,.15) 0%, rgba(9,9,11,.55) 42%, rgba(9,9,11,.95) 100%); }
 .mt-in{ padding:18px 18px 16px; }
+/* Homenaje en Inicio: misma tarjeta que el maratón, con su resumen y la × para quitarla */
+.hom-sub{ font:600 13.5px/1.4 var(--ui); color:rgba(255,255,255,.9); margin:-4px 0 12px; max-width:34ch; }
+.hom-card .mt-barra{ margin-top:2px; }
+.mt-card .hom-quitar svg{ fill:none !important; stroke:#fff !important; stroke-width:2.2; stroke-linecap:round; }
 .mt-k{ font:800 11px var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--esp-c,var(--acento)); filter:brightness(1.4); }
 .mt-t{ font:800 25px/1.1 'Cabinet Grotesk', var(--ui); letter-spacing:-.02em; margin:6px 0 10px; text-wrap:balance; }
 .mt-barra{ height:4px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; }
+/* El modo TV (css/modo-tele.css) usa también .mt-barra para su cabecera: dentro de la tarjeta se anula lo suyo */
+.mt-card .mt-barra{ position:static; display:block; padding:0; gap:0; z-index:auto; height:4px; background:rgba(255,255,255,.18); }
 .mt-barra i{ display:block; height:100%; border-radius:3px; background:var(--esp-c,var(--acento)); }
 .mt-cuenta{ display:flex; justify-content:space-between; gap:10px; font:700 12.5px var(--ui); color:rgba(255,255,255,.88); margin-top:7px; }
 .mt-cuenta b{ color:#fff; }

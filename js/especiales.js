@@ -1465,8 +1465,8 @@
     function renderEspecialesTiles(){
       const vistosSet = window.vistosNormSet || new Set();
       const SECCIONES = [
-        {cat:'saga',titulo:'Maratones'},
-        {cat:'homenaje',titulo:'Homenajes'}
+        {cat:'homenaje',titulo:'Homenajes'},
+        {cat:'saga',titulo:'Maratones'}
       ];
       const ordenAlfabetico = arr => [...arr].sort((a,b)=>a.titulo.localeCompare(b.titulo,'es',{sensitivity:'base'}));
       const idsSet = window.idsVistosSet || new Set();

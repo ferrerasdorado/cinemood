@@ -867,6 +867,7 @@
         }
         _cargarColeccion(d,tipo);
         _pintarEstadoSerie(d, tipo, p);
+        _pintarHomenajeFicha(d, tipo, p);
         if(tipo==='movie'){ _pintarMontajes(p); _pintarVersiones(p); }
         _cargarLogoOficial(id,tipo);
         _pintarBSO(d);

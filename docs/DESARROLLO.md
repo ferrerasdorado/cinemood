@@ -145,6 +145,18 @@ Cada título puede llevar:
 - `hero` elige el título cuya imagen hace de fondo de la tarjeta.
 - Los textos de la leyenda y de la ruta cambian a «muy recomendable», «para completistas» y «lo esencial de su carrera».
 
+**Cómo se llega a un homenaje** (`js/extras-ficha.js`):
+
+- **Inicio**: tarjeta destacada (`cargarHomenajeInicio`, en `#inicio-homenaje`), con la imagen de `hero`, lo que llevas
+  visto y los botones «Ver el homenaje» y «Las N claves» (abre con la ruta «Solo claves»). La × la quita de Inicio
+  (`cm:homenajesQuitados`, con «Deshacer»). Si ese homenaje ya es tu maratón, solo sale la tarjeta del maratón.
+- **Ficha**: bajo el título, «Homenaje · Clint Eastwood · 36 de 62» (`_pintarHomenajeFicha`, botón `#d-homenaje`), que
+  abre la lista en esa película; si la faceta elegida la deja fuera, vuelve a «Todo».
+- **Orden**: los homenajes van primero en la fila de Mi lista y en la pantalla Especiales.
+
+El modo TV (`css/modo-tele.css`) usa también la clase `.mt-barra`; dentro de las tarjetas de Inicio se anula
+(`.mt-card .mt-barra` en `css/inicio-plus.css`), porque si no la barra de progreso salía gruesa y gris.
+
 El de **Clint Eastwood** (`EASTWOOD`) tiene 62 títulos en orden de estreno, por etapas de su carrera: 46 como actor,
 40 como director y 12 claves. Los ids de TMDB salen de Wikidata (propiedad P4947); «Rawhide» se resuelve al abrir la
 lista. Para añadir otro homenaje basta con otra lista con `rol` en cada título y su ficha con `homenaje:true`.
