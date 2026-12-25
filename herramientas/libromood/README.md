@@ -8,4 +8,4 @@ Cada traducción requiere conexión para validar el permiso. El servicio local r
 
 El progreso se calcula por bloques de texto. La revisión estructural no detecta todas las omisiones lingüísticas. No hay memoria automática de personajes, OCR, sincronización NAS ni servicio remoto para el iPhone. Se rechazan archivos cifrados o con recursos ofuscados y EPUB mayores de 100 MB. Ejecuta python3 test_traducir.py para probar con datos sintéticos.
 
-La búsqueda inglesa requiere la versión de libros-addon de esta rama. Solo consulta al pulsar el botón y muestra enlaces de metadatos de Anna’s Archive. Su HTML puede cambiar o requerir JavaScript. No presupone disponibilidad ni descarga un archivo. No se han integrado otras fuentes internacionales nuevas.
+No hay nuevas fuentes inglesas activas. La traducción parte de un EPUB guardado o seleccionado localmente.
