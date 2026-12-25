@@ -37,9 +37,13 @@
       // ── Geometría ──
       const S = {lat: INICIO.lat, lon: INICIO.lon, r: INICIO.r, yo: null, sel: null, lista: null, titulo: null, quiere: null, nombre: ''};
       let C = null;   // centro en radianes y escala de la vista actual
+      // el centro de la vista va en la parte del mapa que deja libre la lista (abajo en el móvil, a la derecha en grande)
+      const ancha = () => W >= 900;
+      const fyObjetivo = () => ancha() ? .5 : EL && EL.raiz.classList.contains('rd-plegada') ? .47 : .40;
       function vista(){
-        const la = S.lat * RAD, lo = S.lon * RAD;
-        C = {la, lo, cla: Math.cos(la), sla: Math.sin(la), esc: (Math.min(W, H * .62) / 2) / (S.r / RT), cx: W / 2, cy: H * .40};
+        const la = S.lat * RAD, lo = S.lon * RAD, wl = ancha() ? W - 432 : W;
+        if(S.fy == null) S.fy = fyObjetivo();
+        C = {la, lo, cla: Math.cos(la), sla: Math.sin(la), esc: (Math.min(wl, H * .62) / 2) / (S.r / RT), cx: wl / 2, cy: H * S.fy};
       }
       // distancia angular (rad) y rumbo desde el centro
       function proy(la, lo, cla, sla){
@@ -64,6 +68,62 @@
       const dist = (o, d) => o.c === 1 && d < 5 ? 'estás aquí' : fmtKm(d);   // a una ciudad en la que ya estás no se le pone distancia
       const fmtKm = d => d < 1 ? `a ${Math.max(50, Math.round(d * 1000 / 50) * 50)} m` : d < 10 ? `a ${d.toFixed(1).replace('.', ',')} km` : `a ${XP.miles(Math.round(d))} km`;
       const centro = () => ({la: S.lat * RAD, lo: S.lon * RAD});
+
+      // ── Mapa de fondo: teselas oscuras de Esri (base con calles y, encima, capa de nombres) ──
+      // Cada tesela se coloca por sus tres esquinas en la proyección del radar, así encaja aunque no sea Mercator.
+      const TES = new Map(), TES_LADO = 256;
+      const TES_CAPAS = ['World_Dark_Gray_Base', 'World_Dark_Gray_Reference'], TES_ZMAX = 16;
+      const tesUrl = (c, z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${TES_CAPAS[c]}/MapServer/tile/${z}/${y}/${x}`;
+      function tesela(c, z, x, y, pedir){
+        const k = c + '/' + z + '/' + x + '/' + y; let t = TES.get(k);
+        if(t){ TES.delete(k); TES.set(k, t); return t; }   // la más usada pasa al final: se borran antes las viejas
+        if(!pedir) return null;
+        if(TES.size > 600){ let n = TES.size - 460; for(const kk of TES.keys()){ TES.delete(kk); if(--n <= 0) break; } }
+        const img = new Image(); t = {img, ok: false};
+        img.decoding = 'async'; img.onload = () => { t.ok = true; sucio = true; }; img.src = tesUrl(c, z, x, y);
+        TES.set(k, t); return t;
+      }
+      const yLat = (y, n) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n)));
+      const latY = (la, n) => (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n;
+      function pintarTeselas(alfa){
+        const z = Math.max(2, Math.min(TES_ZMAX, Math.round(Math.log2((C.esc / RT) * 40075 * Math.cos(C.la) / TES_LADO))));
+        const n = 2 ** z;
+        // lo que cabe en pantalla: se recorre un círculo que la abarca
+        const dMax = Math.min(Math.PI * .45, Math.hypot(Math.max(C.cx, W - C.cx), Math.max(C.cy, H - C.cy)) / C.esc);
+        let la0 = C.la, la1 = C.la, dl0 = 0, dl1 = 0;
+        for(let k = 0; k < 24; k++){
+          const [la, lo] = destino(C.la, C.lo, dMax, k * Math.PI / 12);
+          let dl = lo - C.lo; dl = ((dl + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+          la0 = Math.min(la0, la); la1 = Math.max(la1, la); dl0 = Math.min(dl0, dl); dl1 = Math.max(dl1, dl);
+        }
+        const lim = 85.05 * RAD; la0 = Math.max(-lim, la0); la1 = Math.min(lim, la1);
+        const x0 = Math.floor((C.lo + dl0 + Math.PI) / (2 * Math.PI) * n), x1 = Math.floor((C.lo + dl1 + Math.PI) / (2 * Math.PI) * n);
+        const y0 = Math.max(0, Math.floor(latY(la1, n))), y1 = Math.min(n - 1, Math.floor(latY(la0, n)));
+        if((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return false;
+        const P = (y, x) => { const la = yLat(y, n), lo = x / n * 2 * Math.PI - Math.PI; return proy(la, lo, Math.cos(la), Math.sin(la)); };
+        // las teselas grandes (vista lejana) se parten en trozos para que sigan la curva de la proyección sin dejar rendijas
+        const m = z <= 5 ? 6 : z <= 7 ? 4 : z <= 10 ? 2 : 1, L = TES_LADO / m;
+        ctx.save(); ctx.globalAlpha = alfa; ctx.imageSmoothingQuality = 'high';
+        for(let c = 0; c < TES_CAPAS.length; c++) for(let y = y0; y <= y1; y++) for(let xx = x0; xx <= x1; xx++){
+          const x = ((xx % n) + n) % n;
+          // si la tesela aún no ha llegado, se estira la de un nivel más alejado que ya esté
+          let t = tesela(c, z, x, y, true), img = null, sx = 0, sy = 0, sl = 0;
+          if(t.ok){ img = t.img; sl = img.naturalWidth; }
+          else for(let dz = 1; dz <= 5 && z - dz >= 0; dz++){
+            const a = tesela(c, z - dz, x >> dz, y >> dz, false); if(!a || !a.ok) continue;
+            const m = 1 << dz; sl = a.img.naturalWidth / m; sx = (x - ((x >> dz) << dz)) * sl; sy = (y - ((y >> dz) << dz)) * sl; img = a.img; break;
+          }
+          if(!img) continue;
+          const q = sl / m;
+          for(let i = 0; i < m; i++) for(let j = 0; j < m; j++){
+            const p0 = P(y + i / m, xx + j / m), p1 = P(y + i / m, xx + (j + 1) / m), p2 = P(y + (i + 1) / m, xx + j / m); if(!p0 || !p1 || !p2) continue;
+            ctx.setTransform(DPR * (p1[0] - p0[0]) / L, DPR * (p1[1] - p0[1]) / L, DPR * (p2[0] - p0[0]) / L, DPR * (p2[1] - p0[1]) / L, DPR * p0[0], DPR * p0[1]);
+            ctx.drawImage(img, sx + j * q, sy + i * q, q, q, 0, 0, L * 1.012 + .6, L * 1.012 + .6);   // un pelo más grande: sin rayas entre trozos
+          }
+        }
+        ctx.restore(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        return true;
+      }
 
       // ── Pantalla ──
       let EL = null, ctx = null, W = 0, H = 0, DPR = 1, montado = false, raf = 0, sucio = true, PUNTOS = [], ultimoT = 0;
@@ -93,10 +153,13 @@
           ctx.fillStyle = '#0e1220'; ctx.beginPath(); ctx.arc(C.cx, C.cy, rMax, 0, 7); ctx.fill();
           ctx.strokeStyle = 'rgba(120,150,220,.25)'; ctx.lineWidth = 1; ctx.stroke();
         }
+        // mapa de verdad de cerca; de lejos se va apagando y quedan los continentes
+        const aTes = S.r <= 350 ? 1 : S.r >= 1100 ? 0 : 1 - (S.r - 350) / 750;
+        const hayTes = aTes > 0 && pintarTeselas(aTes);
         // continentes: contornos de Natural Earth 110m. De cerca no se pintan, porque a esa escala la costa
         // simplificada se desvía varios km y pondría el mar donde no está.
         if(S.r > 150){
-          const a = Math.min(1, (S.r - 150) / 250);
+          const a = Math.min(1, (S.r - 150) / 250) * (hayTes ? 1 - aTes * .8 : 1);
           ctx.fillStyle = `rgba(96,116,168,${.2 * a})`; ctx.strokeStyle = `rgba(150,170,225,${.38 * a})`; ctx.lineWidth = 1; ctx.lineJoin = 'round';
           for(const r of COSTA){
             const pts = []; let entero = true, dentro = false;
@@ -124,9 +187,10 @@
         for(const a of ANILLOS){
           const rr = a / RT * C.esc;
           if(rr < 34 || rr > Math.max(W, H) * .9 || a / RT > Math.PI * .98) continue;
-          ctx.strokeStyle = 'rgba(140,170,255,.13)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(140,170,255,.2)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(C.cx, C.cy, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-          ctx.fillStyle = 'rgba(170,190,255,.45)'; ctx.fillText(a < 1 ? `${a * 1000} m` : `${XP.miles(a)} km`, C.cx, C.cy - rr - 2);
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,12,18,.7)'; ctx.strokeText(a < 1 ? `${a * 1000} m` : `${XP.miles(a)} km`, C.cx, C.cy - rr - 2);
+          ctx.fillStyle = 'rgba(170,190,255,.7)'; ctx.fillText(a < 1 ? `${a * 1000} m` : `${XP.miles(a)} km`, C.cx, C.cy - rr - 2);
         }
         // lugares
         PUNTOS = [];
@@ -178,14 +242,20 @@
             ctx.fillStyle = '#5aa0ff'; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
           }
         }
+        if(hayTes){
+          const lt = ancha() ? H : Math.min(H, EL.lista.offsetTop || H);
+          ctx.font = '500 9.5px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+          ctx.fillStyle = `rgba(200,205,220,${.55 * aTes})`; ctx.fillText('Mapa © Esri', 8, lt - 6);
+        }
         EL.lienzo.setAttribute('aria-label', `Mapa de rodajes alrededor de ${S.nombre || 'este punto'}: ${PUNTOS.length} lugares a la vista`);
       }
       function bucle(){
         cancelAnimationFrame(raf);
         const paso = t => {
           if(!activa()) return;
+          const fy = fyObjetivo(); if(S.fy != null && Math.abs(S.fy - fy) > .001){ S.fy += (fy - S.fy) * (XP.reduceMov ? 1 : .2); sucio = true; }
           if(S.vuelo){ const v = S.vuelo, k = Math.min(1, (t - v.t0) / v.dur), e = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
-            S.lat = v.la0 + (v.la1 - v.la0) * e; S.lon = v.lo0 + v.dlo * e; S.r = Math.exp(Math.log(v.r0) + (Math.log(v.r1) - Math.log(v.r0)) * e); sucio = true; if(k >= 1){ S.vuelo = null; S.lon = ((S.lon + 540) % 360) - 180; } }
+            S.lat = v.la0 + (v.la1 - v.la0) * e; S.lon = v.lo0 + v.dlo * e; S.r = Math.exp(Math.log(v.r0) + (Math.log(v.r1) - Math.log(v.r0)) * e); sucio = true; if(k >= 1){ S.vuelo = null; S.lon = ((S.lon + 540) % 360) - 180; programarLista(); } }
           else if(Math.abs(S.vx || 0) > .02 || Math.abs(S.vy || 0) > .02){ mover(S.vx, S.vy); S.vx *= .9; S.vy *= .9; }
           if(sucio || (S.yo && !XP.reduceMov && t - ultimoT > 33)){ dibujar(t); sucio = false; ultimoT = t; }
           raf = requestAnimationFrame(paso);
@@ -221,13 +291,18 @@
           if(e.button) return;
           punteros.set(e.pointerId, [e.clientX, e.clientY]); try{ c.setPointerCapture(e.pointerId); }catch(er){}
           S.vuelo = null; S.vx = S.vy = 0;
-          if(punteros.size === 2){ const [a, b] = [...punteros.values()]; pellizco = {d: Math.hypot(a[0]-b[0], a[1]-b[1]), r: S.r}; ab = null; return; }
+          if(punteros.size === 2){ const [a, b] = [...punteros.values()]; pellizco = {d: Math.hypot(a[0]-b[0], a[1]-b[1]), mx: (a[0]+b[0])/2, my: (a[1]+b[1])/2}; ab = null; return; }
           ab = {x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mov: false, t: performance.now()};
         });
         c.addEventListener('pointermove', e => {
           if(!punteros.has(e.pointerId)) return;
           punteros.set(e.pointerId, [e.clientX, e.clientY]);
-          if(pellizco && punteros.size === 2){ const [a, b] = [...punteros.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); S.r = Math.max(MIN_R, Math.min(MAX_R, pellizco.r * pellizco.d / Math.max(20, d))); sucio = true; programarLista(); return; }
+          if(pellizco && punteros.size === 2){
+            // el mapa sigue a los dos dedos: se desplaza con su punto medio y crece hacia él
+            const [a, b] = [...punteros.values()], d = Math.max(20, Math.hypot(a[0]-b[0], a[1]-b[1])), mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2, r = c.getBoundingClientRect();
+            mover(mx - pellizco.mx, my - pellizco.my); zoom(pellizco.d / d, mx - r.left, my - r.top);
+            pellizco.d = d; pellizco.mx = mx; pellizco.my = my; return;
+          }
           if(!ab) return;
           const dx = e.clientX - ab.lx, dy = e.clientY - ab.ly; ab.lx = e.clientX; ab.ly = e.clientY;
           if(Math.hypot(e.clientX - ab.x, e.clientY - ab.y) > 6) ab.mov = true;
@@ -240,7 +315,15 @@
           if(!a.mov && e.type === 'pointerup'){ const r = c.getBoundingClientRect(); tocar(e.clientX - r.left, e.clientY - r.top); }
         };
         c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
-        c.addEventListener('wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); zoom(Math.exp(e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+        // rueda del ratón = acercar; dos dedos en el trackpad = mover; pellizco en el trackpad (llega con ctrl) = acercar
+        c.addEventListener('wheel', e => {
+          e.preventDefault(); S.vuelo = null; S.vx = S.vy = 0;
+          const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+          const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1, dx = e.deltaX * k, dy = e.deltaY * k;
+          if(e.ctrlKey) zoom(Math.exp(Math.max(-.5, Math.min(.5, dy * .012))), px, py);
+          else if(e.deltaMode || (!dx && Math.abs(dy) >= 50)) zoom(Math.exp(Math.max(-.45, Math.min(.45, dy * .0025))), px, py);
+          else mover(-dx, -dy);
+        }, {passive: false});
         c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(); zoom(.5, e.clientX - r.left, e.clientY - r.top); });
         EL.raiz.addEventListener('keydown', e => {
           if(e.target.closest('input')) return;
@@ -252,6 +335,14 @@
           else ok = false;
           if(ok) e.preventDefault();
         });
+        let asa = null;
+        const plegar = v => { EL.raiz.classList.toggle('rd-plegada', v); const b = EL.lista.querySelector('.rd-l-cab'); if(b) b.setAttribute('aria-expanded', String(!v)); };
+        EL.lista.addEventListener('pointerdown', e => { asa = !ancha() && (e.target === EL.lista || e.target.closest('.rd-l-cab')) ? e.clientY : null; });
+        EL.lista.addEventListener('pointerup', e => {
+          if(asa == null) return; const dy = e.clientY - asa; asa = null;
+          if(Math.abs(dy) > 24) plegar(dy > 0); else plegar(!EL.raiz.classList.contains('rd-plegada'));
+        });
+        EL.lista.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rd-l-cab')){ e.preventDefault(); plegar(!EL.raiz.classList.contains('rd-plegada')); } });
         EL.lista.addEventListener('click', e => {
           const t = e.target.closest('[data-tit]');
           if(t){ e.stopPropagation(); const o = TIT[+t.dataset.tit]; const v = XP.infoYa(o.tipo, o.id) || {}; XP.ficha(o.id, o.tipo, v.t || o.t, v.p, o.y); return; }
@@ -313,10 +404,10 @@
         const quien = cerca ? 'Cerca de ti' : aqui ? `Alrededor de ${aqui}` : 'Lo más rodado de lo que ves';
         EL.titulo.textContent = quien;
         if(!l.length){
-          EL.lista.innerHTML = `<div class="rd-l-cab"><b>${XP.esc(quien)}</b></div><p class="rd-nada">No tenemos rodajes en esta zona. Aléjate o busca otra ciudad.</p>`;
+          EL.lista.innerHTML = `<div class="rd-l-cab" role="button" tabindex="0" aria-expanded="${!EL.raiz.classList.contains('rd-plegada')}"><b>${XP.esc(quien)}</b></div><p class="rd-nada">No tenemos rodajes en esta zona. Aléjate o busca otra ciudad.</p>`;
           return;
         }
-        EL.lista.innerHTML = `<div class="rd-l-cab"><b>${XP.esc(quien)}</b><span>${l.length === 40 ? (cerca ? 'Los 40 más cercanos' : 'Los 40 con más rodajes') : `${l.length} ${l.length === 1 ? 'lugar' : 'lugares'}`}</span></div>
+        EL.lista.innerHTML = `<div class="rd-l-cab" role="button" tabindex="0" aria-expanded="${!EL.raiz.classList.contains('rd-plegada')}"><b>${XP.esc(quien)}</b><span>${l.length === 40 ? (cerca ? 'Los 40 más cercanos' : 'Los 40 con más rodajes') : `${l.length} ${l.length === 1 ? 'lugar' : 'lugares'}`}</span></div>
           <div class="rd-cartas">${l.map(([o, d]) => {
             const sub = o.c === 0 ? (o.tipo ? o.tipo[0].toUpperCase() + o.tipo.slice(1) : CLASE[0]) : CLASE[o.c];
             return `<button type="button" class="rd-lug rd-c${o.c}" data-lug="${o.i}">
@@ -328,7 +419,7 @@
         pedirPosters(l.slice(0, 8).flatMap(([o]) => o.tit.slice(0, 4)));
       }
       function elegir(o, volar){
-        S.sel = o; sucio = true; EL.titulo.textContent = o.n;
+        S.sel = o; sucio = true; EL.titulo.textContent = o.n; EL.raiz.classList.remove('rd-plegada');
         if(volar){ const r = o.c === 0 ? Math.min(S.r, 3) : o.c === 1 ? Math.min(Math.max(S.r, 15), 60) : Math.max(S.r, 150); volarA(o.lat, o.lon, r); }
         const d = km(S.yo || centro(), o), desdeYo = !!S.yo;
         const sub = o.c === 0 ? (o.tipo ? o.tipo[0].toUpperCase() + o.tipo.slice(1) : CLASE[0]) : CLASE[o.c];
@@ -360,7 +451,7 @@
       }
       // dónde se rodó un título: solo sus lugares, encuadrados
       function verTitulo(t, sinVolar){
-        S.titulo = t; S.sel = null; EL.raiz.classList.add('rd-modo-tit'); sucio = true; EL.titulo.textContent = 'Dónde se rodó';
+        S.titulo = t; S.sel = null; EL.raiz.classList.remove('rd-plegada'); EL.raiz.classList.add('rd-modo-tit'); sucio = true; EL.titulo.textContent = 'Dónde se rodó';
         const ls = t.lug.map(i => LUG[i]);
         if(ls.length && !sinVolar){
           // centro y radio que los abarcan
@@ -482,5 +573,5 @@
           el.style.display = '';
         }), 700);
       };
-      window._rodajes = {S, get LUG(){ return LUG; }, get TIT(){ return TIT; }, km, fmtKm, proy: (la, lo) => (vista(), proy(la * RAD, lo * RAD, Math.cos(la * RAD), Math.sin(la * RAD))), destino, mover, zoom, elegir: i => elegir(LUG[i], true), verTitulo: i => verTitulo(TIT[i]), cercanos, dibujar: t => dibujar(t || 0)};
+      window._rodajes = {S, get LUG(){ return LUG; }, get TIT(){ return TIT; }, km, fmtKm, proy: (la, lo) => (vista(), proy(la * RAD, lo * RAD, Math.cos(la * RAD), Math.sin(la * RAD))), destino, mover, zoom, zoomSuave: f => volarA(S.lat, S.lon, S.r * f, 320), elegir: i => elegir(LUG[i], true), verTitulo: i => verTitulo(TIT[i]), cercanos, dibujar: t => dibujar(t || 0)};
     })();
