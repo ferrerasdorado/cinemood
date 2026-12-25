@@ -11,6 +11,8 @@
     Object.assign(_CASA_PINTA, {'p-libros':()=>_libPintar(), 'p-libros-ya':()=>_libYa(), 'p-libros-explora':()=>_libExplora(), 'p-libros-mios':()=>libMiosPintar()});
     function abrirLibroMood(){ _casa = 'libro'; irA('p-libros'); _libPintar(); }
 
+    // La portada: las listas de ventas de Apple Books España, una fila por género
+    const LIB_PORTADA = [['Policíaca y suspense','detective and mystery stories'],['Gratis en Apple Books','gratis',true],['Novela','literary fiction'],['Romántica','romance'],['Fantasía','fantasy'],['Ciencia ficción','science fiction'],['Histórica','historical fiction'],['Clásicos','classics'],['Terror','horror'],['Biografías','biography'],['Infantil','juvenile fiction']];
     const LIB_ANIMOS = [
       {k:'enganchar', n:'Engancharme', s:'Suspense', g:'thrillers', c:'#ff5a52', i:'<path d="M13 3L5 13.500h6L10 21l8.500-11h-6z"/>'},
       {k:'enamorar', n:'Enamorarme', s:'Romance', g:'romance', c:'#ff7ab8', i:_AUI.corazon},
@@ -587,21 +589,19 @@
       if(!d.childElementCount) d.innerHTML = _dialHtml('lib-dial','libro');
       document.getElementById('lib-dial-sal').textContent = _saludo()+'. Elige y llévatelo.';
       if(!c.childElementCount){
-        c.innerHTML = `<div id="lib-mios"></div><div class="desc-fila">${auFilaCab('¿Qué te apetece leer?')}<div class="animos">${LIB_ANIMOS.map(m=>_animo(m,'libAnimo')).join('')}</div></div>
-          <div id="lib-top"></div><div id="lib-leidos"></div><div id="lib-poesia"></div><div id="lib-teatro"></div>
-          <p class="au-pie">Libros de <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a>, <a href="https://es.wikisource.org" target="_blank" rel="noopener">Wikisource</a> e <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>. Fichas y portadas de <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> y Apple Books.</p>`;
-        _libFila(document.getElementById('lib-leidos'), 'Los más vendidos', 'leidos', {}, false, "libTema('','Los más vendidos')");
-        auPerezosa(document.getElementById('lib-poesia'), el=>_libFila(el, 'Poesía', 'tema', {genre:'poetry'}, false, "libTema('poetry','Poesía')"));
-        auPerezosa(document.getElementById('lib-teatro'), el=>_libFila(el, 'Cuentos', 'tema', {genre:'short stories'}, false, "libTema('short stories','Cuentos')"));
+        c.innerHTML = `<div id="lib-mios"></div><div id="lib-top"></div><div class="desc-fila">${auFilaCab('¿Qué te apetece leer?')}<div class="animos">${LIB_ANIMOS.map(m=>_animo(m,'libAnimo')).join('')}</div></div>
+          ${LIB_PORTADA.map((_,k)=>`<div id="lib-f${k}"></div>`).join('')}
+          <p class="au-pie">Listas de <a href="https://books.apple.com/es" target="_blank" rel="noopener">Apple Books</a> España.</p>`;
+        LIB_PORTADA.forEach(([n,g,rank],k)=>{ const el = document.getElementById('lib-f'+k), fila = el=>_libFila(el, n, g==='gratis' ? 'gratis' : 'tema', g==='gratis' ? {} : {genre:g}, rank, `libTema('${g}','${n}')`); k<2 ? fila(el) : auPerezosa(el, fila); });
       }
       libDescargas().then(l=>{ l.forEach(x=>{ if(!_libReg.has(x.libro.id)) _libReg.set(x.libro.id, x.libro); _libPintarB(x.libro.id); }); _libPintarMios(); });
       if(d.dataset.k===_hoyISO()) return; d.dataset.k = _hoyISO();
       try{
-        const {l} = await libCatalogo('libres'); if(!l.length) throw new Error('vacio');
+        const {l} = await libCatalogo('leidos'); if(!l.length) throw new Error('vacio');
         // El dial cambia cada día; el Top, no
-        const R = _azarDia('libros'), q = l.map((x,i)=>[x, i*.6+R()*14]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,14);
+        const R = _azarDia('libros'), q = l.slice(0,40).map((x,i)=>[x, i*.6+R()*14]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,14);
         auDial(d, q, {i:0, arte:x=>libArte(x,'disco'), centro:x=>_libInfo(x), toca:x=>libroAbrir(x.id)});
-        document.getElementById('lib-top').innerHTML = `<div class="desc-fila">${auFilaCab('Los más descargados', '', "casaIr('ya')")}<div class="desc-scroll rank">${l.slice(0,10).map((x,k)=>`<div class="rank-c"><i aria-hidden="true">${k+1}</i>${libCard(x)}</div>`).join('')}</div></div>`;
+        document.getElementById('lib-top').innerHTML = `<div class="desc-fila">${auFilaCab('Los más vendidos', '', "libTema('','Los más vendidos')")}<div class="desc-scroll rank">${l.slice(0,10).map((x,k)=>`<div class="rank-c"><i aria-hidden="true">${k+1}</i>${libCard(x)}</div>`).join('')}</div></div>`;
       }catch(e){ d.dataset.k = ''; document.getElementById('lib-dial-info').innerHTML = _auFallo(e, '_libPintar()'); }
     }
     function _libInfo(x){
@@ -622,7 +622,7 @@
     async function libTema(g, n){
       const t = ++_ltN; if(!document.getElementById('p-libros-lista').classList.contains('activa')) irA('p-libros-lista'); document.getElementById('ll-tit').textContent = n;
       const c = document.getElementById('ll-lista'); c.querySelectorAll('.au-rejilla').forEach(auMasFin); c.innerHTML = `<div class="au-rejilla" id="ll-r">${_libHuecos(9)}</div>`;
-      try{ await _libRejilla(document.getElementById('ll-r'), g ? 'tema' : 'leidos', g ? {genre:g} : {}, ()=>t===_ltN); }catch(x){ if(t===_ltN) c.innerHTML = _auFallo(x, `libTema('${g}','${n}')`); }
+      try{ await _libRejilla(document.getElementById('ll-r'), g==='gratis' ? 'gratis' : g ? 'tema' : 'leidos', g && g!=='gratis' ? {genre:g} : {}, ()=>t===_ltN); }catch(x){ if(t===_ltN) c.innerHTML = _auFallo(x, `libTema('${g}','${n}')`); }
     }
     function libAnimo(k){ const m = LIB_ANIMOS.find(x=>x.k===k); libTema(m.g, m.n); }
     let _expLib = null;

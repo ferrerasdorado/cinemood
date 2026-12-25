@@ -32,6 +32,7 @@ export const MANIFEST = {
   catalogs: [
     { type: "libro", id: "libres", name: "Para descargar ya", extra: [{ name: "skip" }] },
     { type: "libro", id: "leidos", name: "Los más vendidos", extra: [{ name: "skip" }] },
+    { type: "libro", id: "gratis", name: "Gratis en Apple Books", extra: [{ name: "skip" }] },
     { type: "libro", id: "tema", name: "Por tema", extra: [{ name: "genre", isRequired: true }, { name: "skip" }] },
     { type: "libro", id: "buscar", name: "Buscar", extra: [{ name: "search", isRequired: true }, { name: "skip" }] },
   ],
@@ -136,13 +137,13 @@ export function enEspanol(titulo: string, desc = ""): boolean {
 async function buscarAp(q: string): Promise<(Libro & { orden: number })[]> {
   return (await itunes("search", { term: q, media: "ebook", limit: "150" })).filter((x) => x.trackId && x.trackName).map((x, orden) => ({ x, orden, es: enEspanol(x.trackName, x.description) })).sort((a, b) => +b.es - +a.es).map(({ x, orden }) => ({ orden, id: "ap:" + x.trackId, type: "libro" as const, name: x.trackName, autor: x.artistName || "", poster: portadaAp(x.artworkUrl100) }));
 }
-const topAp = (genero = "") => conCache("top:" + genero, 6 * 3600e3, async (): Promise<Libro[]> => {
+const topAp = (genero = "", lista = "toppaidebooks") => conCache(`top:${lista}:${genero}`, 6 * 3600e3, async (): Promise<Libro[]> => {
   type E = { id: { attributes: Record<string, string> }; "im:name": { label: string }; "im:artist"?: { label: string }; "im:image"?: { label: string }[] };
-  const e = (await json(`https://itunes.apple.com/es/rss/toppaidebooks/limit=100${genero ? "/genre=" + genero : ""}/json`, 8000)).feed?.entry || [];
+  const e = (await json(`https://itunes.apple.com/es/rss/${lista}/limit=100${genero ? "/genre=" + genero : ""}/json`, 8000)).feed?.entry || [];
   return ([e].flat() as E[]).map((x) => ({ id: "ap:" + x.id.attributes["im:id"], type: "libro" as const, name: x["im:name"].label, autor: x["im:artist"]?.label || "", poster: portadaAp(x["im:image"]?.slice(-1)[0]?.label) })).filter((x) => !EN_INGLES.test(x.name));
 });
 // Cada tema: la lista de ventas de Apple si la hay; si no, se busca por su nombre
-const GENERO: Record<string, string> = { fiction: "9031", "detective and mystery stories": "9032", thrillers: "9032", romance: "9003", biography: "9008", history: "9015", science: "9019", humor: "9012", "juvenile fiction": "9010", fantasy: "10044", "science fiction": "10063", horror: "10048", "historical fiction": "10047", poetry: "poesía completa", drama: "teatro completo", "short stories": "cuentos completos", philosophy: "10091", "adventure and adventurers": "10039" };
+const GENERO: Record<string, string> = { fiction: "9031", "detective and mystery stories": "9032", thrillers: "9032", romance: "9003", biography: "9008", history: "9015", science: "9019", humor: "9012", "juvenile fiction": "9010", fantasy: "10044", "science fiction": "10063", horror: "10048", "historical fiction": "10047", poetry: "poesía completa", drama: "teatro completo", "short stories": "cuentos completos", philosophy: "10091", "adventure and adventurers": "10039", classics: "10042", "literary fiction": "10049" };
 // Temas en los que la materia genérica de Open Library no sirve: «short stories» la llevan 1984 o Los juegos del hambre,
 // «poetry», Moby Dick y «drama», 1984. Para esos se usan las materias precisas de la Biblioteca del Congreso, alternadas con lo de Apple.
 // «fuera»: manuales para aprender español, estudios y ediciones en inglés, que no son libros para leer en castellano.
@@ -164,15 +165,15 @@ const TEMA_OL: Record<string, { q: string; fuera: RegExp }> = {
 // Uno de cada: las obras completas de Apple y los clásicos de Open Library, sin que unos entierren a los otros
 const alternos = (a: Libro[], b: Libro[]) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean) as Libro[];
 async function porTema(g: string, salto: number): Promise<Libro[]> {
-  const preciso = TEMA_OL[g];
+  const preciso = TEMA_OL[g], a = GENERO[g] || "";
+  // Con lista de ventas de Apple, solo esa: lo genérico de Open Library mete libros de otro tema
+  if (/^\d+$/.test(a)) return salto ? [] : topAp(a);
   const ol = buscarOL(preciso ? preciso.q : `language:spa subject:"${g}"`, "readinglog", salto).then((l) => (preciso ? l.filter((x) => !preciso.fuera.test(x.name)) : l));
   if (salto) return ol;
-  const a = GENERO[g] || "", r = await Promise.allSettled([/^\d+$/.test(a) ? topAp(a) : a ? buscarAp(a) : Promise.resolve([]), ol]);
+  const r = await Promise.allSettled([a ? buscarAp(a) : Promise.resolve([]), ol]);
   if (r.every((x) => x.status === "rejected")) throw new Error("catalogo");
   const [ap, ol2] = r.map((x) => (x.status === "fulfilled" ? x.value : [] as Libro[]));
-  if (preciso) return sinRepetir(alternos(ap, ol2));
-  // Las listas de ventas van delante; lo buscado por palabras, detrás de Open Library
-  return sinRepetir(/^\d+$/.test(a) ? [...ap, ...ol2] : [...ol2, ...ap]);
+  return sinRepetir(preciso ? alternos(ap, ol2) : [...ol2, ...ap]);
 }
 
 // Un libro, una vez: Open Library repite obra por cada edición mal enlazada
@@ -566,7 +567,8 @@ export async function addon(ruta: string): Promise<Resp> {
       }
       let l: Libro[];
       if (id === "libres") l = await libres(salto);
-      else if (id === "leidos") l = await salto ? await buscarOL("language:spa subject:fiction", "readinglog", salto - PAGINA) : await topAp();
+      else if (id === "leidos") l = salto ? [] : await topAp();
+      else if (id === "gratis") l = salto ? [] : await topAp("", "topfreeebooks");
       else if (id === "tema" && /^[a-z ]{3,40}$/.test(g)) l = await conCache(`t:${g}:${salto}`, 12 * 3600e3, () => porTema(g, salto));
       else if (id === "buscar" && q.length > 1) l = await conCache(`q:${llano(q)}:${salto}`, 3600e3, () => buscar(q, salto));
       else return mal("Parámetros no válidos.");
