@@ -613,28 +613,6 @@
     }
     let _lqT = 0, _lqN = 0;
     function libBuscar(q){
-      const ext=document.getElementById('lx-global');
-      ext.replaceChildren();ext.hidden=q.trim().length<2;
-      if(!ext.hidden){
-        const btn=document.createElement('button'), panel=document.createElement('div');
-        btn.type='button';btn.className='fte-chip';btn.textContent='Buscar EPUB en inglés · Anna’s Archive';
-        panel.className='au-ops';panel.setAttribute('aria-live','polite');
-        ext.append(btn,panel);
-        btn.onclick=async()=>{
-          btn.disabled=true;panel.textContent='Consultando el catálogo…';
-          try{
-            const r=await _libJson('/catalog/libro/ingles/search='+encodeURIComponent(q.trim().slice(0,100))+'.json');
-            if(!Array.isArray(r.items))throw Error();
-            panel.textContent=r.items.length?'Fichas externas · Descarga sin verificar':'Sin coincidencias en inglés.';
-            for(const item of r.items){
-              if(!/^[a-f0-9]{32}$/i.test(item.id))continue;
-              const a=document.createElement('a');a.className='au-op';a.rel='noopener noreferrer';a.target='_blank';
-              a.href='https://annasarchive.io/md5/'+item.id;a.textContent=item.title+' ↗';panel.append(a);
-            }
-          }catch{panel.textContent='No se ha podido consultar el catálogo. Vuelve a intentarlo más tarde.'}
-          finally{btn.disabled=false}
-        };
-      }
       clearTimeout(_lqT); q = q.trim(); const res = document.getElementById('lx-res'), resto = document.getElementById('lx-resto'), n = ++_lqN; res.querySelectorAll('.au-rejilla').forEach(auMasFin);
       if(q.length<2){ res.innerHTML = ''; resto.hidden = false; return; }
       _lqT = setTimeout(async ()=>{ resto.hidden = true; res.innerHTML = `<div class="au-rejilla" id="lx-r">${_libHuecos(9)}</div>`; try{ await _libRejilla(document.getElementById('lx-r'), 'buscar', {search:q}, ()=>n===_lqN); }catch(e){ if(n===_lqN) res.innerHTML = `<p class="au-vacio">${auError(e)}</p>`; } }, 450);
