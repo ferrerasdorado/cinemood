@@ -1,18 +1,11 @@
-# Traducir un EPUB en el Mac
+# LibroMood · Traductor local con autorización de perfil
 
-Requiere Ollama en Aplicaciones, TranslateGemma 12B y Python 3.10 o posterior. El lanzador descarga el modelo si falta. No se usa una cuenta ni una API de pago.
+La versión 2 requiere el cliente web de esta rama en cinemood.es, el permiso de un solo uso de Supabase y Ollama con translategemma:12b en el mismo Mac. Al cambiar desde la primera versión, cierra el servicio antiguo con Ctrl+C antes de abrir LibroMood.command. El lanzador se puede ejecutar con zsh si la copia descargada no tiene permiso de ejecución. Requiere Python 3.10+.
 
-1. Abre LibroMood.command desde Finder. Si has clonado el repositorio y el archivo no tiene permisos de ejecución, ejecuta `zsh LibroMood.command` dentro de esta carpeta.
-2. En la ventana del navegador, elige un EPUB en inglés que puedas traducir y pulsa **Traducir y descargar**. El proceso se realiza en el Mac. Deja abiertas las ventanas, con la tapa levantada.
-3. Guarda la copia con el sufijo -ES.epub y ábrela en Libros. El archivo original se conserva.
-4. Pulsa Ctrl+C en la ventana del lanzador para cerrar el servicio de traducción.
+Abre la ficha con uno de los dos perfiles autorizados. Pulsa **Traducir en este Mac**. Selecciona un EPUB sin cifrar que puedas traducir o usa el que ya esté descargado en ese perfil. El glosario admite hasta 40 pares de términos. Mantén abierta la ficha, el lanzador y la ventana de traducción. La copia terminada se guarda con el sufijo -ES.epub.
 
-La web se sirve en http://127.0.0.1:8765 y usa Ollama en el puerto local 11434. Desde la ficha en cinemood.es, el botón de traducción de esta rama permite pasar una copia guardada en el mismo navegador. En otros dominios o si el navegador bloquea la comunicación entre ventanas, selecciona el archivo manualmente.
+Cada traducción requiere conexión para validar el permiso. El servicio local recibe una autorización de 45 segundos, canjeable una sola vez. No recibe la sesión de CineMood. Los perfiles de la misma cuenta comparten identidad de Supabase. El selector no equivale a una autenticación independiente ni impide cambiar a otro perfil disponible. El texto se traduce en el Mac. Los fragmentos parciales quedan en ~/.libromood por perfil y libro hasta terminar. Para reanudar, selecciona el mismo archivo y glosario. Pausar o cancelar espera al final del bloque en curso.
 
-## Límites de esta versión
+El progreso se calcula por bloques de texto. La revisión estructural no detecta todas las omisiones lingüísticas. No hay memoria automática de personajes, OCR, sincronización NAS ni servicio remoto para el iPhone. Se rechazan archivos cifrados o con recursos ofuscados y EPUB mayores de 100 MB. Ejecuta python3 test_traducir.py para probar con datos sintéticos.
 
-- Las siete opciones de búsqueda son enlaces externos. Internet Archive recibe la consulta directamente. Las otras seis abren DuckDuckGo. El idioma y la disponibilidad de los resultados externos no están verificados.
-- Solo admite EPUB con texto XML válido, hasta 100 MB comprimidos, sin cifrado ni fuentes ofuscadas. No incluye OCR ni conversión de PDF. El lector debe admitir el formato del original.
-- Traducción por fragmentos de texto. Las etiquetas intercaladas pueden cortar una frase y afectar a la concordancia. Revisa nombres propios, diálogos y notas. No se traducen imágenes ni se actualizan todos los metadatos editoriales.
-- Si se interrumpe, vuelve a seleccionar el mismo archivo. Las traducciones parciales se guardan en texto plano en ~/.libromood hasta completar el libro. No hay sincronización con el NAS ni servicio para el iPhone.
-- Ejecuta `python3 test_traducir.py` para probar la reconstrucción de un archivo sintético, la reanudación y el rechazo de cifrado sin descargar modelos.
+La búsqueda inglesa requiere la versión de libros-addon de esta rama. Solo consulta al pulsar el botón y muestra enlaces de metadatos de Anna’s Archive. Su HTML puede cambiar o requerir JavaScript. No presupone disponibilidad ni descarga un archivo. No se han integrado otras fuentes internacionales nuevas.
