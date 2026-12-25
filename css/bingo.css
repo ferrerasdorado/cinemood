@@ -1,0 +1,91 @@
+/* CineMood · BingoMood (se apoya en fiesta.css: colores, botones, sala y pantallas del móvil) */
+.marca b{ color:#F5B83D; }
+.m-entrar{ background:#F5B83D; color:#0A0A0C; }
+.movil{ max-width:560px; margin:0 auto; }
+.m-top{ min-height:32px; }
+.b-cuenta{ font:900 1.05rem/1 var(--tit); font-variant-numeric:tabular-nums; padding:6px 10px; border-radius:999px; background:var(--s2); }
+.b-ronda{ font:800 .85rem/1 var(--ui); color:var(--mute); padding:6px 9px; border:1px solid var(--line); border-radius:999px; font-variant-numeric:tabular-nums; }
+.b-ronda::before{ content:'#'; opacity:.6; }
+.b-salir{ width:32px; height:32px; border-radius:50%; border:1px solid var(--line); color:var(--mute); font-size:.9rem; flex:none; }
+.b-tit{ display:flex; justify-content:space-between; color:var(--mute); font:800 .82rem/1 var(--ui); letter-spacing:.08em; text-transform:uppercase; margin-top:4px; }
+.b-tit span{ letter-spacing:0; }
+.m-crear .seg{ flex-wrap:nowrap; }
+.b-chip.on{ background:color-mix(in srgb, var(--t) 22%, var(--s1)); border-color:var(--t); color:var(--ink); }
+.b-espera{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; }
+.b-ajustes-ver{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.b-ajustes-ver span{ padding:8px 14px; border-radius:999px; background:var(--s2); font-weight:800; }
+.b-espera .m-jugs{ justify-content:center; }
+
+/* ronda */
+.m-reloj.poco i{ background:var(--mal); }
+.b-pista{ flex:none; display:flex; justify-content:center; align-items:center; min-height:0; }
+.b-pista:empty{ display:none; }
+.b-pista .m-video{ width:100%; max-width:calc(30dvh * 16 / 9); aspect-ratio:16/9; }
+.b-foto{ width:100%; max-height:30dvh; object-fit:cover; aspect-ratio:16/9; border-radius:12px; }
+.b-musica{ height:min(18dvh, 120px); width:100%; display:grid; place-items:center; border-radius:14px; background:var(--s1); }
+.b-musica .h-musica{ height:70%; gap:5px; }
+.b-musica .h-musica i{ width:8px; }
+.b-pista .m-texto{ padding:14px 12px; border-radius:14px; background:var(--s1); width:100%; font-size:1.25rem; }
+.b-pista .m-texto.largo{ font-size:1rem; }
+.b-info{ flex:none; }
+.b-estado{ display:flex; justify-content:space-between; align-items:center; color:var(--mute); font-weight:800; font-size:.95rem; }
+.b-estado b{ color:var(--ok); }
+.b-estado span{ font-variant-numeric:tabular-nums; }
+.b-sol{ display:flex; gap:12px; align-items:center; padding:10px; border-radius:14px; background:var(--s1); animation:entra .35s cubic-bezier(.2,.9,.3,1.2); }
+.b-sol img{ width:58px; aspect-ratio:2/3; object-fit:cover; border-radius:8px; flex:none; }
+.b-sol-d{ min-width:0; display:flex; flex-direction:column; gap:4px; }
+.b-sol-t{ font:900 1.15rem/1.15 var(--tit); }
+.b-sol-s{ color:var(--mute); font-weight:700; font-size:.9rem; }
+.b-mio{ font-weight:800; font-size:.92rem; color:var(--mute); }
+.b-mio.ok{ color:var(--ok); } .b-mio.mal{ color:var(--mal); }
+.b-canto{ margin-top:10px; text-align:center; padding:12px; border-radius:14px; background:linear-gradient(90deg, #F5B83D, #FF9F43); color:#0A0A0C; font:900 1.5rem/1 var(--tit); letter-spacing:-.01em; animation:canto .6s cubic-bezier(.2,.9,.3,1.4); }
+.b-canto.bingo{ background:linear-gradient(90deg, #E5484D, #A66BFF); color:#fff; font-size:1.9rem; }
+@keyframes canto{ 0%{ transform:scale(.6); opacity:0; } 100%{ transform:none; opacity:1; } }
+@keyframes entra{ from{ transform:translateY(8px); opacity:0; } to{ transform:none; opacity:1; } }
+
+/* cartón */
+.b-zona{ flex:1 1 0; min-height:150px; display:flex; align-items:flex-start; justify-content:center; container-type:size; }
+.b-carton{ --gap:clamp(3px, calc(24px / var(--n)), 7px); display:grid; grid-template-columns:repeat(var(--n), 1fr); grid-template-rows:repeat(var(--n), 1fr); gap:var(--gap); width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); }
+.b-celda{ --t:#888; position:relative; display:grid; place-items:center; min-width:0; min-height:0; border-radius:clamp(5px, calc(48px / var(--n)), 12px); background:color-mix(in srgb, var(--t) 16%, var(--s1)); border:1px solid color-mix(in srgb, var(--t) 40%, transparent); color:var(--ink); overflow:hidden; transition:transform .12s, opacity .2s, background .2s; }
+.b-celda span{ padding:2px; font:800 clamp(.5rem, calc(4.2rem / var(--n)), 1rem)/1.05 var(--ui); text-align:center; overflow-wrap:anywhere; hyphens:auto; }
+.t7 .b-celda span, .t8 .b-celda span{ font-weight:700; letter-spacing:-.02em; }
+.b-celda.puede{ background:color-mix(in srgb, var(--t) 30%, var(--s1)); border-color:var(--t); }
+.b-celda.puede:active{ transform:scale(.94); }
+.b-celda.no{ opacity:.28; }
+.b-celda.marcada{ background:var(--yo); border-color:var(--yo); color:#0A0A0C; }
+.b-celda.marcada span{ opacity:.55; }
+.b-celda.marcada::after{ content:''; position:absolute; inset:26%; background:#0A0A0C; opacity:.7; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+.b-celda.enviada{ outline:3px solid var(--ink); outline-offset:1px; opacity:1; }
+.b-celda.acierto{ animation:marca .5s cubic-bezier(.2,.9,.3,1.5); }
+.b-celda.fallo{ outline:3px solid var(--mal); outline-offset:1px; opacity:1; }
+@keyframes marca{ 0%{ transform:scale(.6); } 100%{ transform:none; } }
+
+/* hoja de la pregunta */
+.b-velo{ position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:20; animation:velo .2s; }
+.b-hoja{ position:fixed; left:0; right:0; bottom:0; z-index:21; max-width:560px; margin:0 auto; padding:16px 16px max(18px, env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; background:var(--s1); border-top:1px solid var(--line); display:flex; flex-direction:column; gap:14px; max-height:82dvh; overflow:auto; animation:sube .28s cubic-bezier(.2,.9,.3,1); }
+@keyframes sube{ from{ transform:translateY(100%); } to{ transform:none; } }
+@keyframes velo{ from{ opacity:0; } }
+.b-hoja-c{ display:flex; align-items:center; justify-content:space-between; }
+.b-hoja-cat{ padding:7px 12px; border-radius:999px; background:color-mix(in srgb, var(--t) 25%, var(--s2)); border:1px solid var(--t); font-weight:800; font-size:.9rem; }
+.b-cerrar{ width:34px; height:34px; border-radius:50%; background:var(--s2); color:var(--mute); }
+.b-hoja-p{ font:900 1.35rem/1.2 var(--tit); letter-spacing:-.01em; }
+.b-ops{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.b-ops.n2{ grid-template-columns:1fr 1fr; }
+.b-ops .m-op{ min-height:76px; justify-content:center; text-align:center; padding:12px; border-radius:16px; }
+.b-ops .m-op span{ font-size:1.05rem; }
+.b-anio{ display:flex; flex-direction:column; gap:14px; }
+.b-anio .m-anio-n{ font-size:4rem; }
+.b-anio input[type=range]{ width:100%; accent-color:#F5B83D; height:32px; }
+.b-texto{ display:flex; flex-direction:column; gap:12px; }
+
+/* fin */
+.b-fin{ flex:1; display:flex; flex-direction:column; align-items:center; gap:20px; padding:10px 0 90px; text-align:center; }
+.b-gana{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+.b-gana > .ava + .ava{ margin-top:-10px; }
+.b-tabla{ list-style:none; width:100%; display:flex; flex-direction:column; gap:8px; }
+.b-tabla li{ display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; background:var(--s1); font-weight:800; text-align:left; }
+.b-tabla li.yo{ outline:2px solid var(--ink); }
+.b-tabla b{ width:22px; color:var(--mute); font-variant-numeric:tabular-nums; }
+.b-tabla .nom{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.b-tabla em{ font-style:normal; font-size:.78rem; padding:4px 8px; border-radius:999px; background:#F5B83D; color:#0A0A0C; }
+.b-tabla .pts{ font-variant-numeric:tabular-nums; color:var(--mute); }
