@@ -353,7 +353,7 @@
       h.querySelector('a').href=url;
       h.querySelector('button.cta-sec').onclick=()=>libImportar(x.id);
     }
-    function libImportar(id){
+    function libImportar(id,desdeZ=false){
       const x=_libReg.get(id), perfil=_lsPerfil('');
       if(!x || _libBajando.has(id)) return;
       const input=document.createElement('input');
@@ -366,10 +366,12 @@
           if(perfil!==_lsPerfil('') || _libBajando.has(id)) return;
           if(_libBajados.has(id) && !await _confirmar('¿Sustituir la copia guardada de «'+x.n+'» por el archivo seleccionado?',{aceptar:'Sustituir'})) return;
           if(perfil!==_lsPerfil('') || _libBajando.has(id)) return;
+          if(desdeZ)x.n=archivo.name.replace(/\.epub$/i,'').trim().slice(0,160)||x.n;
           _fhCerrar('lib-externo');
           const est={corte:new AbortController(),fase:'Guardando EPUB',recibido};
           _libBajando.set(id,est); _libPintarB(id);
           await _libBajar(x,{fuente:'Archivos',formato:'EPUB',idioma:''},est);
+          if(desdeZ&&perfil===_lsPerfil('')&&_libBajados.has(id))libroAbrir(id);
         }catch{ _aviso('Selecciona un EPUB válido de hasta 100 MB.',true); }
       };
       input.click();
@@ -798,6 +800,14 @@ function libZBuscar(area,query){
       btn.disabled=false;
       const link=document.createElement('a');link.href=libZUrl(term);link.className='au-op';
       link.target='_blank';link.rel='noopener noreferrer';link.textContent='Buscar en Z-Library ↗';panel.append(link);
+      const imp=document.createElement('button');
+      imp.type='button';imp.className='au-op';imp.textContent='Importar EPUB desde Archivos';
+      imp.onclick=()=>{
+        const id='zl:local-'+crypto.randomUUID();
+        _libApuntar([{id,n:term,a:'',l:'',y:0}]);
+        libImportar(id,true);
+      };
+      panel.append(imp);
     }
   };
 }
