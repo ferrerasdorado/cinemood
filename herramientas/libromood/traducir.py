@@ -302,6 +302,8 @@ class Handler(BaseHTTPRequestHandler):
             lock.release()
 
 if __name__=='__main__':
+    import cola_nas
+    cola_nas.start(convert,lock)
     with ThreadingHTTPServer((HOST,PORT),Handler) as server:
         print(ORIGIN)
         print('Abre la ficha en LibroMood con tu perfil autorizado.')
