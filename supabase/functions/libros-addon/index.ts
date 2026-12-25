@@ -492,6 +492,48 @@ export function librosTPB(rows:unknown){
   }
   return [...found.values()].slice(0,25);
 }
+
+const ZL = "https://z-lib.sk";
+export function fichasZLibrary(html:string) {
+  const items = new Map<string,{id:string;titulo:string;autor:string;idioma:string;url:string}>();
+  let cards=0, parsed=0;
+  for (const match of html.matchAll(/<z-bookcard\b([^>]{0,8000})>([\s\S]{0,32000}?)<\/z-bookcard\s*>/gi)) {
+    cards++;
+    const attr=(name:string)=>sinEnt(new RegExp('\\s'+name+'\\s*=\\s*["\\x27]([^"\\x27]*)["\\x27]','i').exec(match[1])?.[1]||'').trim();
+    const slot=(name:string)=>sinHtml(new RegExp('<([a-z0-9-]+)\\b[^>]*\\bslot=["\\x27]'+name+'["\\x27][^>]*>([\\s\\S]*?)<\\/\\1>','i').exec(match[2])?.[2]||'');
+    const href=attr('href');
+    if(!href||href.length>1200)continue;
+    let u:URL;
+    try{u=new URL(href,ZL)}catch{continue}
+    const id=/^\/book\/(\d{1,15})\/[a-z0-9]+(?:\/[^/]+)?\/?$/i.exec(u.pathname)?.[1];
+    if(!id||u.origin!==ZL||u.username||u.password)continue;
+    const titulo=(slot('title')||attr('title')).slice(0,200);
+    if(!titulo||!attr('extension'))continue;
+    parsed++;
+    if(attr('extension').toLowerCase()!=='epub')continue;
+    const lang=attr('language');
+    if(lang&&!/^(en|eng|english|inglés)(?:\b|$)/i.test(lang))continue;
+    items.set(id,{id:'zl:'+id,titulo,autor:(slot('author')||attr('author')).slice(0,120),idioma:lang?'Inglés':'Idioma sin confirmar',url:ZL+u.pathname});
+    if(items.size===25)break;
+  }
+  if(!parsed&&(cards||!/no (?:books|results) (?:were )?found|nothing found/i.test(html)))throw Error('catalog');
+  return [...items.values()];
+}
+async function consultarZLibrary(q:string){
+  const u=ZL+'/s/'+encodeURIComponent(q)+'?languages%5B%5D=english&extensions%5B%5D=epub';
+  const r=await fetch(u,{redirect:'manual',signal:AbortSignal.timeout(8500),headers:UA});
+  if(!r.ok||!r.body||!r.headers.get('content-type')?.includes('text/html'))throw Error('unavailable');
+  const reader=r.body.getReader(), decoder=new TextDecoder();
+  let html='',bytes=0;
+  for(;;){
+    const {value,done}=await reader.read();if(done)break;
+    bytes+=value.length;
+    if(bytes>4000000){await reader.cancel();throw Error('large')}
+    html+=decoder.decode(value,{stream:true});
+  }
+  return fichasZLibrary(html+decoder.decode());
+}
+
 async function internacional(q:string){
   const sources=['LibGen','The Pirate Bay'];
   const r=await Promise.allSettled([
@@ -512,6 +554,12 @@ export async function addon(ruta: string): Promise<Resp> {
   try {
     if (m[1] === "catalog") {
       const salto = Math.min(5000, Math.max(0, Number(extra.get("skip")) || 0)), q = (extra.get("search") || "").trim().slice(0, 120), g = extra.get("genre") || "";
+      if(id==="zlibrary" && q.length>1 && !/^\.+$/.test(q)){
+        try {
+          const items=await conCache('zlibrary:'+q,300000,()=>consultarZLibrary(q));
+          return {estado:200,cuerpo:{items},cache:300};
+        }catch{return {estado:200,cuerpo:{items:[],unavailable:true},cache:0}}
+      }
       if(id==="internacional" && q.length>1){
         const result=await internacional(q);
         return {estado:200,cuerpo:result,cache:result.fallos.length?0:300};
