@@ -613,7 +613,28 @@
     }
     let _lqT = 0, _lqN = 0;
     function libBuscar(q){
-      libInternacional(q);
+      const ext=document.getElementById('lx-global');
+      ext.replaceChildren();ext.hidden=q.trim().length<2;
+      if(!ext.hidden){
+        const btn=document.createElement('button'), panel=document.createElement('div');
+        btn.type='button';btn.className='fte-chip';btn.textContent='Buscar EPUB en inglés · Anna’s Archive';
+        panel.className='au-ops';panel.setAttribute('aria-live','polite');
+        ext.append(btn,panel);
+        btn.onclick=async()=>{
+          btn.disabled=true;panel.textContent='Consultando el catálogo…';
+          try{
+            const r=await _libJson('/catalog/libro/ingles/search='+encodeURIComponent(q.trim().slice(0,100))+'.json');
+            if(!Array.isArray(r.items))throw Error();
+            panel.textContent=r.items.length?'Fichas externas · Descarga sin verificar':'Sin coincidencias en inglés.';
+            for(const item of r.items){
+              if(!/^[a-f0-9]{32}$/i.test(item.id))continue;
+              const a=document.createElement('a');a.className='au-op';a.rel='noopener noreferrer';a.target='_blank';
+              a.href='https://annasarchive.io/md5/'+item.id;a.textContent=item.title+' ↗';panel.append(a);
+            }
+          }catch{panel.textContent='No se ha podido consultar el catálogo. Vuelve a intentarlo más tarde.'}
+          finally{btn.disabled=false}
+        };
+      }
       clearTimeout(_lqT); q = q.trim(); const res = document.getElementById('lx-res'), resto = document.getElementById('lx-resto'), n = ++_lqN; res.querySelectorAll('.au-rejilla').forEach(auMasFin);
       if(q.length<2){ res.innerHTML = ''; resto.hidden = false; return; }
       _lqT = setTimeout(async ()=>{ resto.hidden = true; res.innerHTML = `<div class="au-rejilla" id="lx-r">${_libHuecos(9)}</div>`; try{ await _libRejilla(document.getElementById('lx-r'), 'buscar', {search:q}, ()=>n===_lqN); }catch(e){ if(n===_lqN) res.innerHTML = `<p class="au-vacio">${auError(e)}</p>`; } }, 450);
@@ -624,7 +645,7 @@
     async function libroAbrir(id){
       const x = _libReg.get(id); if(!x) return; const n = ++_lfN, i = _escHtml(id), s = libEstado(id), c = document.getElementById('lf-cuerpo'); irA('p-libro'); scrollTo(0,0);
       c.innerHTML = `<div class="pa-cab lib-cab">${x.l ? `<img class="au-hero-f" src="${_escHtml(x.l)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${libArte(x,'media')}<div><h2>${_escHtml(x.n)}</h2><p>${_escHtml(x.a)}</p><small id="lf-dato">${x.y>0 ? x.y : ''}</small></div></div>
-        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div><details class="lib-nota"><summary>Traducir EPUB al castellano</summary><p>En el Mac con el traductor local activo. Si no hay un EPUB guardado, podrás elegirlo en la siguiente ventana.</p><button class="cta-btn cta-sec" type="button" onclick="libTraducirMac('${i}')">Traducir en este Mac</button></details><p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p><div id="lf-avance" data-lib-id="${i}" class="lib-nota" hidden><span role="status"></span><progress aria-label="Progreso de la descarga" max="100" style="display:block;width:100%;accent-color:#3ecf8e;margin-top:8px"></progress><div class="pa-acc" style="margin-top:10px"><a class="cta-btn" hidden rel="noopener noreferrer" target="_blank">Descargar EPUB</a><button type="button" hidden class="cta-btn cta-sec" onclick="libImportar('${i}')">Importar desde Archivos</button></div></div>
+        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div>${libPuedeTraducir()?`<details class="lib-nota"><summary>Traducir EPUB al castellano</summary><p>En el Mac con el traductor local activo. Si no hay un EPUB guardado, podrás elegirlo en la siguiente ventana.</p><button class="cta-btn cta-sec" type="button" onclick="libTraducirMac('${i}')">Traducir en este Mac</button></details>`:''}<p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p><div id="lf-avance" data-lib-id="${i}" class="lib-nota" hidden><span role="status"></span><progress aria-label="Progreso de la descarga" max="100" style="display:block;width:100%;accent-color:#3ecf8e;margin-top:8px"></progress><div class="pa-acc" style="margin-top:10px"><a class="cta-btn" hidden rel="noopener noreferrer" target="_blank">Descargar EPUB</a><button type="button" hidden class="cta-btn cta-sec" onclick="libImportar('${i}')">Importar desde Archivos</button></div></div>
         <div class="au-chips lib-est" role="group" aria-label="Mis libros">${LIB_ESTADOS.map(([k,t])=>`<button type="button" class="noche-chip${s===k ? ' activo' : ''}" data-lib-e="${i}" data-e="${k}" aria-pressed="${s===k}" onclick="libMarcar('${i}','${k}')">${t}</button>`).join('')}</div>
         <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><section id="lf-adaptaciones" hidden></section><div id="lf-mas"></div>`;
       _libPintarB(id);
@@ -643,56 +664,37 @@
       if(x.a && x.a!=='Anónimo') libCatalogo('buscar', {search:x.a}).then(({l})=>{ if(!ok()) return; const k = _pN(x.a).split(' ').slice(-1)[0], v = new Set([_pN(x.n)]), r = l.filter(y=>y.id!==id && _pN(y.a).includes(k) && !_pN(y.n).startsWith(_pN(x.n)) && !v.has(_pN(y.n)) && v.add(_pN(y.n))); if(r.length>1) document.getElementById('lf-mas').innerHTML = `<div class="desc-fila">${auFilaCab('Más de '+x.a)}<div class="desc-scroll">${r.map(libCard).join('')}</div></div>`; }).catch(()=>{});
     }
 
-// Catálogos externos. La consulta solo sale del dispositivo al pulsar el enlace.
-function libInternacional(query){
-  const box=document.getElementById('lx-global');
-  if(!box) return;
-  const q=query.trim().slice(0,160);
-  box.hidden=q.length<2;
-  box.replaceChildren();
-  if(box.hidden) return;
-  const title=document.createElement('summary');
-  title.className='au-h';
-  title.textContent='Buscar en inglés · 7 fuentes externas';
-  const list=document.createElement('div');
-  list.className='au-ops';
-  const search=term=>'https://duckduckgo.com/?q='+encodeURIComponent(term+' '+q);
-  for(const [name,url] of [
-    ['Internet Archive','https://archive.org/search?query='+encodeURIComponent('mediatype:texts AND language:eng AND format:EPUB AND ('+q.replace(/[^\p{L}\p{N} ]/gu,' ')+')')],
-    ['ManyBooks',search('site:manybooks.net')],
-    ['Smashwords',search('site:smashwords.com')],
-    ['Anna’s Archive',search('"Anna’s Archive" ebook')],
-    ['Z-Library',search('"Z-Library" ebook')],
-    ['Library Genesis',search('"Library Genesis" ebook')],
-    ['The Pirate Bay',search('"The Pirate Bay" ebook')]
-  ]){
-    const a=document.createElement('a');
-    a.className='au-op'; a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
-    a.textContent=name;
-    const label=document.createElement('small');
-    label.textContent=(name==='Internet Archive'?'Catálogo en inglés':'Búsqueda web')+' ↗';
-    a.append(label); list.append(a);
-  }
-  const note=document.createElement('p');
-  note.className='lib-nota';
-  note.textContent='Resultados externos sin verificar. Comprueba el idioma y los permisos de cada edición. No introduzcas credenciales en sitios desconocidos.';
-  box.append(title,note,list);
+function libPuedeTraducir(){
+  return sesionActual?.user?.id==='ad47446f-0c28-475f-8b74-362b908bec24' &&
+    ['774056ea-3002-425d-86bf-f07f07ca7824','b0f417cd-c7ea-46d4-9a63-85b3a9ba7697'].includes(perfilActivo);
 }
 function libTraducirMac(id){
-  const d=_libBajados.get(id), origin='http://127.0.0.1:8765';
-  if(!d?.blob || d.formato!=='EPUB'){
-    _aviso('Selecciona el EPUB en la ventana del traductor local.');
-    window.open(origin,'_blank','noopener,noreferrer'); return;
-  }
-  if(!confirm('¿Enviar este EPUB al traductor local de este Mac? Debes tener permiso para traducirlo.')) return;
+  if(!libPuedeTraducir()) return;
+  const perfil=perfilActivo, origin='http://127.0.0.1:8765';
   const w=window.open(origin,'_blank');
   if(!w) return _aviso('Permite abrir la ventana del traductor.');
-  const stop=()=>window.removeEventListener('message',ready);
-  function ready(e){
-    if(e.origin!==origin || e.source!==w || e.data!=='libromood-ready') return;
-    stop(); clearTimeout(timer);
-    w.postMessage({epub:d.blob,name:d.nombre},origin);
+  const valid=()=>libPuedeTraducir()&&perfilActivo===perfil;
+  function stop(){
+    clearInterval(check);window.removeEventListener('message',receive);
+    window.removeEventListener('pagehide',stop);
+    if(!w.closed) w.postMessage({type:'lm-close'},origin);
   }
-  const timer=setTimeout(()=>{stop();_aviso('Inicia el traductor local en el Mac o selecciona el EPUB manualmente.')},10000);
-  window.addEventListener('message',ready);
+  async function receive(e){
+    if(e.origin!==origin||e.source!==w)return;
+    if(!valid())return stop();
+    if(e.data==='libromood-ready'){
+      const d=_libBajados.get(id);
+      const book=d?.formato==='EPUB'&&d.de===_lsPerfil('')?d:null;
+      w.postMessage({type:'lm-book',epub:book?.blob,name:book?.nombre},origin);
+    }else if(e.data?.type==='lm-ticket'){
+      try{
+        const {data,error}=await sb.rpc('cm_pedir_traduccion',{p_perfil:perfil});
+        if(error||!data||!valid())return stop();
+        w.postMessage({type:'lm-start',ticket:data,requestId:e.data.requestId},origin);
+      }catch{stop()}
+    }
+  }
+  const check=setInterval(()=>{if(w.closed||!valid())stop()},1000);
+  window.addEventListener('message',receive);
+  window.addEventListener('pagehide',stop);
 }
