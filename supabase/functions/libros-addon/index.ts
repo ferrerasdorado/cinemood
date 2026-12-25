@@ -443,6 +443,42 @@ export async function fuentes(b: Buscado) {
 type Resp = { estado: number; cuerpo: unknown; cache?: number };
 const mal = (error: string, estado = 400): Resp => ({ estado, cuerpo: { error } });
 const ID = /^(ol:OL\d{1,12}W|ap:\d{1,15}|gut:\d{1,7})$/;
+
+const LG="https://libgen.li";
+export function librosLG(html:string) {
+  const found=new Map<string, Fuente>();
+  if(!/<table\b/i.test(html)&&!/no results|nothing found|0 records/i.test(html))throw Error("catálogo no disponible");
+  for(const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+    const c=Array.from(row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi),m=>m[1]);
+    if(c.length<9 || !/^epub$/i.test(sinHtml(c[7])) || !/^(English|eng|en)$/i.test(sinHtml(c[4])))continue;
+    const hash=/(?:ads|get)\.php\?md5=([a-f0-9]{32})\b/i.exec(row[1])?.[1]?.toLowerCase();
+    const titulo=sinHtml(/<a\b[^>]*edition\.php[^>]*>([\s\S]*?)<\/a>/i.exec(c[0])?.[1]||c[0]).slice(0,200);
+    if(!hash||!titulo)continue;
+    found.set(hash,{id:'lg:'+hash,fuente:'LibGen',tecnica:'HTML',titulo,autor:sinHtml(c[1]).slice(0,120),idioma:'Inglés',formato:'EPUB',archivo:'/archivo/libgen/'+hash+'/epub',bytes:0,web:LG+'/ads.php?md5='+hash});
+  }
+  return [...found.values()].slice(0,25);
+}
+export function librosTPB(rows:unknown){
+  if(!Array.isArray(rows))throw Error('catálogo no disponible');
+  const found=new Map<string,Fuente & {infoHash:string}>();
+  for(const row of rows){
+    const h=String(row?.info_hash||'').toLowerCase(), titulo=String(row?.name||'').slice(0,200), size=Number(row?.size);
+    if(String(row?.category)!=='601'||!/\bepub\b/i.test(titulo)||!/^[a-f0-9]{40}$/.test(h)||/^0+$/.test(h)||!(size>500&&size<=104857600))continue;
+    found.set(h,{id:'tpb:'+h,fuente:'The Pirate Bay',tecnica:'P2P',titulo,autor:'',idioma:'Idioma sin verificar',formato:'EPUB',archivo:'',bytes:size,web:'',infoHash:h});
+  }
+  return [...found.values()].slice(0,25);
+}
+async function internacional(q:string){
+  const sources=['LibGen','The Pirate Bay'];
+  const r=await Promise.allSettled([
+    texto(LG+'/index.php?'+new URLSearchParams({req:q,res:'25'}),7500).then(librosLG),
+    json('https://apibay.org/q.php?'+new URLSearchParams({q,cat:'601'}),7500).then(librosTPB)
+  ]);
+  const streams:Fuente[]=[];
+  r.forEach(x=>{if(x.status==='fulfilled')streams.push(...x.value)});
+  return {streams,fallos:sources.filter((_,i)=>r[i].status==='rejected')};
+}
+
 export async function addon(ruta: string): Promise<Resp> {
   if (ruta === "/manifest.json") return { estado: 200, cuerpo: MANIFEST, cache: 3600 };
   const m = /^\/(catalog|meta|stream)\/libro\/([^/]{1,60}?)(?:\/([^/]{1,400}))?\.json$/.exec(ruta);
@@ -452,6 +488,10 @@ export async function addon(ruta: string): Promise<Resp> {
   try {
     if (m[1] === "catalog") {
       const salto = Math.min(5000, Math.max(0, Number(extra.get("skip")) || 0)), q = (extra.get("search") || "").trim().slice(0, 120), g = extra.get("genre") || "";
+      if(id==="internacional" && q.length>1){
+        const result=await internacional(q);
+        return {estado:200,cuerpo:result,cache:result.fallos.length?0:300};
+      }
       let l: Libro[];
       if (id === "libres") l = await libres(salto);
       else if (id === "leidos") l = await salto ? await buscarOL("language:spa subject:fiction", "readinglog", salto - PAGINA) : await topAp();
@@ -481,6 +521,14 @@ const MAX_BYTES = 120 * 1024 * 1024;
 export async function urlArchivo(ruta: string): Promise<string> {
   const [, , fuente, crudo, fmt] = ruta.split("/");
   let id = ""; try { id = decodeURIComponent(crudo || ""); } catch { return ""; }
+  if(fuente==='libgen' && /^[a-f0-9]{32}$/.test(id) && fmt==='epub'){
+    const page=await texto(LG+'/ads.php?md5='+id,8000);
+    for(const link of page.matchAll(/href=["']([^"']{1,1600})["']/gi)){
+      const u=new URL(sinEnt(link[1]),LG);
+      if(u.origin===LG && u.pathname==='/get.php' && u.searchParams.get('md5')?.toLowerCase()===id && u.searchParams.get('key'))return u.href;
+    }
+    return '';
+  }
   if (fuente === "elejandria" && /^\d{1,8}~\d{1,8}$/.test(id) && fmt === "epub") return ELE + "/libro/link_descarga_libro/" + id.replace("~","/");
   if (fuente === "ganso" && /^[\w.-]{1,160}\.epub$/i.test(id) && fmt === "epub") return (await novedadesGP()).find(x=>x.clave===id)?.url || "";
   if (fuente === "textos" && codigoTexto.test(id) && fmt === "epub") return TEXTOS + "/" + id.replace("~", "/") + "/epub";
@@ -499,7 +547,7 @@ export async function archivo(ruta: string): Promise<Response | null> {
   let u = await urlArchivo(ruta);
   for (let i = 0; i < 6 && u; i++) {
     const x = new URL(u);
-    const origen = ruta.startsWith("/archivo/textos/") ? TEXTOS : ruta.startsWith("/archivo/elejandria/") ? ELE : ruta.startsWith("/archivo/ganso/") ? GP : "";
+    const origen = ruta.startsWith("/archivo/libgen/") ? LG : ruta.startsWith("/archivo/textos/") ? TEXTOS : ruta.startsWith("/archivo/elejandria/") ? ELE : ruta.startsWith("/archivo/ganso/") ? GP : "";
     if (origen ? x.origin !== origen || !!x.username || !!x.password : !HOST_OK.test(x.hostname)) return null;
     x.protocol = "https:";
     // El tiempo límite es para empezar a recibir, no para la descarga entera
