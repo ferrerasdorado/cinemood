@@ -443,20 +443,6 @@ export async function fuentes(b: Buscado) {
 type Resp = { estado: number; cuerpo: unknown; cache?: number };
 const mal = (error: string, estado = 400): Resp => ({ estado, cuerpo: { error } });
 const ID = /^(ol:OL\d{1,12}W|ap:\d{1,15}|gut:\d{1,7})$/;
-
-export function fichasIngles(html:string) {
-  const resultados=new Map<string,string>();
-  for (const found of html.matchAll(/<a\b([^>]{1,2500})>([\s\S]{1,1800}?)<\/a>/gi)) {
-    if(!/\bjs-vim-focus\b/.test(found[1])) continue;
-    const hash=/\bhref=["']\/md5\/([0-9a-f]{32})["']/i.exec(found[1])?.[1];
-    const title=sinHtml(found[2]).slice(0,240);
-    if(hash && title) resultados.set(hash,title);
-    if(resultados.size>=24) break;
-  }
-  if(!resultados.size && !/no results found|no results for|no exact matches found/i.test(html)) throw Error('sin datos verificables');
-  return Array.from(resultados,([id,title])=>({id,title}));
-}
-
 export async function addon(ruta: string): Promise<Resp> {
   if (ruta === "/manifest.json") return { estado: 200, cuerpo: MANIFEST, cache: 3600 };
   const m = /^\/(catalog|meta|stream)\/libro\/([^/]{1,60}?)(?:\/([^/]{1,400}))?\.json$/.exec(ruta);
@@ -466,11 +452,6 @@ export async function addon(ruta: string): Promise<Resp> {
   try {
     if (m[1] === "catalog") {
       const salto = Math.min(5000, Math.max(0, Number(extra.get("skip")) || 0)), q = (extra.get("search") || "").trim().slice(0, 120), g = extra.get("genre") || "";
-      if(id==="ingles" && q.length>1){
-        const params=new URLSearchParams({q,lang:"en",ext:"epub"});
-        const items=await conCache("aa-en:"+q,900000,async()=>fichasIngles(await texto("https://annasarchive.io/search?"+params,8000)));
-        return {estado:200,cuerpo:{items},cache:900};
-      }
       let l: Libro[];
       if (id === "libres") l = await libres(salto);
       else if (id === "leidos") l = await salto ? await buscarOL("language:spa subject:fiction", "readinglog", salto - PAGINA) : await topAp();
