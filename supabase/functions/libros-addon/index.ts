@@ -142,14 +142,22 @@ const topAp = (genero = "") => conCache("top:" + genero, 6 * 3600e3, async (): P
   return ([e].flat() as E[]).map((x) => ({ id: "ap:" + x.id.attributes["im:id"], type: "libro" as const, name: x["im:name"].label, autor: x["im:artist"]?.label || "", poster: portadaAp(x["im:image"]?.slice(-1)[0]?.label) })).filter((x) => !EN_INGLES.test(x.name));
 });
 // Cada tema: la lista de ventas de Apple si la hay; si no, se busca por su nombre
-const GENERO: Record<string, string> = { fiction: "9031", "detective and mystery stories": "9032", thrillers: "9032", romance: "9003", biography: "9008", history: "9015", science: "9019", humor: "9012", "juvenile fiction": "9010", fantasy: "fantasía épica", "science fiction": "ciencia ficción", horror: "novela de terror", "historical fiction": "novela histórica", poetry: "poesía", drama: "teatro", "short stories": "cuentos", philosophy: "filosofía", "adventure and adventurers": "novela de aventuras" };
+const GENERO: Record<string, string> = { fiction: "9031", "detective and mystery stories": "9032", thrillers: "9032", romance: "9003", biography: "9008", history: "9015", science: "9019", humor: "9012", "juvenile fiction": "9010", fantasy: "fantasía épica", "science fiction": "ciencia ficción", horror: "novela de terror", "historical fiction": "novela histórica", poetry: "poesía", drama: "teatro", "short stories": "cuentos completos", philosophy: "filosofía", "adventure and adventurers": "novela de aventuras" };
+// Temas en los que la materia genérica de Open Library no sirve: «short stories» la llevan 1984 o Los juegos del hambre.
+// Para esos se usan las materias precisas de la Biblioteca del Congreso y lo de Apple va delante.
+const TEMA_OL: Record<string, string> = {
+  "short stories": ["Spanish", "Spanish American", "Argentine", "Mexican", "Colombian", "Uruguayan", "Chilean"].map((x) => `subject:"Short stories, ${x}"`).join(" OR "),
+};
+// Manuales para aprender español, antologías de clase y estudios sobre el cuento: no son libros de cuentos para leer
+const NO_CUENTO = /\b(learners?|graded|textbook|studies|study|reader|anthology|stories)\b|^el cuento$|estructura del|narrativa breve|microrrelato hispanoamericano|el cuento hisp/i;
 async function porTema(g: string, salto: number): Promise<Libro[]> {
-  const ol = buscarOL(`language:spa subject:"${g}"`, "readinglog", salto);
+  const preciso = TEMA_OL[g];
+  const ol = buscarOL(preciso ? `(${preciso})` : `language:spa subject:"${g}"`, "readinglog", salto).then((l) => (preciso ? l.filter((x) => !NO_CUENTO.test(x.name)) : l));
   if (salto) return ol;
   const a = GENERO[g] || "", r = await Promise.allSettled([/^\d+$/.test(a) ? topAp(a) : a ? buscarAp(a) : Promise.resolve([]), ol]);
   if (r.every((x) => x.status === "rejected")) throw new Error("catalogo");
-  // Las listas de ventas van delante; lo buscado por palabras, detrás de Open Library
-  return sinRepetir((/^\d+$/.test(a) ? r : [r[1], r[0]]).flatMap((x) => (x.status === "fulfilled" ? x.value : [])));
+  // Las listas de ventas (y Apple en los temas precisos) van delante; lo buscado por palabras, detrás de Open Library
+  return sinRepetir((/^\d+$/.test(a) || preciso ? r : [r[1], r[0]]).flatMap((x) => (x.status === "fulfilled" ? x.value : [])));
 }
 
 // Un libro, una vez: Open Library repite obra por cada edición mal enlazada
