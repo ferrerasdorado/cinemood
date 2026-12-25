@@ -35,7 +35,7 @@
   const FAVORITAS = ['cartel', 'frase', 'banda-sonora', 'reparto', 'antes-despues', 'trailer', 'fotograma', 'anio', 'personaje', 'creador', 'oscar', 'director', 'nota', 'sinopsis', 'taquilla', 'intruso', 'saga'];
   const PARTIDAS = [{ k: 'rapida', n: 'Rápida', r: 3 }, { k: 'normal', n: 'Normal', r: 5 }, { k: 'larga', n: 'Larga', r: 8 }];
   const TIPOS = ['Películas', 'Series', 'Las dos'];
-  const POR_RONDA = 5;
+  const POR_RONDA = 5, MAX_JUGADORES = 8;
   const OPS = ['#E5484D', '#3E8EF7', '#F5B83D', '#3ECF8E'];
   const FORMAS = [
     '<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/></svg>',
@@ -58,11 +58,51 @@
   const duracion = (q, modo) => modo === 'pulsador' ? 30000 : q.t === 'orden' ? 30000 : (q.m && q.m.youtube) ? 25000 : (q.x && q.x.length > 160) ? 25000 : 20000;
 
   const sala = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  if (sala) movil(sala); else tele();
+  const esMovil = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+  if (sala) movil(sala); else if (esMovil) inicioMovil(); else tele();
+
+  // ─── móvil sin sala: crear una (el móvil lleva la partida y juega) o unirse con el código ───
+  function inicioMovil() {
+    document.documentElement.classList.add('es-movil');
+    app.className = 'movil';
+    app.innerHTML = `
+      <div class="m-unirse">
+        <h1 class="marca">Fiesta<b>Mood</b></h1>
+        <button type="button" class="m-entrar" id="m-crear">Crear sala</button>
+        <div class="m-o"><span>o</span></div>
+        <input id="m-codigo" class="m-input centro" maxlength="4" autocapitalize="characters" autocomplete="off" enterkeyhint="go" placeholder="Código">
+        <button type="button" class="m-sec ancho" id="m-unir">Unirme</button>
+        <a class="m-volver" href="./">CineMood</a>
+      </div>`;
+    const inp = document.getElementById('m-codigo');
+    const unir = () => { const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { inp.focus(); return; } history.replaceState(null, '', '?sala=' + c); movil(c); };
+    document.getElementById('m-unir').onclick = unir;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') unir(); });
+    document.getElementById('m-crear').onclick = () => {
+      desbloquearAudio();
+      let repintar = () => {};
+      const motor = tele({ sinPantalla: true, alCambiar: () => repintar() });
+      repintar = movil(motor.codigo, { motor });
+    };
+  }
+
+  // ─── audio en el móvil: se desbloquea con el primer toque y se reutiliza ───
+  let audioM = null;
+  function desbloquearAudio() {
+    if (audioM) return;
+    audioM = new Audio();
+    const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+    let txt = ''; b.forEach((x) => { txt += String.fromCharCode(x); });
+    audioM.src = 'data:audio/wav;base64,' + btoa(txt);
+    audioM.play().then(() => audioM.pause()).catch(() => {});
+  }
 
   // ═════════════════════════════════ TELE ═════════════════════════════════
-  function tele() {
-    document.documentElement.classList.add('es-tele');
+  function tele(op = {}) {
+    const sinPantalla = !!op.sinPantalla, raiz = sinPantalla ? document.createElement('div') : app;
+    if (!sinPantalla) document.documentElement.classList.add('es-tele');
     const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
     const enlace = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}fiesta.html?sala=${codigo}`;
@@ -87,6 +127,7 @@
           const p = (l && l[0]) || {}; vistos.add(id);
           const j = G.jugadores.get(id);
           if (j) { j.online = true; if (p.nombre) j.nombre = p.nombre; if (p.color) j.color = p.color; }
+          else if (G.jugadores.size >= MAX_JUGADORES || G.fase !== 'sala') continue;
           else G.jugadores.set(id, { id, nombre: String(p.nombre || 'Jugador').slice(0, 14), color: p.color || COLORES[G.jugadores.size % COLORES.length], puntos: 0, online: true });
         }
         for (const j of G.jugadores.values()) j.online = vistos.has(j.id);
@@ -110,6 +151,7 @@
       if (ronda) Object.assign(e, { ronda: G.r + 1, rondas: G.rondas.length, cat: ronda.cat.n, i: G.i + 1, n: ronda.preguntas.length });
       if (q && (G.fase === 'pregunta' || G.fase === 'resultado')) {
         e.q = { t: q.t, modo: G.modo, o: q.o || null, p: q.p, min: ANIO_MIN, max: ANIO_MAX };
+        if (sinPantalla) Object.assign(e.q, { m: q.m || null, x: q.x || null, k: q.k || null, w: G.fase === 'resultado' ? q.w || null : null });
         e.quedan = G.fase === 'pregunta' ? quedan() : 0; e.dura = G.dura;
         e.resp = [...G.respuestas.keys()]; e.bloq = [...G.bloqueados];
         if (G.pul) e.pul = { id: G.pul.id, nombre: (G.jugadores.get(G.pul.id) || {}).nombre || '', quedan: Math.max(0, G.pul.hasta - Date.now()) };
@@ -256,17 +298,18 @@
     let audio = null;
     function pausarMedia(pausa, final) {
       if (audio) { if (pausa) audio.pause(); else audio.play().catch(() => {}); }
-      if (final) { const v = app.querySelector('.h-video'); if (v) v.classList.add('visto'); }
+      if (final) { const v = raiz.querySelector('.h-video'); if (v) v.classList.add('visto'); }
     }
     function pararMedia() { if (audio) { audio.pause(); audio = null; } }
 
     // ─── pintar ───
     let pixel = null;
     function pintar() {
+      if (sinPantalla) { if (op.alCambiar) op.alCambiar(); return; }
       const f = G.fase;
-      app.className = 'tele fase-' + f;
+      raiz.className = 'tele fase-' + f;
       if (f === 'sala') return pintarSala();
-      if (f === 'cargando') { app.innerHTML = `<div class="h-cargando"><div class="giro"></div></div>`; return; }
+      if (f === 'cargando') { raiz.innerHTML = `<div class="h-cargando"><div class="giro"></div></div>`; return; }
       if (f === 'intro') return pintarIntro();
       if (f === 'pregunta' || f === 'resultado') return pintarPregunta();
       if (f === 'marcador') return pintarMarcador();
@@ -276,7 +319,7 @@
       const disp = disponibles(), n = G.elegidas.length, js = [...G.jugadores.values()];
       const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.foco : '';
       const preguntas = n * POR_RONDA, minutos = Math.max(1, Math.round(preguntas * 30 / 60));
-      app.innerHTML = `
+      raiz.innerHTML = `
         <div class="h-sala">
           <section class="h-ajustes">
             <a class="h-volver" href="./" data-foco="volver" aria-label="Volver a CineMood"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
@@ -296,16 +339,16 @@
             <div class="h-jugs">${js.length ? js.map((j) => `<span class="jug">${ficha(j)}</span>`).join('') : `<span class="h-vacio">0 jugadores</span>`}</div>
           </section>
         </div>`;
-      app.querySelectorAll('[data-tipo]').forEach((b) => b.onclick = () => { G.tipo = +b.dataset.tipo; const disp2 = disponibles().map((c) => c.k); G.elegidas = G.elegidas.filter((k) => disp2.includes(k)); if (!G.elegidas.length) elegirPartida(G.partida); pintarSala(); });
-      app.querySelectorAll('[data-partida]').forEach((b) => b.onclick = () => { elegirPartida(b.dataset.partida); pintarSala(); });
-      app.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => { const k = b.dataset.cat; G.elegidas = G.elegidas.includes(k) ? G.elegidas.filter((x) => x !== k) : [...G.elegidas, k]; pintarSala(); });
-      app.querySelector('.h-empezar').onclick = empezar;
-      const f2 = foco && app.querySelector(`[data-foco="${foco}"]`);
-      (f2 && !f2.disabled ? f2 : app.querySelector('.h-empezar:not([disabled])') || app.querySelector('[data-foco="partida-normal"]')).focus({ preventScroll: true });
+      raiz.querySelectorAll('[data-tipo]').forEach((b) => b.onclick = () => { G.tipo = +b.dataset.tipo; const disp2 = disponibles().map((c) => c.k); G.elegidas = G.elegidas.filter((k) => disp2.includes(k)); if (!G.elegidas.length) elegirPartida(G.partida); pintarSala(); });
+      raiz.querySelectorAll('[data-partida]').forEach((b) => b.onclick = () => { elegirPartida(b.dataset.partida); pintarSala(); });
+      raiz.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => { const k = b.dataset.cat; G.elegidas = G.elegidas.includes(k) ? G.elegidas.filter((x) => x !== k) : [...G.elegidas, k]; pintarSala(); });
+      raiz.querySelector('.h-empezar').onclick = empezar;
+      const f2 = foco && raiz.querySelector(`[data-foco="${foco}"]`);
+      (f2 && !f2.disabled ? f2 : raiz.querySelector('.h-empezar:not([disabled])') || raiz.querySelector('[data-foco="partida-normal"]')).focus({ preventScroll: true });
     }
     function pintarIntro() {
       const ronda = G.rondas[G.r];
-      app.innerHTML = `<div class="h-intro"><div class="h-intro-n">Ronda ${G.r + 1} de ${G.rondas.length}</div><div class="h-intro-t">${esc(ronda.cat.n)}</div></div>`;
+      raiz.innerHTML = `<div class="h-intro"><div class="h-intro-n">Ronda ${G.r + 1} de ${G.rondas.length}</div><div class="h-intro-t">${esc(ronda.cat.n)}</div></div>`;
     }
     function opcionesHTML(q, res) {
       if (!q.o || q.t === 'orden' || q.t === 'numero') return '';
@@ -339,9 +382,9 @@
     }
     function pintarPregunta() {
       const q = G.q, res = G.fase === 'resultado' ? G.res : null, ronda = G.rondas[G.r];
-      const video = app.querySelector('.h-video');
+      const video = raiz.querySelector('.h-video');
       const anio = q.t === 'numero' && res ? `<div class="h-anio">${q.r}</div>` : (q.t === 'numero' ? `<div class="h-anio">¿?</div>` : '');
-      app.innerHTML = `
+      raiz.innerHTML = `
         <div class="h-juego ${G.modo === 'pulsador' ? 'pulsador' : ''} t-${q.t}">
           <header class="h-top"><span class="h-ronda">${esc(ronda.cat.n)}</span><span class="h-der"><span class="h-seg"></span><span class="h-num">${G.r + 1}·${G.i + 1}<small>/${G.rondas.length}·${ronda.preguntas.length}</small></span></span></header>
           <div class="h-reloj"><i></i></div>
@@ -356,7 +399,7 @@
           </div>
           <div class="h-turno"></div>
         </div>`;
-      const nuevo = app.querySelector('.h-video');
+      const nuevo = raiz.querySelector('.h-video');
       if (video && nuevo && video.dataset.id === nuevo.dataset.id) nuevo.replaceWith(video);
       pintarLado();
       if (G.fase === 'pregunta') {
@@ -365,10 +408,10 @@
         if (m.audio && !audio) { audio = new Audio(m.audio); audio.volume = 1; audio.play().catch(() => {}); }
         if (m.efecto === 'pixelado') iniciarPixel(m.imagen);
         pintarPulsador();
-      } else app.querySelector('.h-reloj').classList.add('fin');
+      } else raiz.querySelector('.h-reloj').classList.add('fin');
     }
     function pintarLado() {
-      const lado = app.querySelector('.h-lado'); if (!lado) return;
+      const lado = raiz.querySelector('.h-lado'); if (!lado) return;
       const res = G.fase === 'resultado' ? G.res : null, q = G.q;
       lado.innerHTML = tabla().map((j) => {
         let est = '';
@@ -379,21 +422,21 @@
       }).join('');
     }
     function pintarPulsador() {
-      const t = app.querySelector('.h-turno'); if (!t) return;
+      const t = raiz.querySelector('.h-turno'); if (!t) return;
       if (!G.pul) { t.classList.remove('on'); t.innerHTML = ''; return; }
       const j = G.jugadores.get(G.pul.id) || { nombre: '?', color: '#888' }, s = Math.max(0, Math.ceil((G.pul.hasta - Date.now()) / 1000));
       if (!t.classList.contains('on') || t.dataset.id !== j.id) { t.dataset.id = j.id; t.classList.add('on'); t.innerHTML = `<div class="h-turno-c" style="--c:${j.color}"><span class="ava grande" style="--c:${j.color}">${inicial(j.nombre)}</span><span class="nom">${esc(j.nombre)}</span><span class="cuenta"></span></div>`; }
       t.querySelector('.cuenta').textContent = s;
     }
     function actualizarReloj(t) {
-      const r = app.querySelector('.h-reloj'); if (!r) return;
+      const r = raiz.querySelector('.h-reloj'); if (!r) return;
       r.querySelector('i').style.transform = `scaleX(${Math.max(0, t / G.dura)})`;
-      const sg = app.querySelector('.h-seg'); if (sg) sg.textContent = G.fase === 'pregunta' ? Math.ceil(t / 1000) : '';
+      const sg = raiz.querySelector('.h-seg'); if (sg) sg.textContent = G.fase === 'pregunta' ? Math.ceil(t / 1000) : '';
       r.classList.toggle('poco', t < 5000);
       if (pixel) pixel(1 - t / G.dura);
     }
     function iniciarPixel(url) {
-      const cv = app.querySelector('canvas.pixel'); pixel = null; if (!cv) return;
+      const cv = raiz.querySelector('canvas.pixel'); pixel = null; if (!cv) return;
       const img = new Image();
       img.onload = () => {
         const pasos = [5, 7, 9, 12, 16, 21, 28, 38, 50, 66, 88, 118, 160, 220], ratio = img.naturalHeight / img.naturalWidth;
@@ -412,27 +455,27 @@
     }
     function pintarMarcador() {
       const t = tabla(), max = Math.max(1, ...t.map((j) => j.puntos));
-      app.innerHTML = `<div class="h-marcador"><h2>Tras la ronda ${G.r + 1} de ${G.rondas.length}</h2><ol>${t.map((j, i) => `<li style="--c:${j.color};--w:${Math.max(4, j.puntos / max * 100)}%;--d:${i * 90}ms"><span class="pos">${i + 1}</span>${ficha(j)}<span class="barra"><i></i></span><span class="pts">${j.puntos}</span></li>`).join('')}</ol></div>`;
+      raiz.innerHTML = `<div class="h-marcador"><h2>Tras la ronda ${G.r + 1} de ${G.rondas.length}</h2><ol>${t.map((j, i) => `<li style="--c:${j.color};--w:${Math.max(4, j.puntos / max * 100)}%;--d:${i * 90}ms"><span class="pos">${i + 1}</span>${ficha(j)}<span class="barra"><i></i></span><span class="pts">${j.puntos}</span></li>`).join('')}</ol></div>`;
     }
     function pintarPodio() {
       const t = tabla(), [a, b, c] = t;
       const col = (j, n) => j ? `<div class="col p${n}" style="--c:${j.color}"><span class="ava grande" style="--c:${j.color}">${inicial(j.nombre)}</span><span class="nom">${esc(j.nombre)}</span><span class="pts">${j.puntos}</span><div class="peana"><b>${n}</b></div></div>` : '<div class="col vacia"></div>';
-      app.innerHTML = `
+      raiz.innerHTML = `
         <div class="h-podio">
           <h2 class="marca">Fiesta<b>Mood</b></h2>
           <div class="podio">${col(b, 2)}${col(a, 1)}${col(c, 3)}</div>
           ${t.length > 3 ? `<ol class="resto" start="4">${t.slice(3).map((j) => `<li>${ficha(j)}<span class="pts">${j.puntos}</span></li>`).join('')}</ol>` : ''}
           <div class="h-acciones"><button type="button" class="h-empezar" data-foco="otra">Otra partida</button><a class="h-sec" href="./" data-foco="salir">Salir</a></div>
         </div>`;
-      app.querySelector('[data-foco="otra"]').onclick = aSala;
-      app.querySelector('[data-foco="otra"]').focus({ preventScroll: true });
+      raiz.querySelector('[data-foco="otra"]').onclick = aSala;
+      raiz.querySelector('[data-foco="otra"]').focus({ preventScroll: true });
     }
 
     // ─── mando de la tele: flechas entre botones; atrás vuelve ───
-    document.addEventListener('keydown', (e) => {
+    if (!sinPantalla) document.addEventListener('keydown', (e) => {
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
       if (dir) {
-        const els = [...app.querySelectorAll('button:not([disabled]), a[href]')]; if (!els.length) return;
+        const els = [...raiz.querySelectorAll('button:not([disabled]), a[href]')]; if (!els.length) return;
         const act = document.activeElement; if (!els.includes(act)) { els[0].focus(); e.preventDefault(); return; }
         const r = act.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         let mejor = null, md = Infinity;
@@ -456,11 +499,21 @@
     window.addEventListener('beforeunload', () => { try { canal.untrack(); sb.removeChannel(canal); } catch (e) {} });
     setInterval(() => { if (G.fase !== 'pregunta') enviar(); }, 4000);
     pintar();
+    return {
+      codigo, enlace, G, disponibles,
+      tipo(i) { G.tipo = i; const d = disponibles().map((c) => c.k); G.elegidas = G.elegidas.filter((k) => d.includes(k)); if (!G.elegidas.length) elegirPartida(G.partida); pintar(); },
+      partida(k) { elegirPartida(k); pintar(); },
+      alternar(k) { G.elegidas = G.elegidas.includes(k) ? G.elegidas.filter((x) => x !== k) : [...G.elegidas, k]; pintar(); },
+      empezar, otra: aSala, siguiente: () => { if (G.fase === 'resultado') siguiente(); }
+    };
   }
 
   // ═════════════════════════════════ MÓVIL ═════════════════════════════════
-  function movil(codigo) {
+  function movil(codigo, op = {}) {
     document.documentElement.classList.add('es-movil');
+    const motor = op.motor || null;
+    const cli = motor ? supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'fiesta-creador' } }) : sb;
+    let pixelM = null, sonando = '';
     let id = ls.get('fiesta:id', '');
     if (!id) { id = 'j' + Math.random().toString(36).slice(2, 10); ls.set('fiesta:id', id); }
     const yo = { id, nombre: ls.get('fiesta:nombre', ''), color: ls.get('fiesta:color', COLORES[Math.floor(Math.random() * COLORES.length)]) };
@@ -479,7 +532,7 @@
         </div>`;
       const inp = document.getElementById('m-nombre');
       app.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { yo.color = b.dataset.c; app.querySelectorAll('[data-c]').forEach((x) => x.classList.toggle('on', x === b)); });
-      const ir = () => { const n = inp.value.trim().replace(/\s+/g, ' '); if (!n) { inp.focus(); return; } yo.nombre = n.slice(0, 14); ls.set('fiesta:nombre', yo.nombre); ls.set('fiesta:color', yo.color); conectar(); };
+      const ir = () => { desbloquearAudio(); const n = inp.value.trim().replace(/\s+/g, ' '); if (!n) { inp.focus(); return; } yo.nombre = n.slice(0, 14); ls.set('fiesta:nombre', yo.nombre); ls.set('fiesta:color', yo.color); conectar(); };
       document.getElementById('m-entrar').onclick = ir;
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(); });
       if (!yo.nombre) setTimeout(() => inp.focus(), 200);
@@ -487,7 +540,7 @@
     function conectar() {
       dentro = true; despierto();
       if (canal) { canal.track({ nombre: yo.nombre, color: yo.color }); pintar(); return; }
-      canal = sb.channel('fiesta-' + codigo, { config: { broadcast: { self: false }, presence: { key: id } } });
+      canal = cli.channel('fiesta-' + codigo, { config: { broadcast: { self: false }, presence: { key: id } } });
       canal
         .on('presence', { event: 'sync' }, () => { hayTele = !!canal.presenceState().tele; pintar(); })
         .on('broadcast', { event: 'estado' }, ({ payload }) => { if (!payload || payload.seq < seqVisto - 50) return; seqVisto = payload.seq; recibir(payload); })
@@ -503,7 +556,15 @@
       const clave = `${e.fase}|${e.ronda}|${e.i}`;
       if (clave !== claveLocal) { claveLocal = clave; mia = null; local = { anio: 2000, orden: [] }; if (e.fase === 'pregunta' && navigator.vibrate) navigator.vibrate(25); }
       if (e.fase === 'pregunta' && e.quedan != null) { relojFin = Date.now() + e.quedan; relojPausa = e.pul ? e.quedan : null; }
-      E = e; pintar();
+      E = e; sonido(); pintar();
+    }
+    // la música suena en cada móvil cuando la pregunta trae audio (modo solo móviles)
+    function sonido() {
+      const url = E && (E.fase === 'pregunta' || E.fase === 'resultado') && E.q && E.q.m && E.q.m.audio;
+      if (!url) { if (sonando && audioM) audioM.pause(); sonando = ''; return; }
+      if (!audioM) return;
+      if (sonando !== claveLocal.replace(/^resultado/, 'pregunta')) { sonando = claveLocal.replace(/^resultado/, 'pregunta'); audioM.src = url; audioM.currentTime = 0; }
+      if (E.fase === 'pregunta' && E.pul) audioM.pause(); else audioM.play().catch(() => {});
     }
     const yoEn = () => (E && E.tabla || []).find((j) => j.id === id);
     const puesto = () => (E && E.tabla || []).findIndex((j) => j.id === id) + 1;
@@ -512,10 +573,71 @@
       return `<header class="m-top"><span class="ava" style="--c:${yo.color}">${inicial(yo.nombre)}</span><span class="nom">${esc(yo.nombre)}</span><span class="pts">${j.puntos || 0}</span></header>`;
     }
     function pintar() {
+      const vid = app.querySelector('.m-video');
+      pintarBase();
+      const nuevo = app.querySelector('.m-video');
+      if (vid && nuevo && vid !== nuevo && vid.dataset.id === nuevo.dataset.id) nuevo.replaceWith(vid);
+      prepararPixel();
+    }
+    function prepararPixel() {
+      const cv = app.querySelector('canvas.m-pixel'); if (!cv || cv.dataset.ok) return;
+      cv.dataset.ok = '1'; pixelM = null;
+      const img = new Image();
+      img.onload = () => {
+        const pasos = [5, 7, 9, 12, 16, 21, 28, 38, 50, 66, 88, 118, 160, 220], ratio = img.naturalHeight / img.naturalWidth;
+        let ultimo = -1;
+        cv.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+        pixelM = (p) => {
+          const k = Math.min(pasos.length - 1, Math.floor(Math.max(0, p) * pasos.length));
+          if (k === ultimo || !cv.isConnected) return; ultimo = k;
+          const w = pasos[k]; cv.width = w; cv.height = Math.max(1, Math.round(w * ratio));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        };
+        const t = relojPausa != null ? relojPausa : Math.max(0, relojFin - Date.now());
+        pixelM(E && E.dura ? 1 - t / E.dura : 0);
+      };
+      img.src = cv.dataset.src;
+    }
+    function mediaM(q, res) {
+      const m = q.m || {}, caja = (h) => `<div class="m-media">${h}</div>`;
+      if (m.youtube) {
+        const d = m.desde || 0, h = m.hasta || d + 20;
+        return caja(`<div class="m-video" data-id="${esc(claveLocal.replace(/^resultado/, 'pregunta'))}"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.youtube)}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&start=${d}&end=${h}" allow="autoplay; encrypted-media"></iframe><i class="tapa arriba"></i><i class="tapa abajo"></i></div>`);
+      }
+      if (m.audio) return caja(`<div class="h-musica ${res || (E && E.pul) ? 'parada' : ''}">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>${res && m.pista ? `<div class="m-sub">${esc(m.pista)}</div>` : ''}`);
+      if (q.t === 'orden') return '';
+      if (m.carteles && m.carteles.length) return caja(`<div class="m-carteles">${m.carteles.map((u, i) => `<figure class="${res ? (i === res.c ? 'bien' : 'mal') : ''}" style="--c:${OPS[i]}"><img src="${esc(u)}" alt="">${q.t === 'pareja' ? `<span class="forma">${FORMAS[i]}</span>` : ''}</figure>`).join('')}</div>`);
+      if (m.personas) return caja(`<div class="m-personas">${m.personas.map((x) => `<figure>${x.foto ? `<img src="${esc(x.foto)}" alt="">` : '<span></span>'}<figcaption>${esc(x.nombre)}</figcaption></figure>`).join('')}</div>`);
+      if (q.x) return caja(`<blockquote class="m-texto ${q.x.length > 160 ? 'largo' : ''}">${esc(q.x)}${res && q.w ? `<cite>${esc(q.w)}</cite>` : ''}</blockquote>`);
+      if (m.imagen) return caja(m.efecto === 'pixelado' && !res ? `<canvas class="m-pixel" data-src="${esc(m.imagen)}"></canvas>` : `<img src="${esc(m.imagen)}" alt="">`);
+      return '';
+    }
+    function pintarSalaCreador() {
+      const G = motor.G, disp = motor.disponibles(), n = G.elegidas.length, js = [...G.jugadores.values()];
+      const favs = FAVORITAS.filter((x) => disp.some((c) => c.k === x));
+      app.innerHTML = `${barra()}
+        <div class="m-crear">
+          <div class="m-invita"><div class="qr">${fiestaQR(motor.enlace)}</div><div class="m-invita-d"><div class="m-codigo">${esc(codigo)}</div><button type="button" class="m-sec" id="m-compartir">Invitar</button></div></div>
+          <div class="m-jugs">${js.map((j) => `<span class="jug">${ficha(j)}</span>`).join('')}<span class="m-cuenta">${js.length}/${MAX_JUGADORES}</span></div>
+          <div class="seg">${TIPOS.map((t, i) => `<button type="button" class="${G.tipo === i ? 'on' : ''}" data-tipo="${i}">${t}</button>`).join('')}</div>
+          <div class="seg">${PARTIDAS.map((p) => `<button type="button" class="${n === p.r && favs.slice(0, p.r).every((x) => G.elegidas.includes(x)) ? 'on' : ''}" data-partida="${p.k}">${p.n} · ${p.r}</button>`).join('')}</div>
+          <div class="m-cats">${disp.map((c) => `<button type="button" class="chip ${G.elegidas.includes(c.k) ? 'on' : ''}" data-cat="${c.k}">${c.n}</button>`).join('')}</div>
+        </div>
+        <div class="m-pie"><button type="button" class="m-entrar" id="m-empezar" ${G.fase === 'cargando' || !n || !js.length ? 'disabled' : ''}>${G.fase === 'cargando' ? '…' : `Empezar · ${n * POR_RONDA}`}</button></div>`;
+      app.querySelectorAll('[data-tipo]').forEach((b) => b.onclick = () => motor.tipo(+b.dataset.tipo));
+      app.querySelectorAll('[data-partida]').forEach((b) => b.onclick = () => motor.partida(b.dataset.partida));
+      app.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => motor.alternar(b.dataset.cat));
+      document.getElementById('m-empezar').onclick = () => { desbloquearAudio(); motor.empezar(); };
+      document.getElementById('m-compartir').onclick = async (ev) => {
+        try { if (navigator.share) { await navigator.share({ title: 'FiestaMood', url: motor.enlace }); return; } } catch (e) { return; }
+        try { await navigator.clipboard.writeText(motor.enlace); ev.target.textContent = 'Enlace copiado'; } catch (e) {}
+      };
+    }
+    function pintarBase() {
       if (!dentro) return;
       const f0 = E && E.fase, firma = [hayTele, f0, claveLocal, f0 === 'pregunta'
         ? [E.q.modo, E.pul && E.pul.id, (E.bloq || []).includes(id), (E.resp || []).includes(id) || mia != null, local.orden.join('.')].join(',')
-        : JSON.stringify([yoEn(), E && (E.tabla || []).length, puesto(), E && E.res && E.res.por && E.res.por[id]])].join('|');
+        : JSON.stringify([yoEn(), E && (E.tabla || []).length, puesto(), E && E.res && E.res.por && E.res.por[id], motor && [motor.G.tipo, motor.G.elegidas, motor.G.jugadores.size, motor.G.fase]])].join('|');
       if (firma === vista && app.className === 'movil') return;
       vista = firma;
       app.className = 'movil';
@@ -525,26 +647,33 @@
         return;
       }
       const f = E.fase;
+      app.classList.toggle('con-media', !!(E.q && (E.q.m || E.q.x)));
+      if (!yoEn() && (f !== 'sala' || (E.tabla || []).length >= MAX_JUGADORES)) {
+        app.innerHTML = `${barra()}<div class="m-centro"><div class="m-tit">${f === 'sala' ? 'Sala llena' : 'Partida en marcha'}</div><div class="m-sub">${esc(codigo)}</div></div>`; return;
+      }
+      if (motor && (f === 'sala' || f === 'cargando')) return pintarSalaCreador();
       if (f === 'sala' || f === 'cargando') { app.innerHTML = `${barra()}<div class="m-centro"><span class="ava enorme" style="--c:${yo.color}">${inicial(yo.nombre)}</span><div class="m-tit">${esc(yo.nombre)}</div><div class="m-sub">${(E.tabla || []).length} en la sala</div><button type="button" class="m-sec" id="m-cambiar">Cambiar nombre</button></div>`; document.getElementById('m-cambiar').onclick = () => { dentro = false; vista = ''; unirse(); }; return; }
       if (f === 'intro') { app.innerHTML = `${barra()}<div class="m-centro"><div class="m-sub">Ronda ${E.ronda} de ${E.rondas}</div><div class="m-tit grande">${esc(E.cat)}</div></div>`; return; }
       if (f === 'marcador' || f === 'podio') {
         const p = puesto(), j = yoEn() || { puntos: 0 };
-        app.innerHTML = `${barra()}<div class="m-centro"><div class="m-puesto ${p === 1 ? 'oro' : ''}">${p || '–'}º</div><div class="m-sub">${j.puntos} puntos</div>${f === 'podio' ? `<div class="m-tit">${p === 1 ? '¡Has ganado!' : ''}</div>` : ''}</div>`;
+        app.innerHTML = `${barra()}<div class="m-centro"><div class="m-puesto ${p === 1 ? 'oro' : ''}">${p || '–'}º</div><div class="m-sub">${j.puntos} puntos</div>${f === 'podio' ? `<div class="m-tit">${p === 1 ? '¡Has ganado!' : ''}</div>` : ''}${f === 'podio' && motor ? `<button type="button" class="m-entrar corto" id="m-otra">Otra partida</button>` : ''}</div>`;
+        const o = document.getElementById('m-otra'); if (o) o.onclick = () => motor.otra();
         return;
       }
       if (f === 'resultado') return pintarResultado();
       if (f === 'pregunta') return pintarPregunta();
     }
     function botonesOps(o, deshabilitar) {
-      return `<div class="m-ops n${o.length}">${o.map((t, i) => `<button type="button" class="m-op" style="--c:${OPS[i]}" data-v="${i}" ${deshabilitar ? 'disabled' : ''}>${FORMAS[i]}<span>${esc(t)}</span></button>`).join('')}</div>`;
+      const fotos = E && E.q && E.q.m && E.q.m.fotos;
+      return `<div class="m-ops n${o.length}">${o.map((t, i) => `<button type="button" class="m-op" style="--c:${OPS[i]}" data-v="${i}" ${deshabilitar ? 'disabled' : ''}>${FORMAS[i]}${fotos && fotos[t] ? `<img class="op-foto" src="${esc(fotos[t])}" alt="">` : ''}<span>${esc(t)}</span></button>`).join('')}</div>`;
     }
     function reloj() {
-      const pinta = () => { const b = app.querySelector('.m-reloj i'); if (!b) return; const t = relojPausa != null ? relojPausa : Math.max(0, relojFin - Date.now()); b.style.transform = `scaleX(${E.dura ? t / E.dura : 0})`; };
+      const pinta = () => { const b = app.querySelector('.m-reloj i'); if (!b) return; const t = relojPausa != null ? relojPausa : Math.max(0, relojFin - Date.now()); b.style.transform = `scaleX(${E.dura ? t / E.dura : 0})`; if (pixelM && E.dura) pixelM(1 - t / E.dura); };
       pinta(); relojTimer = setInterval(pinta, 200);
     }
     function pintarPregunta() {
       const q = E.q, ya = (E.resp || []).includes(id) || mia != null;
-      const cab = `${barra()}<div class="m-reloj"><i></i></div><div class="m-preg">${esc(q.p)}</div>`;
+      const cab = `${barra()}<div class="m-reloj"><i></i></div><div class="m-preg">${esc(q.p)}</div>${mediaM(q, null)}`;
       if (q.modo === 'pulsador') {
         const bloq = (E.bloq || []).includes(id);
         if (E.pul && E.pul.id === id) {
@@ -554,6 +683,14 @@
           app.innerHTML = `${cab}<div class="m-centro"><span class="ava enorme" style="--c:${(E.tabla.find((j) => j.id === E.pul.id) || {}).color || '#888'}">${inicial(E.pul.nombre)}</span><div class="m-tit">${esc(E.pul.nombre)}</div></div>`;
         } else if (bloq) {
           app.innerHTML = `${cab}<div class="m-centro"><div class="m-x">✕</div></div>`;
+        } else if (q.m) {
+          // solo móviles: tocar una opción es pulsar y responder a la vez; el primero que acierta se lo lleva
+          app.innerHTML = `${cab}${botonesOps(q.o || [], false)}`;
+          app.querySelectorAll('.m-op').forEach((b) => b.onclick = () => {
+            if (navigator.vibrate) navigator.vibrate(40);
+            mandar('pulsar', {}); mandar('respuesta', { v: +b.dataset.v }); mia = +b.dataset.v;
+            app.querySelectorAll('.m-op').forEach((x) => { x.disabled = true; x.classList.toggle('elegida', x === b); });
+          });
         } else {
           app.innerHTML = `${cab}<div class="m-centro"><button type="button" class="m-pulsador" id="m-pul">¡La sé!</button></div>`;
           const b = document.getElementById('m-pul');
@@ -583,7 +720,7 @@
       }
       if (q.t === 'orden') {
         const sel = local.orden, todos = sel.length === q.o.length;
-        app.innerHTML = `${cab}<div class="m-orden">${q.o.map((t, i) => { const p = sel.indexOf(i); return `<button type="button" class="${p >= 0 ? 'on' : ''}" data-i="${i}"><b>${p >= 0 ? p + 1 : 'ABCDEFG'[i]}</b><span>${esc(t)}</span></button>`; }).join('')}</div>
+        app.innerHTML = `${cab}<div class="m-orden">${q.o.map((t, i) => { const p = sel.indexOf(i); return `<button type="button" class="${p >= 0 ? 'on' : ''}" data-i="${i}"><b>${p >= 0 ? p + 1 : 'ABCDEFG'[i]}</b>${q.k && q.k[i] ? `<img src="${esc(q.k[i])}" alt="">` : ''}<span>${esc(t)}</span></button>`; }).join('')}</div>
           <button type="button" class="m-entrar" id="m-enviar" ${todos ? '' : 'disabled'}>Enviar</button>`;
         app.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { const i = +b.dataset.i, p = sel.indexOf(i); if (p >= 0) sel.splice(p); else sel.push(i); pintar(); });
         document.getElementById('m-enviar').onclick = () => { if (sel.length !== q.o.length) return; mia = sel.slice(); mandar('respuesta', { v: sel.slice() }); pintar(); };
@@ -598,10 +735,11 @@
       let det = '';
       if (q.t === 'numero') det = `<div class="m-sub">${E.res.c}${p && p.v != null ? ' · tú: ' + esc(p.v) : ''}</div>`;
       else if (q.o && typeof E.res.c === 'number') det = `<div class="m-sol" style="--c:${OPS[E.res.c]}">${FORMAS[E.res.c]}<span>${esc(q.o[E.res.c])}</span></div>`;
-      app.innerHTML = `${barra()}<div class="m-centro">${p && p.g ? `<div class="m-ok grande">+${p.g}</div>` : `<div class="m-x">${p ? '✕' : '—'}</div>`}${det}<div class="m-sub">${puesto()}º</div></div>`;
+      app.innerHTML = `${barra()}${mediaM(q, E.res)}<div class="m-centro">${p && p.g ? `<div class="m-ok grande">+${p.g}</div>` : `<div class="m-x">${p ? '✕' : '—'}</div>`}${det}<div class="m-sub">${puesto()}º</div></div>`;
     }
     window.addEventListener('beforeunload', () => { try { canal && canal.untrack(); } catch (e) {} });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && canal) mandar('hola', {}); });
     unirse();
+    return () => { if (motor && ['sala', 'cargando', 'podio'].includes(motor.G.fase)) { vista = ''; pintar(); } };
   }
 })();
