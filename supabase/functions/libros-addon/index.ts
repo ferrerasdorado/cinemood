@@ -452,7 +452,8 @@ export function librosLG(html:string) {
     const c=Array.from(row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi),m=>m[1]);
     if(c.length<9 || !/^epub$/i.test(sinHtml(c[7])) || !/^(English|eng|en)$/i.test(sinHtml(c[4])))continue;
     const hash=/(?:ads|get)\.php\?md5=([a-f0-9]{32})\b/i.exec(row[1])?.[1]?.toLowerCase();
-    const titulo=sinHtml(/<a\b[^>]*edition\.php[^>]*>([\s\S]*?)<\/a>/i.exec(c[0])?.[1]||c[0]).slice(0,200);
+    const anchor=/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*?\bhref\s*=\s*["'][^"']*edition\.php[^"']*["'](?:[^"'<>]|"[^"]*"|'[^']*')*>([\s\S]*?)<\/a>/i.exec(c[0]);
+    const titulo=sinHtml((anchor?.[1]||c[0]).replace(/<(?:[^<>"']|"[^"]*"|'[^']*')*>/g,' ')).slice(0,200);
     if(!hash||!titulo)continue;
     found.set(hash,{id:'lg:'+hash,fuente:'LibGen',tecnica:'HTML',titulo,autor:sinHtml(c[1]).slice(0,120),idioma:'Inglés',formato:'EPUB',archivo:'/archivo/libgen/'+hash+'/epub',bytes:0,web:LG+'/ads.php?md5='+hash});
   }
