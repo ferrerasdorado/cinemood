@@ -68,6 +68,10 @@
       }
     }
     async function libFuentes(id){
+      if(/^(lg:|tpb:)/.test(id)){
+        const f=libIntl.get(id);
+        return {streams:f?[f]:[],fallos:[],catalogos:[id.startsWith('lg:')?'LibGen':'The Pirate Bay'],enlaces:[],externo:true};
+      }
       const [base,epl] = await Promise.allSettled([_libOriginal(id),_libEpl(_libReg.get(id))]);
       const d = base.status==='fulfilled' ? base.value : {fallos:_libCatalogos.slice(1)};
       const fallos = [...(d.fallos||[])];
@@ -83,6 +87,7 @@
       return {...d,streams,fallos,estadoEpl:epl.value?.estado,catalogos:['ePubLibre',...(d.catalogos||_libCatalogos.slice(1))]};
     }
     function _libResumen(d){
+      if(d.externo)return '<p class="lib-nota">'+(d.streams.length?'Comprueba el idioma y los permisos.':'Busca otra vez la edición para actualizar su disponibilidad.')+'</p>';
       return '<h3 class="au-h">Catálogos</h3><div class="au-ops">'+(d.catalogos||_libCatalogos).map(nombre=>{
         const cantidad = d.streams.filter(f=>f.fuente===nombre).length;
         const estado = d.fallos.includes(nombre) ? 'Sin respuesta' : cantidad ? cantidad+(cantidad===1?' edición':' ediciones') : 'Sin coincidencias';
@@ -264,6 +269,7 @@
     // Tocar el botón de un libro: lo baja y lo manda a Libros; si no hay una fuente clara, enseña el panel
     async function libTocar(id){
       const x = _libReg.get(id); if(!x) return;
+      if(! _libBajados.has(id) && /^(lg:|tpb:)/.test(id) && !_libBajando.has(id))return libPanel(id);
       if(_libBajados.has(id)) return _libMovil() ? _libListo(_libBajados.get(id)) : libEnviar(id);
       const b = _libBajando.get(id); if(b){ b.corte.abort(); return; }
       const est = {corte:new AbortController(), p:0, n:0}; _libBajando.set(id, est); _libPintarB(id);
@@ -285,9 +291,9 @@
     }
     async function _libRecibir(f,est,id){
         const r = est.directo ? await _libDirecto(f,est,id) : f.infoHash ? await _libTorrent(f,est,id) : await _libPedir(f.archivo, est.corte.signal), total = Number(r.headers.get('content-length')) || f.bytes || 0, lector = r.body.getReader(), trozos = []; let n = 0, t = 0;
-        for(;;){ const {value, done} = await lector.read(); if(done) break; if(f.infoHash && n+value.length>100*1024*1024){ await lector.cancel(); throw Error('epub'); } trozos.push(value); n += value.length; est.n = n; est.p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(Date.now()-t>120){ t = Date.now(); _libAvance(est,id,est.directo ? "Guardando EPUB" : "Descargando al dispositivo",n,total); } }
+        for(;;){ const {value, done} = await lector.read(); if(done) break; if((f.infoHash || f.fuente==="LibGen") && n+value.length>100*1024*1024){ await lector.cancel(); throw Error('epub'); } trozos.push(value); n += value.length; est.n = n; est.p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(Date.now()-t>120){ t = Date.now(); _libAvance(est,id,est.directo ? "Guardando EPUB" : "Descargando al dispositivo",n,total); } }
         const pdf = f.formato==='PDF', blob = new Blob(trozos, {type: pdf ? 'application/pdf' : 'application/epub+zip'}), ini = await blob.slice(0,4).text();
-        if((f.infoHash || ['Elejandría','Ganso y Pulpo'].includes(f.fuente)) && !(await blob.slice(0,256).text()).includes('application/epub+zip')) throw Error('roto');
+        if((f.infoHash || ['Elejandría','Ganso y Pulpo','LibGen'].includes(f.fuente)) && !(await blob.slice(0,256).text()).includes('application/epub+zip')) throw Error('roto');
         if(n<500 || !(pdf ? ini.startsWith('%PDF') : ini.startsWith('PK'))) throw new Error('roto');
         est.corte.signal.throwIfAborted();
         return {blob,pdf,n,via:f.infoHash ? (est.directo?'P2P':'AllDebrid') : ''};
@@ -453,6 +459,7 @@
     }
     // El botón, igual en todas partes
     function _libBTxt(id){
+      if(/^(lg:|tpb:)/.test(id)&&!_libBajados.has(id)&&!_libBajando.has(id))return "Ver descarga";
       const b = _libBajando.get(id); if(b) return `${_auIco('x')}${b.detalle ? 'Cancelar' : b.p ? b.p+' %' : b.n ? _libTam(b.n) : b.fase || 'Buscando'}`;
       return _libBajados.has(id) ? `${_auIco('libro')}${_libMovil() ? 'Abrir o guardar' : 'Guardar archivo'}` : `${_auIco('bajar')}Descargar`;
     }
@@ -499,7 +506,7 @@
     }
     function _libPanPintar(){
       const P = window._libPan, el = document.getElementById('lib-pan'); if(!P?.d || !el) return; const l = P.d.streams||[], i = _escHtml(P.id);
-      const F = [['todas','Todas',()=>true],['es','Español',f=>f.idioma==='Español'],['EPUB','EPUB',f=>f.formato==='EPUB'],['PDF','PDF',f=>f.formato==='PDF']].map(([k,n,t])=>[k,n,t,l.filter(t).length]).filter(x=>x[3] && (x[0]==='todas' || x[3]<l.length));
+      const F = [['todas','Todas',()=>true],['es','Español',f=>f.idioma==='Español'],['en','Inglés',f=>f.idioma==='Inglés'],['EPUB','EPUB',f=>f.formato==='EPUB'],['PDF','PDF',f=>f.formato==='PDF']].map(([k,n,t])=>[k,n,t,l.filter(t).length]).filter(x=>x[3] && (x[0]==='todas' || x[3]<l.length));
       const pasa = (F.find(x=>x[0]===P.f)||[0,0,()=>true])[2], mejor = _libMejor(l);
       el.innerHTML = (l.some(f=>f.infoHash)||_libRapido() ? `<button type="button" class="fte-chip${_libRapido()?' on':''}" aria-pressed="${_libRapido()}" onclick="libModoRapido()">El más rápido · ${_libRapido()?'Activado':'Activar'}</button><p class="lib-nota">Al pulsar Descargar se probarán P2P y AllDebrid si están disponibles. Mantén esta pantalla abierta.</p>` : '') + _libResumen(P.d) + (l.length ? `${F.length>1 ? `<div class="fte-chips lib-chips" role="group" aria-label="Filtrar">${F.map(([k,n,,c])=>`<button type="button" class="fte-chip${k===P.f ? ' on' : ''}" aria-pressed="${k===P.f}" onclick="window._libPan.f='${k}';_libPanPintar()">${n} ${c}</button>`).join('')}</div>` : ''}<div class="lib-fuentes">${l.map((f,k)=>pasa(f) ? `<article class="fte-card${f===mejor ? ' mejor' : ''}"><div class="fte-tags">${f===mejor ? '<span class="fte-tag ok">Recomendada</span>' : ''}<span class="fte-tag q">${_escHtml(f.formato)}</span><span class="fte-tag${f.idioma==='Español' ? ' es' : ''}">${_escHtml(f.idioma)}</span>${f.bytes ? `<span class="fte-tag">${_libTam(f.bytes)}</span>` : ''}${f.escaneado ? '<span class="fte-tag">Escaneado</span>' : ''}</div><h4 class="fte-card-tit">${_escHtml(f.titulo)}</h4><p class="fte-card-origen">${_escHtml(f.fuente)}${f.infoHash ? ' · Torrent' : ''}</p><div class="fte-card-acc">${(!f.infoHash||_adbClaveTorrents()) ? `<button type="button" class="cta-btn" onclick="libBajarFuente('${i}',${k})">${f.infoHash?'AllDebrid':'Descargar'}</button>` : '<span>AllDebrid sin configurar</span>'}${f.infoHash ? `<button type="button" class="cta-btn cta-sec" onclick="libBajarFuente('${i}',${k},true)">P2P directo · Beta</button>` : ''}${/^https:/.test(f.web||'') ? `<a class="lib-web" href="${_escHtml(f.web)}" target="_blank" rel="noopener">Ver en la web</a>` : ''}</div></article>` : '').join('')}</div>` : `<p class="au-vacio">No se ha encontrado ninguna descarga.</p>`)
         + (P.d.fallos?.length ? `<p class="lib-nota">Sin respuesta de ${_escHtml(P.d.fallos.join(' y '))}. <button type="button" class="au-todo" onclick="libPanel('${i}')">Reintentar</button></p>` : '')
@@ -613,6 +620,7 @@
     }
     let _lqT = 0, _lqN = 0;
     function libBuscar(q){
+      libExplorarIngles(q);
       clearTimeout(_lqT); q = q.trim(); const res = document.getElementById('lx-res'), resto = document.getElementById('lx-resto'), n = ++_lqN; res.querySelectorAll('.au-rejilla').forEach(auMasFin);
       if(q.length<2){ res.innerHTML = ''; resto.hidden = false; return; }
       _lqT = setTimeout(async ()=>{ resto.hidden = true; res.innerHTML = `<div class="au-rejilla" id="lx-r">${_libHuecos(9)}</div>`; try{ await _libRejilla(document.getElementById('lx-r'), 'buscar', {search:q}, ()=>n===_lqN); }catch(e){ if(n===_lqN) res.innerHTML = `<p class="au-vacio">${auError(e)}</p>`; } }, 450);
@@ -623,7 +631,7 @@
     async function libroAbrir(id){
       const x = _libReg.get(id); if(!x) return; const n = ++_lfN, i = _escHtml(id), s = libEstado(id), c = document.getElementById('lf-cuerpo'); irA('p-libro'); scrollTo(0,0);
       c.innerHTML = `<div class="pa-cab lib-cab">${x.l ? `<img class="au-hero-f" src="${_escHtml(x.l)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${libArte(x,'media')}<div><h2>${_escHtml(x.n)}</h2><p>${_escHtml(x.a)}</p><small id="lf-dato">${x.y>0 ? x.y : ''}</small></div></div>
-        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div><p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p><div id="lf-avance" data-lib-id="${i}" class="lib-nota" hidden><span role="status"></span><progress aria-label="Progreso de la descarga" max="100" style="display:block;width:100%;accent-color:#3ecf8e;margin-top:8px"></progress><div class="pa-acc" style="margin-top:10px"><a class="cta-btn" hidden rel="noopener noreferrer" target="_blank">Descargar EPUB</a><button type="button" hidden class="cta-btn cta-sec" onclick="libImportar('${i}')">Importar desde Archivos</button></div></div>
+        <div class="pa-acc">${libBoton(id,'cta-btn')}<button type="button" class="cta-btn cta-sec" onclick="libPanel('${i}')">Elegir fuente</button></div>${libPuedeTraducir()?`<details class="lib-nota"><summary>Traducir EPUB al castellano</summary><p>En el Mac con el traductor local activo. Si no hay un EPUB guardado, podrás elegirlo en la siguiente ventana.</p><button class="cta-btn cta-sec" type="button" onclick="libTraducirMac('${i}')">Traducir en este Mac</button><button type="button" class="cta-btn cta-sec" onclick="libColaNAS('${i}',this)">Preparar para el NAS</button></details>`:''}<p class="lib-nota" id="lf-fuentes" role="status">Buscando dónde está</p><div id="lf-avance" data-lib-id="${i}" class="lib-nota" hidden><span role="status"></span><progress aria-label="Progreso de la descarga" max="100" style="display:block;width:100%;accent-color:#3ecf8e;margin-top:8px"></progress><div class="pa-acc" style="margin-top:10px"><a class="cta-btn" hidden rel="noopener noreferrer" target="_blank">Descargar EPUB</a><button type="button" hidden class="cta-btn cta-sec" onclick="libImportar('${i}')">Importar desde Archivos</button></div></div>
         <div class="au-chips lib-est" role="group" aria-label="Mis libros">${LIB_ESTADOS.map(([k,t])=>`<button type="button" class="noche-chip${s===k ? ' activo' : ''}" data-lib-e="${i}" data-e="${k}" aria-pressed="${s===k}" onclick="libMarcar('${i}','${k}')">${t}</button>`).join('')}</div>
         <div id="lf-sin"><span class="au-hueco lib-tx"></span></div><section id="lf-adaptaciones" hidden></section><div id="lf-mas"></div>`;
       _libPintarB(id);
@@ -635,9 +643,108 @@
           es ? 'En Elegir fuente puedes probar P2P directo o configurar AllDebrid en Tú → Mis vídeos.' : l.length ? 'Otros idiomas en Elegir fuente.' :
           d.fallos.length ? 'Búsqueda incompleta. Reintenta en Elegir fuente.' : 'Sin descarga disponible en estos catálogos.';
       }).catch(e=>{ if(ok()) document.getElementById('lf-fuentes').textContent = auError(e); });
-      _libJson(`/meta/libro/${encodeURIComponent(id)}.json`).then(({meta:m})=>{ if(!ok()) return; const t = m.sinopsis||{}, e = document.getElementById('lf-sin');
+      if(/^(lg:|tpb:)/.test(id))document.getElementById('lf-sin').textContent=libIntl.get(id)?.fuente||'Edición internacional';
+      else _libJson(`/meta/libro/${encodeURIComponent(id)}.json`).then(({meta:m})=>{ if(!ok()) return; const t = m.sinopsis||{}, e = document.getElementById('lf-sin');
         document.getElementById('lf-dato').textContent = [m.anio>0 ? m.anio : '', m.original ? `Título original: ${m.original}` : ''].filter(Boolean).join(' · ');
         e.innerHTML = t.texto ? `<h3>De qué va</h3><p class="lib-sin" onclick="this.classList.add('abierta')">${_escHtml(t.texto)}</p>${/^https:/.test(t.url) ? `<a class="lib-web" href="${_escHtml(t.url)}" target="_blank" rel="noopener">Seguir en ${_escHtml(t.de)}</a>` : ''}` : '';
       }).catch(()=>{ if(ok()) document.getElementById('lf-sin').innerHTML = ''; });
       if(x.a && x.a!=='Anónimo') libCatalogo('buscar', {search:x.a}).then(({l})=>{ if(!ok()) return; const k = _pN(x.a).split(' ').slice(-1)[0], v = new Set([_pN(x.n)]), r = l.filter(y=>y.id!==id && _pN(y.a).includes(k) && !_pN(y.n).startsWith(_pN(x.n)) && !v.has(_pN(y.n)) && v.add(_pN(y.n))); if(r.length>1) document.getElementById('lf-mas').innerHTML = `<div class="desc-fila">${auFilaCab('Más de '+x.a)}<div class="desc-scroll">${r.map(libCard).join('')}</div></div>`; }).catch(()=>{});
     }
+
+function libPuedeTraducir(){
+  return sesionActual?.user?.id==='ad47446f-0c28-475f-8b74-362b908bec24' &&
+    ['774056ea-3002-425d-86bf-f07f07ca7824','b0f417cd-c7ea-46d4-9a63-85b3a9ba7697'].includes(perfilActivo);
+}
+function libTraducirMac(id){
+  if(!libPuedeTraducir()) return;
+  const perfil=perfilActivo, origin='http://127.0.0.1:8765';
+  const w=window.open(origin,'_blank');
+  if(!w) return _aviso('Permite abrir la ventana del traductor.');
+  const valid=()=>libPuedeTraducir()&&perfilActivo===perfil;
+  function stop(){
+    clearInterval(check);window.removeEventListener('message',receive);
+    window.removeEventListener('pagehide',stop);
+    if(!w.closed) w.postMessage({type:'lm-close'},origin);
+  }
+  async function receive(e){
+    if(e.origin!==origin||e.source!==w)return;
+    if(!valid())return stop();
+    if(e.data==='libromood-ready'){
+      const d=_libBajados.get(id);
+      const book=d?.formato==='EPUB'&&d.de===_lsPerfil('')?d:null;
+      w.postMessage({type:'lm-book',epub:book?.blob,name:book?.nombre},origin);
+    }else if(e.data?.type==='lm-ticket'){
+      try{
+        const {data,error}=await sb.rpc('cm_pedir_traduccion',{p_perfil:perfil});
+        if(error||!data||!valid())return stop();
+        w.postMessage({type:'lm-start',ticket:data,requestId:e.data.requestId},origin);
+      }catch{stop()}
+    }
+  }
+  const check=setInterval(()=>{if(w.closed||!valid())stop()},1000);
+  window.addEventListener('message',receive);
+  window.addEventListener('pagehide',stop);
+}
+
+async function libColaNAS(id,btn){
+  if(!libPuedeTraducir())return;
+  const p=perfilActivo, d=_libBajados.get(id), ok=()=>libPuedeTraducir()&&perfilActivo===p&&btn.isConnected;
+  if(!d?.blob||d.formato!=='EPUB'||d.de!==_lsPerfil(''))return _aviso('Primero descarga o importa el EPUB en este perfil.');
+  btn.disabled=true;
+  try{
+    if(d.blob.size>104857600)throw Error('Máximo 100 MB.');
+    const bytes=await crypto.subtle.digest('SHA-256',await d.blob.arrayBuffer());
+    if(!ok())return;
+    const huella=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+    const {data,error}=await sb.rpc('cm_libro_encolar',{p_perfil:p,p_huella:huella});
+    if(!ok())return;
+    if(error||!data)throw Error('No se pudo autorizar la cola.');
+    const name=d.nombre.replace(/\.epub$/i,'').slice(0,55)+'--'+data+'.epub';
+    const f=new File([d.blob],name,{type:'application/epub+zip'});
+    btn.textContent='Guardar en la carpeta Cola del NAS';
+    btn.removeAttribute('onclick');
+    btn.onclick=async()=>{
+      if(!ok())return;
+      if(navigator.canShare?.({files:[f]})){
+        try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+      }
+      const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      _aviso('Mueve el EPUB descargado a Cola en tu NAS sin renombrarlo.');
+    };
+    _aviso('Autorizado. Pulsa Guardar y elige la carpeta Cola en Archivos.');
+  }catch(e){_aviso(e.message,true)}finally{btn.disabled=false}
+}
+const libIntl = new Map();
+function libExplorarIngles(query){
+  const area=document.getElementById('lx-global');
+  if(!area)return;
+  area.replaceChildren();area.hidden=query.trim().length<2;
+  if(area.hidden)return;
+  const btn=document.createElement('button'), panel=document.createElement('div');
+  btn.type='button';btn.className='fte-chip';btn.textContent='Más ediciones · EPUB internacionales';
+  panel.className='au-ops';panel.setAttribute('aria-live','polite');area.append(btn,panel);
+  btn.onclick=async()=>{
+    btn.disabled=true;panel.textContent='Consultando LibGen y The Pirate Bay…';
+    try{
+      const data=await _libPedir('/catalog/libro/internacional/search='+encodeURIComponent(query.trim().slice(0,95))+'.json').then(r=>r.json());
+      if(!panel.isConnected)return;
+      if(!Array.isArray(data.streams))throw Error();
+      panel.textContent=data.fallos?.length?'Sin respuesta de '+data.fallos.join(' y '):data.streams.length?'Elige la edición. Comprueba el idioma y los permisos antes de descargar.':'Sin coincidencias en EPUB.';
+      for(const f of data.streams){
+        if(!/^(lg:[0-9a-f]{32}|tpb:[0-9a-f]{40})$/.test(f.id))continue;
+        const row=document.createElement('button'), info=document.createElement('small');
+        row.type='button';row.className='au-op';row.textContent=f.titulo;
+        info.textContent=[f.autor,f.fuente,f.idioma,f.infoHash?'Torrent':'EPUB'].filter(Boolean).join(' · ');
+        row.append(info);
+        row.onclick=()=>{
+          libIntl.set(f.id,f);
+          _libApuntar([{id:f.id,n:f.titulo,a:f.autor,l:'',y:0}]);
+          libroAbrir(f.id);
+        };
+        panel.append(row);
+      }
+    }catch{panel.textContent='No se pudo consultar el catálogo internacional.'}
+    finally{btn.disabled=false}
+  };
+}
