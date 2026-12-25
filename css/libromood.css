@@ -127,14 +127,6 @@ button.btn-atras{ -webkit-appearance:none; appearance:none; background:none; bor
 #lm-tabs::-webkit-scrollbar{ display:none; }
 #lm-tabs .noche-chip{ flex:1 0 auto; padding-left:9px; padding-right:9px; font-size:13px; white-space:nowrap; }
 /* Ficha: traducir (solo en tus perfiles) como una fila plegable con su flecha, sin el triángulo del sistema */
-#p-libro details.lib-trad{ margin:2px 0 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
-#p-libro details.lib-trad>summary{ list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:46px; padding:0 14px; font:700 14px var(--ui); color:var(--ink); cursor:pointer; }
-#p-libro details.lib-trad>summary::-webkit-details-marker{ display:none; }
-#p-libro details.lib-trad>summary::after{ content:''; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg) translate(-2px,-2px); transition:transform .2s; }
-#p-libro details.lib-trad[open]>summary::after{ transform:rotate(-135deg) translate(-2px,-2px); }
-#p-libro details.lib-trad>summary:focus-visible{ outline:2px solid var(--acento); outline-offset:2px; border-radius:14px; }
-#p-libro .lib-trad-acc{ display:flex; gap:10px; padding:0 14px 14px; }
-#p-libro .lib-trad-acc .cta-btn{ flex:1; margin:0; min-height:44px; font-size:14px; }
 /* Ficha: el dato de dónde está, sin parecer un párrafo suelto */
 #p-libro #lf-fuentes{ margin:0 0 14px; font-size:12.5px; }
 /* Panel de fuentes: cada edición en una tarjeta compacta; Descargar y Ver en la web en la misma fila */
