@@ -29,3 +29,28 @@ with tempfile.TemporaryDirectory() as d:
     except ValueError: pass
     else: raise AssertionError('Cifrado')
 print('OK')
+
+from traducir import Job, Cancelled, glossary, fragments, redeem
+import threading
+job=Job('unit')
+job.control('pause')
+done=threading.Event()
+def run():
+    convert(sample(),lambda text:text,job=job)
+    done.set()
+thread=threading.Thread(target=run,daemon=True)
+thread.start()
+assert not done.wait(.1)
+job.control('resume')
+assert done.wait(3)
+assert job.total==job.done==1
+job.control('cancel')
+try: job.check()
+except Cancelled: pass
+else: raise AssertionError('cancel')
+assert glossary('Nora=Nora')=={'Nora':'Nora'}
+assert redeem('invalid') is None
+text='This is a test. '*120
+assert ''.join(fragments(text))==text
+assert max(map(len,fragments(text)))<=1400
+print('OK controles')
