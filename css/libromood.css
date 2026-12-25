@@ -3,7 +3,7 @@
    audio-casa.css) y las del panel de fuentes (fuentes-nas.css).
    Aquí solo va lo propio de los libros: portadas 2:3 y su color.
    ============================================================ */
-body.en-libro, body.en-libro #au-mini, #lib-hoja{ --acento:#3ecf8e; --acento-rgb:62,207,142; --accent-texto:#6fe0ae; }
+body.en-libro, body.en-libro #au-mini, #lib-hoja, #lib-externo, #lib-listo{ --acento:#3ecf8e; --acento-rgb:62,207,142; --accent:#3ecf8e; --accent-texto:#6fe0ae; }
 html[data-theme="light"] body.en-libro{ --accent-texto:#0f7a4b; }
 .tu-audio .tu-libros{ grid-column:1/-1; min-height:92px; padding-left:56px; justify-content:center; } .tu-audio .tu-libros svg{ top:50%; margin-top:-13px; left:16px; }
 
@@ -113,8 +113,36 @@ body.en-libro .cta-btn:not(.cta-sec), #lib-hoja .cta-btn{ color:#062418; }
 #p-libro #lf-avance{ overflow-wrap:anywhere; }
 #p-libro #lf-avance .pa-acc{ flex-direction:column; gap:10px; }
 #p-libro #lf-avance [hidden]{ display:none !important; }
-@media (max-width:520px){
-  #lib-hoja .lib-fuentes .fte-card-acc{ flex-wrap:wrap; gap:10px; }
-  #lib-hoja .lib-fuentes .fte-card-acc .cta-btn{ width:100%; min-width:0; flex:1 1 100%; }
-}
 
+
+/* ── Revisión 12-25: navegación, botones y acabado ── */
+/* Buscador a 16px: en el iPhone no amplía la página al tocarlo */
+.au-buscar .auth-input{ font-size:16px; }
+/* «Atrás» es un botón de verdad (teclado y lector de pantalla), sin aspecto de botón del sistema */
+button.btn-atras{ -webkit-appearance:none; appearance:none; background:none; border:0; padding:0 12px 0 0; margin:0; font:inherit; font-weight:600; }
+/* Más ediciones (internacionales): separado de los resultados */
+#lx-global:not([hidden]){ margin:-8px 0 16px; }
+/* Mis libros: las cuatro pestañas caben en el móvil */
+#lm-tabs{ display:flex; flex-wrap:nowrap; gap:5px; overflow-x:auto; scrollbar-width:none; margin-bottom:18px; }
+#lm-tabs::-webkit-scrollbar{ display:none; }
+#lm-tabs .noche-chip{ flex:1 0 auto; padding-left:9px; padding-right:9px; font-size:13px; white-space:nowrap; }
+/* Ficha: traducir (solo en tus perfiles) como una fila plegable con su flecha, sin el triángulo del sistema */
+#p-libro details.lib-trad{ margin:2px 0 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+#p-libro details.lib-trad>summary{ list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:46px; padding:0 14px; font:700 14px var(--ui); color:var(--ink); cursor:pointer; }
+#p-libro details.lib-trad>summary::-webkit-details-marker{ display:none; }
+#p-libro details.lib-trad>summary::after{ content:''; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg) translate(-2px,-2px); transition:transform .2s; }
+#p-libro details.lib-trad[open]>summary::after{ transform:rotate(-135deg) translate(-2px,-2px); }
+#p-libro details.lib-trad>summary:focus-visible{ outline:2px solid var(--acento); outline-offset:2px; border-radius:14px; }
+#p-libro .lib-trad-acc{ display:flex; gap:10px; padding:0 14px 14px; }
+#p-libro .lib-trad-acc .cta-btn{ flex:1; margin:0; min-height:44px; font-size:14px; }
+/* Ficha: el dato de dónde está, sin parecer un párrafo suelto */
+#p-libro #lf-fuentes{ margin:0 0 14px; font-size:12.5px; }
+/* Panel de fuentes: cada edición en una tarjeta compacta; Descargar y Ver en la web en la misma fila */
+#lib-hoja .lib-fuentes .fte-card-acc{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+#lib-hoja .lib-fuentes .fte-card-acc .cta-btn{ flex:0 0 auto; width:auto; min-height:42px; padding:0 20px; }
+#lib-hoja .lib-fuentes .fte-card-acc .lib-web{ min-height:42px; margin-left:auto; }
+#lib-hoja .lib-fuentes .fte-card-acc>span{ font:600 13px var(--ui); color:var(--muted); }
+#lib-hoja .fte-chip{ margin-bottom:14px; }
+/* Títulos largos: más pequeños y como mucho cuatro líneas */
+#p-libro .lib-cab h2.largo{ font-size:21px; line-height:1.22; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
+#lib-hoja .au-op small{ white-space:nowrap; flex:none; }

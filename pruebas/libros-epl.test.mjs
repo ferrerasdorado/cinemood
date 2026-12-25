@@ -70,7 +70,7 @@ test('El selector muestra los catálogos y excluye compras',()=>{
   c.document={getElementById:()=>el};
   c._escHtml=String;
   c._libPanPintar();
-  for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Elejandría','Ganso y Pulpo','Sin respuesta','Descargar','Lectulandia','eBiblioteca']) assert.ok(el.innerHTML.includes(texto));
+  for(const texto of ['ePubLibre','Project Gutenberg','Wikisource','Internet Archive','Elejandría','Ganso y Pulpo','Sin respuesta','El más rápido','Lectulandia','eBiblioteca']) assert.ok(el.innerHTML.includes(texto));
   assert.ok(!el.innerHTML.includes('Apple Books'));
 });
 

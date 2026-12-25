@@ -10,6 +10,7 @@
     const _CASA_TAB = {'p-radio':'inicio','p-podcasts':'inicio','p-mundo':'mundo','p-catas':'catas','p-radio-explora':'explora','p-radio-lista':'explora','p-podcast-explora':'explora','p-podcast':'explora','p-podcast-lista':'explora','p-audio-lista':'lista'};
     Object.keys(_CASA_DE).forEach(k=>{ _TAB_DE_PANTALLA[k] = 'cuenta'; });
     const _CASA_PINTA = {};   // pantallas de otras casas (js/libromood.js)
+    const _CASA_DETALLE = new Set(['p-podcast','p-podcast-lista','p-radio-lista','p-libro','p-libros-lista']);
     const _CASA_BARRA = {
       radio:['RadioMood', [['inicio','Inicio'],['mundo','Mundo'],['explora','Explorar'],['lista','Mi lista']]],
       pod:['PodcastMood', [['inicio','Inicio'],['catas','Catas'],['explora','Explorar'],['lista','Mi lista']]],
@@ -25,7 +26,10 @@
       b.classList.toggle('en-audio', !!de); b.classList.toggle('en-catas', id==='p-catas'); b.classList.toggle('en-pod', !!de && _casa==='pod'); b.classList.toggle('en-radio', !!de && _casa==='radio'); b.classList.toggle('en-libro', !!de && _casa==='libro');
       if(id!=='p-mundo') radioMundoCerrar(); if(id!=='p-catas') cataParar();
       _casaTeaser(id==='p-radio'); if(!de) return;
-      const act = _CASA_TAB[id], nav = document.getElementById('au-tabbar'), [nombre, T] = _CASA_BARRA[_casa];
+      const nav = document.getElementById('au-tabbar'), [nombre, T] = _CASA_BARRA[_casa];
+      // Ficha y listas no son una pestaña: se queda encendida la de donde vienes (si es de esta misma app)
+      const previa = nav.dataset.de===_casa ? nav.querySelector('.tab.activo')?.dataset.k : null;
+      const act = _CASA_DETALLE.has(id) && previa ? previa : _CASA_TAB[id];
       nav.setAttribute('aria-label', nombre);
       if(nav.dataset.de!==_casa){ nav.dataset.de = _casa; nav.innerHTML = T.map(([k,n])=>`<button class="tab" type="button" data-k="${k}" onclick="casaIr('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${_CASA_ICO[k]}</svg><span>${n}</span></button>`).join(''); }
       nav.querySelectorAll('.tab').forEach(x=>{ const si = x.dataset.k===act; x.classList.toggle('activo', si); if(si) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current'); });
