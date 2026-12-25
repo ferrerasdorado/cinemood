@@ -11,7 +11,7 @@ for i in {1..30}; do
 done
 "$cli" show translategemma:12b >/dev/null 2>&1 || "$cli" pull translategemma:12b
 if curl -fsS http://127.0.0.1:8765/ | grep -q 'LIBROMOOD'; then
-  open http://127.0.0.1:8765/
+  echo 'Ya hay un traductor abierto. Si es la versión anterior, ciérralo con Ctrl+C y vuelve a abrir este lanzador.'
 else
   echo 'Deja esta ventana abierta mientras traduces. Pulsa Ctrl+C para cerrar.'
   exec caffeinate -i python3 traducir.py
