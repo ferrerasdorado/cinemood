@@ -184,3 +184,14 @@
 .b-cartel.grande b{ font-size:1.35rem; flex:none; }
 .b-cartel .h-musica.mini{ height:34px; gap:3px; justify-content:flex-start; margin-top:6px; }
 .b-cartel .h-musica.mini i{ width:5px; }
+
+/* cartel sin título */
+.b-poster{ position:relative; width:100%; display:flex; justify-content:center; padding:8px 0; border-radius:14px; overflow:hidden; background:var(--s1); }
+.b-poster img{ position:relative; height:min(30dvh, 230px); aspect-ratio:2/3; object-fit:cover; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.6); animation:entra .35s ease-out; }
+/* que el cartón no se aplaste mientras gira la ruleta */
+.b-zona{ min-height:min(36dvh, 330px); }
+.b-poster img{ height:min(22dvh, 200px); }
+.b-ruleta{ width:min(62vw, 25dvh, 270px); }
+.b-pista .m-video{ max-width:calc(24dvh * 16 / 9); }
+.b-foto{ max-height:24dvh; }
+.b-cartel.grande img{ height:min(20dvh, 160px); }

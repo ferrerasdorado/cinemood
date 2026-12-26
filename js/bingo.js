@@ -47,8 +47,8 @@
     musica: CATS.musica.map((c) => c[0])
   };
   const PISTAS = {
-    peliculas: [['trailer', 'Tráiler'], ['bso', 'Banda sonora'], ['fotograma', 'Fotograma'], ['frase', 'Frase']],
-    series: [['trailer', 'Tráiler'], ['fotograma', 'Fotograma']],
+    peliculas: [['cartel', 'Cartel'], ['bso', 'Banda sonora'], ['trailer', 'Tráiler'], ['fotograma', 'Fotograma'], ['frase', 'Frase']],
+    series: [['cartel', 'Cartel'], ['trailer', 'Tráiler'], ['fotograma', 'Fotograma']],
     musica: []
   };
   const GEN = { 28: 'Acción', 12: 'Aventura', 16: 'Animación', 35: 'Comedia', 80: 'Crimen', 18: 'Drama', 10751: 'Familia', 14: 'Fantasía', 36: 'Historia', 27: 'Terror', 10402: 'Musical', 9648: 'Misterio', 10749: 'Romance', 878: 'Ciencia ficción', 53: 'Suspense', 10752: 'Bélica', 37: 'Western', 10759: 'Acción y aventura', 10762: 'Infantil', 10765: 'Ciencia ficción y fantasía', 10766: 'Telenovela', 10768: 'Guerra y política' };
@@ -326,7 +326,7 @@
       }
       if (p.yt) return video;
       if (p.au) return `<div class="b-musica">${barras()}</div>`;
-      if (p.img) return `<img class="b-foto" src="${esc(p.img)}" alt="">`;
+      if (p.img) return p.vertical ? `<div class="b-poster"><img src="${esc(p.img)}" alt=""></div>` : `<img class="b-foto" src="${esc(p.img)}" alt="">`;
       if (p.fr) return `<blockquote class="m-texto ${p.fr.length > 140 ? 'largo' : ''}">${esc(p.fr)}</blockquote>`;
       return '';
     }
@@ -503,10 +503,11 @@
       const guardado = ls.get('bingo:ajustes', null);
       const G = {
         fase: 'sala', ronda: 0, seq: 0,
-        aj: Object.assign({ modo: 'peliculas', dif: 'facil', tam: 4, cats: POR_DEFECTO.peliculas.slice(), pistas: ['trailer', 'bso', 'fotograma', 'frase'] }, guardado || {}),
+        aj: Object.assign({ modo: 'peliculas', dif: 'facil', tam: 4, cats: POR_DEFECTO.peliculas.slice(), pistas: ['cartel', 'bso', 'trailer', 'fotograma', 'frase'] }, guardado || {}),
         jug: new Map(), datos: {}, pool: [], usados: new Set(ls.get('bingo:usados', [])),
         item: null, pista: null, qs: {}, sol: {}, cat: null, giroFin: 0, eleg: new Set(), auto: false, resp: new Map(), fin: 0, lin: [], bin: [], res: null, cats: []
       };
+      if (!G.aj.v2) { G.aj.v2 = 1; if (G.aj.modo !== 'musica' && !G.aj.pistas.includes('cartel')) G.aj.pistas.unshift('cartel'); }
       let ultimo = 0, pendiente = null;
       function estado() {
         const e = { v: 1, seq: ++G.seq, fase: G.fase, ronda: G.ronda, aj: G.aj, cats: G.cats, lin: G.lin, bin: G.bin };
@@ -582,10 +583,12 @@
       function pistaDe(it) {
         const m = G.aj.modo, ids = `${it.i || it.t}-${G.ronda}`;
         if (m === 'musica') return { id: ids, au: it.au };
-        const tipos = G.aj.pistas.filter((k) => (k === 'trailer' && it.v) || (k === 'bso' && it.au) || (k === 'fotograma' && it.f && it.f.length) || (k === 'frase' && it.fr));
+        const tipos = G.aj.pistas.filter((k) => (k === 'cartel' && it.pl) || (k === 'trailer' && it.v) || (k === 'bso' && it.au) || (k === 'fotograma' && it.f && it.f.length) || (k === 'frase' && it.fr));
         if (!tipos.length) return null;
-        // la banda sonora y la frase son raras: que salgan cuando la película las tiene
-        const t = tipos.includes('bso') && Math.random() < 0.55 ? 'bso' : tipos.includes('frase') && Math.random() < 0.45 ? 'frase' : uno(tipos);
+        // el cartel sin título es la pista principal; la banda sonora y la frase, cuando la película las tiene
+        const otros = tipos.filter((k) => k !== 'cartel');
+        const t = tipos.includes('bso') && Math.random() < 0.4 ? 'bso' : tipos.includes('cartel') && (!otros.length || Math.random() < 0.6) ? 'cartel' : tipos.includes('frase') && Math.random() < 0.4 ? 'frase' : uno(otros.length ? otros : tipos);
+        if (t === 'cartel') return { id: ids, img: IMG + 'w500' + it.pl, vertical: 1 };
         if (t === 'trailer') { const d = 8 + Math.floor(Math.random() * 22); return { id: ids, yt: it.v, desde: d, hasta: d + 45 }; }
         if (t === 'bso') return { id: ids, au: it.au };
         if (t === 'fotograma') return { id: ids, img: IMG + 'w780' + uno(it.f) };
@@ -603,7 +606,7 @@
           const rx = preguntas(x); const ok = vivas.filter((k) => rx.qs[k]);
           if (!ok.length) continue;
           it = x; p = px; r = rx; cat = uno(ok);
-          if (G.aj.modo !== 'musica' && cat !== 'titulo' && x.po) p.cartel = { img: IMG + 'w342' + x.po, t: x.t };
+          if (G.aj.modo !== 'musica' && cat !== 'titulo' && x.po) p.cartel = { img: IMG + 'w342' + (x.pl || x.po), t: x.t };
           break;
         }
         if (!it) { if (G.usados.size) { G.usados.clear(); return siguiente(); } return terminar(); }
