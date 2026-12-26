@@ -138,7 +138,7 @@
   }
   const decada = (y) => Math.floor(y / 10) * 10;
   const nomDecada = (d) => d < 2000 ? `Años ${String(d).slice(2)}` : `Años ${d}`;
-  const audio = new Audio(); audio.preload = 'auto';
+  const audio = new Audio(); audio.preload = 'auto'; audio.loop = true;
   let audioOk = false;
   function desbloquearAudio() {
     if (audioOk) return; audioOk = true;
@@ -255,7 +255,7 @@
     // intro: 1 s, 3 s, 5 s, 10 s y entera, con silencios entre medias (segundos desde que para la ruleta)
     const TROZOS = [[0, 1], [3, 3], [8, 5], [15, 10], [27, 999]];
     const etapa = (t) => { let e = 0; TROZOS.forEach(([a], i) => { if (t >= a) e = i; }); return e; };
-    let introTimer = null;
+    let introTimer = null, introVa = -1;
     const hayIntro = () => E && E.aj && E.aj.intro && esMus(E.aj.modo) && E.fase === 'ronda';
     function introTick() {
       if (!hayIntro()) { clearInterval(introTimer); introTimer = null; return; }
@@ -263,8 +263,9 @@
       if (t < 0) { if (!audio.paused) audio.pause(); pintarIntro(-1); return; }
       const e = etapa(t), [a, d] = TROZOS[e], dentro = t - a < d;
       pintarIntro(e);
-      if (dentro) { if (audio.paused) { try { audio.currentTime = Math.min(t - a, 29); } catch (er) {} audio.play().catch(() => {}); } }
-      else if (!audio.paused) { audio.pause(); try { audio.currentTime = 0; } catch (er) {} }
+      // cada trozo arranca una sola vez desde el principio; nada de saltos mientras suena
+      if (dentro && introVa !== e) { introVa = e; try { audio.currentTime = 0; } catch (er) {} audio.play().catch(() => {}); }
+      else if (!dentro && !audio.paused) audio.pause();
     }
     function pintarIntro(e) {
       const el = document.getElementById('b-intro'); if (!el) return;
@@ -276,7 +277,7 @@
       if (!url) { if (sonando) audio.pause(); sonando = ''; return; }
       const k = p.id;
       if (hayIntro()) {
-        if (sonando !== k) { sonando = k; audio.pause(); audio.src = url; }
+        if (sonando !== k) { sonando = k; introVa = -1; audio.pause(); audio.src = url; }
         if (!introTimer) introTimer = setInterval(introTick, 100);
         introTick(); return;
       }
