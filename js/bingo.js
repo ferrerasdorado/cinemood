@@ -56,6 +56,44 @@
   const TONOS = ['#E5484D', '#3E8EF7', '#F5B83D', '#3ECF8E', '#A66BFF', '#FF7AB6', '#2CD4D9', '#FF9F43', '#9BE15D', '#E0B0FF', '#F28C8C', '#7FB3FF', '#FFD27F', '#6EE7B7', '#C4A1FF', '#FFA8D2', '#76E4E8', '#FFC08A', '#C7F09B', '#D9C3A5'];
   const OPS = ['#E5484D', '#3E8EF7', '#F5B83D', '#3ECF8E', '#A66BFF', '#FF9F43'];
   const COLORES = ['#E5484D', '#3E8EF7', '#F5B83D', '#3ECF8E', '#A66BFF', '#FF7AB6', '#2CD4D9', '#FF9F43'];
+  const IC = {
+    claqueta: '<rect x="3.5" y="10" width="17" height="10.5" rx="1.5"/><path d="M3.5 10l1-4.6a1 1 0 0 1 1.2-.8l13.6 2.9-.6 2.5"/><path d="M8.3 5.3l2.2 4.7M13.3 6.4l2.2 4.6M3.5 14h17"/>',
+    nota: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h2M12 14.5h2M8 17.5h2"/>',
+    calmas: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 15.5h6M12 12.8v5.4"/>',
+    vinilo: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6a6 6 0 0 0-6 6M18 12a6 6 0 0 1-6 6"/>',
+    reloj: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+    megafono: '<path d="M4 10v4a1 1 0 0 0 1 1h2l7 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17.5 9a4 4 0 0 1 0 6M8 15l1 5"/>',
+    pluma: '<path d="M19.5 4.5c-6 0-11 4.5-12.5 12l-1.5 3 3-1.5c7.5-1.5 12-6.5 11-13.5z"/><path d="M6.5 17.5l6-6"/>',
+    estrella: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+    mascara: '<path d="M4 5c5 1.5 11 1.5 16 0v6a8 8 0 0 1-16 0z"/><path d="M8 10.5c.8-.6 1.8-.6 2.5 0M13.5 10.5c.8-.6 1.8-.6 2.5 0M9 15c1.8 1.4 4.2 1.4 6 0"/>',
+    gente: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.4 0 4 1.7 4.5 4.5"/>',
+    etiqueta: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.5"/>',
+    pincel: '<path d="M20 4L10.5 13.5"/><path d="M10.5 13.5c-2.5-.8-5 .7-5 3.5 0 1.5-.8 2.5-2 3 3.5 1 7.8.3 8.5-3.5z"/>',
+    bocadillo: '<path d="M4 5.5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>',
+    trofeo: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3.5 3.5 0 0 0 3.8 4.4M16 6h3.5a3.5 3.5 0 0 1-3.8 4.4M12 13v4M8.5 20.5h7M10 17h4l.5 3.5h-5z"/>',
+    crono: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M10 2.5h4M18.5 6l1.5-1.5"/>',
+    entrada: '<path d="M3.5 7.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2.5a2 2 0 0 0 0 4v2.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V14a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 1.8"/>',
+    saco: '<path d="M9 3.5h6l-1.5 3h-3zM10.5 6.5C5.5 9 4 13 4 16a4.5 4.5 0 0 0 4.5 4.5h7A4.5 4.5 0 0 0 20 16c0-3-1.5-7-6.5-9.5"/><path d="M12 10.5v7M14 11.8c-.5-.6-1.2-.8-2-.8-1.2 0-2 .6-2 1.5 0 2 4 1.2 4 3.2 0 .9-.9 1.5-2 1.5-.9 0-1.7-.3-2.2-.9"/>',
+    cadena: '<path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/>',
+    almohadilla: '<path d="M9.5 3.5l-2 17M16.5 3.5l-2 17M4.5 8.5h16M3.5 15.5h16"/>',
+    antena: '<circle cx="12" cy="12" r="1.8"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
+    capas: '<path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',
+    capasmas: '<path d="M11 3.5l8 4-8 4-8-4z"/><path d="M3 11.5l8 4 4-2M3 15.5l8 4 3-1.5"/><path d="M19 13v6M16 16h6"/>',
+    lista: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7.5 9h9M7.5 12h9M7.5 15h5"/>',
+    tele: '<rect x="3" y="6.5" width="18" height="12" rx="2"/><path d="M8.5 3l3.5 3.5L15.5 3M8 21.5h8"/>',
+    bandera: '<path d="M5 21V4M5 4.5c5-2.5 9 2.5 14 0v8c-5 2.5-9-2.5-14 0"/>',
+    micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+    diana: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'
+  };
+  const ICONO = {
+    titulo: 'claqueta', anio: 'diana', anio3: 'calmas', anio5: 'cal', decada: 'vinilo', siglo: 'reloj', director: 'megafono', creador: 'pluma',
+    protagonista: 'estrella', personaje: 'mascara', reparto: 'gente', genero: 'etiqueta', animacion: 'pincel', idioma: 'bocadillo', oscar: 'trofeo',
+    nota: 'estrella', duracion: 'crono', taquilla: 'entrada', presupuesto: 'saco', saga: 'cadena', sagan: 'almohadilla', emision: 'antena',
+    temporadas: 'capas', tempo3: 'capasmas', episodios: 'lista', cadena: 'tele', final: 'bandera', grupo: 'gente', artista: 'micro'
+  };
+  const icoDe = (modo, k) => IC[modo === 'musica' && k === 'titulo' ? 'nota' : modo === 'musica' && k === 'decada' ? 'vinilo' : (ICONO[k] || 'estrella')];
+  const svgIco = (modo, k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icoDe(modo, k)}</svg>`;
   const ANIO_MIN = 1930, ANIO_MAX = new Date().getFullYear();
 
   const app = document.getElementById('app');
@@ -251,7 +289,7 @@
         <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}">${n}×${n}</button>`).join('')}</div>
         ${PISTAS[A.modo].length ? `<div class="b-tit">Pistas</div><div class="m-cats">${PISTAS[A.modo].map(([k, n]) => `<button type="button" class="chip ${A.pistas.includes(k) ? 'on' : ''}" data-pista="${k}">${n}</button>`).join('')}</div>` : ''}
         <div class="b-tit">Casillas <span>${A.cats.length}/${cats.length}</span></div>
-        <div class="m-cats">${cats.map(([k, n], i) => `<button type="button" class="chip b-chip ${A.cats.includes(k) ? 'on' : ''}" style="--t:${TONOS[i % TONOS.length]}" data-cat="${k}">${n}</button>`).join('')}</div>`);
+        <div class="m-cats">${cats.map(([k, n], i) => `<button type="button" class="chip b-chip ${A.cats.includes(k) ? 'on' : ''}" style="--t:${TONOS[i % TONOS.length]}" data-cat="${k}">${svgIco(A.modo, k)}<span>${n}</span></button>`).join('')}</div>`);
       if (el) {
         el.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => M.ajustar({ modo: b.dataset.modo }));
         el.querySelectorAll('[data-dif]').forEach((b) => b.onclick = () => M.ajustar({ dif: b.dataset.dif }));
@@ -302,16 +340,32 @@
         const sale = cat && k === cat && !marcada;
         const puede = tacha && sale;
         const cls = [marcada ? 'marcada' : '', sale ? 'sale' : '', cat && !sale && !marcada ? 'no' : '', puede ? 'puede' : '', (mio && mio.tacha === i) || tachada === i ? 'acierto' : ''].join(' ');
-        return `<button type="button" class="b-celda ${cls}" style="--t:${tonoDe(k)}" data-i="${i}" ${puede ? '' : 'tabindex="-1"'}><span>${esc(corto)}</span></button>`;
+        return `<button type="button" class="b-celda ${cls}" style="--t:${tonoDe(k)}" data-i="${i}" ${puede ? '' : 'tabindex="-1"'}>${svgIco(E.aj.modo, k)}<span>${esc(corto)}</span></button>`;
       }).join('')}</div>`;
     }
 
     function ruletaHtml() {
-      const cats = E.cats, n = cats.length, seg = 360 / n, idx = Math.max(0, cats.indexOf(E.cat));
-      const grad = cats.map((k, i) => `${tonoDe(k)} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+      const cats = E.cats, n = cats.length, seg = 360 / n, idx = Math.max(0, cats.indexOf(E.cat)), modo = E.aj.modo;
+      const R = 100, rad = (a) => (a - 90) * Math.PI / 180, pt = (a, r) => `${(R + r * Math.cos(rad(a))).toFixed(2)} ${(R + r * Math.sin(rad(a))).toFixed(2)}`;
+      const icoTam = Math.max(17, Math.min(36, 220 / n));
+      const trozos = cats.map((k, i) => {
+        const a0 = i * seg, a1 = (i + 1) * seg, am = a0 + seg / 2;
+        const d = n === 1 ? `M${R} ${R - 92}A92 92 0 1 1 ${R - .01} ${R - 92}Z` : `M${R} ${R}L${pt(a0, 92)}A92 92 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1, 92)}Z`;
+        const [x, y] = pt(am, n > 14 ? 70 : 64).split(' ').map(Number);
+        return `<path d="${d}" fill="${tonoDe(k)}"/><g transform="translate(${x} ${y}) rotate(${am}) translate(${-icoTam / 2} ${-icoTam / 2})"><svg width="${icoTam}" height="${icoTam}" viewBox="0 0 24 24" class="b-r-ico">${icoDe(modo, k)}</svg></g>`;
+      }).join('');
+      const rayas = n > 1 ? cats.map((_, i) => `<path d="M${R} ${R}L${pt(i * seg, 92)}"/>`).join('') : '';
+      const luces = Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(i * 15, 97).split(' '); return `<circle cx="${x}" cy="${y}" r="2.1" class="${i % 2 ? 'b' : 'a'}"/>`; }).join('');
       const vueltas = 5 + (E.ronda % 3);
-      const fin = vueltas * 360 + (360 - (idx + 0.5) * seg) + (Math.random() - 0.5) * seg * 0.6;
-      return `<div class="b-ruleta" data-r="${E.ronda}"><div class="b-rueda" style="background:conic-gradient(${grad});--fin:${fin}deg;--giro:${Math.max(400, giroFin - Date.now())}ms"></div><i class="b-flecha"></i><div class="b-centro"></div></div>`;
+      const fin = vueltas * 360 - (idx + 0.5) * seg + (Math.random() - 0.5) * seg * 0.5;
+      const dura = Math.max(400, giroFin - Date.now() - 500);
+      return `<div class="b-ruleta" data-r="${E.ronda}" style="--sale:${tonoDe(E.cat)}">
+        <div class="b-halo"></div>
+        <svg class="b-aro" viewBox="0 0 200 200"><circle cx="100" cy="100" r="99" class="b-aro-f"/><g class="b-luces">${luces}</g></svg>
+        <svg class="b-rueda" viewBox="0 0 200 200" style="--fin:${fin.toFixed(1)}deg;--giro:${dura}ms"><defs><radialGradient id="b-sombra"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".38"/></radialGradient><linearGradient id="b-brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>${trozos}<g class="b-rayas">${rayas}</g><circle cx="100" cy="100" r="92" fill="url(#b-sombra)"/><circle cx="100" cy="100" r="92" fill="url(#b-brillo)"/></svg>
+        <div class="b-buje"><span>B</span></div>
+        <svg class="b-flecha" viewBox="0 0 40 46"><path d="M20 44L4 10a16 16 0 1 1 32 0z"/><circle cx="20" cy="15" r="5.5"/></svg>
+      </div>`;
     }
 
     function pintarRonda(yoJ) {
@@ -333,14 +387,14 @@
         else info = ruletaHtml();
       } else if (ronda) {
         const hechos = E.js.filter((j) => j.h).length, eleg = E.js.filter((j) => j.e).length;
-        info = `<div class="b-cat" style="--t:${tonoDe(E.cat)}"><b>${esc(nombreDe(E.cat))}</b><span>${enviada || yoJ.h ? 'Respondido' : tieneCat ? '' : 'No la tienes'}</span><em>${hechos}/${eleg}</em></div>`;
+        info = `<div class="b-cat" style="--t:${tonoDe(E.cat)}"><i class="b-cat-i">${svgIco(E.aj.modo, E.cat)}</i><div class="b-cat-d"><b>${esc(nombreDe(E.cat))}</b><span>${enviada || yoJ.h ? 'Respondido' : tieneCat ? 'Te toca' : 'No la tienes'}</span></div><em>${hechos}/${eleg}</em></div>`;
       } else if (E.res) {
         const r = E.res, mio = r.r[id];
         const nl = (r.lineaNueva || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean), nb = (r.bingoNuevo || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean);
         info = `<div class="b-sol">
           ${r.item.img ? `<img src="${esc(r.item.img)}" alt="">` : ''}
           <div class="b-sol-d"><div class="b-sol-t">${esc(r.item.t)}</div><div class="b-sol-s">${esc(r.item.sub)}</div>
-          <div class="b-sol-c" style="--t:${tonoDe(E.cat)}">${esc(nombreDe(E.cat))} · ${esc(r.sol)}</div>
+          <div class="b-sol-c" style="--t:${tonoDe(E.cat)}">${svgIco(E.aj.modo, E.cat)}<span>${esc(nombreDe(E.cat))} · ${esc(r.sol)}</span></div>
           ${mio ? `<div class="b-mio ${mio.ok ? 'ok' : 'mal'}">${mio.ok ? (puedoTachar() ? '✓ Tacha una casilla' : '✓ Acierto') : '✕ Fallo'}</div>` : ''}</div>
         </div>
         ${nb.length ? `<div class="b-canto bingo">¡BINGO! ${nb.map((j) => esc(j.n)).join(' · ')}</div>` : nl.length ? `<div class="b-canto">¡LÍNEA! ${nl.map((j) => esc(j.n)).join(' · ')}</div>` : ''}`;
@@ -368,7 +422,7 @@
       if (q.t === 'op') cuerpo = `<div class="b-ops n${q.o.length}">${q.o.map((t, i) => `<button type="button" class="m-op" style="--c:${OPS[i % OPS.length]}" data-v="${i}"><span>${esc(t)}</span></button>`).join('')}</div>`;
       else if (q.t === 'anio') cuerpo = `<div class="b-anio"><div class="m-anio-n" id="b-anio-n">2000</div><input type="range" id="b-anio-r" min="${ANIO_MIN}" max="${ANIO_MAX}" value="2000"><div class="m-anio-b"><button type="button" data-d="-10">−10</button><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="10">+10</button></div><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
       else cuerpo = `<div class="b-texto"><input id="b-txt" class="m-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Escribe la respuesta"><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
-      const el = seccion('s-hoja', `<div class="b-hoja"><div class="b-hoja-c"><span class="b-hoja-cat" style="--t:${tonoDe(k)}">${esc(nombre)}</span></div><div class="b-hoja-p">${esc(q.p)}</div>${cuerpo}</div>`);
+      const el = seccion('s-hoja', `<div class="b-hoja"><div class="b-hoja-c"><span class="b-hoja-cat" style="--t:${tonoDe(k)}">${svgIco(E.aj.modo, k)}${esc(nombre)}</span></div><div class="b-hoja-p">${esc(q.p)}</div>${cuerpo}</div>`);
       if (!el) return;
       const enviar = (v) => {
         if (enviada) return;
@@ -626,7 +680,7 @@
       const dificil = () => G.aj.dif === 'dificil';
       function nombre(p, correcta, cands, persona, alias = []) {
         if (!correcta) return null;
-        if (dificil()) return { q: { p, t: 'texto' }, s: { t: 'texto', alias: [correcta, ...alias], persona, txt: correcta } };
+        if (dificil() || G.aj.modo === 'musica') return { q: { p, t: 'texto' }, s: { t: 'texto', alias: [correcta, ...alias], persona, txt: correcta } };
         return opc(p, correcta, cands);
       }
       function decadaQ(y) {
