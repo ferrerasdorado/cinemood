@@ -141,7 +141,13 @@
 
   const sala = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   document.documentElement.classList.add('es-movil');
-  if (sala) jugar(sala, false); else inicio();
+  const TELE = new URLSearchParams(location.search).get('tele') === '1';
+  if (TELE) {
+    const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = sala;
+    if (!c) { c = ''; for (let i = 0; i < 4; i++) c += L[Math.floor(Math.random() * L.length)]; }
+    history.replaceState(null, '', '?tele=1&sala=' + c);
+    jugar(c, true, true);
+  } else if (sala) jugar(sala, false); else inicio();
 
   function inicio() {
     app.className = 'movil';
@@ -166,7 +172,7 @@
   }
 
   // ══════════════════════ PARTIDA (anfitrión y jugadores) ══════════════════════
-  function jugar(codigo, anfitrion) {
+  function jugar(codigo, anfitrion, tele = false) {
     if (!anfitrion && new URLSearchParams(location.search).get('anfitrion') === '1' && ls.get('bingo:anfitrion', '') === codigo) anfitrion = true;
     if (anfitrion) ls.set('bingo:anfitrion', codigo);
     let id = ls.get('bingo:id', '');
@@ -176,6 +182,7 @@
     let canal = null, E = null, dentro = false, hayAnfitrion = anfitrion, seqVisto = 0;
     let abierta = null, enviada = null, tachada = null, giroFin = 0, giroTimer = null, relojFin = 0, relojTimer = null, montado = '', cache = {}, claveRonda = '', sonando = '', avisoBingo = '';
     const M = anfitrion ? motor() : null;
+    if (M && tele) M.G.tv = true;
 
     // ─── conexión ───
     function unirse() {
@@ -197,8 +204,9 @@
       if (!yo.n) setTimeout(() => inp.focus(), 200);
     }
     function conectar() {
-      dentro = true; despierto(); ls.set('bingo:ultima', codigo); app.className = 'movil';
-      if (canal) { canal.track({ n: yo.n, c: yo.c, h: anfitrion ? 1 : 0 }); pintar(); return; }
+      dentro = true; despierto(); if (!tele) ls.set('bingo:ultima', codigo); app.className = tele ? 'tele' : 'movil';
+      const marca = () => tele ? { h: 1, tv: 1 } : { n: yo.n, c: yo.c, h: anfitrion ? 1 : 0 };
+      if (canal) { canal.track(marca()); pintar(); return; }
       canal = sb.channel('bingo-' + codigo, { config: { broadcast: { self: false }, presence: { key: id } } });
       canal.on('presence', { event: 'sync' }, () => {
         const est = canal.presenceState();
@@ -214,7 +222,7 @@
         canal.on('broadcast', { event: 'estado' }, ({ payload }) => { if (!payload || payload.seq < seqVisto - 50) return; seqVisto = payload.seq; recibir(payload); });
       }
       canal.subscribe((s) => {
-        if (s === 'SUBSCRIBED') { canal.track({ n: yo.n, c: yo.c, h: anfitrion ? 1 : 0 }); if (!M) canal.send({ type: 'broadcast', event: 'hola', payload: { id } }); else M.unirLocal(yo); }
+        if (s === 'SUBSCRIBED') { canal.track(marca()); if (!M) canal.send({ type: 'broadcast', event: 'hola', payload: { id } }); else if (!tele) M.unirLocal(yo); else M.enviar(true); }
       });
       pintar();
       setTimeout(() => { if (!E) { const a = document.getElementById('b-espera'); if (a) a.textContent = 'No encuentro la sala ' + codigo; } }, 7000);
@@ -239,7 +247,7 @@
       E = e; sonido(); pintar();
     }
     function sonido() {
-      const p = E && (E.fase === 'ronda' || E.fase === 'revela') && E.pista;
+      const p = E && (E.fase === 'ronda' || E.fase === 'revela') && !(E.tv && !tele) && E.pista;
       const url = p && p.au;
       if (!url) { if (sonando) audio.pause(); sonando = ''; return; }
       const k = p.id;
@@ -253,6 +261,7 @@
     function montar(tipo, html) { if (montado !== tipo) { montado = tipo; cache = {}; app.innerHTML = html; } }
     function pintar() {
       if (!dentro) return;
+      if (tele) { if (E) pintarTele(); else montar('espera', `<div class="h-cargando"><div class="giro"></div></div>`); return; }
       if (!E) {
         montar('espera', `<div class="m-centro"><div class="giro"></div><div class="m-sub" id="b-espera">${hayAnfitrion ? '' : 'Buscando la sala…'}</div></div>`);
         return;
@@ -385,7 +394,7 @@
       if (top && M) document.getElementById('b-terminar').onclick = () => { if (confirm('¿Terminar la partida?')) M.terminar(); };
       // la pista (se conserva el vídeo mientras sea la misma)
       const vid = app.querySelector('#s-pista .m-video');
-      const pel = seccion('s-pista', pistaHtml(E.pista, !ronda));
+      const pel = seccion('s-pista', E.tv ? '' : pistaHtml(E.pista, !ronda));
       if (pel && vid) { const nuevo = pel.querySelector('.m-video'); if (nuevo && nuevo.dataset.id === vid.dataset.id) nuevo.replaceWith(vid); }
       // ruleta, categoría o solución
       let info = '';
@@ -496,6 +505,114 @@
       };
       vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); kb();
     }
+
+    // ══════════════════════ TELE (presenta; los móviles juegan) ══════════════════════
+    function secT(nombre, html) {
+      const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.foco : null;
+      const el = seccion(nombre, html);
+      if (el && f) { const n = el.querySelector(`[data-foco="${f}"]`); if (n) n.focus({ preventScroll: true }); }
+      return el;
+    }
+    function jugsT(conPuntos) {
+      const total = E.aj ? E.aj.tam ** 2 : 16;
+      return E.js.map((j) => `<span class="bt-jug ${conPuntos && E.fase === 'ronda' && j.h ? 'hecho' : ''} ${j.bi ? 'bingo' : j.li ? 'linea' : ''}">${ava(j)}<span class="nom">${esc(j.n)}</span>${conPuntos ? `<b>${cuenta(j)}<small>/${total}</small></b>` : ''}${j.li && conPuntos ? '<em>L</em>' : ''}</span>`).join('') || '<span class="h-vacio">—</span>';
+    }
+    function pintarTele() {
+      if (E.fase === 'sala' || E.fase === 'cargando') return teleSala();
+      if (E.fase === 'fin') return teleFin();
+      teleRonda();
+    }
+    function teleSala() {
+      const A = E.aj, cats = CATS[A.modo];
+      montar('t-sala', `<div class="h-sala bt-sala"><div class="h-ajustes" id="t-aj"></div><div class="h-entrar" id="t-qr"></div></div>`);
+      const el = secT('t-aj', `
+        <h1 class="marca">Bingo<b>Mood</b></h1>
+        <div class="seg">${MODOS.map((m) => `<button type="button" class="${A.modo === m.k ? 'on' : ''}" data-modo="${m.k}" data-foco="m-${m.k}">${m.n}</button>`).join('')}</div>
+        <div class="bt-fila">
+          <div class="seg">${[['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}" data-foco="d-${k}">${n}</button>`).join('')}</div>
+          <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}" data-foco="t-${n}">${n}×${n}</button>`).join('')}</div>
+        </div>
+        ${PISTAS[A.modo].length ? `<div class="bt-chips">${PISTAS[A.modo].map(([k, n]) => `<button type="button" class="chip ${A.pistas.includes(k) ? 'on' : ''}" data-pista="${k}" data-foco="p-${k}">${n}</button>`).join('')}</div>` : ''}
+        <div class="bt-tit"><span>Casillas · ${A.cats.length}/${cats.length}</span><button type="button" class="b-azar" id="t-azar" data-foco="azar"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Al azar</button></div>
+        <div class="h-cats bt-cats">${cats.map(([k, n], i) => `<button type="button" class="chip b-chip ${A.cats.includes(k) ? 'on' : ''}" style="--t:${TONOS[i % TONOS.length]}" data-cat="${k}" data-foco="c-${k}">${svgIco(A.modo, k)}<span>${n}</span></button>`).join('')}</div>
+        <div class="h-pie"><a class="h-sec" href="./" data-foco="salir">Salir</a><button type="button" class="h-empezar bt-empezar" id="t-empezar" data-foco="empezar" ${E.js.length && A.cats.length && E.fase === 'sala' ? '' : 'disabled'}>${E.fase === 'cargando' ? '…' : 'Empezar'}</button></div>`);
+      if (el) {
+        el.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => M.ajustar({ modo: b.dataset.modo }));
+        el.querySelectorAll('[data-dif]').forEach((b) => b.onclick = () => M.ajustar({ dif: b.dataset.dif }));
+        el.querySelectorAll('[data-tam]').forEach((b) => b.onclick = () => M.ajustar({ tam: +b.dataset.tam }));
+        el.querySelectorAll('[data-pista]').forEach((b) => b.onclick = () => M.alternar('pistas', b.dataset.pista));
+        el.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => M.alternar('cats', b.dataset.cat));
+        document.getElementById('t-azar').onclick = () => M.azarCats();
+        document.getElementById('t-empezar').onclick = () => { desbloquearAudio(); M.empezar(); };
+        if (!document.activeElement || document.activeElement === document.body) { const b = document.getElementById('t-empezar'); (b.disabled ? el.querySelector('.seg button.on') : b).focus({ preventScroll: true }); }
+      }
+      secT('t-qr', `<div class="qr">${fiestaQR(enlace)}</div><div class="h-codigo">${esc(codigo)}</div><div class="h-url">${esc(location.host + location.pathname.replace(/\/$/, ''))}</div><div class="h-jugs">${jugsT(false)}</div><div class="h-resumen">${E.js.length}/${MAX_JUGADORES}</div>`);
+    }
+    function teleRonda() {
+      montar('t-ronda', `<div class="bt-ronda"><header class="bt-top" id="t-top"></header><div class="m-reloj bt-reloj" id="s-reloj"><i></i></div><div class="bt-main"><div class="bt-pista" id="t-pista"></div><div class="bt-lado" id="t-lado"></div></div><footer class="bt-jugs" id="t-jugs"></footer></div>`);
+      const ronda = E.fase === 'ronda', gira = girando();
+      seccion('t-top', `<h1 class="marca">Bingo<b>Mood</b></h1><span class="bt-n">${E.ronda}</span><span class="bt-cod">${esc(codigo)}</span>`);
+      const vid = app.querySelector('#t-pista .m-video');
+      let pista = pistaHtml(E.pista, !ronda);
+      if (!ronda && E.res) { const it = E.res.item; pista = `<div class="bt-sol">${it.img ? `<img src="${esc(it.img)}" alt="">` : ''}<div><div class="bt-sol-t">${esc(it.t)}</div><div class="bt-sol-s">${esc(it.sub)}</div></div></div>`; }
+      const pel = seccion('t-pista', pista);
+      if (pel && vid) { const nuevo = pel.querySelector('.m-video'); if (nuevo && nuevo.dataset.id === vid.dataset.id) nuevo.replaceWith(vid); }
+      let lado = '';
+      if (ronda && gira) {
+        const r = app.querySelector('#t-lado .b-ruleta');
+        lado = r && r.dataset.r === String(E.ronda) ? cache['t-lado'] : ruletaHtml();
+      } else if (ronda) {
+        const q = E.qs && E.qs[E.cat], eleg = E.js.filter((j) => j.e), hechos = eleg.filter((j) => j.h).length;
+        lado = `<div class="b-cat bt-cat" style="--t:${tonoDe(E.cat)}"><i class="b-cat-i">${svgIco(E.aj.modo, E.cat)}</i><div class="b-cat-d"><b>${esc(nombreDe(E.cat))}</b></div><em>${hechos}/${eleg.length}</em></div>
+          ${q ? `<div class="bt-preg">${esc(q.p)}</div>${q.t === 'op' ? `<div class="bt-ops">${q.o.map((t, i) => `<span style="--c:${OPS[i % OPS.length]}">${esc(t)}</span>`).join('')}</div>` : ''}` : ''}
+          <div class="bt-eleg">${eleg.map((j) => `<span class="${j.h ? 'on' : ''}">${ava(j)}</span>`).join('')}</div>`;
+      } else if (E.res) {
+        const r = E.res;
+        const nl = (r.lineaNueva || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean), nb = (r.bingoNuevo || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean);
+        lado = `<div class="b-cat bt-cat" style="--t:${tonoDe(E.cat)}"><i class="b-cat-i">${svgIco(E.aj.modo, E.cat)}</i><div class="b-cat-d"><b>${esc(nombreDe(E.cat))}</b><span>${esc(r.sol)}</span></div></div>
+          <div class="bt-res">${Object.entries(r.r).map(([jid, x]) => { const j = E.js.find((y) => y.id === jid); return j ? `<span class="${x.ok ? 'ok' : 'mal'}">${ava(j)}<span class="nom">${esc(j.n)}</span><b>${x.ok ? '✓' : '✕'}</b></span>` : ''; }).join('') || '<span class="h-vacio">—</span>'}</div>
+          ${nb.length ? `<div class="b-canto bingo bt-canto">¡BINGO! ${nb.map((j) => esc(j.n)).join(' · ')}</div>` : nl.length ? `<div class="b-canto bt-canto">¡LÍNEA! ${nl.map((j) => esc(j.n)).join(' · ')}</div>` : ''}`;
+      }
+      const ld = seccion('t-lado', lado);
+      if (ld) { const rd = ld.querySelector('.b-rueda'); if (rd) requestAnimationFrame(() => requestAnimationFrame(() => rd.classList.add('gira'))); }
+      seccion('t-jugs', jugsT(true));
+      relojes();
+    }
+    function teleFin() {
+      montar('t-fin', `<div class="bt-fin" id="t-fin"></div>`);
+      const total = E.aj.tam ** 2;
+      const orden = E.js.slice().sort((a, b) => (b.bi ? 1 : 0) - (a.bi ? 1 : 0) || (b.li ? 1 : 0) - (a.li ? 1 : 0) || cuenta(b) - cuenta(a));
+      const gan = orden.filter((j) => j.bi);
+      const el = secT('t-fin', `
+        ${gan.length ? `<div class="b-gana">${gan.map((j) => ava(j, 'enorme')).join('')}<div class="b-canto bingo bt-canto">¡BINGO!</div><div class="bt-gan">${gan.map((j) => esc(j.n)).join(' · ')}</div></div>` : '<div class="bt-gan">Fin de la partida</div>'}
+        <ol class="b-tabla bt-tabla">${orden.map((j, i) => `<li><b>${i + 1}</b>${ava(j)}<span class="nom">${esc(j.n)}</span>${j.li ? '<em>Línea</em>' : ''}<span class="pts">${cuenta(j)}/${total}</span></li>`).join('')}</ol>
+        <div class="bt-acc"><a class="h-sec" href="./" data-foco="salir">Salir</a><button type="button" class="h-empezar" id="t-otra" data-foco="otra">Otra partida</button></div>`);
+      if (el) { document.getElementById('t-otra').onclick = () => M.otra(); document.getElementById('t-otra').focus({ preventScroll: true }); }
+    }
+    if (tele) document.addEventListener('keydown', (e) => {
+      const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+      if (dir) {
+        const els = [...app.querySelectorAll('button:not([disabled]), a[href]')]; if (!els.length) return;
+        const act = document.activeElement; if (!els.includes(act)) { els[0].focus(); e.preventDefault(); return; }
+        const r = act.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let mejor = null, md = Infinity;
+        for (const el of els) {
+          if (el === act) continue;
+          const b = el.getBoundingClientRect(), x = b.left + b.width / 2 - cx, y = b.top + b.height / 2 - cy;
+          const avance = x * dir[0] + y * dir[1]; if (avance <= 4) continue;
+          const lateral = Math.abs(x * dir[1] + y * dir[0]), d = avance + lateral * 2.2;
+          if (d < md) { md = d; mejor = el; }
+        }
+        if (mejor) { mejor.focus(); mejor.scrollIntoView({ block: 'nearest' }); e.preventDefault(); }
+        return;
+      }
+      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack' || e.key === 'BrowserBack') {
+        if (!E || E.fase === 'sala') location.href = './';
+        else if (E.fase === 'fin') M.otra();
+        else if (E.fase !== 'cargando' && confirm('¿Terminar la partida?')) M.terminar();
+        e.preventDefault();
+      }
+    });
     window.addEventListener('beforeunload', () => { try { canal && canal.untrack(); } catch (e) {} });
 
     // ══════════════════════ MOTOR (solo el anfitrión) ══════════════════════
@@ -510,7 +627,7 @@
       if (!G.aj.v2) { G.aj.v2 = 1; if (G.aj.modo !== 'musica' && !G.aj.pistas.includes('cartel')) G.aj.pistas.unshift('cartel'); }
       let ultimo = 0, pendiente = null;
       function estado() {
-        const e = { v: 1, seq: ++G.seq, fase: G.fase, ronda: G.ronda, aj: G.aj, cats: G.cats, lin: G.lin, bin: G.bin };
+        const e = { v: 1, seq: ++G.seq, fase: G.fase, ronda: G.ronda, aj: G.aj, cats: G.cats, lin: G.lin, bin: G.bin, tv: G.tv ? 1 : 0 };
         e.js = [...G.jug.values()].map((j) => ({ id: j.id, n: j.n, c: j.c, ca: j.ca, ma: j.ma ? j.ma.join('') : '', li: j.li ? 1 : 0, bi: j.bi ? 1 : 0, h: G.fase === 'ronda' && G.resp.has(j.id) ? 1 : 0, e: G.fase === 'ronda' && G.eleg.has(j.id) ? 1 : 0 }));
         if (G.fase === 'ronda' || G.fase === 'revela') { e.pista = G.pista; e.cat = G.cat; }
         if (G.fase === 'ronda') { e.qs = { [G.cat]: G.qs[G.cat] }; e.giro = Math.max(0, G.giroFin - Date.now()); e.quedan = Math.max(0, G.fin - Date.now()); e.dura = G.dura; }
@@ -782,6 +899,7 @@
       return { G, enviar, presencia, unirLocal, ajustar, alternar, empezar, responder, tachar, azarCats, terminar, otra };
     }
 
-    if (yo.n && ls.get('bingo:ultima', '') === codigo) conectar(); else unirse();
+    if (tele) { document.documentElement.classList.add('es-tele'); app.className = 'tele'; dentro = true; conectar(); app.className = 'tele'; }
+    else if (yo.n && ls.get('bingo:ultima', '') === codigo) conectar(); else unirse();
   }
 })();

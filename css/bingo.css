@@ -195,3 +195,85 @@
 .b-pista .m-video{ max-width:calc(24dvh * 16 / 9); }
 .b-foto{ max-height:24dvh; }
 .b-cartel.grande img{ height:min(20dvh, 160px); }
+
+/* ═════════════ TELE ═════════════ */
+.tele .marca b{ color:#F5B83D; }
+.tele .h-empezar{ background:#F5B83D; color:#0A0A0C; }
+.tele .chip.on:not(.b-chip){ background:var(--ink); }
+.tele .b-chip.on{ background:color-mix(in srgb, var(--t) 24%, var(--s1)); border-color:var(--t); color:var(--ink); }
+.tele .b-chip{ display:flex; align-items:center; gap:.5rem; padding:.55rem .7rem; font-size:.9rem; }
+.tele .b-chip .ico{ width:1.2rem; height:1.2rem; color:var(--t); }
+.tele button:focus-visible, .tele a:focus-visible, .tele button:focus, .tele a:focus{ outline:.2rem solid #F5B83D; outline-offset:.15rem; }
+.bt-sala{ grid-template-columns:1fr 24rem; gap:2.5rem; padding:2.2rem 3rem; }
+.bt-sala .h-ajustes{ gap:.8rem; overflow:hidden; }
+.bt-sala .h-ajustes .marca{ font-size:3rem; margin:0 0 .3rem; }
+.bt-fila{ display:flex; gap:1rem; flex-wrap:wrap; }
+.bt-chips{ display:flex; gap:.5rem; flex-wrap:wrap; }
+.bt-chips .chip{ padding:.5rem 1rem; }
+.bt-tit{ display:flex; align-items:center; gap:1rem; color:var(--mute); font:800 .9rem/1 var(--ui); letter-spacing:.06em; text-transform:uppercase; margin-top:.3rem; }
+.tele .b-azar{ padding:.35rem .8rem; font-size:.85rem; gap:.4rem; }
+.tele .b-azar .ico{ width:1rem; height:1rem; }
+.bt-cats{ grid-template-columns:repeat(5, 1fr); gap:.45rem; margin:0; }
+.bt-sala .h-entrar{ justify-content:center; }
+.bt-sala .h-resumen{ margin-top:.4rem; }
+
+.bt-ronda{ height:100%; display:grid; grid-template-rows:auto auto 1fr auto; gap:1rem; padding:1.4rem 2.4rem 1.6rem; }
+.bt-top{ display:flex; align-items:center; gap:1rem; }
+.bt-top .marca{ font-size:1.8rem; flex:1; }
+.bt-n{ font:800 1.1rem/1 var(--ui); color:var(--mute); padding:.4rem .8rem; border:1px solid var(--line); border-radius:999px; }
+.bt-n::before{ content:'#'; opacity:.6; }
+.bt-cod{ font:900 1.5rem/1 var(--tit); letter-spacing:.12em; padding:.45rem 1rem; border-radius:.8rem; background:var(--s1); }
+.bt-reloj{ height:.45rem; }
+.bt-main{ display:grid; grid-template-columns:1.25fr 1fr; gap:2.2rem; min-height:0; }
+.bt-pista{ display:flex; align-items:center; justify-content:center; min-height:0; }
+.bt-pista .m-video{ width:100%; max-height:100%; aspect-ratio:16/9; border-radius:1rem; }
+.bt-pista .b-poster{ height:100%; background:none; padding:0; }
+.bt-pista .b-poster img{ height:100%; max-height:30rem; border-radius:1rem; }
+.bt-pista .b-musica{ height:60%; width:100%; border-radius:1.4rem; }
+.bt-pista .b-musica .h-musica{ gap:.6rem; } .bt-pista .b-musica .h-musica i{ width:1.1rem; }
+.bt-pista .b-foto{ max-height:100%; border-radius:1rem; }
+.bt-pista .m-texto{ padding:2rem; border-radius:1.4rem; background:var(--s1); font:800 2.2rem/1.25 var(--tit); text-align:center; }
+.bt-pista .b-cartel.grande{ height:100%; padding:1.4rem; gap:2rem; border-radius:1.4rem; }
+.bt-pista .b-cartel.grande img{ height:100%; max-height:28rem; }
+.bt-pista .b-cartel.grande b{ font-size:2.4rem; }
+.bt-pista .b-cartel .h-musica.mini{ height:3rem; }
+.bt-pista{ flex-direction:column; gap:1rem; }
+.bt-pista .b-cartel:not(.grande){ padding:.6rem 1rem .6rem .6rem; border-radius:1rem; gap:1rem; }
+.bt-pista .b-cartel:not(.grande) img{ width:3rem; }
+.bt-pista .b-cartel:not(.grande) b{ font-size:1.6rem; }
+.bt-lado{ display:flex; flex-direction:column; justify-content:center; gap:1.2rem; min-height:0; }
+.bt-lado .b-ruleta{ width:min(100%, 26rem); margin:0 auto; }
+.bt-cat{ padding:1rem 1.4rem 1rem 1rem; border-radius:1.2rem; gap:1rem; }
+.bt-cat .b-cat-i{ width:3.6rem; height:3.6rem; border-radius:1rem; }
+.bt-cat .b-cat-i .ico{ width:2.2rem; height:2.2rem; }
+.bt-cat .b-cat-d b{ font-size:2rem; }
+.bt-cat .b-cat-d span{ font-size:1.4rem; color:var(--ink); }
+.bt-cat em{ font-size:1.4rem; }
+.bt-preg{ font:900 2rem/1.2 var(--tit); letter-spacing:-.01em; }
+.bt-ops{ display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+.bt-ops span{ padding:1rem 1.2rem; border-radius:1rem; background:color-mix(in srgb, var(--c) 85%, #000); color:#0A0A0C; font:800 1.25rem/1.15 var(--ui); text-align:center; }
+.bt-eleg{ display:flex; gap:.5rem; flex-wrap:wrap; }
+.bt-eleg span{ opacity:.35; transition:opacity .2s, transform .2s; }
+.bt-eleg span.on{ opacity:1; transform:scale(1.12); }
+.bt-eleg .ava{ width:2.6rem; height:2.6rem; font-size:1.2rem; }
+.bt-sol{ display:flex; align-items:center; gap:2rem; height:100%; animation:entra .35s ease-out; }
+.bt-sol img{ height:100%; max-height:28rem; aspect-ratio:2/3; object-fit:cover; border-radius:1rem; box-shadow:0 1rem 3rem rgba(0,0,0,.6); }
+.bt-sol-t{ font:900 2.8rem/1.1 var(--tit); letter-spacing:-.02em; }
+.bt-sol-s{ color:var(--mute); font-weight:800; font-size:1.4rem; margin-top:.5rem; }
+.bt-res{ display:flex; flex-wrap:wrap; gap:.6rem; }
+.bt-res > span{ display:inline-flex; align-items:center; gap:.5rem; padding:.35rem .9rem .35rem .35rem; border-radius:999px; background:var(--s2); font-weight:800; font-size:1.1rem; }
+.bt-res > span.ok b{ color:var(--ok); } .bt-res > span.mal{ opacity:.6; } .bt-res > span.mal b{ color:var(--mal); }
+.bt-canto{ font-size:2.6rem; padding:1.2rem; border-radius:1.2rem; }
+.bt-canto.bingo{ font-size:3.2rem; }
+.bt-jugs{ display:flex; gap:.7rem; flex-wrap:wrap; justify-content:center; }
+.bt-jug{ display:inline-flex; align-items:center; gap:.5rem; padding:.35rem .9rem .35rem .35rem; border-radius:999px; background:var(--s1); border:1px solid var(--line); font-weight:800; font-size:1.05rem; transition:border-color .2s; }
+.bt-jug b{ font:900 1.15rem/1 var(--tit); font-variant-numeric:tabular-nums; }
+.bt-jug b small{ font-size:.75em; color:var(--mute); }
+.bt-jug em{ font-style:normal; font-size:.8rem; padding:.15rem .4rem; border-radius:.4rem; background:#F5B83D; color:#0A0A0C; font-weight:900; }
+.bt-jug.hecho{ border-color:var(--ok); }
+.bt-jug.bingo{ border-color:#E5484D; box-shadow:0 0 1rem rgba(229,72,77,.5); }
+
+.bt-fin{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.4rem; padding:2rem; }
+.bt-gan{ font:900 3rem/1.1 var(--tit); letter-spacing:-.02em; text-align:center; }
+.bt-tabla{ width:min(40rem, 90%); font-size:1.2rem; }
+.bt-acc{ display:flex; gap:1rem; align-items:center; }
