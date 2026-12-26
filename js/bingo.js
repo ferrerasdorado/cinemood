@@ -120,9 +120,17 @@
     return p[n];
   }
   const margen = (n) => n <= 4 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : Math.floor(n * 0.18);
-  function parecido(v, a, persona) {
+  function parecido(v, a, persona, suelto) {
     const V = base(v), A = base(a); if (V.length < 2 || !A) return false;
     if (V === A || lev(V, A) <= margen(A.length)) return true;
+    // fácil y normal: vale el principio del título si ya lo identifica («suena abba» por «Suena ABBA cuando enciendes el motor»)
+    if (suelto && !persona) {
+      const vw = V.split(' '), aw = A.split(' ');
+      if (vw.length >= 2 && vw.length < aw.length && V.length >= 6) {
+        const ini = aw.slice(0, vw.length).join(' ');
+        if (lev(V, ini) <= margen(ini.length)) return true;
+      }
+    }
     const corto = base(String(a).split(/[:(\[–—]| - /)[0]);
     if (corto.length >= 4 && corto !== A && lev(V, corto) <= margen(corto.length)) return true;
     if (persona) {
@@ -787,7 +795,7 @@
         let ok = false;
         if (s.t === 'op') ok = +r.v === s.c;
         else if (s.t === 'anio') ok = Math.abs(+r.v - s.y) <= s.tol;
-        else ok = typeof r.v === 'string' && s.alias.some((a) => parecido(r.v, a, s.persona));
+        else ok = typeof r.v === 'string' && s.alias.some((a) => parecido(r.v, a, s.persona, G.aj.dif !== 'dificil'));
         G.resp.set(jid, { ok, v: r.v, x2: !!(ok && G.aj.intro && esMus(G.aj.modo) && Date.now() - G.giroFin < 3000) });
         enviar();
         if ([...G.eleg].every((x) => G.resp.has(x))) G.fin = Math.min(G.fin, Date.now() + 1200);
