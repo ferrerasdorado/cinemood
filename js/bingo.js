@@ -41,15 +41,21 @@
       ['titulo', 'Título', 'Título'], ['artista', 'Artista', 'Artista'], ['anio3', 'Año ±3', '±3'], ['anio5', 'Año ±5', '±5'], ['anio', 'Año exacto', 'Año']
     ]
   };
+  const ESP = { ardebogota: 'Arde Bogotá', ninapolaca: 'Niña Polaca' };
+  const esMus = (m) => m === 'musica' || !!ESP[m];
+  const nomModo = (k) => (MODOS.find((m) => m.k === k) || {}).n || ESP[k] || '';
+  CATS.especial = [['titulo', 'Título', 'Título'], ['anio', 'Año exacto', 'Año'], ['anio3', 'Año ±3', '±3'], ['disco', 'Disco', 'Disco'], ['pista', 'Nº de pista', 'Nº pista']];
+  for (const k of Object.keys(ESP)) CATS[k] = CATS.especial;
   const POR_DEFECTO = {
     peliculas: ['titulo', 'anio5', 'decada', 'siglo', 'director', 'protagonista', 'reparto', 'genero', 'oscar', 'saga'],
     series: ['titulo', 'anio5', 'decada', 'siglo', 'protagonista', 'reparto', 'genero', 'emision', 'cadena', 'tempo3'],
-    musica: CATS.musica.map((c) => c[0])
+    musica: CATS.musica.map((c) => c[0]),
+    ardebogota: CATS.especial.map((c) => c[0]), ninapolaca: CATS.especial.map((c) => c[0])
   };
   const PISTAS = {
     peliculas: [['cartel', 'Cartel'], ['bso', 'Banda sonora'], ['trailer', 'Tráiler'], ['fotograma', 'Fotograma'], ['frase', 'Frase']],
     series: [['cartel', 'Cartel'], ['trailer', 'Tráiler'], ['fotograma', 'Fotograma']],
-    musica: []
+    musica: [], ardebogota: [], ninapolaca: []
   };
   const GEN = { 28: 'Acción', 12: 'Aventura', 16: 'Animación', 35: 'Comedia', 80: 'Crimen', 18: 'Drama', 10751: 'Familia', 14: 'Fantasía', 36: 'Historia', 27: 'Terror', 10402: 'Musical', 9648: 'Misterio', 10749: 'Romance', 878: 'Ciencia ficción', 53: 'Suspense', 10752: 'Bélica', 37: 'Western', 10759: 'Acción y aventura', 10762: 'Infantil', 10765: 'Ciencia ficción y fantasía', 10766: 'Telenovela', 10768: 'Guerra y política' };
   const IDIOMA = { en: 'Inglés', es: 'Español', fr: 'Francés', it: 'Italiano', ja: 'Japonés', ko: 'Coreano', de: 'Alemán', zh: 'Chino', cn: 'Chino', hi: 'Hindi', pt: 'Portugués', ru: 'Ruso', sv: 'Sueco', da: 'Danés', no: 'Noruego', nl: 'Neerlandés', pl: 'Polaco', tr: 'Turco', ca: 'Catalán', th: 'Tailandés', fi: 'Finés', el: 'Griego' };
@@ -92,7 +98,7 @@
     nota: 'estrella', duracion: 'crono', taquilla: 'entrada', presupuesto: 'saco', saga: 'cadena', sagan: 'almohadilla', emision: 'antena',
     temporadas: 'capas', tempo3: 'capasmas', episodios: 'lista', cadena: 'tele', final: 'bandera', grupo: 'gente', artista: 'micro'
   };
-  const icoDe = (modo, k) => IC[modo === 'musica' && k === 'titulo' ? 'nota' : modo === 'musica' && k === 'decada' ? 'vinilo' : (ICONO[k] || 'estrella')];
+  const icoDe = (modo, k) => IC[esMus(modo) && k === 'titulo' ? 'nota' : k === 'disco' ? 'vinilo' : k === 'pista' ? 'almohadilla' : esMus(modo) && k === 'decada' ? 'vinilo' : (ICONO[k] || 'estrella')];
   const svgIco = (modo, k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icoDe(modo, k)}</svg>`;
   const ANIO_MIN = 1930, ANIO_MAX = new Date().getFullYear();
 
@@ -283,7 +289,7 @@
         montar('sala', `<header class="m-top" id="s-top"></header><div class="b-espera" id="s-cuerpo"></div>`);
         seccion('s-top', barraHtml(yoJ));
         seccion('s-cuerpo', `<div class="m-tit">Esperando a que empiece</div>
-          <div class="b-ajustes-ver"><span>${esc(MODOS.find((m) => m.k === A.modo).n)}</span><span>${({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' })[A.dif] || 'Fácil'}</span><span>${A.tam}×${A.tam}</span></div>
+          <div class="b-ajustes-ver"><span>${esc(nomModo(A.modo))}</span><span>${({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' })[A.dif] || 'Fácil'}</span><span>${A.tam}×${A.tam}</span></div>
           <div class="m-jugs">${E.js.map((j) => `<span class="jug">${ava(j)}<span class="nom">${esc(j.n)}</span></span>`).join('')}</div>`);
         return;
       }
@@ -293,6 +299,7 @@
         <div class="m-invita"><div class="qr">${fiestaQR(enlace)}</div><div class="m-invita-d"><div class="m-codigo">${esc(codigo)}</div><button type="button" class="m-sec" id="b-invitar">Invitar</button></div></div>
         <div class="m-jugs">${E.js.map((j) => `<span class="jug">${ava(j)}<span class="nom">${esc(j.n)}</span></span>`).join('')}<span class="m-cuenta">${E.js.length}/${MAX_JUGADORES}</span></div>
         <div class="seg">${MODOS.map((m) => `<button type="button" class="${A.modo === m.k ? 'on' : ''}" data-modo="${m.k}">${m.n}</button>`).join('')}</div>
+        ${HAY_MUSICA ? `<div class="b-esp">${Object.entries(ESP).map(([k, n]) => `<button type="button" class="b-esp-b ${A.modo === k ? 'on' : ''}" data-modo="${k}"><svg class="ico" viewBox="0 0 24 24">${IC.estrella}</svg>${n}</button>`).join('')}</div>` : ''}
         <div class="seg">${[['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}">${n}</button>`).join('')}</div>
         <div class="b-tit">Cartón</div>
         <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}">${n}×${n}</button>`).join('')}</div>
@@ -527,7 +534,8 @@
       montar('t-sala', `<div class="h-sala bt-sala"><div class="h-ajustes" id="t-aj"></div><div class="h-entrar" id="t-qr"></div></div>`);
       const el = secT('t-aj', `
         <h1 class="marca">Bingo<b>Mood</b></h1>
-        <div class="seg">${MODOS.map((m) => `<button type="button" class="${A.modo === m.k ? 'on' : ''}" data-modo="${m.k}" data-foco="m-${m.k}">${m.n}</button>`).join('')}</div>
+        <div class="bt-fila"><div class="seg">${MODOS.map((m) => `<button type="button" class="${A.modo === m.k ? 'on' : ''}" data-modo="${m.k}" data-foco="m-${m.k}">${m.n}</button>`).join('')}</div>
+        ${HAY_MUSICA ? `<div class="b-esp">${Object.entries(ESP).map(([k, n]) => `<button type="button" class="b-esp-b ${A.modo === k ? 'on' : ''}" data-modo="${k}" data-foco="m-${k}"><svg class="ico" viewBox="0 0 24 24">${IC.estrella}</svg>${n}</button>`).join('')}</div>` : ''}</div>
         <div class="bt-fila">
           <div class="seg">${[['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}" data-foco="d-${k}">${n}</button>`).join('')}</div>
           <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}" data-foco="t-${n}">${n}×${n}</button>`).join('')}</div>
@@ -624,7 +632,7 @@
         jug: new Map(), datos: {}, pool: [], usados: new Set(ls.get('bingo:usados', [])),
         item: null, pista: null, qs: {}, sol: {}, cat: null, giroFin: 0, eleg: new Set(), auto: false, resp: new Map(), fin: 0, lin: [], bin: [], res: null, cats: []
       };
-      if (!G.aj.v2) { G.aj.v2 = 1; if (G.aj.modo !== 'musica' && !G.aj.pistas.includes('cartel')) G.aj.pistas.unshift('cartel'); }
+      if (!G.aj.v2) { G.aj.v2 = 1; if (!esMus(G.aj.modo) && !G.aj.pistas.includes('cartel')) G.aj.pistas.unshift('cartel'); }
       let ultimo = 0, pendiente = null;
       function estado() {
         const e = { v: 1, seq: ++G.seq, fase: G.fase, ronda: G.ronda, aj: G.aj, cats: G.cats, lin: G.lin, bin: G.bin, tv: G.tv ? 1 : 0 };
@@ -699,7 +707,7 @@
       }
       function pistaDe(it) {
         const m = G.aj.modo, ids = `${it.i || it.t}-${G.ronda}`;
-        if (m === 'musica') return { id: ids, au: it.au };
+        if (esMus(m)) return { id: ids, au: it.au };
         const tipos = G.aj.pistas.filter((k) => (k === 'cartel' && it.pl) || (k === 'trailer' && it.v) || (k === 'bso' && it.au) || (k === 'fotograma' && it.f && it.f.length) || (k === 'frase' && it.fr));
         if (!tipos.length) return null;
         // el cartel sin título es la pista principal; la banda sonora y la frase, cuando la película las tiene
@@ -723,7 +731,7 @@
           const rx = preguntas(x); const ok = vivas.filter((k) => rx.qs[k]);
           if (!ok.length) continue;
           it = x; p = px; r = rx; cat = uno(ok);
-          if (G.aj.modo !== 'musica' && cat !== 'titulo' && x.po) p.cartel = { img: IMG + 'w342' + (x.pl || x.po), t: x.t };
+          if (!esMus(G.aj.modo) && cat !== 'titulo' && x.po) p.cartel = { img: IMG + 'w342' + (x.pl || x.po), t: x.t };
           break;
         }
         if (!it) { if (G.usados.size) { G.usados.clear(); return siguiente(); } return terminar(); }
@@ -770,8 +778,8 @@
           const x = G.resp.get(j.id); if (!x) continue;
           r[j.id] = { ok: x.ok, tacha: null };
         }
-        const img = m === 'musica' ? (it.po || '').replace('100x100', '300x300') : it.po ? IMG + 'w342' + it.po : '';
-        const sub = m === 'musica' ? `${it.a} · ${it.y}` : `${it.y}${it.d && it.d[0] ? ' · ' + it.d[0] : ''}`;
+        const img = esMus(m) ? (it.po || '').replace('100x100', '300x300') : it.po ? IMG + 'w342' + it.po : '';
+        const sub = ESP[m] ? `${it.d}${it.n ? ' · pista ' + it.n : ''} · ${it.y}` : m === 'musica' ? `${it.a} · ${it.y}` : `${it.y}${it.d && it.d[0] ? ' · ' + it.d[0] : ''}`;
         G.res = { item: { t: it.t, sub, img }, sol: G.sol[G.cat].txt, r, lineaNueva: [], bingoNuevo: [] };
         const aciertan = Object.values(r).some((x) => x.ok);
         G.fase = 'revela'; G.fin = Date.now() + (aciertan ? REVELA : 5000);
@@ -831,7 +839,7 @@
       const dificil = () => G.aj.dif === 'dificil';
       function nombre(p, correcta, cands, persona, alias = []) {
         if (!correcta) return null;
-        if (G.aj.dif !== 'facil' || G.aj.modo === 'musica') return { q: { p, t: 'texto' }, s: { t: 'texto', alias: [correcta, ...alias], persona, txt: correcta } };
+        if (G.aj.dif !== 'facil' || esMus(G.aj.modo)) return { q: { p, t: 'texto' }, s: { t: 'texto', alias: [correcta, ...alias], persona, txt: correcta } };
         return opc(p, correcta, cands);
       }
       function decadaQ(y) {
@@ -845,7 +853,7 @@
       const persBueno = (c, actor) => c && c.length <= 32 && !/(himself|herself|themselves|self|voice|narrator|narrador|\bvoz\b|uncredited)/i.test(c) && norm(c) !== norm(actor);
       const comunes = {
         titulo: (it, que) => nombre(que, it.t, vecinos(it, (x) => x.g && it.g && x.g.some((g) => it.g.includes(g)) ? x.t : null).concat(vecinos(it, (x) => x.t, 10)), false),
-        anio: (it) => anio(G.aj.modo === 'series' ? '¿En qué año se estrenó?' : G.aj.modo === 'musica' ? '¿En qué año salió?' : '¿En qué año se estrenó?', it.y, exacto()),
+        anio: (it) => anio(G.aj.modo === 'series' ? '¿En qué año se estrenó?' : esMus(G.aj.modo) ? '¿En qué año salió?' : '¿En qué año se estrenó?', it.y, exacto()),
         anio3: (it) => anio('¿En qué año? Vale si te quedas a 3 años', it.y, 3),
         anio5: (it) => anio('¿En qué año? Vale si te quedas a 5 años', it.y, 5),
         decada: (it) => decadaQ(it.y),
@@ -890,6 +898,14 @@
           artista: (it) => nombre('¿Quién la canta?', it.a, vecinos(it, (x) => x.l === it.l && x.a !== it.a ? x.a : null, 40).concat(vecinos(it, (x) => x.a !== it.a ? x.a : null, 20)), true)
         }
       };
+      PREG.especial = {
+        anio: (it) => anio('¿En qué año salió?', it.y, exacto()),
+        anio3: (it) => anio('¿En qué año salió? Vale si te quedas a 3 años', it.y, 3),
+        titulo: (it) => nombre('¿Cómo se llama la canción?', it.t, G.todos.filter((x) => x !== it).map((x) => x.t), false),
+        disco: (it) => opc('¿En qué disco sale?', it.d, [...new Set(G.todos.map((x) => x.d))].filter((d) => d !== it.d)),
+        pista: (it) => { if (!it.n) return null; const ini = Math.max(1, it.n - Math.floor(Math.random() * 4)); const o = [0, 1, 2, 3].map((i) => String(ini + i)); return { q: { p: `¿Qué número de pista es en «${it.d}»?`, t: 'op', o }, s: { t: 'op', c: o.indexOf(String(it.n)), txt: `Pista ${it.n}` } }; }
+      };
+      for (const k of Object.keys(ESP)) PREG[k] = PREG.especial;
       function preguntas(it) {
         const qs = {}, sol = {}, P = PREG[G.aj.modo];
         for (const k of G.cats) { let r = null; try { r = P[k] && P[k](it); } catch (e) { r = null; } if (r && (r.s.t !== 'op' || r.s.c >= 0)) { qs[k] = r.q; sol[k] = r.s; } }
