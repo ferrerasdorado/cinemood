@@ -123,16 +123,20 @@
   function parecido(v, a, persona, suelto) {
     const V = base(v), A = base(a); if (V.length < 2 || !A) return false;
     if (V === A || lev(V, A) <= margen(A.length)) return true;
-    // fácil y normal: vale el principio del título si ya lo identifica («suena abba» por «Suena ABBA cuando enciendes el motor»)
+    // fácil y normal: vale un trozo seguido del título que lo identifique («suena abba», «todos mis amigos», «mufasa»)
     if (suelto && !persona) {
+      const VAC = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'lo', 'y', 'e', 'o', 'a', 'en', 'con', 'por', 'para', 'un', 'una', 'al', 'que', 'se', 'mi', 'tu', 'su', 'the', 'of', 'and', 'to', 'in', 'on', 'my', 'is', 'it', 'you', 'me']);
       const vw = V.split(' '), aw = A.split(' ');
-      if (vw.length >= 2 && vw.length < aw.length && V.length >= 6) {
-        const ini = aw.slice(0, vw.length).join(' ');
-        if (lev(V, ini) <= margen(ini.length)) return true;
+      const llenas = (ws) => ws.filter((w) => w.length >= 4 && !VAC.has(w));
+      if (vw.length < aw.length && llenas(vw).length) {
+        const fuertes = llenas(aw);
+        const vale = vw.length >= 2 ? V.length >= 6 : (V.length >= 5 && fuertes.length <= 2);
+        if (vale) for (let k = 0; k + vw.length <= aw.length; k++) {
+          const tramo = aw.slice(k, k + vw.length).join(' ');
+          if (lev(V, tramo) <= margen(tramo.length)) return true;
+        }
       }
     }
-    const corto = base(String(a).split(/[:(\[–—]| - /)[0]);
-    if (corto.length >= 4 && corto !== A && lev(V, corto) <= margen(corto.length)) return true;
     if (persona) {
       const ws = A.split(' ');
       if (ws.length > 1) {
