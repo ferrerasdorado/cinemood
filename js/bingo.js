@@ -367,8 +367,18 @@
     function barraHtml(yoJ, extra = '') {
       const marcadas = yoJ.ma ? [...yoJ.ma].filter((x) => x === '1').length : 0;
       const total = (E.aj ? E.aj.tam : 4) ** 2;
-      return `${ava(yoJ)}<span class="nom">${esc(yoJ.n)}</span>${E.fase !== 'sala' && E.fase !== 'cargando' ? `<span class="b-cuenta">${marcadas}/${total}</span>` : ''}${extra}`;
+      return `${ava(yoJ)}<span class="nom">${esc(yoJ.n)}</span>${E.fase !== 'sala' && E.fase !== 'cargando' ? `<span class="b-cuenta">${marcadas}/${total}</span>` : ''}${extra}<button type="button" class="b-salir" data-salir aria-label="Salir">✕</button>`;
     }
+    function salir() {
+      const jugando = E && (E.fase === 'ronda' || E.fase === 'revela');
+      if (M && jugando) { if (confirm('¿Terminar la partida?')) M.terminar(); return; }
+      if (!confirm(M ? '¿Cerrar la sala?' : '¿Salir de la sala?')) return;
+      try { audio.pause(); } catch (e) {}
+      try { canal && canal.untrack(); } catch (e) {}
+      ls.set('bingo:ultima', ''); if (M) ls.set('bingo:anfitrion', '');
+      location.href = location.pathname;
+    }
+    app.addEventListener('click', (e) => { if (e.target.closest('[data-salir]')) salir(); });
 
     const girando = () => E && E.fase === 'ronda' && Date.now() < giroFin;
     function pistaHtml(p, rev) {
@@ -437,9 +447,8 @@
     function pintarRonda(yoJ) {
       montar('ronda', `<header class="m-top" id="s-top"></header><div class="m-reloj" id="s-reloj"><i></i></div><div class="b-pista" id="s-pista"></div><div class="b-info" id="s-info"></div><div class="b-zona" id="s-carton"></div><div id="s-hoja"></div>`);
       const ronda = E.fase === 'ronda', gira = girando();
-      const fuera = M ? `<button type="button" class="b-salir" id="b-terminar" aria-label="Terminar">✕</button>` : '';
-      const top = seccion('s-top', barraHtml(yoJ, `<span class="b-ronda">${E.ronda}</span>${fuera}`));
-      if (top && M) document.getElementById('b-terminar').onclick = () => { if (confirm('¿Terminar la partida?')) M.terminar(); };
+
+      seccion('s-top', barraHtml(yoJ, `<span class="b-ronda">${E.ronda}</span>`));
       // la pista (se conserva el vídeo mientras sea la misma)
       const vid = app.querySelector('#s-pista .m-video');
       const pel = seccion('s-pista', E.tv ? '' : pistaHtml(E.pista, !ronda));
@@ -537,7 +546,7 @@
       seccion('s-cuerpo', `
         ${gan.length ? `<div class="b-gana">${gan.map((j) => ava(j, 'enorme')).join('')}<div class="b-canto bingo">${grito()}</div><div class="m-tit grande">${gan.map((j) => esc(j.n)).join(' · ')}</div></div>` : '<div class="m-tit grande">Fin de la partida</div>'}
         <ol class="b-tabla">${orden.map((j, i) => `<li class="${j.id === id ? 'yo' : ''}"><b>${i + 1}</b>${ava(j)}<span class="nom">${esc(j.n)}</span>${j.li ? '<em>Línea</em>' : ''}<span class="pts">${cuenta(j)}/${total}</span></li>`).join('')}</ol>`);
-      const pie = seccion('s-pie', M ? `<button type="button" class="m-entrar" id="b-otra">Otra partida</button>` : '');
+      const pie = seccion('s-pie', `<div class="b-fin-acc"><button type="button" class="m-sec" data-salir>Salir</button>${M ? `<button type="button" class="m-entrar" id="b-otra">Otra partida</button>` : ''}</div>`);
       if (pie && M) document.getElementById('b-otra').onclick = () => M.otra();
     }
     const grito = () => E && E.aj && E.aj.gana === 'linea' ? '¡LÍNEA!' : '¡BINGO!';

@@ -296,3 +296,6 @@
 .bt-pista .b-intro{ left:1.4rem; right:1.4rem; bottom:1.2rem; gap:.6rem; }
 .bt-pista .b-intro i{ padding:.5rem 0; font-size:1.1rem; border-radius:.6rem; }
 .b-musica .h-musica{ margin-bottom:14px; }
+.m-top .nom{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.b-fin-acc{ display:flex; gap:10px; }
+.b-fin-acc > *{ flex:1; }
