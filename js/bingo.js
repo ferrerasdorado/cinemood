@@ -252,13 +252,36 @@
       }
       E = e; sonido(); pintar();
     }
+    // intro: 1 s, 3 s, 5 s, 10 s y entera, con silencios entre medias (segundos desde que para la ruleta)
+    const TROZOS = [[0, 1], [3, 3], [8, 5], [15, 10], [27, 999]];
+    const etapa = (t) => { let e = 0; TROZOS.forEach(([a], i) => { if (t >= a) e = i; }); return e; };
+    let introTimer = null;
+    const hayIntro = () => E && E.aj && E.aj.intro && esMus(E.aj.modo) && E.fase === 'ronda';
+    function introTick() {
+      if (!hayIntro()) { clearInterval(introTimer); introTimer = null; return; }
+      const t = (Date.now() - giroFin) / 1000;
+      if (t < 0) { if (!audio.paused) audio.pause(); pintarIntro(-1); return; }
+      const e = etapa(t), [a, d] = TROZOS[e], dentro = t - a < d;
+      pintarIntro(e);
+      if (dentro) { if (audio.paused) { try { audio.currentTime = Math.min(t - a, 29); } catch (er) {} audio.play().catch(() => {}); } }
+      else if (!audio.paused) { audio.pause(); try { audio.currentTime = 0; } catch (er) {} }
+    }
+    function pintarIntro(e) {
+      const el = document.getElementById('b-intro'); if (!el) return;
+      el.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i <= e));
+    }
     function sonido() {
       const p = E && (E.fase === 'ronda' || E.fase === 'revela') && !(E.tv && !tele) && E.pista;
       const url = p && p.au;
       if (!url) { if (sonando) audio.pause(); sonando = ''; return; }
       const k = p.id;
+      if (hayIntro()) {
+        if (sonando !== k) { sonando = k; audio.pause(); audio.src = url; }
+        if (!introTimer) introTimer = setInterval(introTick, 100);
+        introTick(); return;
+      }
       if (sonando !== k) { sonando = k; audio.src = url; try { audio.currentTime = 0; } catch (e) {} audio.play().catch(() => {}); }
-      else if (audio.paused && E.fase === 'ronda') audio.play().catch(() => {});
+      else if (audio.paused && (E.fase === 'ronda' || E.fase === 'revela')) audio.play().catch(() => {});
     }
     const yoEn = () => (E && E.js || []).find((j) => j.id === id);
 
@@ -289,7 +312,7 @@
         montar('sala', `<header class="m-top" id="s-top"></header><div class="b-espera" id="s-cuerpo"></div>`);
         seccion('s-top', barraHtml(yoJ));
         seccion('s-cuerpo', `<div class="m-tit">Esperando a que empiece</div>
-          <div class="b-ajustes-ver"><span>${esc(nomModo(A.modo))}</span><span>${({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' })[A.dif] || 'Fácil'}</span><span>${A.tam}×${A.tam}</span></div>
+          <div class="b-ajustes-ver"><span>${esc(nomModo(A.modo))}</span><span>${({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' })[A.dif] || 'Fácil'}</span><span>${A.tam}×${A.tam}</span>${A.intro && esMus(A.modo) ? '<span>Intro</span>' : ''}</div>
           <div class="m-jugs">${E.js.map((j) => `<span class="jug">${ava(j)}<span class="nom">${esc(j.n)}</span></span>`).join('')}</div>`);
         return;
       }
@@ -303,6 +326,7 @@
         <div class="seg">${[['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}">${n}</button>`).join('')}</div>
         <div class="b-tit">Cartón</div>
         <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}">${n}×${n}</button>`).join('')}</div>
+        ${esMus(A.modo) ? `<div class="b-tit">Canción</div><div class="m-cats"><button type="button" class="chip ${A.intro ? '' : 'on'}" data-intro="0">Entera</button><button type="button" class="chip ${A.intro ? 'on' : ''}" data-intro="1">Intro</button></div>` : ''}
         ${PISTAS[A.modo].length ? `<div class="b-tit">Pistas</div><div class="m-cats">${PISTAS[A.modo].map(([k, n]) => `<button type="button" class="chip ${A.pistas.includes(k) ? 'on' : ''}" data-pista="${k}">${n}</button>`).join('')}</div>` : ''}
         <div class="b-tit">Casillas <span class="b-tit-d"><button type="button" class="b-azar" id="b-azar"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Al azar</button>${A.cats.length}/${cats.length}</span></div>
         <div class="m-cats">${cats.map(([k, n], i) => `<button type="button" class="chip b-chip ${A.cats.includes(k) ? 'on' : ''}" style="--t:${TONOS[i % TONOS.length]}" data-cat="${k}">${svgIco(A.modo, k)}<span>${n}</span></button>`).join('')}</div>`);
@@ -310,6 +334,7 @@
         el.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => M.ajustar({ modo: b.dataset.modo }));
         el.querySelectorAll('[data-dif]').forEach((b) => b.onclick = () => M.ajustar({ dif: b.dataset.dif }));
         el.querySelectorAll('[data-tam]').forEach((b) => b.onclick = () => M.ajustar({ tam: +b.dataset.tam }));
+        el.querySelectorAll('[data-intro]').forEach((b) => b.onclick = () => M.ajustar({ intro: b.dataset.intro === '1' }));
         el.querySelectorAll('[data-pista]').forEach((b) => b.onclick = () => M.alternar('pistas', b.dataset.pista));
         el.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => M.alternar('cats', b.dataset.cat));
         document.getElementById('b-azar').onclick = () => M.azarCats();
@@ -341,7 +366,7 @@
         return `<div class="b-cartel grande"><img src="${esc(c.img)}" alt=""><div class="b-cartel-d"><b>${esc(c.t)}</b>${p.au ? barras('mini') : ''}</div></div>`;
       }
       if (p.yt) return video;
-      if (p.au) return `<div class="b-musica">${barras()}</div>`;
+      if (p.au) return `<div class="b-musica">${barras()}${E.aj && E.aj.intro && esMus(E.aj.modo) && !rev ? `<div class="b-intro" id="b-intro">${['1 s', '3 s', '5 s', '10 s', '∞'].map((t) => `<i>${t}</i>`).join('')}</div>` : ''}</div>`;
       if (p.img) return p.vertical ? `<div class="b-poster"><img src="${esc(p.img)}" alt=""></div>` : `<img class="b-foto" src="${esc(p.img)}" alt="">`;
       if (p.fr) return `<blockquote class="m-texto ${p.fr.length > 140 ? 'largo' : ''}">${esc(p.fr)}</blockquote>`;
       return '';
@@ -351,7 +376,7 @@
     const nombreDe = (k) => (CATS[E.aj.modo].find((c) => c[0] === k) || [])[1] || '';
     function puedoTachar() {
       const mio = E.fase === 'revela' && E.res && E.res.r[id];
-      return !!(mio && mio.ok && mio.tacha == null && tachada == null);
+      return !!(mio && mio.ok && mio.q > 0 && tachada !== mio.q);
     }
     function cartonHtml(yoJ) {
       const n = E.aj.tam, cats = E.cats;
@@ -364,7 +389,7 @@
         const marcada = yoJ.ma[i] === '1';
         const sale = cat && k === cat && !marcada;
         const puede = tacha && sale;
-        const cls = [marcada ? 'marcada' : '', sale ? 'sale' : '', cat && !sale && !marcada ? 'no' : '', puede ? 'puede' : '', (mio && mio.tacha === i) || tachada === i ? 'acierto' : ''].join(' ');
+        const cls = [marcada ? 'marcada' : '', sale ? 'sale' : '', cat && !sale && !marcada ? 'no' : '', puede ? 'puede' : '', mio && (mio.t || []).includes(i) ? 'acierto' : ''].join(' ');
         return `<button type="button" class="b-celda ${cls}" style="--t:${tonoDe(k)}" data-i="${i}" ${puede ? '' : 'tabindex="-1"'}>${svgIco(E.aj.modo, k)}<span>${esc(corto)}</span></button>`;
       }).join('')}</div>`;
     }
@@ -420,7 +445,7 @@
           ${r.item.img ? `<img src="${esc(r.item.img)}" alt="">` : ''}
           <div class="b-sol-d"><div class="b-sol-t">${esc(r.item.t)}</div><div class="b-sol-s">${esc(r.item.sub)}</div>
           <div class="b-sol-c" style="--t:${tonoDe(E.cat)}">${svgIco(E.aj.modo, E.cat)}<span>${esc(nombreDe(E.cat))} · ${esc(r.sol)}</span></div>
-          ${mio ? `<div class="b-mio ${mio.ok ? 'ok' : 'mal'}">${mio.ok ? (puedoTachar() ? '✓ Tacha una casilla' : '✓ Acierto') : '✕ Fallo'}</div>` : ''}</div>
+          ${mio ? `<div class="b-mio ${mio.ok ? 'ok' : 'mal'}">${mio.ok ? (puedoTachar() ? (mio.q > 1 ? '✓ ¡Intro! Tacha 2 casillas' : '✓ Tacha una casilla') : mio.x2 ? '✓ ¡Intro!' : '✓ Acierto') : '✕ Fallo'}</div>` : ''}</div>
         </div>
         ${nb.length ? `<div class="b-canto bingo">¡BINGO! ${nb.map((j) => esc(j.n)).join(' · ')}</div>` : nl.length ? `<div class="b-canto">¡LÍNEA! ${nl.map((j) => esc(j.n)).join(' · ')}</div>` : ''}`;
       }
@@ -428,7 +453,7 @@
       if (inf) { const rd = inf.querySelector('.b-rueda'); if (rd) requestAnimationFrame(() => requestAnimationFrame(() => rd.classList.add('gira'))); }
       const car = seccion('s-carton', cartonHtml(yoJ));
       if (car) car.querySelectorAll('.b-celda.puede').forEach((b) => b.onclick = () => {
-        const i = +b.dataset.i; tachada = i; if (navigator.vibrate) navigator.vibrate([20, 30, 40]);
+        const i = +b.dataset.i; tachada = (E.res.r[id] || {}).q; if (navigator.vibrate) navigator.vibrate([20, 30, 40]);
         if (M) M.tachar(id, i); else mandar('tacha', { cell: i });
         cache['s-carton'] = null; cache['s-info'] = null; pintar();
       });
@@ -540,6 +565,7 @@
           <div class="seg">${[['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}" data-foco="d-${k}">${n}</button>`).join('')}</div>
           <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}" data-foco="t-${n}">${n}×${n}</button>`).join('')}</div>
         </div>
+        ${esMus(A.modo) ? `<div class="bt-chips"><button type="button" class="chip ${A.intro ? '' : 'on'}" data-intro="0" data-foco="i-0">Canción entera</button><button type="button" class="chip ${A.intro ? 'on' : ''}" data-intro="1" data-foco="i-1">Intro</button></div>` : ''}
         ${PISTAS[A.modo].length ? `<div class="bt-chips">${PISTAS[A.modo].map(([k, n]) => `<button type="button" class="chip ${A.pistas.includes(k) ? 'on' : ''}" data-pista="${k}" data-foco="p-${k}">${n}</button>`).join('')}</div>` : ''}
         <div class="bt-tit"><span>Casillas · ${A.cats.length}/${cats.length}</span><button type="button" class="b-azar" id="t-azar" data-foco="azar"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Al azar</button></div>
         <div class="h-cats bt-cats">${cats.map(([k, n], i) => `<button type="button" class="chip b-chip ${A.cats.includes(k) ? 'on' : ''}" style="--t:${TONOS[i % TONOS.length]}" data-cat="${k}" data-foco="c-${k}">${svgIco(A.modo, k)}<span>${n}</span></button>`).join('')}</div>
@@ -548,6 +574,7 @@
         el.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => M.ajustar({ modo: b.dataset.modo }));
         el.querySelectorAll('[data-dif]').forEach((b) => b.onclick = () => M.ajustar({ dif: b.dataset.dif }));
         el.querySelectorAll('[data-tam]').forEach((b) => b.onclick = () => M.ajustar({ tam: +b.dataset.tam }));
+        el.querySelectorAll('[data-intro]').forEach((b) => b.onclick = () => M.ajustar({ intro: b.dataset.intro === '1' }));
         el.querySelectorAll('[data-pista]').forEach((b) => b.onclick = () => M.alternar('pistas', b.dataset.pista));
         el.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => M.alternar('cats', b.dataset.cat));
         document.getElementById('t-azar').onclick = () => M.azarCats();
@@ -578,7 +605,7 @@
         const r = E.res;
         const nl = (r.lineaNueva || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean), nb = (r.bingoNuevo || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean);
         lado = `<div class="b-cat bt-cat" style="--t:${tonoDe(E.cat)}"><i class="b-cat-i">${svgIco(E.aj.modo, E.cat)}</i><div class="b-cat-d"><b>${esc(nombreDe(E.cat))}</b><span>${esc(r.sol)}</span></div></div>
-          <div class="bt-res">${Object.entries(r.r).map(([jid, x]) => { const j = E.js.find((y) => y.id === jid); return j ? `<span class="${x.ok ? 'ok' : 'mal'}">${ava(j)}<span class="nom">${esc(j.n)}</span><b>${x.ok ? '✓' : '✕'}</b></span>` : ''; }).join('') || '<span class="h-vacio">—</span>'}</div>
+          <div class="bt-res">${Object.entries(r.r).map(([jid, x]) => { const j = E.js.find((y) => y.id === jid); return j ? `<span class="${x.ok ? 'ok' : 'mal'}">${ava(j)}<span class="nom">${esc(j.n)}</span><b>${x.ok ? (x.x2 ? '✓ ×2' : '✓') : '✕'}</b></span>` : ''; }).join('') || '<span class="h-vacio">—</span>'}</div>
           ${nb.length ? `<div class="b-canto bingo bt-canto">¡BINGO! ${nb.map((j) => esc(j.n)).join(' · ')}</div>` : nl.length ? `<div class="b-canto bt-canto">¡LÍNEA! ${nl.map((j) => esc(j.n)).join(' · ')}</div>` : ''}`;
       }
       const ld = seccion('t-lado', lado);
@@ -669,6 +696,7 @@
         if (c.modo && c.modo !== G.aj.modo) { G.aj.modo = c.modo; G.aj.cats = POR_DEFECTO[c.modo].slice(); G.aj.pistas = PISTAS[c.modo].map((p) => p[0]); }
         if (c.dif) G.aj.dif = c.dif;
         if (c.tam) G.aj.tam = c.tam;
+        if ('intro' in c) G.aj.intro = !!c.intro;
         ls.set('bingo:ajustes', G.aj); enviar();
       }
       function alternar(campo, k) {
@@ -752,7 +780,7 @@
         if (s.t === 'op') ok = +r.v === s.c;
         else if (s.t === 'anio') ok = Math.abs(+r.v - s.y) <= s.tol;
         else ok = typeof r.v === 'string' && s.alias.some((a) => parecido(r.v, a, s.persona));
-        G.resp.set(jid, { ok, v: r.v });
+        G.resp.set(jid, { ok, v: r.v, x2: !!(ok && G.aj.intro && esMus(G.aj.modo) && Date.now() - G.giroFin < 3000) });
         enviar();
         if ([...G.eleg].every((x) => G.resp.has(x))) G.fin = Math.min(G.fin, Date.now() + 1200);
       }
@@ -776,7 +804,8 @@
         const it = G.item, m = G.aj.modo, r = {};
         for (const j of G.jug.values()) {
           const x = G.resp.get(j.id); if (!x) continue;
-          r[j.id] = { ok: x.ok, tacha: null };
+          const huecos = libres(j, G.cat).length;
+          r[j.id] = { ok: x.ok, x2: x.x2, q: x.ok ? Math.min(x.x2 ? 2 : 1, huecos) : 0, t: [] };
         }
         const img = esMus(m) ? (it.po || '').replace('100x100', '300x300') : it.po ? IMG + 'w342' + it.po : '';
         const sub = ESP[m] ? `${it.d}${it.n ? ' · pista ' + it.n : ''} · ${it.y}` : m === 'musica' ? `${it.a} · ${it.y}` : `${it.y}${it.d && it.d[0] ? ' · ' + it.d[0] : ''}`;
@@ -788,22 +817,24 @@
       function tachar(jid, cell) {
         if (G.fase !== 'revela') return;
         const x = G.res.r[jid], j = G.jug.get(jid);
-        if (!x || !x.ok || x.tacha != null || !j) return;
+        if (!x || !x.ok || !(x.q > 0) || !j) return;
         cell = +cell; if (!libres(j, G.cat).includes(cell)) return;
-        j.ma[cell] = 1; x.tacha = cell;
+        j.ma[cell] = 1; x.t.push(cell); x.q--;
         cantar();
-        if (Object.values(G.res.r).every((y) => !y.ok || y.tacha != null)) G.fin = Math.min(G.fin, Date.now() + (G.res.lineaNueva.length || G.res.bingoNuevo.length ? 3500 : 1800));
+        if (Object.values(G.res.r).every((y) => !y.ok || !(y.q > 0))) G.fin = Math.min(G.fin, Date.now() + (G.res.lineaNueva.length || G.res.bingoNuevo.length ? 3500 : 1800));
         enviar(true);
       }
       // quien acierta y no elige: se tacha la que más acerque a línea
       function tacharSolo() {
         let alguno = false;
         for (const [jid, x] of Object.entries(G.res.r)) {
-          const j = G.jug.get(jid); if (!x.ok || x.tacha != null || !j) continue;
-          const l = libres(j, G.cat); if (!l.length) continue;
-          const n = G.aj.tam, peso = (i) => { const f = Math.floor(i / n), c = i % n; let p = 0; for (let k = 0; k < n; k++) p += j.ma[f * n + k] + j.ma[k * n + c]; return p; };
-          const mejor = l.sort((a, b) => peso(b) - peso(a))[0];
-          j.ma[mejor] = 1; x.tacha = mejor; alguno = true;
+          const j = G.jug.get(jid); if (!x.ok || !(x.q > 0) || !j) continue;
+          while (x.q > 0) {
+            const l = libres(j, G.cat); if (!l.length) { x.q = 0; break; }
+            const n = G.aj.tam, peso = (i) => { const f = Math.floor(i / n), c = i % n; let p = 0; for (let k = 0; k < n; k++) p += j.ma[f * n + k] + j.ma[k * n + c]; return p; };
+            const mejor = l.sort((a, b) => peso(b) - peso(a))[0];
+            j.ma[mejor] = 1; x.t.push(mejor); x.q--; alguno = true;
+          }
         }
         if (alguno) { const antes = G.res.lineaNueva.length + G.res.bingoNuevo.length; cantar(); return G.res.lineaNueva.length + G.res.bingoNuevo.length > antes; }
         return false;
