@@ -148,3 +148,23 @@
 .b-sol-c .ico{ color:var(--t); width:16px; height:16px; }
 .b-hoja-cat{ display:inline-flex; align-items:center; gap:7px; }
 .b-hoja-cat .ico{ color:var(--t); width:18px; height:18px; }
+
+/* tablero para escribir */
+.b-tablero{ position:relative; display:flex; align-items:center; justify-content:center; min-height:96px; padding:14px 16px; border-radius:18px; cursor:text;
+  background:repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 22px), linear-gradient(180deg, #0d0d11, #16161b);
+  border:2px solid color-mix(in srgb, var(--t) 70%, transparent); box-shadow:inset 0 2px 12px rgba(0,0,0,.6), 0 0 22px color-mix(in srgb, var(--t) 22%, transparent); }
+.b-tablero input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; border:0; background:none; color:transparent; caret-color:transparent; }
+.b-tablero-v{ font:900 2.1rem/1.1 var(--tit); letter-spacing:.06em; text-align:center; color:var(--ink); text-shadow:0 0 14px color-mix(in srgb, var(--t) 55%, transparent); overflow-wrap:anywhere; pointer-events:none; }
+.b-tablero-v.largo{ font-size:1.45rem; }
+.b-tablero-v::after{ content:''; display:inline-block; width:3px; height:1em; margin-left:4px; vertical-align:-.12em; background:var(--t); animation:cursor 1s steps(1) infinite; }
+.b-tablero-v.vacio::before{ content:'_ _ _ _ _'; color:color-mix(in srgb, var(--ink) 22%, transparent); letter-spacing:.1em; }
+.b-tablero:focus-within{ border-color:var(--t); }
+@keyframes cursor{ 50%{ opacity:0; } }
+
+/* casilla tachada: solo el ✓ */
+.b-celda.marcada .ico, .b-celda.marcada span{ visibility:hidden; }
+.b-celda.marcada::after{ inset:18%; opacity:.85; }
+.b-tit-d{ display:inline-flex; align-items:center; gap:10px; }
+.b-azar{ display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; border:1px solid #F5B83D; color:#F5B83D; font:800 .78rem/1 var(--ui); letter-spacing:.02em; text-transform:none; }
+.b-azar .ico{ width:15px; height:15px; }
+.b-azar:active{ transform:scale(.94); }

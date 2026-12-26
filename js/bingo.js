@@ -274,7 +274,7 @@
         montar('sala', `<header class="m-top" id="s-top"></header><div class="b-espera" id="s-cuerpo"></div>`);
         seccion('s-top', barraHtml(yoJ));
         seccion('s-cuerpo', `<div class="m-tit">Esperando a que empiece</div>
-          <div class="b-ajustes-ver"><span>${esc(MODOS.find((m) => m.k === A.modo).n)}</span><span>${A.dif === 'facil' ? 'Fácil' : 'Difícil'}</span><span>${A.tam}×${A.tam}</span></div>
+          <div class="b-ajustes-ver"><span>${esc(MODOS.find((m) => m.k === A.modo).n)}</span><span>${({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' })[A.dif] || 'Fácil'}</span><span>${A.tam}×${A.tam}</span></div>
           <div class="m-jugs">${E.js.map((j) => `<span class="jug">${ava(j)}<span class="nom">${esc(j.n)}</span></span>`).join('')}</div>`);
         return;
       }
@@ -284,11 +284,11 @@
         <div class="m-invita"><div class="qr">${fiestaQR(enlace)}</div><div class="m-invita-d"><div class="m-codigo">${esc(codigo)}</div><button type="button" class="m-sec" id="b-invitar">Invitar</button></div></div>
         <div class="m-jugs">${E.js.map((j) => `<span class="jug">${ava(j)}<span class="nom">${esc(j.n)}</span></span>`).join('')}<span class="m-cuenta">${E.js.length}/${MAX_JUGADORES}</span></div>
         <div class="seg">${MODOS.map((m) => `<button type="button" class="${A.modo === m.k ? 'on' : ''}" data-modo="${m.k}">${m.n}</button>`).join('')}</div>
-        <div class="seg">${[['facil', 'Fácil'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}">${n}</button>`).join('')}</div>
+        <div class="seg">${[['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']].map(([k, n]) => `<button type="button" class="${A.dif === k ? 'on' : ''}" data-dif="${k}">${n}</button>`).join('')}</div>
         <div class="b-tit">Cartón</div>
         <div class="seg">${[4, 5, 6, 7, 8].map((n) => `<button type="button" class="${A.tam === n ? 'on' : ''}" data-tam="${n}">${n}×${n}</button>`).join('')}</div>
         ${PISTAS[A.modo].length ? `<div class="b-tit">Pistas</div><div class="m-cats">${PISTAS[A.modo].map(([k, n]) => `<button type="button" class="chip ${A.pistas.includes(k) ? 'on' : ''}" data-pista="${k}">${n}</button>`).join('')}</div>` : ''}
-        <div class="b-tit">Casillas <span>${A.cats.length}/${cats.length}</span></div>
+        <div class="b-tit">Casillas <span class="b-tit-d"><button type="button" class="b-azar" id="b-azar"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Al azar</button>${A.cats.length}/${cats.length}</span></div>
         <div class="m-cats">${cats.map(([k, n], i) => `<button type="button" class="chip b-chip ${A.cats.includes(k) ? 'on' : ''}" style="--t:${TONOS[i % TONOS.length]}" data-cat="${k}">${svgIco(A.modo, k)}<span>${n}</span></button>`).join('')}</div>`);
       if (el) {
         el.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => M.ajustar({ modo: b.dataset.modo }));
@@ -296,6 +296,7 @@
         el.querySelectorAll('[data-tam]').forEach((b) => b.onclick = () => M.ajustar({ tam: +b.dataset.tam }));
         el.querySelectorAll('[data-pista]').forEach((b) => b.onclick = () => M.alternar('pistas', b.dataset.pista));
         el.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => M.alternar('cats', b.dataset.cat));
+        document.getElementById('b-azar').onclick = () => M.azarCats();
         document.getElementById('b-invitar').onclick = async (ev) => {
           try { if (navigator.share) { await navigator.share({ title: 'BingoMood', url: enlace }); return; } } catch (e) { return; }
           try { await navigator.clipboard.writeText(enlace); ev.target.textContent = 'Enlace copiado'; } catch (e) {}
@@ -421,7 +422,7 @@
       let cuerpo = '';
       if (q.t === 'op') cuerpo = `<div class="b-ops n${q.o.length}">${q.o.map((t, i) => `<button type="button" class="m-op" style="--c:${OPS[i % OPS.length]}" data-v="${i}"><span>${esc(t)}</span></button>`).join('')}</div>`;
       else if (q.t === 'anio') cuerpo = `<div class="b-anio"><div class="m-anio-n" id="b-anio-n">2000</div><input type="range" id="b-anio-r" min="${ANIO_MIN}" max="${ANIO_MAX}" value="2000"><div class="m-anio-b"><button type="button" data-d="-10">−10</button><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="10">+10</button></div><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
-      else cuerpo = `<div class="b-texto"><input id="b-txt" class="m-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Escribe la respuesta"><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
+      else cuerpo = `<div class="b-texto" style="--t:${tonoDe(k)}"><label class="b-tablero"><input id="b-txt" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send" maxlength="40" aria-label="Respuesta"><span class="b-tablero-v" id="b-txt-v"></span></label><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
       const el = seccion('s-hoja', `<div class="b-hoja"><div class="b-hoja-c"><span class="b-hoja-cat" style="--t:${tonoDe(k)}">${svgIco(E.aj.modo, k)}${esc(nombre)}</span></div><div class="b-hoja-p">${esc(q.p)}</div>${cuerpo}</div>`);
       if (!el) return;
       const enviar = (v) => {
@@ -439,7 +440,9 @@
         document.getElementById('b-enviar').onclick = () => enviar(+r.value);
       }
       if (q.t === 'texto') {
-        const t = document.getElementById('b-txt');
+        const t = document.getElementById('b-txt'), vis = document.getElementById('b-txt-v');
+        const ver = () => { vis.textContent = t.value.toUpperCase(); vis.classList.toggle('vacio', !t.value); vis.classList.toggle('largo', t.value.length > 16); };
+        t.addEventListener('input', ver); ver();
         const ir = () => { const v = t.value.trim(); if (v.length < 2) { t.focus(); return; } enviar(v); };
         document.getElementById('b-enviar').onclick = ir;
         t.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(); });
@@ -529,6 +532,13 @@
         if (i >= 0) l.splice(i, 1); else l.push(k);
         ls.set('bingo:ajustes', G.aj); enviar();
       }
+      function azarCats() {
+        if (G.fase !== 'sala') return;
+        const todas = CATS[G.aj.modo].map((c) => c[0]);
+        const n = todas.length > 8 ? 6 + Math.floor(Math.random() * 7) : 4 + Math.floor(Math.random() * (todas.length - 3));
+        G.aj.cats = azar(todas).slice(0, n);
+        ls.set('bingo:ajustes', G.aj); enviar();
+      }
       function repartir(j) {
         const n = G.aj.tam * G.aj.tam, k = G.cats.length, l = [];
         for (let i = 0; i < n; i++) l.push(i % k);
@@ -541,8 +551,8 @@
           const m = G.aj.modo;
           if (!G.datos[m]) { const r = await fetch(`bingo/${m}.json?v=${encodeURIComponent(document.documentElement.dataset.v || '1')}`); if (!r.ok) throw new Error(r.status); G.datos[m] = await r.json(); }
           const todos = G.datos[m];
-          const famosos = G.aj.dif === 'facil' ? (m === 'peliculas' ? 600 : m === 'series' ? 300 : Infinity) : Infinity;
-          G.pool = todos.slice(0, famosos).filter((x) => m !== 'musica' || G.aj.dif === 'dificil' || x.o < 5);
+          const famosos = G.aj.dif === 'facil' ? (m === 'peliculas' ? 600 : m === 'series' ? 300 : Infinity) : G.aj.dif === 'normal' ? (m === 'peliculas' ? 1400 : m === 'series' ? 650 : Infinity) : Infinity;
+          G.pool = todos.slice(0, famosos).filter((x) => m !== 'musica' || G.aj.dif === 'dificil' || x.o < (G.aj.dif === 'normal' ? 8 : 5));
           G.todos = todos;
         } catch (e) { G.fase = 'sala'; enviar(true); alert('No se han podido cargar los datos. Prueba otra vez.'); return; }
         G.cats = CATS[G.aj.modo].map((c) => c[0]).filter((k) => G.aj.cats.includes(k));
@@ -580,7 +590,7 @@
         G.ronda++; G.item = it; G.pista = p; G.qs = r.qs; G.sol = r.sol; G.cat = cat;
         G.eleg = new Set([...G.jug.values()].filter((j) => libres(j, cat).length).map((j) => j.id));
         G.resp = new Map(); G.auto = false;
-        G.dura = (G.aj.dif === 'facil' ? 30000 : 22000) + (p.yt ? 8000 : 0);
+        G.dura = (G.aj.dif === 'facil' ? 30000 : G.aj.dif === 'normal' ? 30000 : 24000) + (p.yt ? 8000 : 0);
         G.giroFin = Date.now() + GIRO;
         G.fin = G.giroFin + G.dura; G.fase = 'ronda';
         enviar(true);
@@ -662,7 +672,7 @@
 
       // ─── preguntas ───
       function vecinos(it, f, n = 40) {
-        const y = it.y, todos = G.aj.dif === 'facil' ? G.pool : G.todos;
+        const y = it.y, todos = G.aj.dif === 'dificil' ? G.todos : G.pool;
         const l = azar(todos.filter((x) => x !== it && Math.abs(x.y - y) <= 12)).slice(0, n * 3);
         const v = []; for (const x of l) { const r = f(x); if (r) v.push(r); if (v.length >= n) break; }
         return v;
@@ -680,7 +690,7 @@
       const dificil = () => G.aj.dif === 'dificil';
       function nombre(p, correcta, cands, persona, alias = []) {
         if (!correcta) return null;
-        if (dificil() || G.aj.modo === 'musica') return { q: { p, t: 'texto' }, s: { t: 'texto', alias: [correcta, ...alias], persona, txt: correcta } };
+        if (G.aj.dif !== 'facil' || G.aj.modo === 'musica') return { q: { p, t: 'texto' }, s: { t: 'texto', alias: [correcta, ...alias], persona, txt: correcta } };
         return opc(p, correcta, cands);
       }
       function decadaQ(y) {
@@ -745,7 +755,7 @@
         return { qs, sol };
       }
       if (location.hash === '#prueba') window.__bingo = G;
-      return { G, enviar, presencia, unirLocal, ajustar, alternar, empezar, responder, tachar, terminar, otra };
+      return { G, enviar, presencia, unirLocal, ajustar, alternar, empezar, responder, tachar, azarCats, terminar, otra };
     }
 
     if (yo.n && ls.get('bingo:ultima', '') === codigo) conectar(); else unirse();
