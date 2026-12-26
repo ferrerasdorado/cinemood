@@ -313,10 +313,19 @@
       return `${ava(yoJ)}<span class="nom">${esc(yoJ.n)}</span>${E.fase !== 'sala' && E.fase !== 'cargando' ? `<span class="b-cuenta">${marcadas}/${total}</span>` : ''}${extra}`;
     }
 
+    const girando = () => E && E.fase === 'ronda' && Date.now() < giroFin;
     function pistaHtml(p, rev) {
       if (!p) return '';
-      if (p.yt) return `<div class="m-video" data-id="${esc(p.id)}"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(p.yt)}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&start=${p.desde}&end=${p.hasta}" allow="autoplay; encrypted-media"></iframe><i class="tapa arriba"></i><i class="tapa abajo"></i></div>`;
-      if (p.au) return `<div class="b-musica"><div class="h-musica ${rev ? 'parada' : ''}">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div></div>`;
+      const barras = (cls = '') => `<div class="h-musica ${cls} ${rev ? 'parada' : ''}">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`;
+      const video = p.yt ? `<div class="m-video" data-id="${esc(p.id)}"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(p.yt)}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&start=${p.desde}&end=${p.hasta}" allow="autoplay; encrypted-media"></iframe><i class="tapa arriba"></i><i class="tapa abajo"></i></div>` : '';
+      // fuera de «Título», en cuanto para la ruleta se ve de qué película o serie va
+      if (p.cartel && !girando()) {
+        const c = p.cartel;
+        if (p.yt) return `${video}<div class="b-cartel"><img src="${esc(c.img)}" alt=""><b>${esc(c.t)}</b></div>`;
+        return `<div class="b-cartel grande"><img src="${esc(c.img)}" alt=""><div class="b-cartel-d"><b>${esc(c.t)}</b>${p.au ? barras('mini') : ''}</div></div>`;
+      }
+      if (p.yt) return video;
+      if (p.au) return `<div class="b-musica">${barras()}</div>`;
       if (p.img) return `<img class="b-foto" src="${esc(p.img)}" alt="">`;
       if (p.fr) return `<blockquote class="m-texto ${p.fr.length > 140 ? 'largo' : ''}">${esc(p.fr)}</blockquote>`;
       return '';
@@ -324,7 +333,6 @@
 
     const tonoDe = (k) => TONOS[CATS[E.aj.modo].findIndex((c) => c[0] === k) % TONOS.length];
     const nombreDe = (k) => (CATS[E.aj.modo].find((c) => c[0] === k) || [])[1] || '';
-    const girando = () => E && E.fase === 'ronda' && Date.now() < giroFin;
     function puedoTachar() {
       const mio = E.fase === 'revela' && E.res && E.res.r[id];
       return !!(mio && mio.ok && mio.tacha == null && tachada == null);
@@ -477,6 +485,17 @@
     }
     const cuenta = (j) => j.ma ? [...j.ma].filter((x) => x === '1').length : 0;
 
+    if (window.visualViewport) {
+      const vv = window.visualViewport;
+      const kb = () => {
+        const tapa = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        document.documentElement.style.setProperty('--kb', tapa + 'px');
+        document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+        const f = document.activeElement;
+        if (f && f.id === 'b-txt' && tapa > 0) { const h = document.querySelector('.b-hoja'); if (h) h.scrollTop = h.scrollHeight; }
+      };
+      vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); kb();
+    }
     window.addEventListener('beforeunload', () => { try { canal && canal.untrack(); } catch (e) {} });
 
     // ══════════════════════ MOTOR (solo el anfitrión) ══════════════════════
@@ -583,7 +602,9 @@
           const px = pistaDe(x); if (!px) continue;
           const rx = preguntas(x); const ok = vivas.filter((k) => rx.qs[k]);
           if (!ok.length) continue;
-          it = x; p = px; r = rx; cat = uno(ok); break;
+          it = x; p = px; r = rx; cat = uno(ok);
+          if (G.aj.modo !== 'musica' && cat !== 'titulo' && x.po) p.cartel = { img: IMG + 'w342' + x.po, t: x.t };
+          break;
         }
         if (!it) { if (G.usados.size) { G.usados.clear(); return siguiente(); } return terminar(); }
         G.usados.add(clave(it)); ls.set('bingo:usados', [...G.usados].slice(-3000));

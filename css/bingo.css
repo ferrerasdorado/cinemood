@@ -168,3 +168,19 @@
 .b-azar{ display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; border:1px solid #F5B83D; color:#F5B83D; font:800 .78rem/1 var(--ui); letter-spacing:.02em; text-transform:none; }
 .b-azar .ico{ width:15px; height:15px; }
 .b-azar:active{ transform:scale(.94); }
+
+/* teclado abierto: la hoja se queda encima */
+.b-hoja{ bottom:var(--kb, 0px); max-height:min(82dvh, calc(var(--vvh, 100dvh) - 12px)); transition:bottom .15s; }
+
+/* cartel fuera de «Título» */
+.b-pista{ flex-direction:column; gap:8px; }
+.b-cartel{ display:flex; align-items:center; gap:10px; width:100%; padding:6px 10px 6px 6px; border-radius:12px; background:var(--s1); animation:entra .3s ease-out; }
+.b-cartel img{ width:34px; aspect-ratio:2/3; object-fit:cover; border-radius:6px; flex:none; }
+.b-cartel b{ font:900 1.05rem/1.15 var(--tit); flex:1; min-width:0; }
+.b-cartel span{ color:var(--mute); font-weight:800; font-variant-numeric:tabular-nums; }
+.b-cartel.grande{ padding:10px; gap:14px; align-items:center; }
+.b-cartel.grande img{ width:auto; height:min(24dvh, 170px); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+.b-cartel-d{ display:flex; flex-direction:column; gap:6px; min-width:0; flex:1; }
+.b-cartel.grande b{ font-size:1.35rem; flex:none; }
+.b-cartel .h-musica.mini{ height:34px; gap:3px; justify-content:flex-start; margin-top:6px; }
+.b-cartel .h-musica.mini i{ width:5px; }
