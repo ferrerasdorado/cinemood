@@ -15,9 +15,9 @@
   const SB_KEY = 'sb_publishable_mEC3C3ZxRmSk8EKSm0HTSw_73a4bOMt';
   const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'bingo-anonimo' } });
   const IMG = 'https://image.tmdb.org/t/p/';
-  const MAX_JUGADORES = 8, REVELA = 7000;
+  const MAX_JUGADORES = 8, REVELA = 9000, GIRO = 3600;
 
-  const HAY_MUSICA = false;
+  const HAY_MUSICA = true;
   const MODOS = [{ k: 'peliculas', n: 'Películas' }, { k: 'series', n: 'Series' }, { k: 'musica', n: 'Música' }].filter((m) => HAY_MUSICA || m.k !== 'musica');
   const CATS = {
     peliculas: [
@@ -136,7 +136,7 @@
     const yo = { id, n: ls.get('bingo:nombre', ''), c: ls.get('bingo:color', uno(COLORES)) };
     const enlace = location.origin + location.pathname + '?sala=' + codigo;
     let canal = null, E = null, dentro = false, hayAnfitrion = anfitrion, seqVisto = 0;
-    let abierta = null, enviada = null, relojFin = 0, relojTimer = null, montado = '', cache = {}, claveRonda = '', sonando = '', avisoBingo = '';
+    let abierta = null, enviada = null, tachada = null, giroFin = 0, giroTimer = null, relojFin = 0, relojTimer = null, montado = '', cache = {}, claveRonda = '', sonando = '', avisoBingo = '';
     const M = anfitrion ? motor() : null;
 
     // ─── conexión ───
@@ -170,7 +170,8 @@
       });
       if (M) {
         canal.on('broadcast', { event: 'hola' }, () => M.enviar(true))
-          .on('broadcast', { event: 'resp' }, ({ payload }) => payload && M.responder(payload.id, payload));
+          .on('broadcast', { event: 'resp' }, ({ payload }) => payload && M.responder(payload.id, payload))
+          .on('broadcast', { event: 'tacha' }, ({ payload }) => payload && M.tachar(payload.id, payload.cell));
       } else {
         canal.on('broadcast', { event: 'estado' }, ({ payload }) => { if (!payload || payload.seq < seqVisto - 50) return; seqVisto = payload.seq; recibir(payload); });
       }
@@ -186,7 +187,10 @@
       const clave = e.fase + '|' + e.ronda;
       if (clave !== claveRonda) {
         claveRonda = clave;
-        if (e.fase === 'ronda') { abierta = null; enviada = null; if (navigator.vibrate) navigator.vibrate(25); }
+        if (e.fase === 'ronda') {
+          abierta = null; enviada = null; tachada = null; giroFin = Date.now() + (e.giro || 0);
+          clearTimeout(giroTimer); giroTimer = setTimeout(() => { if (navigator.vibrate) navigator.vibrate(25); pintar(); }, (e.giro || 0) + 30);
+        }
         if (e.fase === 'revela') abierta = null;
       }
       if (e.fase === 'ronda' && e.quedan != null) relojFin = Date.now() + e.quedan;
@@ -279,22 +283,40 @@
       return '';
     }
 
-    function cartonHtml(yoJ, ronda) {
-      const n = E.aj.tam, cats = E.cats, qs = E.qs || {};
-      const res = E.fase === 'revela' && E.res && E.res.r[id];
+    const tonoDe = (k) => TONOS[CATS[E.aj.modo].findIndex((c) => c[0] === k) % TONOS.length];
+    const nombreDe = (k) => (CATS[E.aj.modo].find((c) => c[0] === k) || [])[1] || '';
+    const girando = () => E && E.fase === 'ronda' && Date.now() < giroFin;
+    function puedoTachar() {
+      const mio = E.fase === 'revela' && E.res && E.res.r[id];
+      return !!(mio && mio.ok && mio.tacha == null && tachada == null);
+    }
+    function cartonHtml(yoJ) {
+      const n = E.aj.tam, cats = E.cats;
+      const cat = E.cat && !girando() ? E.cat : null;
+      const mio = E.fase === 'revela' && E.res && E.res.r[id];
+      const tacha = puedoTachar();
       return `<div class="b-carton t${n}" style="--n:${n};--yo:${yoJ.c}">${yoJ.ca.map((ci, i) => {
-        const [k, , corto] = CATS[E.aj.modo].find((c) => c[0] === cats[ci]) || ['', '', '?'];
-        const tono = TONOS[CATS[E.aj.modo].findIndex((c) => c[0] === k) % TONOS.length];
+        const k = cats[ci];
+        const [, , corto] = CATS[E.aj.modo].find((c) => c[0] === k) || ['', '', '?'];
         const marcada = yoJ.ma[i] === '1';
-        const puede = ronda && !marcada && qs[k] && !enviada && !(yoJ.h);
-        const cls = [marcada ? 'marcada' : '', puede ? 'puede' : '', ronda && !marcada && !qs[k] ? 'no' : '', enviada && enviada.cell === i ? 'enviada' : '', res && res.cell === i ? (res.ok ? 'acierto' : 'fallo') : ''].join(' ');
-        return `<button type="button" class="b-celda ${cls}" style="--t:${tono}" data-i="${i}" ${puede ? '' : 'tabindex="-1"'}><span>${esc(corto)}</span></button>`;
+        const sale = cat && k === cat && !marcada;
+        const puede = tacha && sale;
+        const cls = [marcada ? 'marcada' : '', sale ? 'sale' : '', cat && !sale && !marcada ? 'no' : '', puede ? 'puede' : '', (mio && mio.tacha === i) || tachada === i ? 'acierto' : ''].join(' ');
+        return `<button type="button" class="b-celda ${cls}" style="--t:${tonoDe(k)}" data-i="${i}" ${puede ? '' : 'tabindex="-1"'}><span>${esc(corto)}</span></button>`;
       }).join('')}</div>`;
+    }
+
+    function ruletaHtml() {
+      const cats = E.cats, n = cats.length, seg = 360 / n, idx = Math.max(0, cats.indexOf(E.cat));
+      const grad = cats.map((k, i) => `${tonoDe(k)} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+      const vueltas = 5 + (E.ronda % 3);
+      const fin = vueltas * 360 + (360 - (idx + 0.5) * seg) + (Math.random() - 0.5) * seg * 0.6;
+      return `<div class="b-ruleta" data-r="${E.ronda}"><div class="b-rueda" style="background:conic-gradient(${grad});--fin:${fin}deg;--giro:${Math.max(400, giroFin - Date.now())}ms"></div><i class="b-flecha"></i><div class="b-centro"></div></div>`;
     }
 
     function pintarRonda(yoJ) {
       montar('ronda', `<header class="m-top" id="s-top"></header><div class="m-reloj" id="s-reloj"><i></i></div><div class="b-pista" id="s-pista"></div><div class="b-info" id="s-info"></div><div class="b-zona" id="s-carton"></div><div id="s-hoja"></div>`);
-      const ronda = E.fase === 'ronda';
+      const ronda = E.fase === 'ronda', gira = girando();
       const fuera = M ? `<button type="button" class="b-salir" id="b-terminar" aria-label="Terminar">✕</button>` : '';
       const top = seccion('s-top', barraHtml(yoJ, `<span class="b-ronda">${E.ronda}</span>${fuera}`));
       if (top && M) document.getElementById('b-terminar').onclick = () => { if (confirm('¿Terminar la partida?')) M.terminar(); };
@@ -302,24 +324,36 @@
       const vid = app.querySelector('#s-pista .m-video');
       const pel = seccion('s-pista', pistaHtml(E.pista, !ronda));
       if (pel && vid) { const nuevo = pel.querySelector('.m-video'); if (nuevo && nuevo.dataset.id === vid.dataset.id) nuevo.replaceWith(vid); }
-      // información de la ronda o la solución
+      // ruleta, categoría o solución
       let info = '';
-      if (ronda) {
-        const hechos = E.js.filter((j) => j.h).length;
-        info = `<div class="b-estado">${enviada || yoJ.h ? '<b>Respondido</b>' : 'Elige una casilla'}<span>${hechos}/${E.js.length}</span></div>`;
+      const tieneCat = E.cat && yoJ.ca.some((ci, i) => E.cats[ci] === E.cat && yoJ.ma[i] !== '1');
+      if (ronda && gira) {
+        const r = app.querySelector('#s-info .b-ruleta');
+        if (r && r.dataset.r === String(E.ronda)) info = cache['s-info'];
+        else info = ruletaHtml();
+      } else if (ronda) {
+        const hechos = E.js.filter((j) => j.h).length, eleg = E.js.filter((j) => j.e).length;
+        info = `<div class="b-cat" style="--t:${tonoDe(E.cat)}"><b>${esc(nombreDe(E.cat))}</b><span>${enviada || yoJ.h ? 'Respondido' : tieneCat ? '' : 'No la tienes'}</span><em>${hechos}/${eleg}</em></div>`;
       } else if (E.res) {
         const r = E.res, mio = r.r[id];
         const nl = (r.lineaNueva || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean), nb = (r.bingoNuevo || []).map((x) => E.js.find((j) => j.id === x)).filter(Boolean);
         info = `<div class="b-sol">
           ${r.item.img ? `<img src="${esc(r.item.img)}" alt="">` : ''}
           <div class="b-sol-d"><div class="b-sol-t">${esc(r.item.t)}</div><div class="b-sol-s">${esc(r.item.sub)}</div>
-          ${mio ? `<div class="b-mio ${mio.ok ? 'ok' : 'mal'}">${mio.ok ? '✓' : '✕'} ${esc(mio.nombre)}${mio.ok ? '' : ` · ${esc(mio.sol)}`}</div>` : '<div class="b-mio">Sin respuesta</div>'}</div>
+          <div class="b-sol-c" style="--t:${tonoDe(E.cat)}">${esc(nombreDe(E.cat))} · ${esc(r.sol)}</div>
+          ${mio ? `<div class="b-mio ${mio.ok ? 'ok' : 'mal'}">${mio.ok ? (puedoTachar() ? '✓ Tacha una casilla' : '✓ Acierto') : '✕ Fallo'}</div>` : ''}</div>
         </div>
         ${nb.length ? `<div class="b-canto bingo">¡BINGO! ${nb.map((j) => esc(j.n)).join(' · ')}</div>` : nl.length ? `<div class="b-canto">¡LÍNEA! ${nl.map((j) => esc(j.n)).join(' · ')}</div>` : ''}`;
       }
-      seccion('s-info', info);
-      const car = seccion('s-carton', cartonHtml(yoJ, ronda));
-      if (car) car.querySelectorAll('.b-celda.puede').forEach((b) => b.onclick = () => { abierta = +b.dataset.i; pintarHoja(yoJ); });
+      const inf = seccion('s-info', info);
+      if (inf) { const rd = inf.querySelector('.b-rueda'); if (rd) requestAnimationFrame(() => requestAnimationFrame(() => rd.classList.add('gira'))); }
+      const car = seccion('s-carton', cartonHtml(yoJ));
+      if (car) car.querySelectorAll('.b-celda.puede').forEach((b) => b.onclick = () => {
+        const i = +b.dataset.i; tachada = i; if (navigator.vibrate) navigator.vibrate([20, 30, 40]);
+        if (M) M.tachar(id, i); else mandar('tacha', { cell: i });
+        cache['s-carton'] = null; cache['s-info'] = null; pintar();
+      });
+      if (ronda && !gira && tieneCat && !enviada && !yoJ.h) abierta = 1; else abierta = null;
       pintarHoja(yoJ);
       relojes();
     }
@@ -327,21 +361,19 @@
     function pintarHoja(yoJ) {
       const ronda = E && E.fase === 'ronda';
       if (!ronda || abierta == null || enviada || (yoJ && yoJ.h)) { seccion('s-hoja', ''); return; }
-      const k = E.cats[yoJ.ca[abierta]], q = E.qs[k];
+      const k = E.cat, q = E.qs && E.qs[k];
       if (!q) { abierta = null; seccion('s-hoja', ''); return; }
-      const nombre = (CATS[E.aj.modo].find((c) => c[0] === k) || [])[1];
+      const nombre = nombreDe(k);
       let cuerpo = '';
       if (q.t === 'op') cuerpo = `<div class="b-ops n${q.o.length}">${q.o.map((t, i) => `<button type="button" class="m-op" style="--c:${OPS[i % OPS.length]}" data-v="${i}"><span>${esc(t)}</span></button>`).join('')}</div>`;
       else if (q.t === 'anio') cuerpo = `<div class="b-anio"><div class="m-anio-n" id="b-anio-n">2000</div><input type="range" id="b-anio-r" min="${ANIO_MIN}" max="${ANIO_MAX}" value="2000"><div class="m-anio-b"><button type="button" data-d="-10">−10</button><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="10">+10</button></div><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
       else cuerpo = `<div class="b-texto"><input id="b-txt" class="m-input" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Escribe la respuesta"><button type="button" class="m-entrar" id="b-enviar">Responder</button></div>`;
-      const el = seccion('s-hoja', `<div class="b-velo" id="b-velo"></div><div class="b-hoja"><div class="b-hoja-c"><span class="b-hoja-cat" style="--t:${TONOS[CATS[E.aj.modo].findIndex((c) => c[0] === k) % TONOS.length]}">${esc(nombre)}</span><button type="button" class="b-cerrar" id="b-cerrar" aria-label="Cerrar">✕</button></div><div class="b-hoja-p">${esc(q.p)}</div>${cuerpo}</div>`);
+      const el = seccion('s-hoja', `<div class="b-hoja"><div class="b-hoja-c"><span class="b-hoja-cat" style="--t:${tonoDe(k)}">${esc(nombre)}</span></div><div class="b-hoja-p">${esc(q.p)}</div>${cuerpo}</div>`);
       if (!el) return;
-      const cerrar = () => { abierta = null; seccion('s-hoja', ''); };
-      document.getElementById('b-cerrar').onclick = cerrar; document.getElementById('b-velo').onclick = cerrar;
       const enviar = (v) => {
         if (enviada) return;
-        enviada = { cell: abierta, v }; if (navigator.vibrate) navigator.vibrate(30);
-        if (M) M.responder(id, { cell: abierta, v }); else mandar('resp', { cell: abierta, v });
+        enviada = { v }; if (navigator.vibrate) navigator.vibrate(30);
+        if (M) M.responder(id, { v }); else mandar('resp', { v });
         abierta = null; seccion('s-hoja', ''); cache['s-carton'] = null; pintar();
       };
       el.querySelectorAll('.m-op').forEach((b) => b.onclick = () => enviar(+b.dataset.v));
@@ -366,6 +398,7 @@
       const b = document.querySelector('#s-reloj i'); if (!b) return;
       const tick = () => {
         if (!E || E.fase !== 'ronda') { b.style.transform = 'scaleX(0)'; return; }
+        if (girando()) { b.style.transform = 'scaleX(1)'; b.parentNode.classList.remove('poco'); return; }
         const t = Math.max(0, relojFin - Date.now());
         b.style.transform = `scaleX(${E.dura ? t / E.dura : 0})`;
         b.parentNode.classList.toggle('poco', t < 6000);
@@ -396,14 +429,14 @@
         fase: 'sala', ronda: 0, seq: 0,
         aj: Object.assign({ modo: 'peliculas', dif: 'facil', tam: 4, cats: POR_DEFECTO.peliculas.slice(), pistas: ['trailer', 'bso', 'fotograma', 'frase'] }, guardado || {}),
         jug: new Map(), datos: {}, pool: [], usados: new Set(ls.get('bingo:usados', [])),
-        item: null, pista: null, qs: {}, sol: {}, resp: new Map(), fin: 0, lin: [], bin: [], res: null, cats: []
+        item: null, pista: null, qs: {}, sol: {}, cat: null, giroFin: 0, eleg: new Set(), auto: false, resp: new Map(), fin: 0, lin: [], bin: [], res: null, cats: []
       };
       let ultimo = 0, pendiente = null;
       function estado() {
         const e = { v: 1, seq: ++G.seq, fase: G.fase, ronda: G.ronda, aj: G.aj, cats: G.cats, lin: G.lin, bin: G.bin };
-        e.js = [...G.jug.values()].map((j) => ({ id: j.id, n: j.n, c: j.c, ca: j.ca, ma: j.ma ? j.ma.join('') : '', li: j.li ? 1 : 0, bi: j.bi ? 1 : 0, h: G.fase === 'ronda' && G.resp.has(j.id) ? 1 : 0 }));
-        if (G.fase === 'ronda' || G.fase === 'revela') { e.pista = G.pista; }
-        if (G.fase === 'ronda') { e.qs = G.qs; e.quedan = Math.max(0, G.fin - Date.now()); e.dura = G.dura; }
+        e.js = [...G.jug.values()].map((j) => ({ id: j.id, n: j.n, c: j.c, ca: j.ca, ma: j.ma ? j.ma.join('') : '', li: j.li ? 1 : 0, bi: j.bi ? 1 : 0, h: G.fase === 'ronda' && G.resp.has(j.id) ? 1 : 0, e: G.fase === 'ronda' && G.eleg.has(j.id) ? 1 : 0 }));
+        if (G.fase === 'ronda' || G.fase === 'revela') { e.pista = G.pista; e.cat = G.cat; }
+        if (G.fase === 'ronda') { e.qs = { [G.cat]: G.qs[G.cat] }; e.giro = Math.max(0, G.giroFin - Date.now()); e.quedan = Math.max(0, G.fin - Date.now()); e.dura = G.dura; }
         if (G.fase === 'revela') e.res = G.res;
         return e;
       }
@@ -475,32 +508,40 @@
         if (t === 'fotograma') return { id: ids, img: IMG + 'w780' + uno(it.f) };
         return { id: ids, fr: it.fr };
       }
+      const libres = (j, k) => j.ca ? j.ca.map((ci, i) => (G.cats[ci] === k && !j.ma[i] ? i : -1)).filter((i) => i >= 0) : [];
       function siguiente() {
-        const cands = azar(G.pool.filter((x) => !G.usados.has(clave(x)))).slice(0, 60);
-        let it = null, p = null;
-        for (const x of cands) { p = pistaDe(x); if (p && Object.keys(preguntas(x).qs).length) { it = x; break; } }
+        // categorías que aún le quedan a alguien
+        const vivas = G.cats.filter((k) => [...G.jug.values()].some((j) => libres(j, k).length));
+        if (!vivas.length) return terminar();
+        const cands = azar(G.pool.filter((x) => !G.usados.has(clave(x)))).slice(0, 80);
+        let it = null, p = null, r = null, cat = null;
+        for (const x of cands) {
+          const px = pistaDe(x); if (!px) continue;
+          const rx = preguntas(x); const ok = vivas.filter((k) => rx.qs[k]);
+          if (!ok.length) continue;
+          it = x; p = px; r = rx; cat = uno(ok); break;
+        }
         if (!it) { if (G.usados.size) { G.usados.clear(); return siguiente(); } return terminar(); }
         G.usados.add(clave(it)); ls.set('bingo:usados', [...G.usados].slice(-3000));
-        G.ronda++; G.item = it; G.pista = p;
-        const r = preguntas(it); G.qs = r.qs; G.sol = r.sol;
-        G.resp = new Map();
-        G.dura = (G.aj.dif === 'facil' ? 40000 : 30000) + (p.yt ? 8000 : 0);
-        G.fin = Date.now() + G.dura; G.fase = 'ronda';
+        G.ronda++; G.item = it; G.pista = p; G.qs = r.qs; G.sol = r.sol; G.cat = cat;
+        G.eleg = new Set([...G.jug.values()].filter((j) => libres(j, cat).length).map((j) => j.id));
+        G.resp = new Map(); G.auto = false;
+        G.dura = (G.aj.dif === 'facil' ? 30000 : 22000) + (p.yt ? 8000 : 0);
+        G.giroFin = Date.now() + GIRO;
+        G.fin = G.giroFin + G.dura; G.fase = 'ronda';
         enviar(true);
       }
       const clave = (x) => G.aj.modo[0] + (x.i || (x.a + '|' + x.t));
       function responder(jid, r) {
-        if (G.fase !== 'ronda' || G.resp.has(jid)) return;
-        const j = G.jug.get(jid); if (!j || !j.ca) return;
-        const cell = +r.cell; if (!(cell >= 0 && cell < j.ca.length) || j.ma[cell]) return;
-        const k = G.cats[j.ca[cell]], s = G.sol[k]; if (!s) return;
+        if (G.fase !== 'ronda' || G.resp.has(jid) || !G.eleg.has(jid)) return;
+        const s = G.sol[G.cat]; if (!s) return;
         let ok = false;
         if (s.t === 'op') ok = +r.v === s.c;
         else if (s.t === 'anio') ok = Math.abs(+r.v - s.y) <= s.tol;
         else ok = typeof r.v === 'string' && s.alias.some((a) => parecido(r.v, a, s.persona));
-        G.resp.set(jid, { cell, ok, k, v: r.v });
+        G.resp.set(jid, { ok, v: r.v });
         enviar();
-        if ([...G.jug.keys()].every((x) => G.resp.has(x))) G.fin = Math.min(G.fin, Date.now() + 1200);
+        if ([...G.eleg].every((x) => G.resp.has(x))) G.fin = Math.min(G.fin, Date.now() + 1200);
       }
       function lineas(j) {
         const n = G.aj.tam, m = j.ma, l = [];
@@ -509,30 +550,59 @@
         l.push([...Array(n)].every((_, i) => m[i * n + i])); l.push([...Array(n)].every((_, i) => m[i * n + (n - 1 - i)]));
         return l.some(Boolean);
       }
-      function revelar() {
-        const it = G.item, m = G.aj.modo, r = {}, lineaNueva = [], bingoNuevo = [];
-        for (const j of G.jug.values()) {
-          const x = G.resp.get(j.id); if (!x) continue;
-          if (x.ok) j.ma[x.cell] = 1;
-          r[j.id] = { cell: x.cell, ok: x.ok, nombre: (CATS[m].find((c) => c[0] === x.k) || [])[1], sol: G.sol[x.k].txt };
-        }
-        const habiaLinea = G.lin.length > 0;
+      function cantar() {
+        let nuevo = false;
         for (const j of G.jug.values()) {
           if (!j.ma) continue;
-          if (!j.li && lineas(j)) { j.li = true; if (!habiaLinea) { lineaNueva.push(j.id); G.lin.push(j.id); } }
-          if (!j.bi && j.ma.every(Boolean)) { j.bi = true; bingoNuevo.push(j.id); G.bin.push(j.id); }
+          if (!j.li && lineas(j)) { j.li = true; if (!G.lin.length || G.res.lineaNueva.length) { G.res.lineaNueva.push(j.id); G.lin.push(j.id); nuevo = true; } }
+          if (!j.bi && j.ma.every(Boolean)) { j.bi = true; G.res.bingoNuevo.push(j.id); G.bin.push(j.id); nuevo = true; }
+        }
+        if (nuevo) G.fin = Math.max(G.fin, Date.now() + 3500);
+      }
+      function revelar() {
+        const it = G.item, m = G.aj.modo, r = {};
+        for (const j of G.jug.values()) {
+          const x = G.resp.get(j.id); if (!x) continue;
+          r[j.id] = { ok: x.ok, tacha: null };
         }
         const img = m === 'musica' ? (it.po || '').replace('100x100', '300x300') : it.po ? IMG + 'w342' + it.po : '';
         const sub = m === 'musica' ? `${it.a} · ${it.y}` : `${it.y}${it.d && it.d[0] ? ' · ' + it.d[0] : ''}`;
-        G.res = { item: { t: it.t, sub, img }, r, lineaNueva, bingoNuevo };
-        G.fase = 'revela'; G.fin = Date.now() + REVELA + (lineaNueva.length || bingoNuevo.length ? 2500 : 0);
+        G.res = { item: { t: it.t, sub, img }, sol: G.sol[G.cat].txt, r, lineaNueva: [], bingoNuevo: [] };
+        const aciertan = Object.values(r).some((x) => x.ok);
+        G.fase = 'revela'; G.fin = Date.now() + (aciertan ? REVELA : 5000);
         enviar(true);
+      }
+      function tachar(jid, cell) {
+        if (G.fase !== 'revela') return;
+        const x = G.res.r[jid], j = G.jug.get(jid);
+        if (!x || !x.ok || x.tacha != null || !j) return;
+        cell = +cell; if (!libres(j, G.cat).includes(cell)) return;
+        j.ma[cell] = 1; x.tacha = cell;
+        cantar();
+        if (Object.values(G.res.r).every((y) => !y.ok || y.tacha != null)) G.fin = Math.min(G.fin, Date.now() + (G.res.lineaNueva.length || G.res.bingoNuevo.length ? 3500 : 1800));
+        enviar(true);
+      }
+      // quien acierta y no elige: se tacha la que más acerque a línea
+      function tacharSolo() {
+        let alguno = false;
+        for (const [jid, x] of Object.entries(G.res.r)) {
+          const j = G.jug.get(jid); if (!x.ok || x.tacha != null || !j) continue;
+          const l = libres(j, G.cat); if (!l.length) continue;
+          const n = G.aj.tam, peso = (i) => { const f = Math.floor(i / n), c = i % n; let p = 0; for (let k = 0; k < n; k++) p += j.ma[f * n + k] + j.ma[k * n + c]; return p; };
+          const mejor = l.sort((a, b) => peso(b) - peso(a))[0];
+          j.ma[mejor] = 1; x.tacha = mejor; alguno = true;
+        }
+        if (alguno) { const antes = G.res.lineaNueva.length + G.res.bingoNuevo.length; cantar(); return G.res.lineaNueva.length + G.res.bingoNuevo.length > antes; }
+        return false;
       }
       function terminar() { G.fase = 'fin'; enviar(true); }
       function otra() { G.fase = 'sala'; G.ronda = 0; G.lin = []; G.bin = []; G.res = null; for (const j of G.jug.values()) { delete j.ca; delete j.ma; j.li = j.bi = false; } enviar(true); }
       setInterval(() => {
         if (G.fase === 'ronda' && Date.now() >= G.fin) revelar();
-        else if (G.fase === 'revela' && Date.now() >= G.fin) { if (G.bin.length) terminar(); else siguiente(); }
+        else if (G.fase === 'revela' && Date.now() >= G.fin) {
+          if (!G.auto) { G.auto = true; if (tacharSolo()) { G.fin = Date.now() + 3500; enviar(true); return; } }
+          if (G.bin.length) terminar(); else siguiente();
+        }
       }, 250);
       setInterval(() => { if (G.fase !== 'sala') enviar(true); }, 3000);
 
@@ -621,7 +691,7 @@
         return { qs, sol };
       }
       if (location.hash === '#prueba') window.__bingo = G;
-      return { G, enviar, presencia, unirLocal, ajustar, alternar, empezar, responder, terminar, otra };
+      return { G, enviar, presencia, unirLocal, ajustar, alternar, empezar, responder, tachar, terminar, otra };
     }
 
     if (yo.n && ls.get('bingo:ultima', '') === codigo) conectar(); else unirse();
