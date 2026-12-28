@@ -385,9 +385,9 @@
       mostrarFilmografia(x.id, x.name, x.profile_path||'', x.known_for_department==='Directing'?'Director':'Actor');
     }
 
-    function mostrarResultados(items,reset,titulo){
+    function mostrarResultados(items,reset,titulo,error){
       const enBuscar=window._destinoBuscar, div=document.getElementById(enBuscar?'resultados-buscar':'resultados'), arr=enBuscar?'itemsBuscar':'itemsActuales';
-      if(!items||!items.length){div.innerHTML='<p style="color:var(--k-61635e);margin-top:16px">No encontramos nada. Prueba otra combinación.</p>';return;}
+      if(!items||!items.length){div.innerHTML=`<p style="color:var(--k-61635e);margin-top:16px">${error?_escHtml(error):'No encontramos nada. Prueba otra combinación.'}</p>`;return;}
       window[arr]=items;
       div.innerHTML=`<div class="result-header"><div class="result-title">${titulo?_escHtml(titulo):'Recomendaciones'}</div><div class="res-acciones">${titulo?'':'<div class="btn-otras" onclick="buscar(false)">Ver otras ↻</div>'}${_descVistaBotones()}</div></div><div class="res-lista" data-arr="${arr}"></div>`;
       _pintarResLista(div.querySelector('.res-lista'));
@@ -455,7 +455,7 @@
         el.style.removeProperty('--acento-detalle');
         el.style.removeProperty('--acento-detalle-suave');
         el.style.removeProperty('--acento-detalle-bg');
-        if(meta) meta.setAttribute('content', _temaOscuro() ? '#121413' : '#f5f3ef');
+        if(meta) meta.setAttribute('content', _colorBarra());
         return;
       }
       const {r,g,b} = rgb;
@@ -724,7 +724,7 @@
     async function _cargarLogoOficial(id,tipo){
       const p=peliculaActual;
       try{
-        const data = await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/images&include_image_language=es,en,null`).then(r=>r.json());
+        const data = await _tmdbJson(`/${tipo}/${id}/images&include_image_language=es,en,null`);
         if(peliculaActual!==p)return;
         _pintarGaleria(data.backdrops||[], p);
         const logos = data.logos||[];
@@ -776,7 +776,7 @@
       if(tipo!=='movie' || !d.belongs_to_collection){ return; } // ya se deja oculta por defecto al abrir la ficha
       const p=peliculaActual;
       try{
-        const col = await fetch(`${TMDB_PROXY}?path=/collection/${d.belongs_to_collection.id}&language=es-ES`).then(r=>r.json());
+        const col = await _tmdbJson(`/collection/${d.belongs_to_collection.id}&language=es-ES`);
         if(peliculaActual!==p)return;
         const partes = (col.parts||[]).filter(p=>p.poster_path).sort((a,b)=>(a.release_date||'9999')<(b.release_date||'9999')?-1:1);
         if(partes.length<2) return; // colección sin más entregas útiles que mostrar
@@ -877,7 +877,7 @@
         { const g = (d.genres||[])[0]?.name, an = (d.release_date||d.first_air_date||'').slice(0,4);
           document.getElementById('d-meta').textContent = [an, tipo==='tv' ? 'Serie' : '', g].filter(Boolean).join(' · '); }
         let sinopsis=d.overview&&d.overview.trim();
-        if(!sinopsis){try{sinopsis=(await(await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=en-US`)).json()).overview||'';}catch(e){}
+        if(!sinopsis){try{sinopsis=(await _tmdbJson(`/${tipo}/${id}&language=en-US`)).overview||'';}catch(e){}
           if(peliculaActual!==p)return;}
         document.getElementById('d-sinopsis').innerHTML=_sinopsisEnfasis(sinopsis, d);
         _sinopsisRecortar();
@@ -1353,8 +1353,7 @@
       const div=document.getElementById('d-similares');
       try{
         // 1. Intentar recomendaciones nativas de TMDB
-        const recUrl=`${TMDB_PROXY}?path=/${item._tipo}/${item.id}/recommendations&language=es-ES&page=1`;
-        const recData=await(await fetch(recUrl)).json();
+        const recData=await _tmdbJson(`/${item._tipo}/${item.id}/recommendations&language=es-ES&page=1`);
         if(peliculaActual!==item)return;
         const vistosSim=window.idsVistosSet||new Set();
         const todosRec=(recData.results||[]).filter(s=>s.poster_path && !esOculta(s.id,item._tipo));
@@ -1372,7 +1371,7 @@
         }
 
         // 2. Fallback: búsqueda manual por géneros
-        const det=await(await fetch(`${TMDB_PROXY}?path=/${item._tipo}/${item.id}&language=es-ES`)).json();
+        const det=await _tmdbJson(`/${item._tipo}/${item.id}&language=es-ES`);
         const gOrig=(det.genres||[]).map(g=>g.id);const esAnim=gOrig.includes(16);
         const fecha=det.release_date||det.first_air_date||'';const ano=fecha?parseInt(fecha.substring(0,4)):2000;
         const gStr=gOrig.slice(0,2).join(',');
@@ -1380,18 +1379,19 @@
         const similares=[...recomendados.map(s=>({...s,_tipo:item._tipo,title:s.title||s.name,release_date:s.release_date||s.first_air_date}))];
         const tipos=item._tipo==='movie'?['movie','tv']:['tv','movie'];
         // todas las páginas a la vez; se procesan en el orden de siempre (tipo, página)
-        const pedidas=tipos.flatMap(t=>[1,2,3,4].map(p=>({t,p})));
+        const pedidas=tipos.flatMap(t=>[1,2,3,4].map(p=>({t,p})));let fallos=0;
         const respuestas=await Promise.all(pedidas.map(async({t,p})=>{
           const campo=t==='movie'?'primary_release_date':'first_air_date';
           try{
-            let url=`${TMDB_PROXY}?path=/discover/${t}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=100&vote_average.gte=6.5&with_genres=${gStr}&${campo}.gte=${Math.max(1990,ano-15)}-01-01&${campo}.lte=${Math.min(ANIO_ACTUAL,ano+15)}-12-31&page=${p}`;
+            let url=`/discover/${t}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=100&vote_average.gte=6.5&with_genres=${gStr}&${campo}.gte=${Math.max(1990,ano-15)}-01-01&${campo}.lte=${Math.min(ANIO_ACTUAL,ano+15)}-12-31&page=${p}`;
             if(!esAnim)url+=`&without_genres=16${t==='tv'?',10762':''}`;else if(t==='tv')url+=`&without_genres=10762`;
-            return (await(await fetch(url)).json()).results||[];
-          }catch(e){return [];}
+            return (await _tmdbJson(url)).results||[];
+          }catch(e){fallos++;return [];}
         }));
         respuestas.forEach((res,k)=>{const t=pedidas[k].t;
           res.filter(s=>s.poster_path&&!idsVistos.has(`${t}-${s.id}`)).forEach(s=>{idsVistos.add(`${t}-${s.id}`);similares.push({...s,_tipo:t,title:s.title||s.name,release_date:s.release_date||s.first_air_date});});
         });
+        if(!similares.length && fallos===pedidas.length) throw new Error('catálogo');
         if(peliculaActual!==item)return;
         window.similaresActuales=similares.sort((a,b)=>(b.vote_average||0)-(a.vote_average||0)).slice(0,60);
         _simIniciar(item, window.similaresActuales, div, false);

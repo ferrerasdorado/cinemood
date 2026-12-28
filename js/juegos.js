@@ -437,8 +437,8 @@
       comparadorBusquedaTimeout = setTimeout(async ()=>{
         try{
           const [rm,rt] = await Promise.all([
-            fetch(`${TMDB_PROXY}?path=/search/movie&language=es-ES&query=${encodeURIComponent(q)}`).then(r=>r.json()),
-            fetch(`${TMDB_PROXY}?path=/search/tv&language=es-ES&query=${encodeURIComponent(q)}`).then(r=>r.json())
+            _tmdbJson(`/search/movie&language=es-ES&query=${encodeURIComponent(q)}`),
+            _tmdbJson(`/search/tv&language=es-ES&query=${encodeURIComponent(q)}`)
           ]);
           const combinados = [
             ...(rm.results||[]).map(x=>({...x,_tipo:'movie',title:x.title})),
@@ -451,16 +451,16 @@
               <div class="comparador-resultado-titulo">${_escHtml(p.title)}</div>
               <div class="comparador-resultado-meta">${p.release_date?p.release_date.substring(0,4):''} · ${p._tipo==='tv'?'Serie':'Película'}</div>
             </div>`).join('');
-        }catch(e){}
+        }catch(e){ cont.innerHTML = '<p style="color:var(--k-767973);font-size:13px">No se pudo consultar el catálogo.</p>'; }
       }, 400);
     }
     async function elegirParaComparador(i){
       const p = window.comparadorResultadosActual[i];
       try{
-        const detalles = await (await fetch(`${TMDB_PROXY}?path=/${p._tipo}/${p.id}&language=es-ES&append_to_response=credits`)).json();
+        const detalles = await _tmdbJson(`/${p._tipo}/${p.id}&language=es-ES&append_to_response=credits`);
         const obj = {...detalles, _tipo:p._tipo, title: detalles.title||detalles.name, release_date: detalles.release_date||detalles.first_air_date};
         if(comparadorSlotActivo==='a') comparadorA = obj; else comparadorB = obj;
-      }catch(e){ return; }
+      }catch(e){ _aviso('No se pudo consultar el catálogo.', true); return; }
       cerrarBusquedaComparador();
       renderComparadorSlots();
       renderTablaComparador();

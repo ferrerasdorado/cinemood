@@ -261,7 +261,7 @@
     async function _imdbIdDe(tipo, id){
       const k = tipo+':'+id;
       if(_imdbCache[k]) return _imdbCache[k];
-      let d; try{ d = await (await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/external_ids`)).json(); }catch(e){ throw new Error('No se pudo consultar TMDB. Comprueba tu conexión.'); }
+      let d; try{ d = await _tmdbJson(`/${tipo}/${id}/external_ids`); }catch(e){ throw new Error('No se pudo consultar TMDB. Comprueba tu conexión.'); }
       if(!d || !_esTxt(d.imdb_id)) throw new Error('TMDB no tiene el id de IMDb de este título, y los addons lo necesitan.');
       return (_imdbCache[k] = d.imdb_id);
     }

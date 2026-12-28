@@ -96,9 +96,24 @@
   const modoDe = (q, cat) => (cat && cat.pulsador && q.t === 'opciones') ? 'pulsador' : q.t;
   const duracion = (q, modo) => modo === 'pulsador' ? 30000 : q.t === 'orden' ? 30000 : (q.m && q.m.youtube) ? 25000 : (q.x && q.x.length > 160) ? 25000 : 20000;
 
-  const sala = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  // ─── el móvil que lleva la partida (solo móviles) guarda la sala en este aparato: si recarga, sigue donde iba ───
+  const MOTOR_K = 'fiesta:motor', MOTOR_VIDA = 6 * 3600e3, CARGA_MS = 15000;
+  function motorGuardado(codigo) {
+    const g = ls.get(MOTOR_K, null);
+    if (!g || typeof g !== 'object' || g.codigo !== codigo || !TK_OK.test(g.tk || '') || !(Date.now() - entero(g.t, 0) < MOTOR_VIDA)) return null;
+    const l = ls.get(MOTOR_K + ':rondas', null);
+    g.rondas = l && l.codigo === codigo && Array.isArray(l.l) ? l.l : [];
+    return g;
+  }
+  function olvidarMotor() { try { localStorage.removeItem(MOTOR_K); localStorage.removeItem(MOTOR_K + ':rondas'); } catch (e) {} }
+
+  const params = new URLSearchParams(location.search);
+  const sala = (params.get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const esMovil = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
-  if (sala) movil(sala); else if (esMovil) inicioMovil(); else tele();
+  const guardado = sala && params.get('motor') === '1' ? motorGuardado(sala) : null;
+  if (guardado) reanudarMotor(guardado);
+  else if (sala && params.get('motor') === '1') { olvidarMotor(); history.replaceState(null, '', location.pathname); if (esMovil) inicioMovil(); else tele(); }   // la sala ya caducó
+  else if (sala) movil(sala); else if (esMovil) inicioMovil(); else tele();
 
   // ─── móvil sin sala: crear una (el móvil lleva la partida y juega) o unirse con el código ───
   function inicioMovil() {
@@ -122,8 +137,15 @@
       desbloquearAudio();
       let repintar = () => {};
       const motor = tele({ sinPantalla: true, alCambiar: () => repintar() });
+      history.replaceState(null, '', '?sala=' + motor.codigo + '&motor=1');   // si el móvil recarga, sigue siendo esta sala
       repintar = movil(motor.codigo, { motor });
     };
+  }
+  function reanudarMotor(g) {
+    document.documentElement.classList.add('es-movil');
+    let repintar = () => {};
+    const motor = tele({ sinPantalla: true, alCambiar: () => repintar(), reanudar: g });
+    repintar = movil(motor.codigo, { motor, reanudar: true });
   }
 
   // ─── audio en el móvil: se desbloquea con el primer toque y se reutiliza ───
@@ -141,16 +163,17 @@
 
   // ═════════════════════════════════ TELE ═════════════════════════════════
   function tele(op = {}) {
-    const sinPantalla = !!op.sinPantalla, raiz = sinPantalla ? document.createElement('div') : app;
+    const sinPantalla = !!op.sinPantalla, raiz = sinPantalla ? document.createElement('div') : app, R = sinPantalla ? op.reanudar || null : null;
     if (!sinPantalla) document.documentElement.classList.add('es-tele');
     const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const codigo = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
+    const codigo = R ? R.codigo : Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join('');
     const enlace = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}fiesta.html?sala=${codigo}`;
     const G = {
       fase: 'sala', tipo: ls.get('fiesta:tipo', 0), partida: 'normal', elegidas: [], jugadores: new Map(),
       rondas: [], r: 0, i: 0, q: null, modo: '', dura: 0, fin: 0, restante: 0, respuestas: new Map(), bloqueados: new Set(), tarde: new Map(),
-      pul: null, res: null, timer: null, paso: null, seq: 0, cache: {}
+      pul: null, res: null, timer: null, paso: null, seq: 0, cache: {}, intento: 0, fallo: ''
     };
+    let guardarT = null, ultimoGuardado = 0, cerrada = false;   // guardado en el aparato (solo móviles, ver guardar())
     const disponibles = () => CATS.filter((c) => G.tipo === 0 ? c.p : G.tipo === 1 ? c.s : true);
     const elegirPartida = (k) => {
       G.partida = k; const n = PARTIDAS.find((p) => p.k === k).r, disp = disponibles().map((c) => c.k);
@@ -159,11 +182,13 @@
     elegirPartida('normal');
 
     // ficha de esta sesión: va en la presencia y en cada «estado»; los móviles solo hacen caso a esta tele
-    const token = (() => { try { return Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 24); } })();
-    let canal = null;
+    // (si el móvil que lleva la partida recarga, conserva la suya: los jugadores siguen escuchándole sin cambiar nada)
+    const token = R ? R.tk : (() => { try { return Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 24); } })();
+    if (R) recuperar(R);
+    let canal = null, unido = false;
     function abrirCanal() {
       const c = sb.channel('fiesta-' + codigo, { config: { broadcast: { self: false }, presence: { key: 'tele' } } });
-      canal = c;
+      canal = c; unido = false;
       c
         .on('presence', { event: 'sync' }, () => {
           if (canal !== c) return;
@@ -186,8 +211,8 @@
         .on('broadcast', { event: 'respuesta' }, ({ payload }) => payload && typeof payload === 'object' && responder(payload))
         .subscribe((s) => {
           if (canal !== c) return;
-          if (s === 'SUBSCRIBED') { avisoRed('tele', false); c.track({ tele: 1, tk: token }); enviar(); }
-          else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') avisoRed('tele', true, reabrirCanal);
+          if (s === 'SUBSCRIBED') { unido = true; avisoRed('tele', false); c.track({ tele: 1, tk: token }); enviar(); }
+          else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') { unido = false; avisoRed('tele', true, reabrirCanal); }
         });
     }
     function reabrirCanal() { const viejo = canal; canal = null; quitarCanal(sb, viejo).then(abrirCanal); }
@@ -198,10 +223,11 @@
     function enviar() {
       const ahora = Date.now(), hueco = 250 - (ahora - ultimoEnvio);
       if (hueco > 0) { if (!envioPend) envioPend = setTimeout(() => { envioPend = null; enviar(); }, hueco); return; }
-      if (!canal) return;
+      guardar();
+      if (!canal || !unido) return;   // al conectar se manda el estado entero
       ultimoEnvio = ahora;
       const q = G.q, ronda = G.rondas[G.r];
-      const e = { fase: G.fase, seq: ++G.seq, tk: token, tabla: tabla().map(({ id, nombre, color, puntos }) => ({ id, nombre, color, puntos })) };
+      const e = { fase: G.fase === 'fallo' ? 'sala' : G.fase, seq: ++G.seq, tk: token, tabla: tabla().map(({ id, nombre, color, puntos }) => ({ id, nombre, color, puntos })) };
       if (ronda) Object.assign(e, { ronda: G.r + 1, rondas: G.rondas.length, cat: ronda.cat.n, i: G.i + 1, n: ronda.preguntas.length });
       if (q && (G.fase === 'pregunta' || G.fase === 'resultado')) {
         e.q = { t: q.t, modo: G.modo, o: q.o || null, p: q.p, min: ANIO_MIN, max: ANIO_MAX };
@@ -218,10 +244,17 @@
     const quedan = () => G.pul ? G.restante : Math.max(0, G.fin - Date.now());
 
     // ─── preguntas ───
-    async function cargar(dir, k) {
+    // si una lista no llega (sin red, error o se queda colgada más de 15 s) falla, y no se guarda: «Reintentar» la vuelve a pedir
+    function cargar(dir, k) {
       const clave = dir + '/' + k;
-      if (!G.cache[clave]) G.cache[clave] = fetch(`fiesta/${dir}/${k}.json?v=${versionDatos()}`).then((r) => r.ok ? r.json() : []).then((l) => Array.isArray(l) ? l : []).catch(() => [])
-        .then((l) => { if (!l.length) delete G.cache[clave]; return l; });
+      if (!G.cache[clave]) {
+        const corte = typeof AbortController === 'function' ? new AbortController() : null, t = setTimeout(() => corte && corte.abort(), CARGA_MS);
+        const p = G.cache[clave] = fetch(`fiesta/${dir}/${k}.json?v=${versionDatos()}`, corte ? { signal: corte.signal } : {})
+          .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then((l) => { if (!Array.isArray(l) || !l.length) throw new Error('vacía'); return l; })
+          .finally(() => clearTimeout(t));
+        p.catch(() => { if (G.cache[clave] === p) delete G.cache[clave]; });
+      }
       return G.cache[clave];
     }
     async function preguntasDe(cat) {
@@ -253,15 +286,25 @@
 
     // ─── desarrollo de la partida ───
     async function empezar() {
-      if (!G.jugadores.size || !G.elegidas.length) return;
+      if (!G.jugadores.size || !G.elegidas.length || G.fase === 'cargando') return;
       ls.set('fiesta:tipo', G.tipo);
-      G.fase = 'cargando'; pintar();
-      const cats = G.elegidas.map((k) => CATS.find((c) => c.k === k));
+      const intento = ++G.intento;
+      G.fase = 'cargando'; G.fallo = ''; pintar();
+      const cats = G.elegidas.map((k) => CATS.find((c) => c.k === k)).filter(Boolean);
+      let listas = null;
+      try {
+        listas = await Promise.race([Promise.all(cats.map(preguntasDe)), new Promise((_, mal) => setTimeout(() => mal(new Error('tiempo')), CARGA_MS + 1500))]);
+      } catch (e) { listas = null; }
+      if (intento !== G.intento || G.fase !== 'cargando') return;   // mientras tanto se volvió a la sala
       const rondas = [];
-      for (const cat of cats) { const p = escoger(await preguntasDe(cat)); if (p.length) rondas.push({ cat, preguntas: p }); }
-      if (!rondas.length) { G.fase = 'sala'; pintar(); return; }
+      if (listas) cats.forEach((cat, k) => { const p = escoger(listas[k]); if (p.length) rondas.push({ cat, preguntas: p }); });
+      if (!rondas.length) {
+        G.fase = 'fallo'; G.fallo = navigator.onLine === false ? 'Sin conexión: no han llegado las preguntas.' : 'No han llegado las preguntas.';
+        pintar(); enviar(); return;
+      }
       G.rondas = rondas; G.r = 0; G.i = 0;
       for (const j of G.jugadores.values()) j.puntos = 0;
+      if (sinPantalla) ls.set(MOTOR_K + ':rondas', { codigo, l: rondas.map((r) => ({ k: r.cat.k, preguntas: r.preguntas })) });
       despierto(); intro();
     }
     function intro() {
@@ -383,6 +426,7 @@
       raiz.className = 'tele fase-' + f;
       if (f === 'sala') return pintarSala();
       if (f === 'cargando') { raiz.innerHTML = `<div class="h-cargando"><div class="giro"></div></div>`; return; }
+      if (f === 'fallo') return pintarFallo();
       if (f === 'intro') return pintarIntro();
       if (f === 'pregunta' || f === 'resultado') return pintarPregunta();
       if (f === 'marcador') return pintarMarcador();
@@ -419,6 +463,12 @@
       raiz.querySelector('.h-empezar').onclick = empezar;
       const f2 = foco && raiz.querySelector(`[data-foco="${foco}"]`);
       (f2 && !f2.disabled ? f2 : raiz.querySelector('.h-empezar:not([disabled])') || raiz.querySelector('[data-foco="partida-normal"]')).focus({ preventScroll: true });
+    }
+    function pintarFallo() {
+      raiz.innerHTML = `<div class="h-fallo" role="alert"><h2>${esc(G.fallo)}</h2><p>Comprueba la conexión y vuelve a intentarlo.</p><div class="h-acciones"><button type="button" class="h-empezar" data-foco="reintentar">Reintentar</button><button type="button" class="h-sec" data-foco="sala">Volver a la sala</button></div></div>`;
+      raiz.querySelector('[data-foco="reintentar"]').onclick = empezar;
+      raiz.querySelector('[data-foco="sala"]').onclick = aSala;
+      raiz.querySelector('[data-foco="reintentar"]').focus({ preventScroll: true });
     }
     function pintarIntro() {
       const ronda = G.rondas[G.r];
@@ -570,11 +620,78 @@
       }
       if ((e.key === 'Enter' || e.key === ' ') && G.fase === 'resultado') { siguiente(); e.preventDefault(); }
     });
+    // ─── solo móviles: la partida se guarda en este aparato (como mucho una vez por segundo) para seguir si recarga ───
+    function guardar(ya) {
+      if (!sinPantalla || cerrada) return;
+      if (!ya) {
+        if (guardarT) return;
+        const hueco = 1000 - (Date.now() - ultimoGuardado);
+        if (hueco > 0) { guardarT = setTimeout(() => { guardarT = null; guardar(true); }, hueco); return; }
+      }
+      clearTimeout(guardarT); guardarT = null; ultimoGuardado = Date.now();
+      const enPregunta = G.fase === 'pregunta';
+      ls.set(MOTOR_K, {
+        codigo, tk: token, t: Date.now(), seq: G.seq, fase: G.fase, tipo: G.tipo, partida: G.partida, elegidas: G.elegidas, r: G.r, i: G.i,
+        jugadores: [...G.jugadores.values()].map(({ id, nombre, color, puntos, online }) => ({ id, nombre, color, puntos, online })),
+        quedan: enPregunta ? quedan() : 0, resp: enPregunta ? [...G.respuestas] : [], bloq: enPregunta ? [...G.bloqueados] : [], tarde: enPregunta ? [...G.tarde] : [],
+        res: G.fase === 'resultado' ? G.res : null
+      });
+    }
+    if (sinPantalla) {
+      window.addEventListener('pagehide', () => guardar(true));
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardar(true); });
+    }
+    // lo guardado vuelve a G antes de abrir el canal (los jugadores no notan nada: misma ficha y números de «estado» que siguen subiendo)
+    function recuperar(g) {
+      const tipo = entero(g.tipo, 0); G.tipo = tipo >= 0 && tipo < TIPOS.length ? tipo : 0;
+      if (PARTIDAS.some((p) => p.k === g.partida)) G.partida = g.partida;
+      const disp = disponibles().map((c) => c.k), el = Array.isArray(g.elegidas) ? g.elegidas.filter((k) => disp.includes(k)) : [];
+      if (el.length) G.elegidas = el; else elegirPartida(G.partida);
+      for (const j of Array.isArray(g.jugadores) ? g.jugadores : []) {
+        if (!j || !ID_OK.test(j.id) || G.jugadores.size >= MAX_JUGADORES) continue;
+        G.jugadores.set(j.id, { id: j.id, nombre: nombreDe(j.nombre), color: colorDe(j.color, COLORES[G.jugadores.size % COLORES.length]), puntos: Math.max(0, entero(j.puntos, 0)), online: !!j.online });
+      }
+      G.seq = Math.max(0, entero(g.seq, 0)) + 100;
+      G.rondas = (Array.isArray(g.rondas) ? g.rondas : []).map((x) => ({ cat: x && CATS.find((c) => c.k === x.k), preguntas: x && Array.isArray(x.preguntas) ? x.preguntas.filter((q) => q && typeof q === 'object') : [] }))
+        .filter((x) => x.cat && x.preguntas.length);
+      G.r = Math.min(Math.max(0, entero(g.r, 0)), Math.max(0, G.rondas.length - 1));
+      G.i = G.rondas.length ? Math.min(Math.max(0, entero(g.i, 0)), G.rondas[G.r].preguntas.length - 1) : 0;
+    }
+    function seguir(g) {
+      const f = g.fase;
+      if (!G.rondas.length || !['intro', 'pregunta', 'resultado', 'marcador', 'podio'].includes(f)) { G.fase = 'sala'; G.rondas = []; G.r = G.i = 0; pintar(); enviar(); return; }
+      despierto();
+      if (f === 'intro') return intro();
+      if (f === 'podio') { G.fase = 'podio'; G.q = null; pintar(); enviar(); return; }
+      if (f === 'marcador') { G.fase = 'marcador'; G.q = null; pintar(); enviar(); G.paso = setTimeout(() => { G.r++; G.i = 0; intro(); }, 4000); return; }
+      const ronda = G.rondas[G.r];
+      G.q = ronda.preguntas[G.i]; G.modo = modoDe(G.q, ronda.cat); G.dura = duracion(G.q, G.modo); G.pul = null;
+      if (f === 'resultado' && g.res && typeof g.res === 'object') {
+        G.res = { c: g.res.c, e: texto(g.res.e), por: g.res.por && typeof g.res.por === 'object' ? g.res.por : {} };
+        G.respuestas = new Map(); G.bloqueados = new Set(); G.tarde = new Map();
+        G.fase = 'resultado'; pintar(); enviar();
+        G.paso = setTimeout(siguiente, 3000); return;
+      }
+      // en plena pregunta: se respetan las respuestas que ya habían llegado y el tiempo que quedaba (como mínimo 8 s)
+      const par = (l) => Array.isArray(l) ? l.filter((x) => Array.isArray(x) && ID_OK.test(x[0])) : [];
+      G.respuestas = new Map(par(g.resp).filter((x) => x[1] && typeof x[1] === 'object'));
+      G.bloqueados = new Set((Array.isArray(g.bloq) ? g.bloq : []).filter((x) => ID_OK.test(x)));
+      G.tarde = new Map(par(g.tarde).map(([k, v]) => [k, entero(v, 0)]));
+      G.res = null; G.fase = 'pregunta';
+      const resto = Math.min(G.dura, Math.max(8000, entero(g.quedan, G.dura)));
+      G.fin = Date.now() + resto; G.inicio = G.fin - G.dura;
+      pintar(); enviar();
+      precargar(ronda.preguntas[G.i + 1]);
+      G.timer = setInterval(tic, 100);
+    }
+    const texto = (s) => typeof s === 'string' ? s.slice(0, 400) : '';
+
     window.addEventListener('beforeunload', () => { try { if (canal) { canal.untrack(); sb.removeChannel(canal); } } catch (e) {} });
     setInterval(() => { if (G.fase !== 'pregunta') enviar(); }, 4000);
-    pintar();
+    if (R) seguir(R); else pintar();
     return {
       codigo, enlace, token, G, disponibles,
+      cerrar() { cerrada = true; clearTimeout(guardarT); olvidarMotor(); },
       tipo(i) { G.tipo = i; const d = disponibles().map((c) => c.k); G.elegidas = G.elegidas.filter((k) => d.includes(k)); if (!G.elegidas.length) elegirPartida(G.partida); pintar(); },
       partida(k) { elegirPartida(k); pintar(); },
       alternar(k) { G.elegidas = G.elegidas.includes(k) ? G.elegidas.filter((x) => x !== k) : [...G.elegidas, k]; pintar(); },
@@ -747,6 +864,7 @@
       if (motorJugando()) { motor.otra(); refrescarSalir(); return; }
       try { audioM && audioM.pause(); } catch (e) {}
       try { canal && canal.untrack(); } catch (e) {}
+      if (motor) motor.cerrar();
       location.href = location.pathname;
     }
     app.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-salir]')) salir(); });
@@ -802,11 +920,15 @@
           <div class="m-cats">${disp.map((c) => `<button type="button" class="chip ${G.elegidas.includes(c.k) ? 'on' : ''}" data-cat="${c.k}">${c.n}</button>`).join('')}</div>
           <div class="f-tmdb">Datos e imágenes: TMDB</div>
         </div>
-        <div class="m-pie"><button type="button" class="m-entrar" id="m-empezar" ${G.fase === 'cargando' || !n || !js.length ? 'disabled' : ''}>${G.fase === 'cargando' ? '…' : `Empezar · ${n * POR_RONDA}`}</button></div>`;
+        <div class="m-pie">${G.fase === 'fallo'
+          ? `<div class="m-fallo" role="alert"><b>${esc(G.fallo)}</b><div class="m-fallo-b"><button type="button" class="m-sec" id="m-a-sala">Volver a la sala</button><button type="button" class="m-entrar" id="m-reintentar">Reintentar</button></div></div>`
+          : `<button type="button" class="m-entrar" id="m-empezar" ${G.fase === 'cargando' || !n || !js.length ? 'disabled' : ''}>${G.fase === 'cargando' ? '…' : `Empezar · ${n * POR_RONDA}`}</button>`}</div>`;
       app.querySelectorAll('[data-tipo]').forEach((b) => b.onclick = () => motor.tipo(+b.dataset.tipo));
       app.querySelectorAll('[data-partida]').forEach((b) => b.onclick = () => motor.partida(b.dataset.partida));
       app.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => motor.alternar(b.dataset.cat));
-      document.getElementById('m-empezar').onclick = () => { desbloquearAudio(); motor.empezar(); };
+      const emp = document.getElementById('m-empezar'); if (emp) emp.onclick = () => { desbloquearAudio(); motor.empezar(); };
+      const rei = document.getElementById('m-reintentar'); if (rei) rei.onclick = () => { desbloquearAudio(); motor.empezar(); };
+      const vol = document.getElementById('m-a-sala'); if (vol) vol.onclick = () => motor.otra();
       document.getElementById('m-compartir').onclick = async (ev) => {
         try { if (navigator.share) { await navigator.share({ title: 'FiestaMood', url: motor.enlace }); return; } } catch (e) { return; }
         try { await navigator.clipboard.writeText(motor.enlace); ev.target.textContent = 'Enlace copiado'; } catch (e) {}
@@ -931,7 +1053,11 @@
     }
     window.addEventListener('beforeunload', () => { try { canal && canal.untrack(); } catch (e) {} });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && canal) mandar('hola', {}); });
-    unirse();
-    return () => { if (motor && ['sala', 'cargando', 'podio'].includes(motor.G.fase)) { vista = ''; pintar(); } };
+    if (op.reanudar && yo.nombre) {
+      // tras recargar, el sonido necesita otro toque en la pantalla
+      app.addEventListener('pointerdown', () => { desbloquearAudio(); sonando = ''; sonido(); }, { once: true });
+      conectar();
+    } else unirse();
+    return () => { if (motor && ['sala', 'cargando', 'podio', 'fallo'].includes(motor.G.fase)) { vista = ''; pintar(); } };
   }
 })();

@@ -1,0 +1,48 @@
+# Pruebas automáticas: se pasan solas en cada subida y en cada pull request.
+# Si algo falla, GitHub lo marca en rojo en el commit y te avisa por email.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Sintaxis de todos los scripts
+        run: |
+          fallos=0
+          for f in js/*.js sw.js; do node --check "$f" || fallos=1; done
+          exit $fallos
+
+      - name: Huellas (?v=) al día
+        run: |
+          python herramientas/versionar.py
+          if ! git diff --quiet; then
+            echo "::error::Faltan huellas por actualizar. Ejecuta: python herramientas/versionar.py"
+            git diff --stat
+            exit 1
+          fi
+
+      - name: Pruebas
+        run: node --test --test-reporter=spec pruebas/*.test.mjs pruebas/*.test.js

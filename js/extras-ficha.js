@@ -173,8 +173,21 @@
       if(min){ try{ const n = JSON.parse(localStorage.getItem(MT_DUR_LS)||'{}') || {}; n[k] = min; localStorage.setItem(MT_DUR_LS, JSON.stringify(n)); }catch(e){} }
       return min;
     }
-    async function _maratonDatos(e, pendientes, vistos, quedan){
-      const caja = () => document.getElementById('mt-datos');
+    // Línea «Quedan 14 h · fin aprox. 3 mar» de la tarjeta del maratón en «Seguir viendo» (js/agrupado.js la pinta
+    // con un hueco #sv-mar-datos). Se calcula una vez por maratón y número de vistos: la tarjeta se repinta a menudo.
+    let _mtDatosMemo = { clave: '', texto: null };
+    async function maratonDatosPintar(){
+      const m = window._seguirMaraton; if(!m) return;
+      const clave = `${m.id}:${m.vistas}:${perfilActivo||''}`;
+      if(_mtDatosMemo.clave !== clave){
+        const items = _espItemsRuta(m.e);
+        _mtDatosMemo = { clave, texto: _maratonDatos(items.filter(x=>!_espItemVisto(x)), items.filter(_espItemVisto), m.quedan).catch(()=>'') };
+      }
+      const texto = await _mtDatosMemo.texto;
+      const el = document.getElementById('sv-mar-datos');
+      if(el && texto && _mtDatosMemo.clave === clave){ el.textContent = texto; el.hidden = false; }
+    }
+    async function _maratonDatos(pendientes, vistos, quedan){
       // tiempo pendiente
       const pend = pendientes.slice(0, 60).map(_espResolver).filter(Boolean);
       const mins = await Promise.all(pend.map(r=>_maratonDuracion(r).catch(()=>0)));
@@ -197,15 +210,17 @@
           }
         }
       }catch(err){}
-      const el = caja(); if(!el) return;
-      const q = document.getElementById('mt-quedan');
-      if(totalMin && q){ const h = Math.floor(totalMin/60), m = totalMin%60; q.textContent += ` · ${faltan ? 'más de ' : ''}${h ? `${h} h` : ''}${h && m ? ' ' : ''}${m ? `${m} min` : ''}`; }
+      const partes = [];
+      if(totalMin){
+        const h = Math.floor(totalMin/60), m = totalMin%60;
+        partes.push(`Quedan ${faltan ? 'más de ' : ''}${h ? `${h} h` : ''}${h && m && h < 10 ? ` ${m} min` : ''}${!h ? `${m} min` : ''}`);
+      }
       if(fin){
         const mismoAno = fin.getFullYear()===new Date().getFullYear();
-        const sp = document.createElement('span');
-        sp.textContent = 'Fin aprox. ' + fin.toLocaleDateString('es-ES', mismoAno ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'}).replace('.', '');
-        (q || el.firstElementChild) ? (q || el.firstElementChild).after(sp) : el.append(sp);
+        partes.push('fin aprox. ' + fin.toLocaleDateString('es-ES', mismoAno ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'}).replace('.', ''));
       }
+      const t = partes.join(' · ');
+      return t ? t[0].toUpperCase() + t.slice(1) : '';
     }
     // Pausar: sale de «En curso» (y de Inicio) hasta que lo vuelvas a añadir desde el especial
     function maratonPausar(id){

@@ -563,7 +563,7 @@
     async function _fetchDetalleYCreditos(tipo, id){
       try{
         // Una sola petición: detalle + créditos + palabras clave (append_to_response) en vez de tres.
-        const d = await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=es-ES&append_to_response=credits,keywords`).then(r=>r.json());
+        const d = await _tmdbJson(`/${tipo}/${id}&language=es-ES&append_to_response=credits,keywords`);   // un error del catálogo da null, como sin red (no se guarda como dato)
         return { detalle:d, creditos:(d && d.credits) || {} };
       }catch(e){ return null; }
     }

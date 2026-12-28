@@ -54,8 +54,6 @@
 .mt-barra i{ display:block; height:100%; border-radius:3px; background:var(--esp-c,var(--acento)); }
 .mt-cuenta{ display:flex; justify-content:space-between; gap:10px; font:700 12.5px var(--ui); color:rgba(255,255,255,.88); margin-top:7px; }
 .mt-cuenta b{ color:#fff; }
-.mt-datos{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
-.mt-datos span{ font:700 11.5px var(--ui); padding:5px 9px; border-radius:999px; background:rgba(255,255,255,.1); color:rgba(255,255,255,.92); white-space:nowrap; }
 .mt-b{ display:flex; gap:8px; margin-top:14px; align-items:center; }
 .mt-b .noche-btn, .hc-b .noche-btn{ margin:0; padding:12px 16px !important; font-size:14px !important; white-space:nowrap; }
 .mt-b .noche-btn.principal{ flex:1; }

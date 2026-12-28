@@ -340,16 +340,62 @@
     const auError = e => navigator.onLine===false ? 'Sin conexión.' : e && e.message==='limite' ? 'El directorio pide un respiro. Prueba dentro de un minuto.' : 'No se ha podido cargar. Inténtalo otra vez.';
 
     // ══ DESCARGAS (episodios guardados en este aparato) ══════════════════
+    // El episodio se guarda por partes de 4 MB en IndexedDB a medida que llega: nunca está entero en memoria (en el
+    // iPhone, un episodio largo leído de una vez podía hacer que el sistema cerrara la app). Para oírlo, el Blob se arma
+    // con las partes guardadas, que el navegador tiene en disco: no se copian a memoria.
+    //  · eps: {id, de, item, tam, t, tipo, pk, n}. pk es la clave de sus partes y n cuántas son.
+    //    Las descargas de antes llevan {blob} con el episodio entero y siguen sonando y borrándose igual.
+    //  · partes: {k:[pk, i], b:Blob}. pk = «id|hora de inicio»: cada intento tiene las suyas y no se pisan.
+    const _AU_PARTE = 4*1048576;
     const _auBajados = new Set(), _auBajando = new Map(); let _auBD = null;
-    function _auDb(){ return _auBD || (_auBD = new Promise((ok, mal)=>{ const r = indexedDB.open('cinemood-audio', 1); r.onupgradeneeded = ()=>r.result.createObjectStore('eps', {keyPath:'id'}); r.onsuccess = ()=>ok(r.result); r.onerror = ()=>{ _auBD = null; mal(r.error); }; })); }
-    async function _auDbHacer(modo, f){ const db = await _auDb(); return new Promise((ok, mal)=>{ const tx = db.transaction('eps', modo), r = f(tx.objectStore('eps')); tx.oncomplete = ()=>ok(r && r.result); tx.onerror = tx.onabort = ()=>mal(tx.error); }); }
-    async function auDescarga(id){ try{ return await _auDbHacer('readonly', s=>s.get(String(id))); }catch(e){ return null; } }
-    async function auDescargas(){ try{ const l = (await _auDbHacer('readonly', s=>s.getAll())||[]).filter(x=>x.de===_lsPerfil('')); _auBajados.clear(); l.forEach(x=>_auBajados.add(x.id)); return l.sort((a,b)=>b.t-a.t); }catch(e){ return []; } }
+    function _auDb(){ return _auBD || (_auBD = new Promise((ok, mal)=>{
+      const r = indexedDB.open('cinemood-audio', 2);
+      r.onupgradeneeded = ()=>{ const db = r.result; if(!db.objectStoreNames.contains('eps')) db.createObjectStore('eps', {keyPath:'id'}); if(!db.objectStoreNames.contains('partes')) db.createObjectStore('partes', {keyPath:'k'}); };
+      r.onsuccess = ()=>{ const db = r.result; db.onversionchange = ()=>{ db.close(); _auBD = null; }; ok(db); };
+      r.onerror = ()=>{ _auBD = null; mal(r.error); };
+    })); }
+    // f(tx) devuelve una petición (se resuelve con su resultado) o una función que da el resultado al terminar
+    async function _auTx(almacenes, modo, f){
+      const db = await _auDb();
+      return new Promise((ok, mal)=>{
+        let tx, r; try{ tx = db.transaction(almacenes, modo); r = f(tx); }catch(e){ try{ tx && tx.abort(); }catch(_){ } mal(e); return; }
+        tx.oncomplete = ()=>ok(typeof r==='function' ? r() : r && typeof r==='object' && 'readyState' in r ? r.result : r);
+        tx.onerror = tx.onabort = ()=>mal(tx.error || new Error('IndexedDB'));
+      });
+    }
+    const _auDbHacer = (modo, f)=>_auTx('eps', modo, tx=>f(tx.objectStore('eps')));
+    const _auRango = pk=>IDBKeyRange.bound([pk, 0], [pk, Infinity]);
+    const _auBorrarPartes = pk=>_auTx('partes', 'readwrite', tx=>tx.objectStore('partes').delete(_auRango(pk))).catch(()=>{});
+    async function auDescarga(id){
+      try{
+        const x = await _auDbHacer('readonly', s=>s.get(String(id))); if(!x) return null;
+        if(x.blob || !x.pk) return x;   // descarga de antes: el episodio entero en un Blob
+        const partes = await _auTx('partes', 'readonly', tx=>tx.objectStore('partes').getAll(_auRango(x.pk)));
+        if(!partes || partes.length!==x.n) return null;   // le falta algo: mejor por internet que cortado
+        return {...x, blob:new Blob(partes.map(p=>p.b), {type:x.tipo||'audio/mpeg'})};
+      }catch(e){ return null; }
+    }
+    async function auDescargas(){ try{ const l = (await _auDbHacer('readonly', s=>s.getAll())||[]).filter(x=>x.de===_lsPerfil('')); _auBajados.clear(); l.forEach(x=>_auBajados.add(x.id)); setTimeout(_auLimpiar, 4000); return l.sort((a,b)=>b.t-a.t); }catch(e){ return []; } }
+    // Partes sueltas de descargas que no acabaron (la app se cerró a medias): una vez por sesión, las de hace más de 2 horas
+    let _auLimpio = false;
+    function _auLimpiar(){
+      if(_auLimpio) return; _auLimpio = true;
+      _auTx(['eps','partes'], 'readwrite', tx=>{
+        const partes = tx.objectStore('partes'), r1 = tx.objectStore('eps').getAll();
+        r1.onsuccess = ()=>{
+          const vivas = new Set((r1.result||[]).map(x=>x.pk).filter(Boolean)); _auBajando.forEach(b=>vivas.add(b.pk));
+          const r2 = partes.getAllKeys();
+          r2.onsuccess = ()=>{ new Set((r2.result||[]).map(k=>k[0])).forEach(pk=>{ if(!vivas.has(pk) && Date.now()-Number(String(pk).split('|').pop()) > 72e5) partes.delete(_auRango(pk)); }); };
+        };
+      }).catch(()=>{});
+    }
+    const _auSinSitio = e=>!!e && (e.name==='QuotaExceededError' || /quota|espacio/i.test(e.message||''));
     async function auBajar1(it){
       const id = String(it.id);
       if(_auBajando.has(id)){ _auBajando.get(id).corte.abort(); return; }
       if(_auBajados.has(id)){ if(await _confirmar('¿Quitar este episodio de tus descargas?', {aceptar:'Quitar', peligro:true})) await auBorrarDescarga(id); return; }
-      const est = {corte:new AbortController(), p:0, it}; _auBajando.set(id, est); _auPintarBajada(id);
+      const est = {corte:new AbortController(), p:0, it, pk:id+'|'+Date.now()}; _auBajando.set(id, est); _auPintarBajada(id);
+      let partes = 0;
       try{
         navigator.storage?.persist?.().catch(()=>{});
         let r; const pedir = async u=>{ try{ return await fetch(u, {signal:est.corte.signal}); }catch(e){ if(e.name==='AbortError') throw e; if(navigator.onLine===false) throw new Error('red'); return null; } };
@@ -357,19 +403,42 @@
         if(!r && !window._auSinInfo){ const d = await auInfo({ep:it.u}).catch(()=>null); if(d && /^https:/.test(d.url||'') && d.url!==it.u) r = await pedir(d.url); }
         if(!r) throw new Error('cors');
         if(!r.ok || !r.body) throw new Error('red');
-        const total = Number(r.headers.get('content-length'))||0, lector = r.body.getReader(), trozos = []; let n = 0;
-        for(;;){ const {value, done} = await lector.read(); if(done) break; trozos.push(value); n += value.length; const p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(p!==est.p){ est.p = p; _auPintarBajada(id); } }
+        const total = Number(r.headers.get('content-length'))||0, tipo = r.headers.get('content-type') || 'audio/mpeg', lector = r.body.getReader();
+        // si ya se sabe que no cabe, se avisa antes de bajar nada
+        if(total && navigator.storage?.estimate){ const e = await navigator.storage.estimate().catch(()=>null); if(e && e.quota && e.quota-(e.usage||0) < total*1.02) throw new Error('quota'); }
+        let trozos = [], enTrozos = 0, n = 0;
+        const volcar = async ()=>{
+          if(!enTrozos) return;
+          const k = [est.pk, partes], b = new Blob(trozos, {type:tipo}); trozos = []; enTrozos = 0;
+          await _auTx('partes', 'readwrite', tx=>tx.objectStore('partes').put({k, b})); partes++;
+        };
+        for(;;){
+          const {value, done} = await lector.read(); if(done) break;
+          trozos.push(value); enTrozos += value.length; n += value.length;
+          const p = total ? Math.min(99, Math.floor(n/total*100)) : 0; if(p!==est.p){ est.p = p; _auPintarBajada(id); }
+          if(enTrozos>=_AU_PARTE) await volcar();   // se espera a que quede en disco antes de seguir leyendo
+        }
         if(total && n<total) throw new Error('red');
-        const blob = new Blob(trozos, {type: r.headers.get('content-type') || 'audio/mpeg'});
-        await _auDbHacer('readwrite', s=>s.put({id, de:_lsPerfil(''), item:it, blob, tam:n, t:Date.now()}));
+        await volcar();
+        // la ficha del episodio, solo al final: hasta aquí no cuenta como descargado. Si había otra descarga suya, fuera sus partes.
+        await _auTx(['eps','partes'], 'readwrite', tx=>{
+          const eps = tx.objectStore('eps'), r0 = eps.get(id);
+          r0.onsuccess = ()=>{ const ant = r0.result; if(ant && ant.pk && ant.pk!==est.pk) tx.objectStore('partes').delete(_auRango(ant.pk)); eps.put({id, de:_lsPerfil(''), item:it, tam:n, t:Date.now(), tipo, pk:est.pk, n:partes}); };
+        });
         _auBajados.add(id); _aviso('Descargado: lo tienes en PodcastMood, también sin conexión.');
       }catch(e){
+        try{ est.corte.abort(); }catch(_){ }   // deja de bajar si el fallo ha sido al guardar
+        if(partes || _auSinSitio(e)) await _auBorrarPartes(est.pk);
         if(e.message==='cors') _confirmar('Este podcast no deja guardarse dentro de CineMood. ¿Abrir el audio fuera para descargarlo?', {aceptar:'Abrir'}).then(si=>{ if(si) window.open(it.u, '_blank', 'noopener'); });
-        else if(e.name!=='AbortError') _aviso(e.name==='QuotaExceededError' ? 'No queda espacio en este aparato.' : 'La descarga se ha cortado. Inténtalo otra vez.', true);
+        else if(e.name!=='AbortError') _aviso(_auSinSitio(e) ? 'No queda espacio en este aparato. Quita alguna descarga y vuelve a probar.' : 'La descarga se ha cortado. Inténtalo otra vez.', true);
       }
       _auBajando.delete(id); _auPintarBajada(id); if(typeof podPintarDescargas==='function') podPintarDescargas();
     }
-    async function auBorrarDescarga(id){ try{ await _auDbHacer('readwrite', s=>s.delete(String(id))); }catch(e){} _auBajados.delete(String(id)); _auPintarBajada(id); if(typeof podPintarDescargas==='function') podPintarDescargas(); }
+    async function auBorrarDescarga(id){
+      id = String(id);
+      try{ await _auTx(['eps','partes'], 'readwrite', tx=>{ const eps = tx.objectStore('eps'), r = eps.get(id); r.onsuccess = ()=>{ const x = r.result; eps.delete(id); if(x && x.pk) tx.objectStore('partes').delete(_auRango(x.pk)); }; }); }catch(e){}
+      _auBajados.delete(id); _auPintarBajada(id); if(typeof podPintarDescargas==='function') podPintarDescargas();
+    }
     function auBajadaIco(id){ const b = _auBajando.get(String(id)); return b ? `<span class="au-anillo" style="--p:${b.p}">${_auIco('x')}</span>` : _auIco(_auBajados.has(String(id)) ? 'hecho' : 'bajar', _auBajados.has(String(id)) ? 'si' : ''); }
     function _auPintarBajada(id){ document.querySelectorAll(`[data-bajar="${CSS.escape(String(id))}"]`).forEach(b=>{ b.innerHTML = auBajadaIco(id) + (b.dataset.txt ? `<span>${_auBajando.has(String(id)) ? _auBajando.get(String(id)).p+' %' : _auBajados.has(String(id)) ? 'Descargado' : 'Descargar'}</span>` : ''); b.setAttribute('aria-label', _auBajando.has(String(id)) ? 'Cancelar descarga' : _auBajados.has(String(id)) ? 'Quitar descarga' : 'Descargar'); }); }
 

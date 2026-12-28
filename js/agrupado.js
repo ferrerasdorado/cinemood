@@ -44,6 +44,7 @@
             <button type="button" class="sv-quitar sv-pausa" data-pausa="${esc(mar.id)}" aria-label="Pausar maratón">${PAUSA}</button></div>
             <div class="similar-titulo">${esc(mar.titulo)}</div>
             <div class="similar-meta">${esc(mar.nombre)} · ${mar.vistas} de ${mar.total}</div>
+            <div class="similar-meta sv-mar-datos" id="sv-mar-datos" hidden></div>
             <button type="button" class="sv-link" data-recorrido="${esc(mar.id)}">Ver recorrido ›</button></div>`);
         }
         const serIdx = [];
@@ -63,7 +64,7 @@
         // el siguiente episodio (con su botón «Visto») lo sigue poniendo juegos.js en cada #cv-ep-i
         if(series.length && typeof _pintarSiguientesEpisodios === 'function') _pintarSiguientesEpisodios(series);
         serIdx.forEach(i => fondoSerie(series[i], i));
-        if(mar) fondoMaraton(mar);
+        if(mar){ fondoMaraton(mar); if(typeof maratonDatosPintar === 'function') maratonDatosPintar(); }
       }
       // la imagen horizontal de la serie y lo que llevas visto (de la misma consulta, ya guardada, que usa el siguiente episodio)
       async function fondoSerie(it, i){

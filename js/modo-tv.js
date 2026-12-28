@@ -228,5 +228,7 @@
         if(m.type === 'attributes' && m.target !== actual){ programarRevisionFoco(); return; }
       }
     }).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['class','hidden','style']});
-    window.addEventListener('load', ()=>setTimeout(()=>{ if(!actual) mover('abajo'); }, 450));
+    // Se carga después de abrir la página (js/modulos.js): si ya pasó «load», se hace ahora
+    const primerFoco = ()=>setTimeout(()=>{ if(!actual) mover('abajo'); }, 450);
+    if(document.readyState === 'complete') primerFoco(); else window.addEventListener('load', primerFoco);
   })();

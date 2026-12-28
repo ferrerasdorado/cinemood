@@ -187,13 +187,14 @@
       let pool=[];
       try{
       const tipo=getTipo();const tipos=tipo==='ambos'?['movie','tv']:tipo==='pelicula'?['movie']:['tv'];
-      const pagina=Math.floor(Math.random()*15)+1;let todos=[];
+      const pagina=Math.floor(Math.random()*15)+1;let todos=[],fallos=0;
       for(const t of tipos){const campo=t==='movie'?'primary_release_date':'first_air_date';const excluir=t==='tv'?'16,10762':'16';
-        const url=`${TMDB_PROXY}?path=/discover/${t}&language=es-ES&sort_by=popularity.desc&vote_count.gte=500&vote_average.gte=7.5&without_genres=${excluir}&${campo}.gte=1990-01-01&page=${pagina}`;
-        try{const data=await(await fetch(url)).json();(data.results||[]).forEach(item=>todos.push({...item,_tipo:t,title:item.title||item.name,release_date:item.release_date||item.first_air_date}));}catch(e){}
+        const ruta=`/discover/${t}&language=es-ES&sort_by=popularity.desc&vote_count.gte=500&vote_average.gte=7.5&without_genres=${excluir}&${campo}.gte=1990-01-01&page=${pagina}`;
+        try{const data=await _tmdbJson(ruta);(data.results||[]).forEach(item=>todos.push({...item,_tipo:t,title:item.title||item.name,release_date:item.release_date||item.first_air_date}));}catch(e){fallos++;}
       }
       const candidatos=excluirVistos(todos);
       pool=candidatos.length?candidatos:todos.filter(it=>!esOculta(it.id,it._tipo));
+      if(!pool.length && fallos) _aviso('No se pudo consultar el catálogo. Revisa tu conexión.', true);
       }finally{ btn.classList.remove('loading');btn.textContent='Buscar →'; }
       let poolPonderado = pool;
       const perfil = _cargarPerfilGustoCache();
@@ -240,9 +241,9 @@
     async function buscarPorTitulo(titulo,reset){
       const {q:_qTexto, anio:_qAnio}=_separarAnio(titulo);
       const personasP=_buscarPersonas(_qTexto);
-      const resultados=[];
+      const resultados=[];let fallos=0;
       await Promise.all(['movie','tv'].map(async t=>{
-        try{const res=await fetch(`${TMDB_PROXY}?path=/search/${t}&language=es-ES&query=${encodeURIComponent(_qTexto)}${_qAnio?(t==='movie'?`&year=${_qAnio}`:`&first_air_date_year=${_qAnio}`):''}&page=1`);const data=await res.json();(data.results||[]).slice(0,12).forEach(item=>resultados.push({...item,_tipo:t,title:item.title||item.name,release_date:item.release_date||item.first_air_date}));}catch(e){}
+        try{const data=await _tmdbJson(`/search/${t}&language=es-ES&query=${encodeURIComponent(_qTexto)}${_qAnio?(t==='movie'?`&year=${_qAnio}`:`&first_air_date_year=${_qAnio}`):''}&page=1`);(data.results||[]).slice(0,12).forEach(item=>resultados.push({...item,_tipo:t,title:item.title||item.name,release_date:item.release_date||item.first_air_date}));}catch(e){fallos++;}
       }));
       // Como las plataformas: primero lo que coincide con lo escrito (exacto → empieza por → palabra → contiene),
       // dentro de cada nivel lo más popular y votado, y fuera lo que casi nadie ha visto
@@ -265,22 +266,22 @@
       const idsVistos=new Set(ordenados.map(r=>`${r._tipo}-${r.id}`));const original=ordenados[0];
       if(original){
         let det=original;
-        try{const r=await fetch(`${TMDB_PROXY}?path=/${original._tipo}/${original.id}&language=es-ES`);det={...(await r.json()),_tipo:original._tipo};det.title=det.title||det.name;}catch(e){}
-        const gOrig=(det.genres||[]).map(g=>g.id);const esAnim=gOrig.includes(16);
+        try{det={...(await _tmdbJson(`/${original._tipo}/${original.id}&language=es-ES`)),_tipo:original._tipo};det.title=det.title||det.name;}catch(e){}
+        const gOrig=det.genres?det.genres.map(g=>g.id):(det.genre_ids||[]);const esAnim=gOrig.includes(16);
         const fecha=det.release_date||det.first_air_date||'';const ano=fecha?parseInt(fecha.substring(0,4)):2000;
         const gStr=gOrig.slice(0,2).join(',');
         const tipos2=original._tipo==='movie'?['movie']:['tv','movie'];
         // todas las páginas a la vez; se procesan en el orden de siempre (tipo, página)
         const pedidas=tipos2.flatMap(t=>[1,2,3].map(p=>({t,p})));
         const respuestas=await Promise.all(pedidas.map(async({t,p})=>{const campo=t==='movie'?'primary_release_date':'first_air_date';
-            try{let url=`${TMDB_PROXY}?path=/discover/${t}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=100&vote_average.gte=6&with_genres=${gStr}&${campo}.gte=${Math.max(1990,ano-15)}-01-01&${campo}.lte=${Math.min(ANIO_ACTUAL,ano+15)}-12-31&page=${p}`;
+            try{let url=`/discover/${t}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=100&vote_average.gte=6&with_genres=${gStr}&${campo}.gte=${Math.max(1990,ano-15)}-01-01&${campo}.lte=${Math.min(ANIO_ACTUAL,ano+15)}-12-31&page=${p}`;
               if(!esAnim)url+=`&without_genres=16${t==='tv'?',10762':''}`;else if(t==='tv')url+=`&without_genres=10762`;
-              return (await(await fetch(url)).json()).results||[];
+              return (await _tmdbJson(url)).results||[];
             }catch(e){return [];}
         }));
         respuestas.forEach((res,k)=>{const t=pedidas[k].t;res.filter(s=>s.poster_path&&!idsVistos.has(`${t}-${s.id}`)).forEach(item=>{idsVistos.add(`${t}-${item.id}`);ordenados.push({...item,_tipo:t,title:item.title||item.name,release_date:item.release_date||item.first_air_date});});});
       }
-      mostrarResultados(ordenados.slice(0,24),reset,`Resultados para «${titulo}» y parecidas`);
+      mostrarResultados(ordenados.slice(0,24),reset,`Resultados para «${titulo}» y parecidas`,fallos===2?'No se pudo consultar el catálogo. Revisa tu conexión.':'');
       _pintarPersonasBuscadas(personas);
     }
 

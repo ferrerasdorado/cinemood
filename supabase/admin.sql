@@ -8,14 +8,15 @@ alter table public.cm_admins enable row level security;
 drop policy if exists "ver si soy admin" on public.cm_admins;
 create policy "ver si soy admin" on public.cm_admins for select using (auth.uid() = user_id);
 
--- La cuenta de ferrerasdorado es la administradora
+-- La cuenta de ferrerasdorado es la administradora: por su id exacto, no por un parecido del email
+-- (con «ferrerasdorado@%» valdría también una cuenta ferrerasdorado@otro-dominio)
 insert into public.cm_admins (user_id)
-  select id from auth.users where email ilike 'ferrerasdorado@%'
+  select id from auth.users where id = 'ad47446f-0c28-475f-8b74-362b908bec24'
   on conflict do nothing;
 
 -- Nombres para el saludo «Hola, …» (se mezclan con lo que ya guarda cada cuenta)
 update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"nombre":"Alfred"}'::jsonb
-  where email ilike 'ferrerasdorado@%';
+  where id = 'ad47446f-0c28-475f-8b74-362b908bec24';
 update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"nombre":"MalosPelos"}'::jsonb
   where email ilike 'joharicci%';
 

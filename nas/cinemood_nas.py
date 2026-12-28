@@ -19,8 +19,8 @@ Configuración: variables de entorno (ver nas/.env.example). Ninguna clave va en
 Uso:  pip install -r nas/requirements.txt  &&  python3 nas/cinemood_nas.py
 """
 
-import os, re, time, json, requests
-from urllib.parse import quote
+import os, re, time, json, socket, ipaddress, requests
+from urllib.parse import quote, urlsplit
 
 SB = os.environ["SUPABASE_URL"].rstrip("/")
 KEY = os.environ["SUPABASE_SERVICE_KEY"]
@@ -38,6 +38,14 @@ INTERVAL = int(os.environ.get("INTERVAL", "30"))
 MAX_INTENTOS = int(os.environ.get("MAX_INTENTOS", "3"))
 ATASCO_MIN = int(os.environ.get("ATASCO_MIN", "15"))                 # minutos sin avanzar para darla por atascada
 AVISOS_DESCARGAS = os.environ.get("AVISOS_DESCARGAS", "1") != "0"   # aviso al móvil cuando termina una descarga
+
+# Quién puede usar el NAS: las cuentas autorizadas de la app (tabla cm_permitidos y las dos de siempre).
+# Con NAS_USUARIOS=uuid1,uuid2 solo esas. Una solicitud de cualquier otra cuenta se rechaza sin descargar nada.
+CUENTAS_FIJAS = {"ad47446f-0c28-475f-8b74-362b908bec24", "9ccf2e37-6c4e-495b-a5bf-5542d95fa895"}
+NAS_USUARIOS = {u.strip() for u in os.environ.get("NAS_USUARIOS", "").split(",") if u.strip()}
+# Addons de confianza: solo https y en internet (nunca una dirección de la red de casa ni del propio NAS).
+# Con ADDON_HOSTS=torrentio.strem.fun,comet.elfhosted.com solo esos dominios (y sus subdominios).
+ADDON_HOSTS = [h.strip().lower().lstrip(".") for h in os.environ.get("ADDON_HOSTS", "").split(",") if h.strip()]
 
 H = {"apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json"}
 
@@ -80,6 +88,33 @@ def resolver_imdb(sol):
     sb_patch("solicitudes_descarga", sol["id"], {"imdb_id": imdb})
     return imdb
 
+_permitidos = {}   # user_id -> (sí/no, hasta cuándo vale la respuesta)
+def cuenta_permitida(user_id):
+    """¿Puede esta cuenta usar el NAS? Se recuerda 10 minutos para no preguntar en cada ciclo."""
+    if not user_id: return False
+    if NAS_USUARIOS: return user_id in NAS_USUARIOS
+    if user_id in CUENTAS_FIJAS: return True
+    ok, hasta = _permitidos.get(user_id, (None, 0))
+    if time.time() < hasta: return ok
+    ok = bool(sb_get("cm_permitidos", {"user_id": f"eq.{user_id}", "select": "user_id"}))
+    _permitidos[user_id] = (ok, time.time() + 600)
+    return ok
+
+def host_de_confianza(url):
+    """Solo https, sin usuario ni puerto raro, y un dominio que esté en internet: así una dirección de addon
+       no puede hacer que el NAS pida cosas a la red de casa (el router, RDT-Client, el propio NAS…)."""
+    try:
+        u = urlsplit(url)
+        host = (u.hostname or "").lower()
+        if u.scheme != "https" or not host or u.username or u.password or u.port not in (None, 443): return False
+        if host == "localhost" or host.endswith((".local", ".lan", ".home", ".internal", ".localhost")): return False
+        if ADDON_HOSTS and not any(host == h or host.endswith("." + h) for h in ADDON_HOSTS): return False
+        for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP):
+            if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global: return False
+        return True
+    except Exception:
+        return False
+
 def addon_bases(user_id):
     rows = sb_get("mis_addons", {"user_id": f"eq.{user_id}", "select": "transport_url,manifest"})
     out = []
@@ -87,6 +122,8 @@ def addon_bases(user_id):
         url = row["transport_url"]
         name = ((row.get("manifest") or {}).get("name") or "addon").lower()
         if "*" in ADDON_HINTS or any(h in name or h in url.lower() for h in ADDON_HINTS):
+            if not host_de_confianza(url):
+                log("addon descartado (dirección no permitida):", name); continue
             out.append((name, re.sub(r"/manifest\.json.*$", "", url).rstrip("/")))
     return out
 
@@ -186,7 +223,8 @@ def find_stream(sol, imdb, bases, excluir=frozenset()):
     best, best_s, descartados = None, -1, 0
     for name, base in bases:
         try:
-            r = requests.get(f"{base}/stream/{kind}/{quote(sid)}.json", timeout=25)
+            # sin seguir redirecciones: un addon no puede mandar al NAS a otra dirección
+            r = requests.get(f"{base}/stream/{kind}/{quote(sid)}.json", timeout=25, allow_redirects=False)
             r.raise_for_status()
             streams = r.json().get("streams", [])
         except Exception as ex:
@@ -237,6 +275,9 @@ def magnet(st, title):
     return m
 
 def process(sol, sess):
+    if not cuenta_permitida(sol.get("user_id")):
+        sb_patch("solicitudes_descarga", sol["id"], {"estado": "error", "error_mensaje": "Esta cuenta no puede usar el NAS"})
+        log("rechazada (cuenta no autorizada):", sol.get("titulo")); return
     sb_patch("solicitudes_descarga", sol["id"], {"estado": "procesando", "intentos": sol["intentos"] + 1})
     try:
         if sol.get("info_hash"):

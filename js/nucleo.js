@@ -144,13 +144,29 @@
     }
     const _cmVerificadaK = uid => `cm:u:${uid}:verificada`;
     let _cmTurnoSesion = 0;
+    let _cmPintada = null;   // id de la cuenta cuya app ya está pintada (para no pintarla dos veces)
     async function _cmAplicarSesion(session){
       const turno = ++_cmTurnoSesion;
       if(!session?.access_token){
-        sesionActual = null;
+        sesionActual = null; _cmPintada = null;
         perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
         _gateAplicar();
         return;
+      }
+      // Arranque rápido: si esta cuenta ya entró en este aparato y sus perfiles están guardados, la app se pinta ya
+      // con lo guardado, y la cuenta, la lista de autorizadas y los perfiles se comprueban por detrás.
+      // Antes se esperaban tres consultas seguidas (Auth, cm_permitidos y cm_perfiles) antes de enseñar nada.
+      const uid = session.user?.id;
+      let verificada = false; try{ verificada = !!uid && localStorage.getItem(_cmVerificadaK(uid))==='1'; }catch(_){}
+      let rapido = _cmPintada === uid;   // ya pintada (por ejemplo, vuelve la red): solo falta comprobar
+      if(verificada && !rapido){
+        sesionActual = {...session};
+        if(perfilesDesdeGuardado()){
+          _lsMigrarPorPerfil();
+          _gateAplicar();
+          actualizarUICuenta();
+          _cmPintada = uid; rapido = true;
+        } else sesionActual = null;   // sin perfiles guardados: por el camino de siempre
       }
       try{
         // Comprueba la identidad en Auth; no basta el objeto guardado en el navegador.
@@ -159,14 +175,21 @@
         const permitido = !error && data?.user && data.user.id === session.user?.id && await _cmConTiempo(_cmPermitido(data.user.id), 8000);
         if(turno !== _cmTurnoSesion) return;
         if(!permitido){
-          sesionActual = null;
+          sesionActual = null; _cmPintada = null;
           perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
           _gateAplicar();
-          document.getElementById('gate-error').textContent='Esta cuenta todavía no puede entrar: si acabas de registrarte, espera a que se apruebe tu alta.';
+          document.getElementById('gate-error').textContent = error
+            ? 'Tu sesión ha caducado o se cerró en otro aparato. Vuelve a entrar.'
+            : 'Esta cuenta todavía no puede entrar: si acabas de registrarte, espera a que se apruebe tu alta.';
           return;
         }
         sesionActual = {...session,user:data.user};
         try{ localStorage.setItem(_cmVerificadaK(data.user.id), '1'); }catch(e){}
+        if(rapido){
+          perfilesRefrescar();   // por detrás: si cambiaron los perfiles, se pone al día (o recarga si el tuyo ya no está)
+          setTimeout(() => { if(typeof _avisosSincronizar==='function') _avisosSincronizar(); }, 5000);
+          return;
+        }
         // Antes de pintar nada: si no, cualquier consulta que ya filtre por perfil_id saldría con
         // perfilActivo todavía a null (perfil_id=eq.null → cero filas, y encima se podría cachear vacío)
         await perfilesCargar();
@@ -174,22 +197,29 @@
         _lsMigrarPorPerfil();
         _gateAplicar();
         actualizarUICuenta();
+        _cmPintada = uid;
         setTimeout(() => { if(typeof _avisosSincronizar==='function') _avisosSincronizar(); }, 5000);
       }catch(e){
         if(turno !== _cmTurnoSesion) return;
         // Sin conexión y con una cuenta que ya entró en este aparato: se sigue con lo guardado y se comprueba al volver la red
-        let verificada = false; try{ verificada = !!session.user?.id && localStorage.getItem(_cmVerificadaK(session.user.id))==='1'; }catch(_){}
         if(_cmEsRed(e) && verificada){
+          const alVolverLaRed = () => window.addEventListener('online', ()=>{ sb.auth.getSession().then(({data})=>{ if(data && data.session) _cmAplicarSesion(data.session); }).catch(()=>{}); }, {once:true});
+          if(rapido){   // la app ya está pintada con lo guardado
+            _aviso('Sin conexión: se muestra lo guardado en este aparato.', true);
+            alVolverLaRed();
+            return;
+          }
           sesionActual = {...session};
           await perfilesCargar();
           if(turno !== _cmTurnoSesion) return;
           _gateAplicar();
           actualizarUICuenta();
+          _cmPintada = uid;
           _aviso('Sin conexión: se muestra lo guardado en este aparato.', true);
-          window.addEventListener('online', ()=>{ sb.auth.getSession().then(({data})=>{ if(data && data.session) _cmAplicarSesion(data.session); }).catch(()=>{}); }, {once:true});
+          alVolverLaRed();
           return;
         }
-        sesionActual = null;
+        sesionActual = null; _cmPintada = null;
         perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
         _gateAplicar();
         const gErr = document.getElementById('gate-error');

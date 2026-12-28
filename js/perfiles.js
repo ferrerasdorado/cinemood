@@ -46,6 +46,33 @@
       _perfilesActualizarBotonUI();
     }
 
+    // Arranque rápido: los perfiles guardados en este aparato (los guarda perfilesCargar). false si no hay.
+    function perfilesDesdeGuardado(){
+      if(!sesionActual) return false;
+      let g = null; try{ g = JSON.parse(localStorage.getItem(_lsCuenta('perfiles'))||'null'); }catch(_){}
+      if(!Array.isArray(g) || !g.length) return false;
+      perfiles = g; perfilesListo = true;
+      _perfilElegirInicial();
+      _perfilesActualizarBotonUI();
+      return true;
+    }
+    // Por detrás, tras el arranque rápido: si los perfiles han cambiado se guardan; si el que estás usando
+    // ya no existe (o ahora hay que elegir uno), se recarga para empezar con el bueno.
+    async function perfilesRefrescar(){
+      if(!sesionActual) return;
+      try{
+        const { data, error } = await sb.from('cm_perfiles').select('*').eq('user_id', sesionActual.user.id)
+          .order('orden', {ascending:true}).order('creado_en', {ascending:true});
+        if(error || !Array.isArray(data)) return;
+        const huella = l => JSON.stringify(l.map(p => [p.id, p.nombre, p.color, p.avatar]));
+        if(huella(data) === huella(perfiles)) return;
+        try{ localStorage.setItem(_lsCuenta('perfiles'), JSON.stringify(data)); }catch(e){}
+        const sigue = perfilActivo ? data.some(p => p.id === perfilActivo) : !data.length;
+        if(!sigue || (!perfilActivo && data.length)){ location.reload(); return; }
+        perfiles = data;
+        _perfilesActualizarBotonUI();
+      }catch(e){}
+    }
     function _perfilElegirInicial(){
       if(!perfiles.length){ perfilActivo = null; return; }
       if(perfiles.length===1){ perfilActivo = perfiles[0].id; _perfilOcultarSelector(); return; }

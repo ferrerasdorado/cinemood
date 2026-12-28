@@ -726,9 +726,9 @@
     async function cargarCreditos(id,tipo){
       const p=peliculaActual;
       try{
-        const data=await(await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/credits&language=es-ES`)).json();
+        const data=await _tmdbJson(`/${tipo}/${id}/credits&language=es-ES`);
         let dirs=[];
-        if(tipo==='tv'){const dd=await(await fetch(`${TMDB_PROXY}?path=/tv/${id}&language=es-ES`)).json();dirs=(dd.created_by||[]).map(c=>({...c,_rol:'Creador'}));}
+        if(tipo==='tv'){const dd=await _tmdbJson(`/tv/${id}&language=es-ES`).catch(()=>({}));dirs=(dd.created_by||[]).map(c=>({...c,_rol:'Creador'}));}
         else{dirs=(data.crew||[]).filter(c=>c.job==='Director').map(c=>({...c,_rol:'Director'}));}
         if(peliculaActual!==p)return;
         const cast=(data.cast||[]).slice(0,12);
@@ -937,7 +937,7 @@
       const div=document.getElementById('d-plataformas');
       const p=peliculaActual;
       try{
-        const data=await(await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/watch/providers`)).json();
+        const data=await _tmdbJson(`/${tipo}/${id}/watch/providers`);
         if(peliculaActual!==p)return;
         const es=data.results?.ES;
         window._provES = {p, es: es || null}; _estrenoCasa();
@@ -975,7 +975,7 @@
           <div class="skeleton" style="height:10px;width:40%;border-radius:3px"></div></div></div>`).join('');
       irA('p-persona', false, desdeHistorial);
       try{
-        const data=await(await fetch(`${TMDB_PROXY}?path=/person/${id}/combined_credits&language=es-ES`)).json();
+        const data=await _tmdbJson(`/person/${id}/combined_credits&language=es-ES`);
         let esCast = !(rol==='Director'||rol==='Creador'||rol==='Productor'||rol==='Productor ejecutivo');
         let creditos=rol==='Director'||rol==='Creador'?(data.crew||[]).filter(p=>p.job==='Director'||p.job==='Creator'||p.department==='Directing'):rol==='Productor'||rol==='Productor ejecutivo'?(data.crew||[]).filter(p=>p.job==='Producer'||p.job==='Executive Producer'):(data.cast||[]);
         // Música, fotografía, montaje, guion…: si su trabajo está en el equipo y no delante de la cámara, se usa eso

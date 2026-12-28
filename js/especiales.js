@@ -1526,14 +1526,13 @@
       if(it){
         try{
           if(it.tmdb_id){
-            const d = await fetch(`${TMDB_PROXY}?path=/${it.tipo}/${it.tmdb_id}&language=es-ES`).then(r=>r.json());
-            if(!d || d.success===false) throw new Error('catálogo');
+            const d = await _tmdbJson(`/${it.tipo}/${it.tmdb_id}&language=es-ES`);
             ruta = d.backdrop_path || d.poster_path || null;
           } else {
-            let r = await fetch(`${TMDB_PROXY}?path=/search/${it.tipo}&language=es-ES&query=${encodeURIComponent(it.t)}${it.y?`&year=${it.y}`:''}`).then(r=>r.json());
+            let r = await _tmdbJson(`/search/${it.tipo}&language=es-ES&query=${encodeURIComponent(it.t)}${it.y?`&year=${it.y}`:''}`);
             let cand = (r.results||[])[0];
             if(!cand && it.y){
-              r = await fetch(`${TMDB_PROXY}?path=/search/${it.tipo}&language=es-ES&query=${encodeURIComponent(it.t)}`).then(r=>r.json());
+              r = await _tmdbJson(`/search/${it.tipo}&language=es-ES&query=${encodeURIComponent(it.t)}`);
               cand = (r.results||[]).sort((a,b)=>(b.popularity||0)-(a.popularity||0))[0];
             }
             ruta = cand?.backdrop_path || cand?.poster_path || null;

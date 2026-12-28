@@ -970,42 +970,43 @@
         const ok = lista.filter(m=>{ const f = m.release_date || m.first_air_date || ''; return f && f<=hoyISO && !vistosSD.has(`${m.id}-${tipo}`); });
         return ok.length ? ok[Math.floor(Math.random()*Math.min(3, ok.length))] : null;
       };
+      let fallo = false;
       try{
         if(original._tipo==='movie'){
-          const credits = await (await fetch(`${TMDB_PROXY}?path=/movie/${original.id}/credits&language=es-ES`)).json();
+          const credits = await _tmdbJson(`/movie/${original.id}/credits&language=es-ES`);
           const director = (credits.crew||[]).find(c=>c.job==='Director');
           if(director){
-            const pc = await (await fetch(`${TMDB_PROXY}?path=/person/${director.id}/movie_credits&language=es-ES`)).json();
+            const pc = await _tmdbJson(`/person/${director.id}/movie_credits&language=es-ES`);
             const opciones = (pc.crew||[]).filter(m=>m.job==='Director' && m.id!==original.id && m.poster_path).sort((a,b)=>(b.popularity||0)-(a.popularity||0));
             const x = elegirSD(opciones, 'movie');
             if(x){ candidata={...x,_tipo:'movie',title:x.title,release_date:x.release_date}; motivo=`Mismo director: ${director.name}`; }
           }
         }else{
-          const det = await (await fetch(`${TMDB_PROXY}?path=/tv/${original.id}&language=es-ES`)).json();
+          const det = await _tmdbJson(`/tv/${original.id}&language=es-ES`);
           const creador = (det.created_by||[])[0];
           if(creador){
-            const pc = await (await fetch(`${TMDB_PROXY}?path=/person/${creador.id}/tv_credits&language=es-ES`)).json();
+            const pc = await _tmdbJson(`/person/${creador.id}/tv_credits&language=es-ES`);
             const opciones = [...(pc.crew||[]),...(pc.cast||[])].filter(t=>t.id!==original.id && t.poster_path).sort((a,b)=>(b.popularity||0)-(a.popularity||0));
             const x = elegirSD(opciones, 'tv');
             if(x){ candidata={...x,_tipo:'tv',title:x.name||x.title,release_date:x.first_air_date}; motivo=`Del mismo creador: ${creador.name}`; }
           }
         }
-      }catch(e){}
+      }catch(e){ fallo = true; }
 
       if(!candidata){
         try{
-          const rec = await (await fetch(`${TMDB_PROXY}?path=/${original._tipo}/${original.id}/recommendations&language=es-ES`)).json();
+          const rec = await _tmdbJson(`/${original._tipo}/${original.id}/recommendations&language=es-ES`);
           const opciones=(rec.results||[]).filter(x=>x.poster_path).sort((a,b)=>(b.vote_average||0)-(a.vote_average||0));
           const x=elegirSD(opciones, original._tipo);
           if(x){
             candidata={...x,_tipo:original._tipo,title:x.title||x.name,release_date:x.release_date||x.first_air_date};
             motivo='Comparten estilo y género';
           }
-        }catch(e){}
+        }catch(e){ fallo = true; }
       }
 
       if(!candidata){
-        document.getElementById('maraton-motivo').textContent='No hemos encontrado una buena pareja esta vez. ¡Prueba con otro título!';
+        document.getElementById('maraton-motivo').textContent = fallo ? 'No se pudo consultar el catálogo. Revisa tu conexión.' : 'No hemos encontrado una buena pareja esta vez. ¡Prueba con otro título!';
         return;
       }
       window.maratonCandidata = candidata;
@@ -1015,8 +1016,8 @@
       if(original._tipo==='movie' && candidata._tipo==='movie'){
         try{
           const [da,db] = await Promise.all([
-            fetch(`${TMDB_PROXY}?path=/movie/${original.id}&language=es-ES`).then(r=>r.json()),
-            fetch(`${TMDB_PROXY}?path=/movie/${candidata.id}&language=es-ES`).then(r=>r.json())
+            _tmdbJson(`/movie/${original.id}&language=es-ES`),
+            _tmdbJson(`/movie/${candidata.id}&language=es-ES`)
           ]);
           const total = (da.runtime||0)+(db.runtime||0);
           if(total>0){
@@ -1055,24 +1056,26 @@
       if(!id || !/^\d{1,9}$/.test(id) || (tipo!=='movie' && tipo!=='tv')) return;
       history.replaceState(history.state, '', location.pathname); // limpiamos la URL para no reabrir esto si se recarga después
       try{
-        const d = await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=es-ES`).then(r=>r.json());
-        if(!d || d.success===false) return;
+        const d = await _tmdbJson(`/${tipo}/${id}&language=es-ES`);
+        if(!d) return;
         await abrirDetalle({
           id: Number(id), _tipo: tipo,
           title: d.title||d.name, poster_path: d.poster_path,
           release_date: d.release_date||d.first_air_date, vote_average: d.vote_average
         });
-      }catch(e){ /* si falla, la app arranca en Inicio como siempre */ }
+      }catch(e){ _aviso('No se pudo abrir el enlace. Revisa tu conexión.', true); }   // la app sigue en Inicio, como siempre
     }
 
     // ── Modo claro / oscuro: se cambia con el botón y se recuerda en este dispositivo ──
     function _temaOscuro(){ return document.documentElement.dataset.theme==='dark'; }
+    // Color de la barra del sistema: el mismo fondo que la app (#09090B, como el <head> y manifest.json), negro puro con OLED
+    function _colorBarra(){ return !_temaOscuro() ? '#f5f3ef' : (document.documentElement.dataset.oled==='1' ? '#000000' : '#09090B'); }
     function _pintarBotonTema(){
       const _icoSol = '<svg class="hdr-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8l1.8-1.8M18 6l1.8-1.8"/></svg>';
       const _icoLuna = '<svg class="hdr-ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg>';
       document.querySelectorAll('.btn-tema').forEach(b=>{ b.innerHTML = _temaOscuro() ? _icoSol : _icoLuna; b.title = _temaOscuro() ? 'Pasar a modo claro' : 'Pasar a modo oscuro'; });
       const meta = document.querySelector('meta[name="theme-color"]');
-      if(meta && !window.acentoDetalleActual) meta.setAttribute('content', _temaOscuro() ? '#121413' : '#f5f3ef');
+      if(meta && !window.acentoDetalleActual) meta.setAttribute('content', _colorBarra());
     }
     // Color de acento de la app (se guarda en este dispositivo y se aplica antes de pintar, en el <head>)
     const ACENTOS = [['rojo','Rojo cine','#b52c29','181,44,41','#9c2723','#e4675f'],['azul','Azul','#2f6fd6','47,111,214','#2558ad','#7aa7f0'],['verde','Verde','#2e8a57','46,138,87','#23704a','#6cc495'],
@@ -1089,7 +1092,7 @@
       const r = document.documentElement;
       if(on) r.dataset.oled = '1'; else delete r.dataset.oled;
       try{ localStorage.setItem('cm:oled', on ? '1' : '0'); }catch(e){}
-      const m = document.querySelector('meta[name="theme-color"]'); if(m && _temaOscuro()) m.setAttribute('content', on ? '#000000' : '#121413');
+      const m = document.querySelector('meta[name="theme-color"]'); if(m && !window.acentoDetalleActual) m.setAttribute('content', _colorBarra());
     }
     function _pintarApariencia(){
       const el = document.getElementById('ap-colores'); if(!el) return;

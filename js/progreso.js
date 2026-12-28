@@ -73,7 +73,7 @@
     async function abrirDesdeSeguirViendo(i){
       const r = (window._seguirViendo||[])[i]; if(!r) return;
       try{
-        const d = await (await fetch(`${TMDB_PROXY}?path=/${r.tipo}/${r.tmdb_id}&language=es-ES`)).json();
+        const d = await _tmdbJson(`/${r.tipo}/${r.tmdb_id}&language=es-ES`);
         await abrirDetalle({...d, title: d.title||d.name, release_date: d.release_date||d.first_air_date, _tipo: r.tipo});
-      }catch(e){}
+      }catch(e){ _aviso('No se pudo abrir. Revisa tu conexión.', true); }
     }
