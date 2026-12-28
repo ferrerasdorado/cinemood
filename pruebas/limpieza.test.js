@@ -40,7 +40,7 @@ test('Las emisoras caídas no vuelven a RadioMood', () => {
 });
 
 test('Huellas (?v=) al día en los archivos de la limpieza', () => {
-  const huella = f => crypto.createHash('sha1').update(leer(f)).digest('hex').slice(0, 8);
+  const huella = f => crypto.createHash('sha1').update(leer(f).toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex').slice(0, 8);
   for (const f of ['css/app.css', 'css/noir.css', 'js/animo.js', 'js/herramientas.js', 'js/mi-lista.js', 'js/navegacion.js',
     'js/colecciones.js', 'js/ficha.js', 'js/prediccion.js', 'js/similares.js']) {
     const m = html.match(new RegExp(f.replace(/[.]/g, '\\.') + '\\?v=([0-9a-f]+)'));

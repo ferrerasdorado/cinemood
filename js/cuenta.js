@@ -274,6 +274,21 @@
       let t = 0; try{ t = Number(localStorage.getItem('cm:avisosSubido'))||0; }catch(e){}
       if(Date.now()-t > 12*3600e3) _avisosSubirPerfil();
     }
+    // Comprueba en cada arranque que la suscripción de este móvil está subida: el navegador puede cambiarla por su cuenta
+    // (pushsubscriptionchange) y entonces los avisos dejarían de llegar sin que se note
+    const _AVISOS_ENDPOINT = 'cm:avisosEndpoint';
+    async function _avisosSincronizar(){
+      if(!_avisosOn() || !sesionActual || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission!=='granted') return;
+      try{
+        const reg = await navigator.serviceWorker.getRegistration(); if(!reg) return;
+        let sub = await reg.pushManager.getSubscription();
+        if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:_b64aU8(VAPID_PUBLICO)});
+        const j = sub.toJSON();
+        if(localStorage.getItem(_AVISOS_ENDPOINT)===j.endpoint) return;   // ya está subida
+        const {error} = await sb.from('push_suscripciones').upsert({endpoint:j.endpoint, user_id:sesionActual.user.id, p256dh:j.keys.p256dh, auth:j.keys.auth}, {onConflict:'endpoint'});
+        if(!error) localStorage.setItem(_AVISOS_ENDPOINT, j.endpoint);
+      }catch(e){}
+    }
     async function _avisosPintar(){
       const box = document.getElementById('avisos-caja'); if(!box) return;
       if(!sesionActual){ box.innerHTML = ''; return; }
@@ -307,7 +322,7 @@
         const j = sub.toJSON();
         const {error} = await sb.from('push_suscripciones').upsert({endpoint:j.endpoint, user_id:sesionActual.user.id, p256dh:j.keys.p256dh, auth:j.keys.auth}, {onConflict:'endpoint'});
         if(error) throw error;
-        try{ localStorage.setItem('cm:avisosOn','1'); }catch(e){}
+        try{ localStorage.setItem('cm:avisosOn','1'); localStorage.setItem(_AVISOS_ENDPOINT, j.endpoint); }catch(e){}
         await _modeloNotaObtener().catch(()=>null);
         await _avisosSubirPerfil(); // sin plataformas marcadas = avisos de cualquiera
       }catch(e){ _aviso('No se pudieron activar los avisos. Inténtalo de nuevo.', true); }
@@ -341,7 +356,7 @@
         const reg = await navigator.serviceWorker.getRegistration(), sub = reg ? await reg.pushManager.getSubscription() : null;
         if(sub){ await sb.from('push_suscripciones').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
       }catch(e){}
-      try{ localStorage.removeItem('cm:avisosOn'); }catch(e){}
+      try{ localStorage.removeItem('cm:avisosOn'); localStorage.removeItem(_AVISOS_ENDPOINT); }catch(e){}
       _avisosPintar();
     }
     // ══ POR QUÉ TE GUSTÓ (O NO): motivos al puntuar, en tu cuenta. Alimentan «Tu ADN de cine» ══

@@ -74,3 +74,4 @@ body.sin-perfil > *:not(#selector-perfil):not(#splash):not(script):not(style):no
   .ml-secundario:focus-visible,.ml-enlace:focus-visible,.ml-titulo:focus-visible,.ml-top:focus-visible,.mi-lista-mobile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   @media(min-width:768px){.mi-lista-mobile{display:none}}
   @media(max-width:480px){.inicio-header-row{flex-wrap:wrap}.inicio-mis-acciones{margin-left:auto;align-items:center}.ml-fila{gap:10px}.ml-fila img{width:52px;height:78px}}
+.gate-reintentar{display:block;margin:14px auto 0;max-width:220px}

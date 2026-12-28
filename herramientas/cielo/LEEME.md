@@ -9,6 +9,6 @@ app de las colecciones de TMDB de lo que ha visto cada uno.
 2. `python construir.py`: hasta 12 películas por director (las de más artículos, con al menos 20), solo las ya
    estrenadas y con dos directores como mucho; quita «(película de …)» del título y pone los nombres cortos
    (`CORTO`). Pixar sale de `pixar.json` + `ids_pixar.json`.
-3. Desde la raíz: `python herramientas/versionar_experiencias.py` y `node --test pruebas/experiencias.test.js`.
+3. Desde la raíz: `python herramientas/versionar.py` y `node --test pruebas/experiencias.test.js`.
 
 En la app, el título que se enseña es el español de TMDB; el de aquí solo se usa mientras llega.

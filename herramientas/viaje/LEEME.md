@@ -53,9 +53,9 @@ resta uno: -479 es el 480 a. C.
    `v2/tit2.json`.
 3. `python puntos.py ne_110m_land.geojson tierra.json 26000`.
 4. `python construir.py ../../datos/viaje.json` (desde la carpeta con esos archivos).
-5. Desde la raíz del repositorio: `python herramientas/viaje/versionar_viaje.py`, que pone la huella
-   nueva a `datos/viaje.json`, `js/viaje.js` y `css/viaje.css` (solo a esos; los móviles ven así la
-   versión nueva). Después, `node --test pruebas/viaje.test.js`.
+5. Desde la raíz del repositorio: `python herramientas/versionar.py`, que pone la huella
+   nueva a `datos/viaje.json`, `js/viaje.js` y `css/viaje.css` (solo cambia la de lo que ha cambiado; los
+   móviles ven así la versión nueva). Después, `node --test pruebas/viaje.test.js`.
 
 Los títulos se sacan de Wikidata y de Wikipedia en español; en la app, TMDB los sustituye por el
 título español y el póster en cuanto responde.

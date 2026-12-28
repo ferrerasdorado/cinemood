@@ -5,6 +5,28 @@
     const SUPABASE_URL = 'https://qdkoksbclukpdvhgrucg.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_mEC3C3ZxRmSk8EKSm0HTSw_73a4bOMt';
     let sesionActual = null;
+    // Si la memoria del navegador (localStorage, unos 5 MB) se llena, guardar falla, y entre lo que no se podría guardar
+    // está la sesión renovada de Supabase: se cerraría sola. Antes de rendirse, se borran las cachés que se pueden volver a
+    // pedir (pósters y títulos de las experiencias, repartos, imágenes de especiales…) y se reintenta.
+    (function(){
+      try{
+        const S = window.Storage && Storage.prototype, original = S && S.setItem; if(!original) return;
+        const CACHES = [k => k==='cm:xpInfo1' || k==='cm:msCache1' || k==='cm:cieSagas1' || k.startsWith('especialHeroImg_v1_') || k.startsWith('cm:rep:') || k.startsWith('generoCache_v2_'),
+                        k => k.startsWith('cm:li2:')];   // lo último: los datos de tus vistos (se vuelven a pedir, pero tarda)
+        const lleno = e => e && (e.name==='QuotaExceededError' || e.code===22 || e.code===1014);
+        S.setItem = function(k, v){
+          try{ return original.call(this, k, v); }
+          catch(e){
+            if(!lleno(e) || this!==window.localStorage) throw e;
+            for(const borrable of CACHES){
+              Object.keys(this).filter(x => x!==k && borrable(x)).forEach(x => this.removeItem(x));
+              try{ return original.call(this, k, v); }catch(e2){ if(!lleno(e2)) throw e2; }
+            }
+            throw e;
+          }
+        };
+      }catch(e){}
+    })();
     // Enlace de «¿Olvidaste tu contraseña?»: se mira antes de crear el cliente de Supabase, que limpia la dirección
     // y avisa de PASSWORD_RECOVERY antes de que la app esté escuchando
     window._cmRecuperacion = /type=recovery/.test(location.hash + location.search);
@@ -105,6 +127,21 @@
       if(e.status===0 || e.name==='AuthRetryableFetchError') return true;
       return /failed to fetch|load failed|networkerror|network request failed|fetch/i.test(String(e.message||e));
     }
+    // Una promesa que tarda demasiado cuenta como fallo de conexión (con red mala, Auth puede no contestar nunca)
+    function _cmConTiempo(promesa, ms){
+      let t; const limite = new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('Network request failed (tiempo agotado)'), { status: 0 })), ms); });
+      return Promise.race([promesa, limite]).finally(() => clearTimeout(t));
+    }
+    // La sesión que Supabase dejó guardada en este aparato. Sin red no se puede renovar el token y getSession()
+    // devuelve null, pero la sesión sigue en localStorage: con ella se abre lo guardado y se renueva al volver la red.
+    function _cmSesionGuardada(){
+      try{
+        const k = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k)); if(!k) return null;
+        let s = JSON.parse(localStorage.getItem(k) || 'null');
+        if(s && s.currentSession) s = s.currentSession;
+        return (s && s.access_token && s.user && s.user.id) ? s : null;
+      }catch(e){ return null; }
+    }
     const _cmVerificadaK = uid => `cm:u:${uid}:verificada`;
     let _cmTurnoSesion = 0;
     async function _cmAplicarSesion(session){
@@ -117,9 +154,9 @@
       }
       try{
         // Comprueba la identidad en Auth; no basta el objeto guardado en el navegador.
-        const { data, error } = await sb.auth.getUser(session.access_token);
+        const { data, error } = await _cmConTiempo(sb.auth.getUser(session.access_token), 8000);
         if(error && _cmEsRed(error)) throw error;   // sin conexión: no es que la cuenta no pueda entrar
-        const permitido = !error && data?.user && data.user.id === session.user?.id && await _cmPermitido(data.user.id);
+        const permitido = !error && data?.user && data.user.id === session.user?.id && await _cmConTiempo(_cmPermitido(data.user.id), 8000);
         if(turno !== _cmTurnoSesion) return;
         if(!permitido){
           sesionActual = null;
@@ -137,6 +174,7 @@
         _lsMigrarPorPerfil();
         _gateAplicar();
         actualizarUICuenta();
+        setTimeout(() => { if(typeof _avisosSincronizar==='function') _avisosSincronizar(); }, 5000);
       }catch(e){
         if(turno !== _cmTurnoSesion) return;
         // Sin conexión y con una cuenta que ya entró en este aparato: se sigue con lo guardado y se comprueba al volver la red
@@ -154,7 +192,9 @@
         sesionActual = null;
         perfiles = []; perfilActivo = null; perfilesListo = false; document.body.classList.remove('sin-perfil');
         _gateAplicar();
-        document.getElementById('gate-error').textContent = _cmEsRed(e) ? 'Sin conexión. Vuelve a intentarlo cuando tengas red.' : 'No se pudo verificar la sesión. Revisa tu conexión y vuelve a entrar.';
+        const gErr = document.getElementById('gate-error');
+        if(_cmEsRed(e)) gErr.innerHTML = 'Sin conexión. Vuelve a intentarlo cuando tengas red. <button type="button" class="gate-olvide" onclick="location.reload()">Reintentar</button>';
+        else gErr.textContent = 'No se pudo verificar la sesión. Revisa tu conexión y vuelve a entrar.';
       }
     }
     let peliculaActual = null;

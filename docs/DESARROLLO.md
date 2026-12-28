@@ -27,11 +27,21 @@ js/                   Lógica, un archivo por apartado (nucleo, dialogos, accesi
 sw.js                 Service worker: abre la app al instante y avisa cuando hay versión nueva
 supabase/             SQL de las tablas (ejecutar en el SQL Editor de Supabase)
 pruebas/e2e.js        Prueba automática de «Ver» y el reproductor en móvil y escritorio
-herramientas/         versionar.py: actualiza el ?v= de css/ y js/ en index.html
+herramientas/         versionar.py: pone la huella (?v=) a css/, js/ y datos en index.html, bingo.html y fiesta.html
 ```
 
-Después de cambiar cualquier archivo de `css/` o `js/`, ejecuta `python3 herramientas/versionar.py`
-antes de subirlo. Así los móviles descargan la versión nueva en lugar de usar la guardada.
+Después de cambiar cualquier archivo de `css/`, `js/`, `datos/`, `bingo/` o `fiesta/`, ejecuta
+`python herramientas/versionar.py` antes de subirlo. Así los móviles descargan la versión nueva en lugar de usar la
+guardada. Es el único script de versionar: la huella se calcula con los saltos de línea normalizados (LF), así que solo
+cambia la de los archivos que han cambiado, en Windows y en Linux (`.gitattributes` guarda todo con LF).
+Pone la huella a:
+
+- los `js/` y `css/` de `index.html`, `bingo.html` y `fiesta.html`;
+- los datos que los scripts piden con huella fija (`datos/viaje.json?v=…` en `js/viaje.js`, etc.);
+- `data-v` de `bingo.html` y `fiesta.html`, una huella de todos los `.json` de `bingo/` y `fiesta/`, que `js/bingo.js` y
+  `js/fiesta.js` añaden al pedirlos.
+
+Las pruebas de huellas (`node --test pruebas/`) fallan si se olvida.
 
 ## Ver y elegir fuente
 
@@ -191,8 +201,7 @@ así que el service worker la guarda y la cambia cuando cambian los datos).
   quitar con Deshacer; queda en `cm:viajeInicioQuitado`). La bienvenida sale la primera vez (`cm:viajeVisto`).
 - La pantalla oculta la barra de pestañas con `body:has(#p-viaje.activa)` y para la animación cuando no está
   a la vista.
-- Al cambiar `js/viaje.js`, `css/viaje.css` o los datos, poner la huella con `python herramientas/viaje/versionar_viaje.py`
-  (solo toca esos archivos; no usar `versionar.py`, que cambia la versión de todos).
+- Al cambiar `js/viaje.js`, `css/viaje.css` o los datos, poner la huella con `python herramientas/versionar.py`.
 - Cómo se generan y corrigen los datos: `herramientas/viaje/LEEME.md`. Ojo con los años a. C. de Wikidata
   (vienen con año 0).
 
@@ -228,9 +237,7 @@ Ocultan la barra de pestañas con `body:has(...)` y paran la animación cuando n
   faltan, con los pósters de lo que falta. Acceso desde Tú y Descubre.
 - **Entradas**: fila «Experiencias» en Descubre (Máquina del tiempo + las tres), tarjeta de Inicio del
   calendario, tarjeta «Verlo en un mapa» en la fila de sensaciones de Inicio y botón en Tú.
-- Al cambiar cualquiera de estos archivos o los datos: `python herramientas/versionar_experiencias.py`
-  (pone la huella solo a ellos y a `viaje.js`, `ficha.js` y `animo.js`, que también tocan; no usar
-  `versionar.py`). `pruebas/experiencias.test.js` vigila los datos y las huellas.
+- Al cambiar cualquiera de estos archivos o los datos: `python herramientas/versionar.py`. `pruebas/experiencias.test.js` vigila los datos y las huellas.
 
 ## Experiencias: Cine a tu alrededor y La cartelera del día que naciste
 
@@ -253,7 +260,7 @@ Mismo sistema que las anteriores (`css/experiencias.css` con `rd-*` y `ct-*`, `w
   pantalla se abre en ella; también recuerda la última (`cm:carteleraFecha`). «Compartir» usa el menú del móvil
   o copia el texto.
 - **Entradas**: dos tarjetas más en la fila «Experiencias» de Descubre y el aviso de la ficha.
-- Versionar con `python herramientas/versionar_experiencias.py`; `pruebas/rodajes.test.js` vigila los datos y las huellas.
+- Versionar con `python herramientas/versionar.py`; `pruebas/rodajes.test.js` vigila los datos y las huellas.
 
 ## Inicio, Descubre y Tú agrupados
 
@@ -274,7 +281,7 @@ Con tantas funciones nuevas, cada pantalla se ordenó por grupos sin quitar nada
 - **Tú**: Mis series, Próximos capítulos y Mis colecciones arriba; «Para escuchar y leer» (RadioMood, PodcastMood y LibroMood, sin tocar); «Tu cine en datos»;
   y «Más», con cuatro desplegables (`<details>`): Mejorar mis recomendaciones, En la tele, Vídeos y descargas, y Ajustes y cuenta. Son desplegables y no
   pantallas nuevas para que cada botón conserve su id y su sitio dentro de `#p-cuenta`.
-- Huellas: `python herramientas/versionar_agrupado.py` (no `versionar.py`, que sube también radio, podcast y libros). Lo vigila `pruebas/agrupado.test.js`.
+- Huellas: `python herramientas/versionar.py`. Lo vigila `pruebas/agrupado.test.js`.
 
 ## Limpieza tras la auditoría (diciembre de 2026)
 
@@ -288,7 +295,7 @@ Revisión completa con una sesión real (sin escribir nada en la cuenta). Lo que
   Ahora las imágenes que aún no tienen foto nacen sin `src`, se vacían con `removeAttribute('src')`, y en el reparto de la ficha una persona
   sin foto en TMDB lleva una silueta (`.foto-vacia`).
 - Fuera también una búsqueda rápida que ya no se usaba (`buscarPorTituloRapido`) y la función `cinemood-top10`, que nunca se desplegó.
-- Huellas: `python herramientas/versionar_limpieza.py`. Lo vigila `pruebas/limpieza.test.js`.
+- Huellas: `python herramientas/versionar.py`. Lo vigila `pruebas/limpieza.test.js`.
 - En local, «Qué suena ahora» de RadioMood da 404: la página pide `/audio-info` al servidor local, que no lo tiene. En cinemood.es funciona.
 
 ## App para Android TV (`android-tv/`)

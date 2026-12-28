@@ -1096,6 +1096,13 @@
       const act = _acentoActual();
       el.innerHTML = ACENTOS.map(([k,n,c])=>`<button type="button" class="ap-color${k===act?' activo':''}" style="--c:${c}" onclick="ponerAcento('${k}')" aria-label="${n}" title="${n}"><span></span></button>`).join('');
       const o = document.getElementById('ap-oled'); if(o) o.checked = document.documentElement.dataset.oled==='1';
+      const v = document.getElementById('ap-video-ficha'); if(v) v.checked = _videoFichaOn();
+    }
+    // Tráiler de fondo en la ficha: se puede apagar (en el iPhone no hay «ahorro de datos» que lo frene solo)
+    function _videoFichaOn(){ try{ return localStorage.getItem('cm:videoFicha')!=='0'; }catch(e){ return true; } }
+    function ponerVideoFicha(on){
+      try{ localStorage.setItem('cm:videoFicha', on ? '1' : '0'); }catch(e){}
+      if(!on && typeof _fichaHeroParar==='function') _fichaHeroParar();
     }
     function alternarTema(){
       const oscuro = !_temaOscuro();

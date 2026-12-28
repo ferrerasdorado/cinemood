@@ -40,7 +40,7 @@
         return;
       }
       const ok = await _dialogo({ titulo: 'Vincular tu TV',
-        texto: `Vas a entrar en la tele con tu cuenta (${sesionActual.user.email}). Código ${code}.`,
+        texto: `Vas a entrar en la tele con tu cuenta (${sesionActual.user.email}). Código ${code}. Hazlo solo si tienes la tele delante y en ella se ve este mismo código. Si te han mandado el enlace por mensaje, no la vincules: quien lo envió entraría con tu cuenta.`,
         botones: [{ texto: 'Ahora no', valor: false, cancelar: true }, { texto: 'Vincular esta TV', valor: true, principal: true }] });
       if(!ok) return;
       try{ await _tvVincular(code); _aviso('TV vinculada. En unos segundos entrará sola.'); }

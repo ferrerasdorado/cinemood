@@ -1,0 +1,8 @@
+# Todo el texto con saltos de línea LF, también en Windows: así las huellas (?v=) salen iguales en cualquier máquina
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.apk binary

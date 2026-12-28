@@ -408,10 +408,10 @@
     async function abrirDetalleDesdeContinuar(i){
       const it = window.continuarViendoActual[i];
       try{
-        const d = await (await fetch(`${TMDB_PROXY}?path=/tv/${it.tmdb_id}&language=es-ES`)).json();
+        const d = await _tmdbJson(`/tv/${it.tmdb_id}&language=es-ES`);
         const obj = {...d, title: d.name||d.title, release_date: d.first_air_date, _tipo:'tv'};
         await abrirDetalle(obj);
-      }catch(e){}
+      }catch(e){ _aviso('No se pudo abrir la serie. Revisa tu conexión.', true); }
     }
 
     // ── COMPARADOR ("¿Cuál veo?") ─────────────────────────────────────────

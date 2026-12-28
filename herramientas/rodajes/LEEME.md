@@ -15,4 +15,4 @@ y `costa`, los contornos de tierra.
 6. `python costas.py ne_110m_land.geojson` → `costa.json` (Natural Earth 110m, dominio público; solo si cambia).
 7. `python construir.py` → `datos/rodajes.json`. Aplica `tipos.py`: las regiones, cordilleras o islas pasan a zona,
    y los tipos sin sentido («asociación caritativa») se deducen del nombre.
-8. Desde la raíz: `python herramientas/versionar_experiencias.py` y `node --test pruebas/rodajes.test.js`.
+8. Desde la raíz: `python herramientas/versionar.py` y `node --test pruebas/rodajes.test.js`.

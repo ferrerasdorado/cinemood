@@ -513,8 +513,8 @@
       if(window._mapaGenerosCache) return window._mapaGenerosCache;
       try{
         const [gm,gt] = await Promise.all([
-          fetch(`${TMDB_PROXY}?path=/genre/movie/list&language=es-ES`).then(r=>r.json()),
-          fetch(`${TMDB_PROXY}?path=/genre/tv/list&language=es-ES`).then(r=>r.json())
+          _tmdbJson(`/genre/movie/list&language=es-ES`),
+          _tmdbJson(`/genre/tv/list&language=es-ES`)
         ]);
         const mapa = {};
         [...(gm.genres||[]),...(gt.genres||[])].forEach(g=>mapa[g.id]=g.name);
@@ -539,8 +539,8 @@
       }catch(e){}
       try{
         const [d, cr] = await Promise.all([
-          fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=es-ES`).then(r=>r.json()),
-          fetch(`${TMDB_PROXY}?path=/${tipo}/${id}/credits&language=es-ES`).then(r=>r.json()).catch(()=>null)
+          _tmdbJson(`/${tipo}/${id}&language=es-ES`),
+          _tmdbJson(`/${tipo}/${id}/credits&language=es-ES`).catch(()=>null)
         ]);
         let persona = null;
         if(tipo==='movie'){

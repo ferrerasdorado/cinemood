@@ -276,3 +276,17 @@ html.es-movil{ font-size:16px; }
 .con-media .m-pulsador{ width:min(46vw, 210px); font-size:1.8rem; }
 .con-media .m-centro{ gap:10px; }
 .con-media .ava.enorme{ width:4.5rem; height:4.5rem; font-size:2rem; }
+
+/* salir, aviso de conexión, atribución de TMDB y aviso del pulsador (clases propias de FiestaMood) */
+.f-salir{ width:32px; height:32px; border-radius:50%; border:1px solid var(--line); color:var(--mute); font-size:.9rem; flex:none; }
+.f-salir.seguro{ width:auto; padding:0 12px; border-radius:999px; border-color:var(--rojo); color:var(--ink); font-weight:800; font-size:.85rem; }
+.f-sinred{ position:fixed; z-index:50; left:50%; top:calc(max(14px, env(safe-area-inset-top)) + 46px); transform:translateX(-50%); display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100vw - 24px); padding:8px 8px 8px 16px; border-radius:999px; background:var(--s2); border:1px solid var(--mal); box-shadow:0 10px 30px rgba(0,0,0,.5); font-weight:800; }
+.f-sinred button{ flex:none; padding:8px 14px; border-radius:999px; background:var(--ink); color:var(--bg); font-weight:800; }
+.f-sinred button:disabled{ opacity:.6; }
+html.es-tele .f-sinred{ top:1.5rem; gap:1rem; padding:.6rem .6rem .6rem 1.4rem; font-size:1.2rem; }
+html.es-tele .f-sinred button{ padding:.6rem 1.2rem; }
+html.es-tele .f-sinred button:focus-visible{ outline:.18rem solid var(--ink); outline-offset:.18rem; }
+html.sin-red .h-entrar .qr, html.sin-red .h-codigo{ opacity:.3; }
+.f-tmdb{ color:var(--mute); opacity:.7; font-size:.75rem; font-weight:700; text-align:center; }
+.h-entrar .f-tmdb{ margin-top:auto; font-size:.8rem; }
+.m-aviso-pul{ color:var(--mute); font-weight:800; font-size:1rem; text-align:center; }

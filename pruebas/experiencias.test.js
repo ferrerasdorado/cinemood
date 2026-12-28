@@ -10,7 +10,7 @@ const raiz = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(raiz, f));
 const FC = JSON.parse(leer('datos/ficcion.json'));
 const CI = JSON.parse(leer('datos/cielo.json'));
-const huella = f => crypto.createHash('sha1').update(leer(f)).digest('hex').slice(0, 8);
+const huella = f => crypto.createHash('sha1').update(leer(f).toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex').slice(0, 8);
 const DIAS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 test('calendario: cada título tiene id, título, año de estreno y fechas válidas', () => {
@@ -76,9 +76,9 @@ test('cielo: directores clave con sus películas', () => {
 });
 
 test('las huellas de los datos coinciden con lo que piden los scripts', () => {
-  assert.ok(leer('js/ficcion.js').toString().includes(`datos/ficcion.json?v=${huella('datos/ficcion.json')}`), 'ficcion.json sin versionar: python herramientas/versionar_experiencias.py');
-  assert.ok(leer('js/cielo.js').toString().includes(`datos/cielo.json?v=${huella('datos/cielo.json')}`), 'cielo.json sin versionar: python herramientas/versionar_experiencias.py');
+  assert.ok(leer('js/ficcion.js').toString().includes(`datos/ficcion.json?v=${huella('datos/ficcion.json')}`), 'ficcion.json sin versionar: python herramientas/versionar.py');
+  assert.ok(leer('js/cielo.js').toString().includes(`datos/cielo.json?v=${huella('datos/cielo.json')}`), 'cielo.json sin versionar: python herramientas/versionar.py');
   const html = leer('index.html').toString();
   for(const f of ['css/experiencias.css', 'js/experiencias.js', 'js/ficcion.js', 'js/sensaciones.js', 'js/cielo.js'])
-    assert.ok(html.includes(`${f}?v=${huella(f)}`), `${f} sin versionar en index.html: python herramientas/versionar_experiencias.py`);
+    assert.ok(html.includes(`${f}?v=${huella(f)}`), `${f} sin versionar en index.html: python herramientas/versionar.py`);
 });

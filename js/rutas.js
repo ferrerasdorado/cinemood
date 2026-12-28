@@ -396,9 +396,19 @@
 
     // ── CUENTA / AUTENTICACIÓN ──────────────────────────────────────────
     async function initAuth(){
-      const espera = setTimeout(()=>{ if(!window._gateListo) document.getElementById('gate-cargando').textContent = 'No se pudo comprobar la sesión. Revisa tu conexión y recarga la página.'; }, 8000);
-      let data; try{ ({data} = await sb.auth.getSession()); }catch(e){ data = {session:null}; }
-      await _cmAplicarSesion(data?.session);
+      const espera = setTimeout(()=>{
+        if(window._gateListo) return;
+        // La app instalada no tiene botón de recargar: se ofrece aquí
+        const el = document.getElementById('gate-cargando');
+        el.innerHTML = 'No se pudo comprobar la sesión. Revisa tu conexión.<br><button type="button" class="cta-btn gate-reintentar" onclick="location.reload()">Reintentar</button>';
+      }, 10000);
+      let data, errSesion;
+      try{ ({data, error: errSesion} = await _cmConTiempo(sb.auth.getSession(), 9000)); }catch(e){ data = {session:null}; errSesion = e; }
+      let sesion = data?.session;
+      // Sin red y con el token caducado, getSession() no puede renovarlo y devuelve null aunque la sesión siga guardada:
+      // se entra con la guardada (solo si esta cuenta ya entró en este aparato, lo mira _cmAplicarSesion) y se renueva al volver la red
+      if(!sesion && _cmEsRed(errSesion)) sesion = _cmSesionGuardada();
+      await _cmAplicarSesion(sesion);
       clearTimeout(espera); window._gateListo = true;
       if(window._splashFuera) window._splashFuera();
       if(window._cmRecuperacion && sesionActual){ window._cmRecuperacion = false; irA('p-nueva-password'); }
@@ -543,7 +553,7 @@
       try{ await Promise.race([sb.auth.signOut({scope:'local'}), new Promise(r=>setTimeout(r, 3000))]); }catch(e){}
       // Lo de esta cuenta guardado en el dispositivo (addons con claves de debrid, clave de AllDebrid, vídeos, notas…)
       // no puede quedarse para la siguiente persona que entre: se borra todo lo de CineMood salvo preferencias del aparato
-      const deAparato = /^cm:(tema|tv|oled|acento|vista|filtrosFte)/;   // las búsquedas ya no: son de cada perfil
+      const deAparato = /^cm:(tema|tv|oled|acento|vista|filtrosFte|videoFicha)/;   // las búsquedas ya no: son de cada perfil
       try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k) || (k.startsWith('cm:') && !deAparato.test(k)) || /^perfilGusto_|^cm-logro|^li:/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
       location.replace(location.pathname);
     }

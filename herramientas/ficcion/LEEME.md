@@ -13,4 +13,4 @@ Para añadir títulos:
 2. Si son nuevos, buscar su id de TMDB: `python ids.py` (consulta Wikidata por título y año de estreno, ±1, y
    se queda con el de más artículos; guarda en `ids.json` / `ids2.json`). Las series van en `ids_tv.py`.
 3. `python construir.py` (comprueba que no hay repetidos y añade `vr`, las épocas de la Máquina del tiempo).
-4. Desde la raíz: `python herramientas/versionar_experiencias.py` y `node --test pruebas/experiencias.test.js`.
+4. Desde la raíz: `python herramientas/versionar.py` y `node --test pruebas/experiencias.test.js`.

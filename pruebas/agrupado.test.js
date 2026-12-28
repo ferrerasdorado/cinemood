@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 
 const raiz = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(raiz, f));
-const huella = f => crypto.createHash('sha1').update(leer(f)).digest('hex').slice(0, 8);
+const huella = f => crypto.createHash('sha1').update(leer(f).toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex').slice(0, 8);
 const html = leer('index.html').toString();
 const trozo = (desde, hasta) => { const i = html.indexOf(desde); assert.ok(i >= 0, `no está ${desde}`); const j = html.indexOf(hasta, i); assert.ok(j > i, `no está ${hasta}`); return html.slice(i, j); };
 const pos = s => { const i = html.indexOf(s); assert.ok(i >= 0, `no está ${s}`); return i; };

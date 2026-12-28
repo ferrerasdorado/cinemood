@@ -853,8 +853,7 @@
       // Si mientras tanto se abre otra ficha, estos datos ya no se pintan (evita mezclar títulos)
       const p=peliculaActual;
       try{
-        const res=await fetch(`${TMDB_PROXY}?path=/${tipo}/${id}&language=es-ES`);
-        const d=await res.json();
+        const d=await _tmdbJson(`/${tipo}/${id}&language=es-ES`);
         if(peliculaActual!==p)return;
         // si se entró sin póster (enlace directo, algunas listas), el color sale ahora
         if(!window.acentoDetalleActual && d.poster_path) _extraerColorPoster(`https://image.tmdb.org/t/p/w92${d.poster_path}`).then(rgb=>{ if(peliculaActual===p && !window.acentoDetalleActual) _aplicarAcentoDetalle(rgb); });
@@ -970,7 +969,7 @@
     async function cargarTemporadas(id){
       const p=peliculaActual;
       try{
-        const d=await(await fetch(`${TMDB_PROXY}?path=/tv/${id}&language=es-ES`)).json();
+        const d=await _tmdbJson(`/tv/${id}&language=es-ES`);
         if(peliculaActual!==p)return;
         const seasons=(d.seasons||[]).filter(s=>s.season_number>0); // excluir "Especiales" (season 0)
         window.temporadasSeriesActual = seasons;
@@ -1115,7 +1114,7 @@
         cont.innerHTML = '<span style="color:var(--k-767973);font-size:12px">Cargando episodios...</span>';
         const fichaInicial = peliculaActual, tvId = window.tvIdActual, cache = window.episodiosCache;
         try{
-          const d = await (await fetch(`${TMDB_PROXY}?path=/tv/${tvId}/season/${seasonNumber}&language=es-ES`)).json();
+          const d = await _tmdbJson(`/tv/${tvId}/season/${seasonNumber}&language=es-ES`);
           const eps = d.episodes||[];
           const generico = ep => !ep.name || /^Episodio \d+$/i.test(ep.name.trim());
           if(eps.some(ep=>!ep.overview || generico(ep))){
@@ -1910,7 +1909,7 @@
     async function _fichaHeroVideo(p){
       _fichaHeroParar();
       if(!p || !/^https?:$/.test(location.protocol)) return;
-      if(document.documentElement.classList.contains('modo-tv') || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if(document.documentElement.classList.contains('modo-tv') || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches || !_videoFichaOn()) return;
       let t = null; try{ t = await _elegirTrailer(p._tipo, p.id); }catch(e){}
       if(!t || peliculaActual!==p) return;
       window._fhvT = setTimeout(()=>{

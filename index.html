@@ -13,9 +13,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="CineMood">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- Pantalla de arranque del iPhone instalado: el mismo fondo y logo que #splash, para que no salga un destello blanco -->
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="arranque/arranque-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-  <meta name="theme-color" content="#f5f3ef">
+  <meta name="theme-color" content="#09090B">
   <script>(function(){try{var tv=/CineMoodTV/.test(navigator.userAgent)||/[?&]tv=1/.test(location.search);if(tv){document.documentElement.classList.add('modo-tv');try{localStorage.setItem('cm:tv','1')}catch(e){}var sw=screen.width||960,vp=document.querySelector('meta[name=viewport]');if(vp&&sw<1280){var e=(sw/1280).toFixed(3);vp.content='width=1280, initial-scale='+e+', minimum-scale='+e+', maximum-scale='+e+', user-scalable=no'}}else if(localStorage.getItem('cm:tv')==='1'&&/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent)){document.documentElement.classList.add('modo-tv')}}catch(e){}})();</script>
   <script>(function(){var t='oscuro';try{localStorage.setItem('cm:tema','oscuro')}catch(e){}document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#09090B');try{var a=JSON.parse(localStorage.getItem('cm:acento')||'null'),r=document.documentElement;if(a&&a.c){r.style.setProperty('--acento',a.c);r.style.setProperty('--acento-rgb',a.rgb);r.style.setProperty('--acento-osc',a.o);r.style.setProperty('--acento-claro',a.l);r.dataset.acento=a.k;}if(localStorage.getItem('cm:oled')==='1'){r.dataset.oled='1';if(m&&t==='oscuro')m.setAttribute('content','#000000');}}catch(e){}})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,18 +33,19 @@
   <!-- los dos sitios a los que la app pide más cosas nada más abrir: así la conexión ya está hecha -->
   <link rel="preconnect" href="https://qdkoksbclukpdvhgrucg.supabase.co" crossorigin>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=f5daae89">
-  <link rel="stylesheet" href="css/editorial.css?v=3ef48f11">
+  <!-- Tipos de letra: no frenan la apertura (sin cobertura, la app abría en blanco esperándolos); el service worker los guarda -->
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="css/app.css?v=34560ef2">
+  <link rel="stylesheet" href="css/editorial.css?v=0d77db09">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9ff2bbf8">
-  <link rel="stylesheet" href="css/acceso.css?v=60315e9c">
+  <link rel="stylesheet" href="css/acceso.css?v=b0347f26">
   <link rel="stylesheet" href="css/componentes.css?v=ff9c55f4">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele.css?v=afa1765d">
   <link rel="stylesheet" data-tv media="print" onload="this.media='all'" href="css/modo-tele-vivo.css?v=a0ee7d7e">
-  <link rel="stylesheet" href="css/noir.css?v=54b310c7">
+  <link rel="stylesheet" href="css/noir.css?v=27a109d2">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
-  <link rel="stylesheet" href="css/inicio-plus.css?v=090d2971">
+  <link rel="stylesheet" href="css/inicio-plus.css?v=4c1cef33">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
   <link rel="stylesheet" href="css/ficha-plus.css?v=a2a93912">
   <link rel="stylesheet" href="css/colecciones-inteligentes.css?v=a5ab8797">
@@ -43,7 +53,7 @@
   <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=aeb0b5de">
-  <link rel="stylesheet" href="css/viaje.css?v=9d3264c5">
+  <link rel="stylesheet" href="css/viaje.css?v=9306b859">
   <link rel="stylesheet" href="css/experiencias.css?v=bd798f08">
   <link rel="stylesheet" href="css/agrupado.css?v=44fd3e25">
   <!-- Los estilos del modo TV no frenan el primer pintado; en la tele (o con ?tv=1) se aplican desde el principio -->
@@ -751,8 +761,6 @@
         <div class="d-accion-btn" id="btn-resumen" hidden onclick="abrirResumenSerie()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><span>Resumen</span></div>
         <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></span><span>Compartir</span></div>
         <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">La dejé</button>
-        <div class="d-accion-btn" id="btn-compartir" onclick="compartirFicha()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></span><span>Compartir</span></div>
-        <button type="button" class="btn-abandonada" id="btn-abandonada" style="display:none" onclick="alternarAbandonada()">La dejé</button>
         <button type="button" class="btn-abandonada btn-ocultar" id="btn-ocultar" style="display:none" onclick="alternarOcultaFicha()">No me interesa</button>
         <button type="button" class="d-hoja-fila" id="btn-tmdb" onclick="abrirTMDB()"><span><svg class="d-acc-ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></span><span>Ver en TMDB</span></button>
       </div>
@@ -910,6 +918,7 @@
               <div class="ap-k">Color de la app</div>
               <div class="ap-colores" id="ap-colores"></div>
               <label class="ml-preferencia"><input id="ap-oled" type="checkbox" onchange="ponerOled(this.checked)"> Negro puro en modo oscuro (pantallas OLED, gasta menos batería)</label>
+              <label class="ml-preferencia"><input id="ap-video-ficha" type="checkbox" checked onchange="ponerVideoFicha(this.checked)"> Tráiler de fondo en la ficha (sin sonido; con datos móviles gasta bastante)</label>
               <hr class="section-divider">
               <div class="section-label">Descartados</div>
               <button class="ml-secundario" type="button" onclick="abrirOcultas()">Lo que marcaste como «No me interesa»</button>
@@ -1720,36 +1729,36 @@
   </div>
   <!-- Versión fija: una actualización de la librería no puede cambiar la app sin que lo sepamos -->
   <script src="js/supabase-2.119.0.js?v=4bc1644c"></script>
-  <script src="js/nucleo.js?v=fb8e3c23"></script>
+  <script src="js/nucleo.js?v=1e4263bf"></script>
   <script src="js/perfiles.js?v=1c01ea1e"></script>
   <script src="js/dialogos.js?v=585f2700"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
-  <script src="js/navegacion.js?v=3ccf9b7a"></script>
-  <script src="js/animo.js?v=78dfc022"></script>
-  <script src="js/descubre.js?v=667e85a1"></script>
-  <script src="js/ficha.js?v=aeb7d7d0"></script>
-  <script src="js/similares.js?v=7f29d16e"></script>
+  <script src="js/navegacion.js?v=0468a94f"></script>
+  <script src="js/animo.js?v=14390464"></script>
+  <script src="js/descubre.js?v=fcaab1cc"></script>
+  <script src="js/ficha.js?v=b9c339c3"></script>
+  <script src="js/similares.js?v=8ce3efae"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
-  <script src="js/especiales.js?v=31b1adc4"></script>
-  <script src="js/colecciones.js?v=5650ca66"></script>
-  <script src="js/rutas.js?v=784cb90b"></script>
-  <script src="js/mi-actividad.js?v=7377a0a9"></script>
+  <script src="js/especiales.js?v=7e5aac9e"></script>
+  <script src="js/colecciones.js?v=449ad300"></script>
+  <script src="js/rutas.js?v=c4e5783c"></script>
+  <script src="js/mi-actividad.js?v=688a5a2b"></script>
   <script src="js/proximos.js?v=df25887c"></script>
   <script src="js/primeros-pasos.js?v=be2e5deb"></script>
   <script src="js/importar.js?v=77837fe3"></script>
-  <script src="js/juegos.js?v=1fb45a9d"></script>
-  <script src="js/estadisticas.js?v=308e5104"></script>
-  <script src="js/extras-ficha.js?v=6251a421"></script>
-  <script src="js/herramientas.js?v=21cdd730"></script>
-  <script src="js/cuenta.js?v=8f1179e2"></script>
-  <script src="js/premios.js?v=d69455b8"></script>
+  <script src="js/juegos.js?v=d632e2fe"></script>
+  <script src="js/estadisticas.js?v=9313f50a"></script>
+  <script src="js/extras-ficha.js?v=de122c91"></script>
+  <script src="js/herramientas.js?v=249cc2a1"></script>
+  <script src="js/cuenta.js?v=972598f6"></script>
+  <script src="js/premios.js?v=b91edd36"></script>
   <script src="js/esta-noche.js?v=0d29fb10"></script>
-  <script src="js/prediccion.js?v=a2c348e0"></script>
+  <script src="js/prediccion.js?v=320dbfe7"></script>
   <script src="js/addons.js?v=cb813685"></script>
   <script src="js/fuentes.js?v=cf8931b8"></script>
   <script src="js/reproductor.js?v=58327b31"></script>
   <script src="js/enviar.js?v=62c49b6a"></script>
-  <script src="js/progreso.js?v=f887d1fc"></script>
+  <script src="js/progreso.js?v=f5eea111"></script>
   <script src="js/tele.js?v=37adb8c1"></script>
   <script src="js/modo-tele.js?v=25eb6040"></script>
   <script src="js/modo-tele-vivo.js?v=1b7b10c8"></script>
@@ -1759,17 +1768,17 @@
   <script src="js/debrid.js?v=d5c43e76"></script>
   <script src="js/listas-tv.js?v=b441f51b"></script>
   <script src="js/directo.js?v=8f996326"></script>
-  <script src="js/vincular-tv.js?v=ad571c3b"></script>
+  <script src="js/vincular-tv.js?v=f7c53924"></script>
   <script src="js/nas.js?v=6b498364"></script>
-  <script src="js/mi-lista.js?v=652ea5ff"></script>
+  <script src="js/mi-lista.js?v=e0e43df8"></script>
   <script src="js/ficha-plus.js?v=eea17a58"></script>
   <script src="js/ci-motor.js?v=302fffaa"></script>
   <script src="js/ci-sync.js?v=2a21092d"></script>
   <script src="js/colecciones-inteligentes.js?v=f7bc10fe"></script>
-  <script src="js/app.js?v=0b8bcb82"></script>
+  <script src="js/app.js?v=f2d6cb65"></script>
   <script src="js/extensiones.js?v=8872c5fc"></script>
   <script src="js/temporadas.js?v=0057751f"></script>
-  <script src="js/mi-lista-arranque.js?v=375fe791"></script>
+  <script src="js/mi-lista-arranque.js?v=56008e7a"></script>
   <script src="js/audio-cine.js?v=53f126fc"></script>
   <script src="js/audio-fusion.js?v=726c070f"></script>
   <script src="js/audio-musica.js?v=a39661be"></script>
@@ -1782,15 +1791,15 @@
   <script src="js/libromood.js?v=d4377156"></script>
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
-  <script src="js/modo-tv.js?v=8778a324"></script>
-  <script src="js/viaje.js?v=836d68df"></script>
+  <script src="js/modo-tv.js?v=ba41a8c7"></script>
+  <script src="js/viaje.js?v=bb49c51f"></script>
   <script src="js/experiencias.js?v=2a537741"></script>
-  <script src="js/ficcion.js?v=08a56bd1"></script>
+  <script src="js/ficcion.js?v=882e18f3"></script>
   <script src="js/sensaciones.js?v=3a6bfb75"></script>
-  <script src="js/cielo.js?v=d4cfabed"></script>
+  <script src="js/cielo.js?v=1b1cb312"></script>
   <script src="js/rodajes.js?v=80a7d46b"></script>
-  <script src="js/cartelera.js?v=c3a8cfd1"></script>
+  <script src="js/cartelera.js?v=9a1cb5ce"></script>
   <script src="js/agrupado.js?v=2203d221"></script>
-  <script src="js/service-worker.js?v=a26e1325"></script>
+  <script src="js/service-worker.js?v=f5ec3f4d"></script>
 </body>
 </html>

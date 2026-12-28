@@ -5,4 +5,4 @@ anterior a la gala (la gala de 2000 premió «American Beauty», guardada en 199
 y la taquilla se piden a TMDB en la propia app.
 
 `python oscar.py` rehace el archivo desde Wikidata (P166 = Q102427 con la fecha de la gala, P585). Después, desde la
-raíz: `python herramientas/versionar_experiencias.py` y `node --test pruebas/rodajes.test.js`.
+raíz: `python herramientas/versionar.py` y `node --test pruebas/rodajes.test.js`.

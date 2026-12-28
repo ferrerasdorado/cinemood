@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 
 const raiz = path.join(__dirname, '..');
 const leer = f => fs.readFileSync(path.join(raiz, f));
-const huella = f => crypto.createHash('sha1').update(leer(f)).digest('hex').slice(0, 8);
+const huella = f => crypto.createHash('sha1').update(leer(f).toString('latin1').replace(/\r\n/g, '\n'), 'latin1').digest('hex').slice(0, 8);
 const RD = JSON.parse(leer('datos/rodajes.json'));
 const CT = JSON.parse(leer('datos/cartelera.json'));
 const anio = new Date().getFullYear();
@@ -86,8 +86,8 @@ test('cartelera: Óscar a mejor película por año, sin huecos', () => {
 });
 
 test('las huellas de los datos coinciden con lo que piden los scripts', () => {
-  assert.ok(leer('js/rodajes.js').toString().includes(`datos/rodajes.json?v=${huella('datos/rodajes.json')}`), 'rodajes.json sin versionar: python herramientas/versionar_experiencias.py');
-  assert.ok(leer('js/cartelera.js').toString().includes(`datos/cartelera.json?v=${huella('datos/cartelera.json')}`), 'cartelera.json sin versionar: python herramientas/versionar_experiencias.py');
+  assert.ok(leer('js/rodajes.js').toString().includes(`datos/rodajes.json?v=${huella('datos/rodajes.json')}`), 'rodajes.json sin versionar: python herramientas/versionar.py');
+  assert.ok(leer('js/cartelera.js').toString().includes(`datos/cartelera.json?v=${huella('datos/cartelera.json')}`), 'cartelera.json sin versionar: python herramientas/versionar.py');
   const html = leer('index.html').toString();
   for(const f of ['js/rodajes.js', 'js/cartelera.js', 'css/experiencias.css', 'js/ficha.js'])
     assert.ok(html.includes(`${f}?v=${huella(f)}`), `${f} sin versionar en index.html`);

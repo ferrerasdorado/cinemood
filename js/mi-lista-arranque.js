@@ -2,14 +2,17 @@
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
     // Gesto de deslizar sobre las filas de «Pendientes»
+    // Se escucha en la propia lista, no en toda la página: un touchmove que puede cancelar el desplazamiento, puesto en
+    // document, hace que cada desplazamiento de cualquier pantalla espere al JavaScript (tirones al pintar Inicio)
     (function(){
+      const lista = document.getElementById('biblioteca-lista'); if(!lista) return;
       let fila=null, card=null, x0=0, y0=0, dx=0, decidido=false;
-      document.addEventListener('touchstart', e=>{
+      lista.addEventListener('touchstart', e=>{
         const f = e.target.closest && e.target.closest('#biblioteca-lista .ml-swipe'); if(!f || e.touches.length!==1) return;
         if(e.touches[0].clientX < 24) return;   // desde el borde es el gesto de «atrás», no el de la fila
         fila = f; card = f.querySelector('.ml-fila'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; decidido = false;
       }, {passive:true});
-      document.addEventListener('touchmove', e=>{
+      lista.addEventListener('touchmove', e=>{
         if(!fila) return;
         const mx = e.touches[0].clientX-x0, my = e.touches[0].clientY-y0;
         if(!decidido){ if(Math.abs(mx)<10 && Math.abs(my)<10) return; if(Math.abs(my)>Math.abs(mx)){ fila = null; return; } decidido = true; card.style.transition = 'none'; }

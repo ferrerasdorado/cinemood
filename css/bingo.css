@@ -299,3 +299,32 @@
 .m-top .nom{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .b-fin-acc{ display:flex; gap:10px; }
 .b-fin-acc > *{ flex:1; }
+
+/* atribución de TMDB */
+.b-tmdb{ text-align:center; color:var(--mute); font:600 .72rem/1.3 var(--ui); opacity:.7; margin-top:4px; }
+.tele .b-tmdb{ font-size:.85rem; margin-top:.6rem; }
+
+/* sin conexión con la sala */
+.b-sinred .m-sub{ max-width:22rem; }
+.b-sinred .m-entrar{ margin-top:6px; padding:14px 28px; border-radius:999px; font-weight:800; }
+.tele .b-sinred{ height:100%; padding:2rem; gap:1.2rem; }
+.tele .b-sinred .m-tit{ font-size:3rem; }
+.tele .b-sinred .m-sub{ font-size:1.4rem; max-width:40rem; }
+
+/* el navegador ha bloqueado el sonido: un toque lo activa */
+.b-sonido{ position:fixed; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; display:inline-flex; align-items:center; gap:8px; padding:13px 20px; border-radius:999px; background:#F5B83D; color:#0A0A0C; font:800 1rem/1 var(--ui); box-shadow:0 8px 28px rgba(0,0,0,.55); white-space:nowrap; animation:entra .3s ease-out; }
+.b-sonido .ico{ width:20px; height:20px; }
+
+/* confirmación dentro de la página */
+.b-dialogo{ position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:20px; background:rgba(0,0,0,.6); animation:velo .2s; }
+.b-dialogo-c{ width:min(100%, 360px); padding:20px; border-radius:20px; background:var(--s1); border:1px solid var(--line); display:flex; flex-direction:column; gap:18px; text-align:center; animation:entra .25s ease-out; }
+.b-dialogo-t{ font:900 1.35rem/1.2 var(--tit); letter-spacing:-.01em; }
+.b-dialogo-b{ display:flex; gap:10px; }
+.b-dialogo-b > *{ flex:1; margin:0; padding:13px 10px; border-radius:999px; font-weight:800; }
+.b-dialogo.tele .b-dialogo-c{ width:min(90vw, 34rem); padding:2rem; gap:1.6rem; border-radius:1.4rem; }
+.b-dialogo.tele .b-dialogo-t{ font-size:2rem; }
+.b-dialogo.tele .b-dialogo-b > *{ padding:1rem 1.4rem; font-size:1.3rem; }
+.b-dialogo.tele button:focus{ outline:.2rem solid #F5B83D; outline-offset:.15rem; }
+
+/* aviso breve */
+.b-toast{ position:fixed; left:50%; top:max(16px, env(safe-area-inset-top)); transform:translateX(-50%); z-index:45; max-width:min(92vw, 420px); padding:12px 18px; border-radius:14px; background:var(--s2); border:1px solid var(--line); color:var(--ink); font-weight:800; text-align:center; box-shadow:0 8px 28px rgba(0,0,0,.5); animation:entra .25s ease-out; }
