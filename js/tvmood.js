@@ -1,7 +1,7 @@
 // CineMood · TVMood: la tele en directo, de España (TDTChannels) y del mundo (iptv-org), con guía, globo, zapping y tus listas M3U
 // (Parte de index.html; se carga como script clásico, después de js/audio-casa.js y js/radiomundo.js: todo comparte el mismo ámbito global.)
 //
-// Datos: datos/tv-es.json y datos/tv-mundo.json (python herramientas/tv.py). La guía, las listas que no dejan leerse desde
+// Datos: datos/tv-es.json (con Pluto TV y Plex España) y datos/tv-mundo.json (python herramientas/tv.py). La guía, las listas que no dejan leerse desde
 // la web y las guías XMLTV pasan por la función supabase/functions/tv-guia. Las listas M3U de tu cuenta son las mismas de
 // «Tú → Listas de TV» (tabla mis_listas_tv), así que también salen en la app de Android TV.
 
@@ -62,6 +62,8 @@
     const _TV_PRINCIPALES = ['La 1','La 2','24h','Teledeporte','Clan','Canal Sur Andalucía','TV3','À Punt','TVG','ETB 1','TV Canaria (RTVC)','Canal Extremadura','IB3','7RM','TRECE','BOM Cine','Squirrel','Real Madrid TV','Euronews','El País'];
     const _TV_COM = {'Andalucía':[37.39,-5.98],'Aragón':[41.65,-.88],'Canarias':[28.29,-16.2],'Cantabria':[43.46,-3.8],'Castilla-La Mancha':[39.86,-4.02],'Castilla y León':[41.65,-4.72],'Cataluña':[41.39,2.17],'Ceuta':[35.89,-5.32],'C. de Madrid':[40.42,-3.7],'C. Foral de Navarra':[42.81,-1.64],'C. Valenciana':[39.47,-.38],'Extremadura':[38.92,-6.34],'Galicia':[42.88,-8.54],'Illes Balears':[39.57,2.65],'La Rioja':[42.46,-2.45],'Melilla':[35.29,-2.94],'País Vasco':[42.85,-2.67],'P. de Asturias':[43.36,-5.85],'R. de Murcia':[37.98,-1.13]};
     const _TV_NACIONAL = {Generalistas:'Generalistas', Informativos:'Noticias', Deportivos:'Deportes', Infantiles:'Infantiles', Streaming:'Streamers'};
+    // Canales temáticos gratis de España (con su guía): van en sus propias filas, no entre las cadenas de siempre
+    const _TV_GRATIS = {'Pluto TV':'pluto', Plex:'plex'};
     const _tvBandera = c=>/^[A-Z]{2}$/.test(c||'') ? String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))) : '';
     const _tvNorm = s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(hd|fhd|uhd|4k|sd|tv|television|televisio|channel|canal)\b/g,'').replace(/[^a-z0-9]+/g,'');
     const _tvHora = t=>new Date(t*1000).toLocaleTimeString('es-ES',{hour:'2-digit', minute:'2-digit'});
@@ -73,8 +75,8 @@
     const tvGrupo = (k, l)=>{ (window._tvGrupos = window._tvGrupos||{})[k] = tvApuntar(l); return l; };
     let _tvEsP = null, _tvMundoP = null;
     function tvEs(){
-      return _tvEsP || (_tvEsP = fetch('datos/tv-es.json?v=caaf17ed').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-        .then(j=>tvApuntar(j.canales.map(c=>({id:'es:'+c.i, n:c.n, l:c.l||'', u:c.u||'', x:c.x||'', w:c.w||'', p:c.p||'', ext:!!c.ext, geo:!!c.geo, nc:!!c.nc, grupo:c.g, pais:'ES',
+      return _tvEsP || (_tvEsP = fetch('datos/tv-es.json?v=6dde10d9').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(j=>tvApuntar(j.canales.map(c=>({id:'es:'+c.i, n:c.n, l:c.l||'', u:c.u||'', x:c.x||'', w:c.w||'', p:c.p||'', ext:!!c.ext, geo:!!c.geo, nc:!!c.nc, gratis:!!_TV_GRATIS[c.g], grupo:c.g, pais:'ES',
           g:_TV_NACIONAL[c.g] ? _TV_NACIONAL[c.g] : _TV_COM[c.g] ? _comNombre(c.g) : c.g}))))
         .catch(e=>{ _tvEsP = null; throw e; }));
     }
@@ -176,7 +178,7 @@
     function tvLogo(x, c){
       let h = 0; for(const ch of String(x.n||'')) h = (h*31+ch.charCodeAt(0))%360;
       const ini = String(x.n||'').replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
-      return `<span class="tv-logo ${c||''}" style="--ah:${h}"><b aria-hidden="true">${_escHtml(ini)}</b>${/^https:/.test(x.l||'') ? `<img src="${_escHtml(x.l)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
+      return `<span class="tv-logo ${c||''}${x.grupo==='Plex' ? ' oscuro' : ''}" style="--ah:${h}"><b aria-hidden="true">${_escHtml(ini)}</b>${/^https:/.test(x.l||'') ? `<img src="${_escHtml(x.l)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
     }
     // Carátula del programa: si es vertical, se pone entera a un lado sobre su propio fondo difuminado
     const _tvCarImg = u=>/^https:/.test(u||'') ? `<i class="tv-car-bg" style="background-image:url('${_escHtml(u).replace(/'/g,'%27')}')"></i><img class="tv-car-img" src="${_escHtml(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('ok');if(this.naturalHeight>this.naturalWidth*1.1)this.parentNode.classList.add('vert')" onerror="this.remove()">` : '';
@@ -188,7 +190,7 @@
     function tvCard(x, grupo){ return `<div class="tv-card" data-tv="${_escHtml(x.id)}" role="button" tabindex="0" onclick="tvVer('${_escHtml(x.id)}','${grupo}')" aria-label="Ver ${_escHtml(x.n)}">${tvLogo(x,'card')}<b>${_escHtml(x.n)}</b><small>${_escHtml(_tvSub(x))}</small></div>`; }
     // Un programa en emisión: carátula, cadena, título y cuánto lleva
     function tvProgCard(x, e, grupo){
-      return `<div class="tv-prog" role="button" tabindex="0" onclick="tvVer('${_escHtml(x.id)}','${grupo}')" aria-label="Ver ${_escHtml(e[2])} en ${_escHtml(x.n)}"><span class="tv-car">${_tvCarImg(e[4])}${tvLogo(x,'mini')}<em class="tv-vivo">EN DIRECTO</em></span><b>${_escHtml(e[2])}</b><small>${_escHtml(x.n)} · ${_tvQueda(e)}</small><i class="au-pg"><i style="width:${(_tvProg(e)*100).toFixed(0)}%"></i></i></div>`;
+      return `<div class="tv-prog" role="button" tabindex="0" onclick="tvVer('${_escHtml(x.id)}','${grupo}')" aria-label="Ver ${_escHtml(e[2])} en ${_escHtml(x.n)}"><span class="tv-car${e[4] ? '' : ' sin-car'}">${_tvCarImg(e[4])}${tvLogo(x,'mini')}<em class="tv-vivo">EN DIRECTO</em></span><b>${_escHtml(e[2])}</b><small>${_escHtml(x.n)} · ${_tvQueda(e)}</small><i class="au-pg"><i style="width:${(_tvProg(e)*100).toFixed(0)}%"></i></i></div>`;
     }
     function _tvRow(id, tit, sub, l, accion, pinta){
       const el = document.getElementById(id); if(!el) return; if(!l || !l.length){ el.innerHTML = ''; return; }
@@ -212,8 +214,8 @@
           <button type="button" class="cata-tarj tv-zap-tarj" onclick="tvZapIr()"><span class="tv-zap-tele" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Zapping</b><small>Desliza hacia arriba y cambia de canal, como con el mando de toda la vida.</small><em>Empezar</em></span></button>
           <div id="tv-rec"></div><div id="tv-favs"></div>
           <button type="button" class="mundo-tarj tv-mundo-tarj" onclick="casaIr('mundo')"><canvas id="tv-mundo-mini" aria-hidden="true"></canvas><span><b>La tele del mundo</b><small>Gira el globo y mira qué echan en cada país, en directo</small><em>Abrir el globo</em></span></button>
-          <div id="tv-nac"></div><div id="tv-listas"></div><div id="tv-semana"></div>
-          <p class="au-pie">Canales en abierto de <a href="https://github.com/LaQuay/TDTChannels" target="_blank" rel="noopener">TDTChannels</a> e <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a>. La guía es de TDTChannels. Cada canal se ve desde la web de su cadena.</p>`;
+          <div id="tv-nac"></div><div id="tv-g-pluto"></div><div id="tv-g-plex"></div><div id="tv-listas"></div><div id="tv-semana"></div>
+          <p class="au-pie">Canales en abierto de <a href="https://github.com/LaQuay/TDTChannels" target="_blank" rel="noopener">TDTChannels</a> e <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a>, y canales temáticos gratis de Pluto TV y Plex. La guía es de TDTChannels y de <a href="https://i.mjh.nz" target="_blank" rel="noopener">i.mjh.nz</a>. Cada canal se ve desde la web de su cadena.</p>`;
         _tvMiniGlobo();
       }
       _tvPintarMios();
@@ -221,6 +223,7 @@
         const l = await tvEs(); _tvPintarMios();
         _tvRow('tv-nac', 'Nacionales y autonómicas', '', _tvPrincipales(l).filter(x=>!x.ext), "tvListaGrupo('Generalistas')");
         auPerezosa(document.getElementById('tv-ahora'), _tvAhoraFila); auPerezosa(document.getElementById('tv-noche'), _tvNoche);
+        for(const g in _TV_GRATIS) auPerezosa(document.getElementById('tv-g-'+_TV_GRATIS[g]), el=>_tvGratisFila(el, g));
       }catch(e){ document.getElementById('tv-nac').innerHTML = _tvFallo(e, '_tvPintar()'); }
       auPerezosa(document.getElementById('tv-listas'), _tvListasFila);
     }
@@ -250,9 +253,17 @@
     }
     async function _tvAhoraFila(el){
       const [l, G] = await Promise.all([tvEs(), tvAhoraGuia().catch(()=>({}))]), fav = new Set(auLeer('tvfav', []).map(x=>x.id)), pri = new Set(_TV_PRINCIPALES);
-      const r = l.filter(x=>!x.ext && x.p && _tvYa(G[x.p])).map(x=>({c:x, e:_tvYa(G[x.p])})).sort((a,b)=>(fav.has(b.c.id)-fav.has(a.c.id)) || (pri.has(b.c.n)-pri.has(a.c.n)) || (!!b.e[4]-!!a.e[4])).slice(0,24);
+      const r = l.filter(x=>!x.ext && !x.gratis && x.p && _tvYa(G[x.p])).map(x=>({c:x, e:_tvYa(G[x.p])})).sort((a,b)=>(fav.has(b.c.id)-fav.has(a.c.id)) || (pri.has(b.c.n)-pri.has(a.c.n)) || (!!b.e[4]-!!a.e[4])).slice(0,24);
       if(!r.length) return; tvGrupo('tv-ahora', r.map(x=>x.c));
       el.innerHTML = `<div class="desc-fila">${auFilaCab('Ahora en la tele', 'Lo que se está emitiendo en este momento', "casaIr('guia')", 'Guía')}<div class="desc-scroll">${r.map(({c,e})=>tvProgCard(c, e, 'tv-ahora')).join('')}</div></div>`;
+    }
+    // Pluto TV o Plex: lo que echan ahora en sus canales temáticos (los que tienen carátula, primero)
+    async function _tvGratisFila(el, g){
+      const [l, G] = await Promise.all([tvEs(), tvAhoraGuia().catch(()=>({}))]), L = l.filter(x=>x.grupo===g); if(!L.length) return;
+      const id = 'tv-g-'+_TV_GRATIS[g], cab = auFilaCab(g, `${L.length} canales temáticos gratis`, `tvListaGrupo('${g}')`, 'Todos');
+      const r = L.map(x=>({c:x, e:_tvYa(G[x.p])})).filter(x=>x.e).sort((a,b)=>!!b.e[4]-!!a.e[4]).slice(0,24);
+      if(r.length){ tvGrupo(id, r.map(x=>x.c)); el.innerHTML = `<div class="desc-fila">${cab}<div class="desc-scroll">${r.map(({c,e})=>tvProgCard(c, e, id)).join('')}</div></div>`; }
+      else { tvGrupo(id, L); el.innerHTML = `<div class="desc-fila">${cab}<div class="desc-scroll">${L.slice(0,30).map(x=>tvCard(x, id)).join('')}</div></div>`; }
     }
     function _tvSemana(){
       const el = document.getElementById('tv-semana'); if(!el) return; const D = auLeer('tvdias', {}), dias = [...Array(7)].map((_,i)=>{ const d = new Date(); d.setDate(d.getDate()-6+i); return {d, s:D[_fechaLocal(d)]||0}; }), tot = dias.reduce((a,x)=>a+x.s,0);
@@ -328,7 +339,7 @@
     async function _tvProgsDe(gen, titulo){
       const [l, G] = await Promise.all([tvEs(), tvAhoraGuia()]), porP = new Map(l.filter(x=>x.p && !x.ext).map(x=>[x.p, x])), r = [];
       for(const p in G){ const c = porP.get(p), e = _tvYa(G[p]); if(c && e && gen.includes(e[3])) r.push({c, e}); }
-      r.sort((a,b)=>(!!b.e[4]-!!a.e[4]) || (a.e[1]-b.e[1])); tvGrupo('tlp', r.map(x=>x.c));
+      r.sort((a,b)=>(a.c.gratis-b.c.gratis) || (!!b.e[4]-!!a.e[4]) || (a.e[1]-b.e[1])); tvGrupo('tlp', r.map(x=>x.c));
       return {html: r.length ? `<div class="tv-progs">${r.map(({c,e})=>tvProgCard(c, e, 'tlp')).join('')}</div>` : `<p class="au-vacio">Ahora mismo no hay ${titulo} en la tele española. Mira en «Del mundo».</p>`};
     }
     async function _tvMundoDe(temas, soloEs){
@@ -345,7 +356,7 @@
     function tvTema(k){ const t = TV_TEMAS.find(x=>x[0]===k); tvLista(t[1], [{n:'En español', f:async ()=>({l:await _tvMundoDe([k], true), vacio:'No hay canales en español de este tema. Mira en «Todo el mundo».'})}, {n:'Todo el mundo', f:async ()=>({l:await _tvMundoDe([k], false)})}]); }
     function tvListaGrupo(g){ tvLista(_TV_NACIONAL[g] || _comNombre(g), [{n:'', f:async ()=>({l:(await tvEs()).filter(x=>x.grupo===g).sort((a,b)=>(a.ext-b.ext)), g:1})}]); }
     function tvPais(c){
-      if(c==='ES') return tvLista('España', [{n:'Nacionales', f:async ()=>({l:(await tvEs()).filter(x=>_TV_NACIONAL[x.grupo]).sort((a,b)=>a.ext-b.ext), g:1})}, {n:'Autonómicas', f:async ()=>({l:(await tvEs()).filter(x=>_TV_COM[x.grupo]).sort((a,b)=>a.ext-b.ext), g:1})}, {n:'De iptv-org', f:async ()=>({l:(await tvMundo()).l.filter(x=>x.pais==='ES')})}]);
+      if(c==='ES') return tvLista('España', [{n:'Nacionales', f:async ()=>({l:(await tvEs()).filter(x=>_TV_NACIONAL[x.grupo]).sort((a,b)=>a.ext-b.ext), g:1})}, {n:'Autonómicas', f:async ()=>({l:(await tvEs()).filter(x=>_TV_COM[x.grupo]).sort((a,b)=>a.ext-b.ext), g:1})}, {n:'Pluto TV y Plex', f:async ()=>({l:(await tvEs()).filter(x=>x.gratis), g:1})}, {n:'De iptv-org', f:async ()=>({l:(await tvMundo()).l.filter(x=>x.pais==='ES')})}]);
       tvLista(`${_tvBandera(c)} ${_paisNombre(c)}`, [{n:'', f:async ()=>({l:(await tvMundo()).l.filter(x=>x.pais===c).sort((a,b)=>(b.a24-a.a24))})}]);
     }
     async function tvListaAbrir(id){
@@ -362,6 +373,7 @@
 
     // ══ EXPLORAR ═════════════════════════════════════════════════════════
     async function _tvExplora(){
+      tvListasCanales().catch(()=>{});   // tus listas, ya bajadas para cuando busques
       const c = document.getElementById('tv-resto'); if(c.childElementCount || c.dataset.va) return; c.dataset.va = '1';
       c.innerHTML = '<span class="au-hueco fila"></span>'.repeat(4);
       try{
@@ -369,6 +381,7 @@
         const cuenta = {}; M.l.forEach(x=>{ cuenta[x.pais] = (cuenta[x.pais]||0)+1; });
         const temas = TV_TEMAS.filter(([k])=>!['public','legislative','shop','religious','general'].includes(k) && M.l.some(x=>x.k & _tvBit(k)));
         c.innerHTML = `<div class="desc-fila">${auFilaCab('España')}<div class="baldosas tv-nac-b">${Object.entries(_TV_NACIONAL).map(([g,n],i)=>`<button type="button" style="--h:${[208,0,140,48,280][i]}" onclick="tvListaGrupo('${g}')">${n}<small>${es.filter(x=>x.grupo===g).length}</small></button>`).join('')}</div></div>
+          <div class="desc-fila">${auFilaCab('Temáticos gratis', 'Series, cine y programas las 24 horas')}<div class="baldosas tv-nac-b">${Object.keys(_TV_GRATIS).map((g,i)=>`<button type="button" style="--h:${[48,24][i]}" onclick="tvListaGrupo('${g}')">${g}<small>${es.filter(x=>x.grupo===g).length} canales</small></button>`).join('')}</div></div>
           <div class="desc-fila">${auFilaCab('Cerca de casa', 'Las teles de cada comunidad')}<div class="comunidades">${Object.keys(_TV_COM).filter(g=>es.some(x=>x.grupo===g)).map(g=>`<button type="button" onclick="tvListaGrupo('${g}')"><span class="com-l" aria-hidden="true">${es.filter(x=>x.grupo===g && x.l).slice(0,3).map(x=>tvLogo(x,'mini')).join('')}</span><b>${_comNombre(g)}</b>${_auIco('delante')}</button>`).join('')}</div></div>
           <div class="desc-fila">${auFilaCab('Temas', 'Canales de todo el mundo')}<div class="temas">${temas.map(([k,n],i)=>`<button type="button" class="tema${i===0 ? ' ancho' : ''}" style="--h:${(i*47+200)%360};--s:52%" onclick="tvTema('${k}')"><b>${_escHtml(n)}</b><span class="tema-f tv-tema-f" aria-hidden="true">${logos(k).map(x=>tvLogo(x,'mini')).join('')}</span></button>`).join('')}</div></div>
           <div class="desc-fila">${auFilaCab('Países', '', 'tvPaises()', 'Todos')}<div class="desc-scroll tv-paises">${['ES','MX','AR','US','GB','FR','IT','DE','PT','BR','JP','KR','IN','CA','AU'].filter(p=>p==='ES' || cuenta[p]).map(p=>`<button type="button" onclick="tvPais('${p}')"><span>${_tvBandera(p)}</span><b>${_escHtml(_paisNombre(p))}</b><small>${p==='ES' ? es.length+(cuenta.ES||0) : cuenta[p]} canales</small></button>`).join('')}</div></div>`;
@@ -388,14 +401,20 @@
       if(q.length<2){ _tqN++; res.innerHTML = ''; resto.hidden = false; return; }
       _tqT = setTimeout(async ()=>{
         const n = ++_tqN, k = _tvNorm(q), kk = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); resto.hidden = true; if(!res.childElementCount) res.innerHTML = '<span class="au-hueco fila"></span>'.repeat(5);
-        const [es, M, mias, P] = await Promise.allSettled([tvEs(), tvMundo(), tvListasCanales(), window._tvSinGuia ? Promise.resolve({l:[]}) : _tvPedir({buscar:q})]); if(n!==_tqN) return;
+        // Primero los canales (están en el móvil); lo de la guía se añade debajo cuando llega, sin mover lo de arriba
+        const guia = window._tvSinGuia ? Promise.resolve({l:[]}) : _tvPedir({buscar:q}).catch(()=>({l:[]}));
+        const [es, M, mias] = await Promise.allSettled([tvEs(), tvMundo(), tvListasCanales()]); if(n!==_tqN) return;
         const casa = x=>_tvNorm(x.n).includes(k) || String(x.g||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(kk);
         const l = [...(mias.value||[]).filter(casa), ...(es.value||[]).filter(casa), ...(M.value?.l||[]).filter(casa)].slice(0,200);
-        const porP = new Map((es.value||[]).filter(x=>x.p).map(x=>[x.p, x])), progs = (P.value?.l||[]).map(([p,...e])=>({c:porP.get(p), e})).filter(x=>x.c).slice(0,20);
-        tvGrupo('tq', l); window._tvQP = progs; tvGrupo('tqp', progs.map(x=>x.c));
-        res.innerHTML = (progs.length ? `<div class="desc-fila">${auFilaCab('En la guía')}${progs.map((x,i)=>_tvProgFilaGuia(x.c, x.e, i)).join('')}</div>` : '')
-          + (l.length ? `<div class="desc-fila">${auFilaCab('Canales')}${l.slice(0,60).map(x=>tvFila(x,'tq')).join('')}</div>` : '')
-          + (!l.length && !progs.length ? `<p class="au-vacio">Nada con «${_escHtml(q)}».</p>` : '');
+        tvGrupo('tq', l);
+        res.innerHTML = (l.length ? `<div class="desc-fila">${auFilaCab('Canales')}${l.slice(0,60).map(x=>tvFila(x,'tq')).join('')}</div>` : '')
+          + `<div id="tv-res-guia">${l.length ? '' : '<span class="au-hueco fila"></span>'.repeat(3)}</div>`;
+        const P = await guia; if(n!==_tqN) return;
+        const porP = new Map((es.value||[]).filter(x=>x.p).map(x=>[x.p, x])), progs = (P.l||[]).map(([p,...e])=>({c:porP.get(p), e})).filter(x=>x.c).slice(0,20);
+        window._tvQP = progs; tvGrupo('tqp', progs.map(x=>x.c));
+        const g = document.getElementById('tv-res-guia'); if(!g) return;
+        g.innerHTML = progs.length ? `<div class="desc-fila">${auFilaCab('En la guía')}${progs.map((x,i)=>_tvProgFilaGuia(x.c, x.e, i)).join('')}</div>`
+          : l.length ? '' : `<p class="au-vacio">Nada con «${_escHtml(q)}».</p>`;
       }, 320);
     }
     // Un programa de la guía, en lista: hora, título y botón (ver si está en emisión, recordar si no)
@@ -463,7 +482,7 @@
     }
 
     // ══ LA GUÍA: parrilla de todas las cadenas, con la línea de «ahora» ══
-    const _TVG_FILTROS = [['todas','Todas'],['nac','Nacionales'],['noticias','Noticias'],['deportes','Deportes'],['peques','Infantiles'],['auto','Autonómicas'],['cine','Solo cine']];
+    const _TVG_FILTROS = [['todas','Todas'],['nac','Nacionales'],['noticias','Noticias'],['deportes','Deportes'],['peques','Infantiles'],['auto','Autonómicas'],['pluto','Pluto TV'],['plex','Plex'],['cine','Solo cine']];
     async function tvGuiaAbrir(){
       const c = document.getElementById('tvg'); if(c.dataset.ok && TVG.t0 && _tvAhora()-TVG.t0<4*3600){ _tvgAhoraLinea(); return; }
       c.dataset.ok = '1'; TVG.t0 = Math.floor(_tvAhora()/1800)*1800-1800; TVG.hasta = TVG.t0; TVG.datos = {};
@@ -480,7 +499,7 @@
     function _tvgCanales(l){
       const f = TVG.filtro, en = x=>x.p && TVG.datos[x.p]?.length;
       const orden = ['Generalistas','Informativos','Deportivos','Infantiles'], pri = new Map(_TV_PRINCIPALES.map((n,i)=>[n,i]));
-      const v = new Set(); return l.filter(en).filter(x=>{ if(v.has(x.p)) return false; v.add(x.p); return f==='todas' || f==='cine' || (f==='nac' && x.grupo==='Generalistas') || (f==='noticias' && x.grupo==='Informativos') || (f==='deportes' && x.grupo==='Deportivos') || (f==='peques' && x.grupo==='Infantiles') || (f==='auto' && _TV_COM[x.grupo]); })
+      const v = new Set(); return l.filter(en).filter(x=>{ if(v.has(x.p)) return false; v.add(x.p); return ((f==='todas' || f==='cine') && !x.gratis) || (f==='pluto' && x.grupo==='Pluto TV') || (f==='plex' && x.grupo==='Plex') || (f==='nac' && x.grupo==='Generalistas') || (f==='noticias' && x.grupo==='Informativos') || (f==='deportes' && x.grupo==='Deportivos') || (f==='peques' && x.grupo==='Infantiles') || (f==='auto' && _TV_COM[x.grupo]); })
         .filter(x=>f!=='cine' || TVG.datos[x.p].some(e=>e[3]==='FILM' && e[1]>_tvAhora()))
         .sort((a,b)=>((pri.has(a.n) ? pri.get(a.n) : 99)-(pri.has(b.n) ? pri.get(b.n) : 99)) || ((orden.indexOf(a.grupo)+1||9)-(orden.indexOf(b.grupo)+1||9)) || a.ext-b.ext);
     }
@@ -537,15 +556,32 @@
     function _tvPrevSoltar(){ if(TVP.hls){ try{ TVP.hls.destroy(); }catch(e){} TVP.hls = null; } const v = TVP.v; if(v && v.getAttribute('src')){ v.pause(); v.removeAttribute('src'); v.load(); } document.querySelectorAll('iframe.tv-prev').forEach(f=>f.remove()); }
     function _tvPrevQuitar(de){ if(de && TVP.de!==de) return; _tvPrevSoltar(); TVP.v?.remove(); TVP.de = TVP.id = ''; }
     document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ _tvPrevQuitar(); } });
-    // HLS: nativo en Safari (iPhone); en el resto, hls.js (la misma versión que el visor de CineMood)
+    // HLS: nativo en Safari (iPhone); en el resto, hls.js (la misma versión que el visor de CineMood).
+    // Si el HLS nativo de otro navegador (Chrome ya lo trae) no puede con un canal, se prueba con hls.js.
+    const _tvWebkit = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(navigator.userAgent));
     async function _tvHlsEn(v, u, alHls, sigue, alError){
-      if(v.canPlayType('application/vnd.apple.mpegurl')){ v.src = u; return; }
-      const ok = await _cargarLibStream('https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js', ()=>!!(window.Hls && window.Hls.isSupported));
-      if(!sigue()) return;
-      if(!ok || !window.Hls.isSupported()){ v.src = u; return; }
-      const h = new window.Hls({enableWorker:true, lowLatencyMode:false, backBufferLength:30, capLevelToPlayerSize:true}); alHls(h);
-      h.on(window.Hls.Events.ERROR, (_, d)=>{ if(d.fatal){ if(d.type===window.Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else alError && alError(d); } });
-      h.loadSource(u); h.attachMedia(v);
+      if(/^https:\/\/jmp2\.uk\/plex-/.test(u)){ u = await _tvDirecto(u); if(!sigue()) return; }
+      const conHls = async (y)=>{
+        const ok = await _cargarLibStream('https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js', ()=>!!(window.Hls && window.Hls.isSupported));
+        if(!sigue()) return true;
+        if(!ok || !window.Hls.isSupported()){ if(y) return false; v.src = u; return true; }
+        const h = new window.Hls({enableWorker:true, lowLatencyMode:false, backBufferLength:30, capLevelToPlayerSize:true}); alHls(h);
+        h.on(window.Hls.Events.ERROR, (_, d)=>{ if(d.fatal){ if(d.type===window.Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else alError && alError(d); } });
+        h.loadSource(u); h.attachMedia(v); if(y) v.play().catch(()=>{}); return true;
+      };
+      if(v.canPlayType('application/vnd.apple.mpegurl')){
+        v.src = u;
+        if(!_tvWebkit) v.addEventListener('error', async e=>{ if(v.getAttribute('src')!==u || !sigue()) return; e.stopImmediatePropagation(); v.removeAttribute('src'); v.load(); if(!(await conHls(true))) alError && alError({}); }, {once:true, capture:true});
+        return;
+      }
+      await conHls(false);
+    }
+    // Plex: la redirección pública no deja leerse desde la web; la función da la dirección final
+    const _tvDirC = new Map();
+    async function _tvDirecto(u){
+      const c = _tvDirC.get(u); if(c && Date.now()-c.t<20*60e3) return c.u;
+      try{ const f = (await _tvPedir({directo:u})).u; if(/^https:/.test(f||'')){ _tvDirC.set(u, {t:Date.now(), u:f}); return f; } }catch(e){}
+      return u;
     }
     // YouTube, Twitch y Dailymotion: su propio reproductor dentro de la app
     function _tvEmbed(x, mudo){
@@ -611,8 +647,7 @@
     }
     function _tvvFallo(){
       const x = TVV.item; if(!x || TVV.el.classList.contains('error')) return; clearTimeout(TVV.vigia); TVV.el.classList.add('error'); TVV.el.classList.remove('cargando');
-      const nativo = TVV.video.canPlayType('application/vnd.apple.mpegurl');
-      _tvvAviso(x.nc && !nativo ? `<b>${_escHtml(x.n)}</b> solo se ve en Safari (iPhone, iPad o Mac) y en la app de la tele.` : x.geo ? `<b>${_escHtml(x.n)}</b> no responde. Puede que solo se vea desde su país.` : `<b>${_escHtml(x.n)}</b> no responde ahora mismo.`,
+      _tvvAviso(x.nc && !_tvWebkit ? `<b>${_escHtml(x.n)}</b> solo se ve en Safari (iPhone, iPad o Mac) y en la app de la tele.` : x.geo ? `<b>${_escHtml(x.n)}</b> no responde. Puede que solo se vea desde su país.` : `<b>${_escHtml(x.n)}</b> no responde ahora mismo.`,
         [...(TVV.lista.length>1 ? [['Siguiente canal','tvCambiar(1)']] : []), ['Reintentar','_tvvPoner(TVV.item)'], ...(x.w ? [['Su web', `window.open(${_escHtml(JSON.stringify(x.w))},'_blank','noopener')`]] : [])]);
     }
     function _tvvAviso(html, botones){ const a = TVV.el.querySelector('.tvv-aviso'); a.innerHTML = `<p>${html}</p><div>${botones.map(([t,f],i)=>`<button type="button" class="${i ? 'cta-btn cta-sec' : 'cta-btn'}" onclick="${f}">${t}</button>`).join('')}</div>`; a.hidden = false; }

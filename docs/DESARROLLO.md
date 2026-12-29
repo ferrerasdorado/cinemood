@@ -135,8 +135,14 @@ Sustituye a la antigua pantalla «En directo»: `abrirDirecto()` ahora abre TVMo
 - **Canales:** `python herramientas/tv.py` renueva `datos/tv-es.json` (TDTChannels: prueba cada señal y quita las que no responden;
   las cadenas sin señal abierta quedan como «Ver en su web») y `datos/tv-mundo.json` (iptv-org: sin canales para adultos, cerrados,
   sin https o que piden cabeceras). `python herramientas/tv.py es` o `mundo` renueva solo uno. Después, `python herramientas/versionar.py`.
+- **Pluto TV y Plex España:** `python herramientas/tv.py gratis` (también lo hace `es`) añade a `datos/tv-es.json` sus canales temáticos,
+  sacados de las guías XMLTV de i.mjh.nz (grupos «Pluto TV» y «Plex», ids de guía `plu:<id>` y `plex:<id>`). El directo va por
+  jmp2.uk. Plex deja verse en cualquier navegador: la función da su dirección final (`?directo=`), porque la redirección no deja
+  leerse desde la web. Pluto solo deja reproducirse desde su web, así que en el navegador se ve solo en Safari (iPhone, iPad y Mac).
+  Salen en sus filas de Inicio, en Explorar, en España (países), en la guía (filtros propios; «Todas» no los incluye) y en los
+  estados de ánimo, detrás de las cadenas de siempre. Samsung TV Plus y LG Channels no tienen señal abierta.
 - **La guía:** `supabase/functions/tv-guia` lee la guía de TDTChannels (no deja leerse desde otra web) y la devuelve por trozos:
-  `?ahora=1`, `?desde=&horas=`, `?canal=`, `?buscar=`. También hace de puente para listas M3U (`?m3u=`) y guías XMLTV (`?xmltv=&ids=`)
+  `?ahora=1`, `?desde=&horas=`, `?canal=`, `?buscar=`, junto con las guías de Pluto TV y Plex (si no llegan, sigue con la de TDTChannels). También hace de puente para listas M3U (`?m3u=`) y guías XMLTV (`?xmltv=&ids=`)
   que no dejan leerse desde la web; nunca abre direcciones internas. Hay que desplegarla una vez; sin ella, TVMood funciona sin guía.
 - **Mis listas:** se guardan en la tabla `mis_listas_tv` (las mismas que ve la app de Android TV). Un archivo importado se queda en
   este aparato. Si la lista trae `url-tvg` en la cabecera, o sus canales tienen el `tvg-id` de TDTChannels, salen con su guía.

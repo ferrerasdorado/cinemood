@@ -147,3 +147,7 @@ body.en-tvv{ overflow:hidden; }
 
 @media (min-width:768px){ .tv-progs{ grid-template-columns:repeat(3,1fr); } #tv-dial .dial-caja{ --w:300px; } }
 @media (prefers-reduced-motion:reduce){ .tv-vivo::before, .tv-vivo-p, .zap-pista, .tvv.activo, .tvm-prev{ animation:none; } }
+/* Programa sin carátula (Plex y algunas cadenas): el logo del canal, grande, en el centro */
+.tv-car.sin-car{ background:radial-gradient(120% 100% at 50% 0%, hsl(var(--ah,220) 30% 24%), #0d1017 70%); }
+.tv-car.sin-car .tv-logo.mini{ left:50%; top:46%; bottom:auto; width:64px; height:64px; border-radius:16px; transform:translate(-50%,-50%); }
+.tv-logo.oscuro img{ background:#171a21; }   /* los logos de Plex son blancos */

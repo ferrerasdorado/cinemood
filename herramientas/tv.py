@@ -4,16 +4,19 @@
     python herramientas/tv.py            # los dos
     python herramientas/tv.py es         # solo España (un par de minutos)
     python herramientas/tv.py mundo      # solo el mundo (de 15 a 30 minutos: prueba miles de canales)
+    python herramientas/tv.py gratis     # solo Pluto TV y Plex de España (unos segundos; también lo hace «es»)
 
 Fuentes:
   · https://github.com/LaQuay/TDTChannels (Apache-2.0): canales españoles en abierto, con su identificador de guía (EPG).
   · https://github.com/iptv-org/iptv (CC0 / Unlicense): canales públicos de todo el mundo, con país y temática.
   · https://github.com/mledoze/countries (ODbL): el centro de cada país, para el globo.
+  · https://i.mjh.nz (Matt Huisman): los canales de Pluto TV y Plex de España, sacados de sus guías XMLTV. El directo
+    va por jmp2.uk, su redirección pública a la emisión de cada canal. La guía de esos canales la lee tv-guia.
 Solo se guardan nombre, logo, temática y la dirección del directo (siempre https). Se prueba cada dirección y se
 descartan las que no contestan con una lista HLS. Nada de canales para adultos.
 Conviene ejecutarlo desde España: varias cadenas solo emiten aquí. Repetirlo cada mes o así: los canales cambian.
 """
-import concurrent.futures as cf, datetime, json, pathlib, re, ssl, sys, unicodedata, urllib.parse, urllib.request
+import concurrent.futures as cf, datetime, gzip, html, json, pathlib, re, ssl, sys, unicodedata, urllib.parse, urllib.request
 
 raiz = pathlib.Path(__file__).resolve().parent.parent
 UA = {'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
@@ -110,6 +113,42 @@ def espana():
     destino.write_text(json.dumps({'fuente': 'https://github.com/LaQuay/TDTChannels', 'fecha': datetime.date.today().isoformat(), 'canales': salida},
                                   ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
     print(f'España: {len(salida)} de {len(tareas)} canales se pueden ver · {destino.stat().st_size // 1024} KB')
+    gratis()
+
+
+# ── Pluto TV y Plex de España: canales temáticos gratis, con su guía ────────
+# (grupo, guía XMLTV de i.mjh.nz, directo, prefijo del id de guía, forma del id, deja leerse desde otra web)
+GRATIS_ES = [
+    ('Pluto TV', 'https://i.mjh.nz/PlutoTV/es.xml.gz', 'https://jmp2.uk/plu-{}.m3u8', 'plu:', r'[0-9a-f]{24}', False),
+    ('Plex', 'https://i.mjh.nz/Plex/es.xml.gz', 'https://jmp2.uk/plex-{}.m3u8', 'plex:', r'[0-9a-f]{24}-[0-9a-f]{24}', True),
+]
+
+
+def gratis():
+    destino = raiz / 'datos' / 'tv-es.json'
+    d = json.loads(destino.read_text(encoding='utf-8'))
+    grupos = {g[0] for g in GRATIS_ES}
+    canales = [c for c in d['canales'] if c['g'] not in grupos]
+    for grupo, guia, directo, prefijo, forma, cors in GRATIS_ES:
+        with pedir(guia, 60) as r:
+            crudo = r.read()
+        xml = (gzip.decompress(crudo) if crudo[:2] == b'\x1f\x8b' else crudo).decode('utf-8')
+        con_programas = set(re.findall(r'<programme\b[^>]*channel="([^"]+)"', xml))
+        n = 0
+        for m in re.finditer(r'<channel id="([^"]+)">(.*?)</channel>', xml, re.S):
+            cid, cuerpo = html.unescape(m.group(1)), m.group(2)
+            if not re.fullmatch(forma, cid) or cid not in con_programas: continue
+            nombre = html.unescape((re.search(r'<display-name[^>]*>(.*?)</display-name>', cuerpo, re.S) or [0, ''])[1]).strip()
+            if not nombre: continue
+            e = {'i': clave(grupo) + '-' + cid, 'n': nombre[:80], 'g': grupo, 'p': prefijo + cid, 'u': directo.format(cid)}
+            logo = html.unescape((re.search(r'<icon src="([^"]+)"', cuerpo) or [0, ''])[1])
+            if logo.startswith('https://'): e['l'] = logo
+            if not cors: e['nc'] = 1
+            canales.append(e); n += 1
+        print(f'{grupo}: {n} canales')
+    d['canales'] = canales
+    destino.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
+    print(f'España con Pluto TV y Plex: {len(canales)} canales · {destino.stat().st_size // 1024} KB')
 
 
 # ── El mundo ──────────────────────────────────────────────────────────────
@@ -178,4 +217,5 @@ def mundo():
 if __name__ == '__main__':
     que = sys.argv[1] if len(sys.argv) > 1 else 'todo'
     if que in ('es', 'todo'): espana()
+    if que == 'gratis': gratis()
     if que in ('mundo', 'todo'): mundo()

@@ -2,7 +2,7 @@ import test from 'node:test';
 import A from 'node:assert';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { esPublica, horaXmltv, leerXmltv } from '../supabase/functions/tv-guia/index.ts';
+import { esPublica, horaXmltv, leerXmltv, xmltvCanales } from '../supabase/functions/tv-guia/index.ts';
 
 // El lector de listas M3U vive dentro de js/tvmood.js (script del navegador): se saca tal cual y se prueba aparte
 const fuente = readFileSync(new URL('../js/tvmood.js', import.meta.url), 'utf8');
@@ -69,4 +69,26 @@ test('guía XMLTV: solo los canales pedidos y en la franja', () => {
 test('la función no abre direcciones internas', () => {
   A.ok(esPublica('https://www.tdtchannels.com/lists/tv.m3u8'));
   for (const u of ['http://localhost/x', 'http://127.0.0.1/x', 'http://192.168.1.10/x', 'http://10.0.0.1/x', 'file:///etc/passwd', 'http://[::1]/x']) A.ok(!esPublica(u), u);
+});
+
+test('guía de Pluto TV y Plex: canales con prefijo, género por todas sus categorías y sin carátula si no la hay', () => {
+  const ya = Math.floor(Date.now() / 1000), h = (t) => new Date(t * 1000).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
+  const xml = `<tv><channel id="aaa"><display-name>Dibujos</display-name></channel>
+<programme channel="aaa" start="${h(ya - 600)}" stop="${h(ya + 1200)}"><title>Big Time Rush</title><category>Series</category><category>Children</category><icon src="https://img.test/a.png?w=9&amp;h=9"/></programme>
+<programme channel="bbb" start="${h(ya)}" stop="${h(ya + 3600)}"><title>Humor &amp; risas</title><category>Comedy</category></programme>
+<programme channel="bbb" start="${h(ya - 5 * 86400)}" stop="${h(ya - 5 * 86400 + 600)}"><title>Viejo</title></programme></tv>`;
+  const c = xmltvCanales(xml, 'plu:'), a = c.find((x) => x.name === 'plu:aaa'), b = c.find((x) => x.name === 'plu:bbb');
+  A.equal(c.length, 2);
+  A.deepEqual([a.events[0].t, a.events[0].g, a.events[0].c], ['Big Time Rush', 'KIDS', 'https://img.test/a.png?w=9&h=9']);
+  A.deepEqual([b.events.length, b.events[0].t, b.events[0].g, b.events[0].c], [1, 'Humor & risas', 'ENTERTAINMENT', '']);
+});
+
+test('los canales de Pluto TV y Plex están en los datos, con guía y directo https', () => {
+  const es = JSON.parse(readFileSync(new URL('../datos/tv-es.json', import.meta.url), 'utf8')).canales;
+  for (const [g, pre] of [['Pluto TV', 'plu:'], ['Plex', 'plex:']]) {
+    const l = es.filter((x) => x.g === g);
+    A.ok(l.length > 50, g);
+    A.ok(l.every((x) => x.p.startsWith(pre) && x.u.startsWith('https://') && x.n), g);
+  }
+  A.equal(new Set(es.map((x) => x.i)).size, es.length);
 });

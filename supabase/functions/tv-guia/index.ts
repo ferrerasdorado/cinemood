@@ -1,6 +1,7 @@
 // CineMood · tv-guia: la programación de la tele para TVMood, y las listas M3U y guías XMLTV que añades tú.
 // TDTChannels publica la guía de las cadenas españolas (con carátulas), pero no deja leerla desde una web (CORS) y pesa
-// 4 MB: aquí se lee una vez por hora y el móvil pide solo el trozo que va a enseñar. Lo mismo con las listas y guías tuyas
+// 4 MB: aquí se lee una vez por hora y el móvil pide solo el trozo que va a enseñar. Junto a ella van las guías XMLTV de
+// Pluto TV y Plex España (de i.mjh.nz), con sus canales como «plu:<id>» y «plex:<id>». Lo mismo con las listas y guías tuyas
 // que no dejan leerse desde la web. Como audio-info: solo responde a una sesión válida de una cuenta autorizada.
 // No se guarda ni se registra nada de nadie. Nunca visita direcciones internas.
 //
@@ -12,6 +13,7 @@
 //   GET …/tv-guia?buscar=<texto>           programas con ese título en los próximos dos días
 //   GET …/tv-guia?m3u=<dirección>          el texto de una lista M3U tuya
 //   GET …/tv-guia?xmltv=<dirección>&ids=a,b la guía XMLTV de tus listas (también .gz), solo de esas cadenas
+//   GET …/tv-guia?directo=<jmp2.uk/plex-…>  la dirección final de un canal de Plex (la redirección no deja leerse desde la web)
 
 const ALLOWED_USERS = new Set([
   "ad47446f-0c28-475f-8b74-362b908bec24",
@@ -29,13 +31,14 @@ const reply = (status: number, cuerpo: unknown, extra: Record<string, string> = 
 
 const UA = { "User-Agent": "Mozilla/5.0 (CineMood TVMood)" };
 const EPG_ES = "https://www.tdtchannels.com/epg/TV.json";
+const EPG_GRATIS: [string, string][] = [["plu:", "https://i.mjh.nz/PlutoTV/es.xml.gz"], ["plex:", "https://i.mjh.nz/Plex/es.xml.gz"]];
 const MAX_LISTA = 12 * 1024 * 1024, MAX_XMLTV = 90 * 1024 * 1024;
 
 const cache = new Map<string, { t: number; d: unknown }>();
 const enCurso = new Map<string, Promise<unknown>>();
 async function conCache<T>(k: string, ms: number, f: () => Promise<T>): Promise<T> {
   const c = cache.get(k);
-  if (c && Date.now() - c.t < ms) return c.d as T;
+  if (c && Date.now() - c.t < (c.d === null ? 10 * 60e3 : ms)) return c.d as T;   // un fallo (null) se reintenta a los 10 min
   const ya = enCurso.get(k);
   if (ya) return await ya as T;
   const p = f().then((d) => {
@@ -99,7 +102,15 @@ const fila = (e: Ev, conSinopsis = false): Fila => {
   const b: [number, number, string, string, string] = [e.hi, e.hf, e.t, e.g || "", e.c || ""];
   return conSinopsis ? [...b, (e.d || "").slice(0, 900)] : b;
 };
-const guiaEs = () => conCache("epg-es", 3600e3, async () => JSON.parse(await bajar(EPG_ES, 30 * 1024 * 1024)) as Canal[]);
+const guiaTdt = () => conCache("epg-es", 3600e3, async () => JSON.parse(await bajar(EPG_ES, 30 * 1024 * 1024)) as Canal[]);
+// Pluto TV y Plex: si su guía no llega, la de TDTChannels sigue funcionando
+const guiaGratis = (pre: string, url: string) => conCache<Canal[] | null>("epg-" + pre, 3600e3, async () => {
+  try { return xmltvCanales(await bajar(url, MAX_XMLTV, 20), pre); } catch { return null; }
+});
+async function guiaEs(): Promise<Canal[]> {
+  const [tdt, ...otras] = await Promise.all([guiaTdt(), ...EPG_GRATIS.map(([pre, url]) => guiaGratis(pre, url))]);
+  return otras.reduce<Canal[]>((a, l) => l ? a.concat(l) : a, tdt);
+}
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 // ── XMLTV (las guías de las listas de reddit, epg.pw, epgshare…) ──
@@ -116,27 +127,32 @@ export function horaXmltv(s: string): number {
 }
 const GENERO_XMLTV: [RegExp, string][] = [
   [/movie|film|cine|pel[ií]cula/i, "FILM"], [/news|noticia|informativ/i, "NEWS"], [/sport|deporte|f[uú]tbol/i, "SPORTS"],
-  [/kid|child|infantil|animaci|cartoon/i, "KIDS"], [/series|serie|drama|sitcom/i, "SERIES"], [/document/i, "DOCUMENTARY"],
-  [/music|m[uú]sica|concert/i, "MUSIC"], [/cultur|art/i, "CULTURE"], [/entertain|show|entreten|magazine|reality/i, "ENTERTAINMENT"],
+  [/kid|child|infantil|animaci|animated|cartoon/i, "KIDS"], [/series|serie|drama|sitcom/i, "SERIES"], [/document/i, "DOCUMENTARY"],
+  [/music|m[uú]sica|concert/i, "MUSIC"], [/cultur|\barts?\b/i, "CULTURE"], [/entertain|show|entreten|magazine|reality|comed|humor/i, "ENTERTAINMENT"],
 ];
-export function leerXmltv(xml: string, ids: Set<string>, desde: number, hasta: number): Record<string, Fila[]> {
+export function leerXmltv(xml: string, ids: Set<string> | null, desde: number, hasta: number): Record<string, Fila[]> {
   const sal: Record<string, Fila[]> = {};
   const re = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml))) {
     const at = m[1], ch = desescapar((/channel="([^"]*)"/.exec(at) || [])[1] || "");
-    if (!ids.has(ch)) continue;
+    if (ids && !ids.has(ch)) continue;
     const hi = horaXmltv((/start="([^"]*)"/.exec(at) || [])[1] || ""), hf = horaXmltv((/stop="([^"]*)"/.exec(at) || [])[1] || "");
     if (!hi || !hf || hf < desde || hi > hasta) continue;
     const c = m[2], tit = desescapar((/<title\b[^>]*>([\s\S]*?)<\/title>/.exec(c) || [])[1] || "");
     if (!tit) continue;
-    const cat = desescapar((/<category\b[^>]*>([\s\S]*?)<\/category>/.exec(c) || [])[1] || "");
-    const img = (/<icon\b[^>]*src="(https:[^"]+)"/.exec(c) || [])[1] || "";
+    const cat = [...c.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/g)].map((x) => desescapar(x[1])).join(" | ");
+    const img = desescapar((/<icon\b[^>]*src="(https:[^"]+)"/.exec(c) || [])[1] || "");
     const des = desescapar((/<desc\b[^>]*>([\s\S]*?)<\/desc>/.exec(c) || [])[1] || "").slice(0, 600);
     (sal[ch] ||= []).push([hi, hf, tit.slice(0, 160), (GENERO_XMLTV.find(([r]) => r.test(cat)) || [0, ""])[1] as string, img, des]);
   }
   for (const k in sal) sal[k].sort((a, b) => a[0] - b[0]);
   return sal;
+}
+// Una guía XMLTV entera como canales de la guía de España (de hace un día a dentro de dos)
+export function xmltvCanales(xml: string, pre: string): Canal[] {
+  const ya = Math.floor(Date.now() / 1000), g = leerXmltv(xml, null, ya - 26 * 3600, ya + 48 * 3600);
+  return Object.entries(g).map(([id, l]) => ({ name: pre + id, events: l.map(([hi, hf, t, gen, c, d]) => ({ hi, hf, t, g: gen || null, c, d })) }));
 }
 
 export async function guia(p: URLSearchParams): Promise<{ estado: number; cuerpo: unknown }> {
@@ -149,6 +165,18 @@ export async function guia(p: URLSearchParams): Promise<{ estado: number; cuerpo
       const texto = await conCache("m3u:" + u, 15 * 60e3, () => bajar(u, MAX_LISTA));
       if (!/#EXTM3U|#EXTINF/i.test(texto.slice(0, 4096))) return { estado: 422, cuerpo: { error: "Eso no es una lista M3U." } };
       return { estado: 200, cuerpo: { m3u: texto } };
+    }
+    if (p.has("directo")) {
+      const u = p.get("directo") || "";
+      if (!/^https:\/\/jmp2\.uk\/plex-[0-9a-f-]{20,60}\.m3u8$/.test(u)) return malo;
+      const fin = await conCache("dir:" + u, 30 * 60e3, async () => {
+        const r = await fetch(u, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(10000) });
+        await r.body?.cancel().catch(() => {});
+        const l = r.headers.get("location") || "";
+        if (!/^https:\/\/[a-z0-9.-]+\.plex\.tv\//i.test(l)) throw new Error("HTTP " + r.status);
+        return l;
+      });
+      return { estado: 200, cuerpo: { u: fin } };
     }
     if (p.has("xmltv")) {
       const u = p.get("xmltv") || "", ids = new Set((p.get("ids") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 500));
