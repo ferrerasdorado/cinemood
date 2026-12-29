@@ -19,6 +19,8 @@
       return [Math.cos(la)*Math.cos(lo), Math.cos(la)*Math.sin(lo), Math.sin(la)];
     }
 
+    // Colores del globo: el rojo de RadioMood; TVMood pasa los suyos (op.pal)
+    const GLOBO_ROJO = {halo:['rgba(255,90,70,.34)','rgba(255,70,50,.10)','rgba(255,59,48,0)'], pts:['rgba(255,110,84,.82)','rgba(255,140,104,1)','rgba(150,140,190,.55)','rgba(190,170,235,.8)'], brillo:['rgba(255,80,50,.13)','rgba(150,120,255,.09)']};
     class Globo {
       constructor(cv, op){
         this.cv = cv; this.g = cv.getContext('2d'); this.op = op||{}; this.la = .62; this.lo = -.06; this.z = this.op.z||1; this.vx = this.vy = 0; this.raf = 0; this.vivo = false; this.fijo = -1; this.t = 0;
@@ -50,7 +52,7 @@
         const sl = Math.sin(this.lo), cl = Math.cos(this.lo), sp = Math.sin(this.la), cp = Math.cos(this.la);
         const giro = (X,Y,Z)=>{ const a = cl*X+sl*Y; return [-sl*X+cl*Y, cp*Z-sp*a, sp*Z+cp*a]; };
         // halo y mar
-        let q = g.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.16); q.addColorStop(0,'rgba(255,90,70,.34)'); q.addColorStop(.35,'rgba(255,70,50,.10)'); q.addColorStop(1,'rgba(255,59,48,0)');
+        const PAL = this.op.pal || GLOBO_ROJO; let q = g.createRadialGradient(cx,cy,R*.96,cx,cy,R*1.16); q.addColorStop(0,PAL.halo[0]); q.addColorStop(.35,PAL.halo[1]); q.addColorStop(1,PAL.halo[2]);
         g.fillStyle = q; g.beginPath(); g.arc(cx,cy,R*1.16,0,7); g.fill();
         const s = giro(...sol), lx = cx+s[0]*R*.75, ly = cy-s[1]*R*.75;
         q = g.createRadialGradient(lx,ly,R*.05,lx,ly,R*1.9); const luz = s[2]>-.3; q.addColorStop(0, luz ? '#2a2c36' : '#15161c'); q.addColorStop(.5, '#14151b'); q.addColorStop(1,'#08080b');
@@ -72,7 +74,7 @@
           c[(X*sol[0]+Y*sol[1]+Z*sol[2]>0 ? 0 : 2)+(D.N[i]>9 ? 1 : 0)].push(px,py);
         }
         g.globalCompositeOperation = 'lighter';
-        [['rgba(255,110,84,.82)',r],['rgba(255,140,104,1)',r*1.7],['rgba(150,140,190,.55)',r],['rgba(190,170,235,.8)',r*1.6]].forEach(([f,t],k)=>{ g.fillStyle = f; g.beginPath(); const l = c[k]; for(let i=0;i<l.length;i+=2){ g.moveTo(l[i]+t,l[i+1]); g.arc(l[i],l[i+1],t,0,6.3); } g.fill(); if(k%2){ g.fillStyle = k===1 ? 'rgba(255,80,50,.13)' : 'rgba(150,120,255,.09)'; g.beginPath(); for(let i=0;i<l.length;i+=2){ g.moveTo(l[i]+t*3.6,l[i+1]); g.arc(l[i],l[i+1],t*3.6,0,6.3); } g.fill(); } });
+        [[PAL.pts[0],r],[PAL.pts[1],r*1.7],[PAL.pts[2],r],[PAL.pts[3],r*1.6]].forEach(([f,t],k)=>{ g.fillStyle = f; g.beginPath(); const l = c[k]; for(let i=0;i<l.length;i+=2){ g.moveTo(l[i]+t,l[i+1]); g.arc(l[i],l[i+1],t,0,6.3); } g.fill(); if(k%2){ g.fillStyle = k===1 ? PAL.brillo[0] : PAL.brillo[1]; g.beginPath(); for(let i=0;i<l.length;i+=2){ g.moveTo(l[i]+t*3.6,l[i+1]); g.arc(l[i],l[i+1],t*3.6,0,6.3); } g.fill(); } });
         g.globalCompositeOperation = 'source-over';
         if(this.fijo>=0){ const i = this.fijo, p = giro(D.P[i*3],D.P[i*3+1],D.P[i*3+2]); if(p[2]>0){ g.fillStyle = '#fff'; g.beginPath(); g.arc(cx+p[0]*R, cy-p[1]*R, 4.5, 0, 7); g.fill(); } }
       }

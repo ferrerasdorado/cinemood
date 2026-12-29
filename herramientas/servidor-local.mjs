@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { info } from '../supabase/functions/audio-info/index.ts';
 import { addon, archivo } from '../supabase/functions/libros-addon/index.ts';
+import { guia } from '../supabase/functions/tv-guia/index.ts';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PUERTO = Number(process.argv[2]) || 8842;
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -16,6 +17,11 @@ http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/audio-info') {
       const r = await info(u.searchParams);
+      res.writeHead(r.estado, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify(r.cuerpo));
+    }
+    if (u.pathname === '/tv-guia') {
+      const r = await guia(u.searchParams);
       res.writeHead(r.estado, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify(r.cuerpo));
     }

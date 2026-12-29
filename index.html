@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=aeb0b5de">
+  <link rel="stylesheet" href="css/tvmood.css?v=08f1b798">
   <link rel="stylesheet" href="css/viaje.css?v=9306b859">
   <link rel="stylesheet" href="css/experiencias.css?v=bd798f08">
   <link rel="stylesheet" href="css/agrupado.css?v=44fd3e25">
@@ -847,11 +848,12 @@
         <button type="button" class="tu-milista" onclick="abrirMisSeries()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/></svg></span><span class="tu-milista-t"><b>Mis series</b><span>Por dónde vas y qué sale nuevo</span></span><span class="tu-milista-f">›</span></button>
         <button type="button" class="tu-milista" onclick="abrirCalendario('mis')"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="tu-milista-t"><b>Próximos capítulos</b><span>El calendario de tus series</span></span><span class="tu-milista-f">›</span></button>
         <button type="button" id="tu-colecciones" class="tu-milista" onclick="abrirMisColecciones()"><span class="tu-milista-ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></span><span class="tu-milista-t"><b>Mis colecciones</b><span>Manuales e inteligentes</span></span><span class="tu-milista-f">›</span></button>
-        <div class="tu-sec">Para escuchar y leer</div>
+        <div class="tu-sec">Para escuchar, leer y ver</div>
         <div class="tu-audio">
           <button type="button" style="--dc:#ff3b30" onclick="abrirRadioMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4.5"/><circle cx="8.5" cy="14" r="2.5"/><path d="M14.5 12H18M14.5 16H18"/></svg><b>RadioMood</b><span>Emisoras de España y del mundo</span></button>
           <button type="button" style="--dc:#ff9f43" onclick="abrirPodcastMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6"/></svg><b>PodcastMood</b><span>Podcasts en español y de tus películas</span></button>
           <button type="button" style="--dc:#3ecf8e" onclick="abrirLibroMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.700 4 5v13c3-.3 6 0 8 1.500 2-1.500 5-1.800 8-1.500V5c-3-.3-6 0-8 1.500zM12 6.500v13"/></svg><b>LibroMood</b><span>Libros para descargar y llevar a tu biblioteca</span></button>
+          <button type="button" style="--dc:#3b9dff" onclick="abrirTVMood()"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5M8.5 21.5h7"/></svg><b>TVMood</b><span>La tele en directo, con guía, de España y del mundo</span></button>
           <button type="button" style="--dc:#A66BFF" onclick="location.href='fiesta.html'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-14 9 9z"/><path d="M14 4v2M19 5l-1.5 1.5M20 10h-2M12 9l1-1"/></svg><b>FiestaMood</b><span>Concurso de cine en la tele con tus móviles</span></button>
           <button type="button" class="tu-libros" style="--dc:#F5B83D" onclick="location.href='bingo.html'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg><b>BingoMood</b><span>Bingo de películas, series y música con tus móviles</span></button>
         </div>
@@ -1103,6 +1105,69 @@
       <div id="lm-lista"></div>
     </div>
   </div>
+  <div class="pantalla au-p casa" id="p-tv">
+    <div class="wrap">
+      <section class="dial" id="tv-dial" aria-label="Dial de canales"></section>
+      <div id="tv-cuerpo"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-tv-guia">
+    <div class="wrap tvg-wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Guía</h2>
+        <span></span>
+      </div>
+      <div class="tvg-saltos" role="group" aria-label="Ir a"><button type="button" class="noche-chip" onclick="tvgSalto('ahora')">Ahora</button><button type="button" class="noche-chip" onclick="tvgSalto('noche')">Esta noche</button><button type="button" class="noche-chip" onclick="tvgSalto('manana')">Mañana</button></div>
+      <div class="au-atajos tvg-filtros" id="tvg-filtros" role="group" aria-label="Qué cadenas"></div>
+    </div>
+    <div class="tvg" id="tvg"></div>
+  </div>
+  <div class="pantalla au-p" id="p-tv-mundo">
+    <div class="mundo-c tvm-c">
+      <canvas id="tvm-cv" tabindex="0" role="img" aria-label="Globo con canales de televisión de todo el mundo. Usa las flechas para girarlo."></canvas>
+      <i class="mundo-mira" aria-hidden="true"></i>
+      <p class="mundo-pista">Gira el globo. Donde pares, se enciende la tele.</p>
+      <button type="button" class="tvm-prev" id="tvm-prev" hidden onclick="tvMundoVer()" aria-label="Ver este canal"><span class="tvm-prev-v"></span><b></b></button>
+      <div class="mundo-bot"><button type="button" class="au-ico" onclick="_tvM.g&&_tvM.g.zoom(1.5)" aria-label="Acercar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="au-ico" onclick="_tvM.g&&_tvM.g.zoom(.66)" aria-label="Alejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="au-ico" onclick="tvMundoAzar()" aria-label="Llévame a cualquier sitio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.600 0 2.700-1 3.600-2.300M13.400 9.300C14.300 8 15.400 7 17 7h3M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></svg></button></div>
+    </div>
+    <div class="wrap mundo-p"><div class="mundo-cab"><div><h2 id="tvm-sitio" aria-live="polite">Cargando el mundo</h2><p id="tvm-sub"></p></div><button type="button" class="mundo-play" onclick="tvMundoPlay()" aria-label="Ver los canales de aquí"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 001.2.7l10.6-6.8a.8.8 0 000-1.4L9.2 4.5a.8.8 0 00-1.2.7z" fill="currentColor" stroke="none"/></svg></button></div><div id="tvm-lista"></div></div>
+  </div>
+  <div class="pantalla au-p" id="p-tv-explora">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Explorar la tele</h2>
+        <span></span>
+      </div>
+      <div class="au-buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input class="auth-input" id="tv-q" type="search" aria-label="Buscar canal o programa" placeholder="Canal, programa o país" autocomplete="off" enterkeyhint="search" oninput="tvBuscar(this.value)"></div>
+      <div id="tv-res"></div>
+      <div id="tv-resto"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-tv-lista">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <button type="button" class="btn-atras" onclick="auAtras()">‹ Atrás</button>
+        <h2 id="tl-tit"></h2>
+        <span></span>
+      </div>
+      <div id="tl-modos"></div>
+      <div id="tl-lista"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-tv-mios">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span></span>
+        <h2>Mis canales</h2>
+        <span></span>
+      </div>
+      <div class="au-atajos" id="tvmi-tabs" role="group" aria-label="Qué ver"></div>
+      <div id="tvmi-lista" class="tvm-mios"></div>
+    </div>
+  </div>
+  <div class="pantalla au-p" id="p-tv-zap"><div id="zap-l"></div></div>
 
   <div class="pantalla" id="p-acerca">
     <div class="wrap">
@@ -1734,7 +1799,7 @@
     <script src="js/rodajes.js?v=80a7d46b"></script>
     <script src="js/sensaciones.js?v=3a6bfb75"></script>
     <script src="js/cartelera.js?v=9a1cb5ce"></script>
-    <script src="js/radiomundo.js?v=23aa9413"></script>
+    <script src="js/radiomundo.js?v=e566081c"></script>
     <script src="js/modo-tele.js?v=25eb6040"></script>
     <script src="js/modo-tele-vivo.js?v=1b7b10c8"></script>
     <script src="js/modo-tv.js?v=db2a5085"></script>
@@ -1794,12 +1859,13 @@
   <script src="js/audio-cine.js?v=53f126fc"></script>
   <script src="js/audio-fusion.js?v=726c070f"></script>
   <script src="js/audio-musica.js?v=a39661be"></script>
-  <script src="js/audio.js?v=51bc8e12"></script>
+  <script src="js/audio.js?v=9120d7cc"></script>
   <script src="js/radiomood.js?v=6ece2bd0"></script>
   <script src="js/podcastmood.js?v=8d9c8cb7"></script>
   <script src="js/audio-casa.js?v=8ceb6316"></script>
   <link rel="prefetch" href="js/libros-epl.js?v=c6c8038a" as="script">
   <script src="js/libromood.js?v=d4377156"></script>
+  <script src="js/tvmood.js?v=d3c3cf28"></script>
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=e955bdb7"></script>
   <script src="js/experiencias.js?v=2a537741"></script>

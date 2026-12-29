@@ -67,9 +67,9 @@ test('Tú: todas las funciones siguen teniendo su botón, en su grupo', () => {
     assert.ok(tu.includes(fn), `falta ${fn} en Tú`);
 });
 
-test('Tú: RadioMood, PodcastMood y LibroMood siguen igual, con su encabezado', () => {
-  const audio = trozo('<div class="tu-sec">Para escuchar y leer</div>', '<div class="tu-sec">Tu cine en datos</div>');
-  for(const fn of ['abrirRadioMood()', 'abrirPodcastMood()', 'abrirLibroMood()']) assert.ok(audio.includes(fn), `falta ${fn}`);
+test('Tú: RadioMood, PodcastMood, LibroMood y TVMood, con su encabezado', () => {
+  const audio = trozo('<div class="tu-sec">Para escuchar, leer y ver</div>', '<div class="tu-sec">Tu cine en datos</div>');
+  for(const fn of ['abrirRadioMood()', 'abrirPodcastMood()', 'abrirLibroMood()', 'abrirTVMood()']) assert.ok(audio.includes(fn), `falta ${fn}`);
   assert.ok(audio.includes('<div class="tu-audio">'));
 });
 

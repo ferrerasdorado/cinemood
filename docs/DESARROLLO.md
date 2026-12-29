@@ -126,6 +126,27 @@ el dial y las portadas de `js/audio-casa.js`, y las tarjetas del panel de fuente
 - **Temas de «Explorar»:** `node herramientas/explora-libros.mjs` renueva `datos/explora-libros.json`.
 - **Pruebas:** `node --test pruebas/libros-addon.test.mjs`
 
+## TVMood
+
+Cuarta app de «Tú»: la tele en directo, de España y del mundo. `js/tvmood.js` y `css/tvmood.css` son las pantallas; usa la barra,
+el dial y las portadas de `js/audio-casa.js` y el globo de la radio (`js/radiomundo.js`, con la paleta azul `GLOBO_AZUL`).
+Sustituye a la antigua pantalla «En directo»: `abrirDirecto()` ahora abre TVMood.
+
+- **Canales:** `python herramientas/tv.py` renueva `datos/tv-es.json` (TDTChannels: prueba cada señal y quita las que no responden;
+  las cadenas sin señal abierta quedan como «Ver en su web») y `datos/tv-mundo.json` (iptv-org: sin canales para adultos, cerrados,
+  sin https o que piden cabeceras). `python herramientas/tv.py es` o `mundo` renueva solo uno. Después, `python herramientas/versionar.py`.
+- **La guía:** `supabase/functions/tv-guia` lee la guía de TDTChannels (no deja leerse desde otra web) y la devuelve por trozos:
+  `?ahora=1`, `?desde=&horas=`, `?canal=`, `?buscar=`. También hace de puente para listas M3U (`?m3u=`) y guías XMLTV (`?xmltv=&ids=`)
+  que no dejan leerse desde la web; nunca abre direcciones internas. Hay que desplegarla una vez; sin ella, TVMood funciona sin guía.
+- **Mis listas:** se guardan en la tabla `mis_listas_tv` (las mismas que ve la app de Android TV). Un archivo importado se queda en
+  este aparato. Si la lista trae `url-tvg` en la cabecera, o sus canales tienen el `tvg-id` de TDTChannels, salen con su guía.
+- **Estados de ánimo:** cada uno junta géneros de la guía (España) y categorías de iptv-org (mundo): `TV_ANIMOS`.
+- **«Esta noche, para ti»:** las películas de la guía desde las 20:30, buscadas en TMDB solo si el título coincide exacto, ordenadas
+  por la nota que les pondrías. «Recordármelo» crea un .ics con aviso 5 minutos antes.
+- **Guardado:** favoritos, recientes, ajustes y tiempo viendo la tele en localStorage por perfil; los favoritos de España y del mundo
+  también van a la cuenta (`cm_audio.t`).
+- **Pruebas:** `node --test pruebas/tvmood.test.mjs`
+
 ## Especiales y homenajes
 
 Los especiales son listas para ver en orden con línea temporal (`js/colecciones.js` pinta, `js/rutas.js` lleva la ruta
