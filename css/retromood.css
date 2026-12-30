@@ -1,0 +1,229 @@
+/* ============================================================
+   RetroMood: consolas de siempre. Mismas piezas que el resto de
+   moods (dial, ánimos, filas) con su rosa propio; cada juego es
+   un cartucho de su consola y la consola se abre a pantalla
+   completa con su mando.
+   ============================================================ */
+body.en-retro, body.en-retro #au-mini, #rt-ver, #rt-azar{ --acento:#ff4fa0; --acento-rgb:255,79,160; --accent:#ff4fa0; --accent-texto:#ff8cc4; }
+html[data-theme="light"] body.en-retro{ --accent-texto:#b8125f; }
+body.en-retro .cta-btn:not(.cta-sec){ color:#2b0517; }
+.rt-pixel, .rtv-pulsa, .rc-marca, .rtv-marca{ font-family:'Silkscreen', ui-monospace, monospace; }
+
+/* ── El cartucho ── */
+.rc{ --w:86%; position:relative; display:block; width:var(--w); aspect-ratio:.88; margin:0 auto; border-radius:5px 5px 9px 9px; isolation:isolate;
+  background:linear-gradient(160deg, #d9d5ce, #b9b4ac 55%, #a39e96); box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.18), 0 16px 26px -14px rgba(0,0,0,.85);
+  clip-path:polygon(0 0, 86% 0, 100% 10%, 100% 100%, 0 100%); }
+.rc::before{ content:''; position:absolute; left:8%; right:16%; top:3.5%; height:7%; background:repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 6px); border-radius:2px; }
+.rc-et{ position:absolute; left:11%; right:11%; top:16%; bottom:15%; overflow:hidden; border-radius:4px; background:linear-gradient(160deg, hsl(var(--h) 45% 30%), hsl(calc(var(--h) + 40) 50% 14%)); box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.4); }
+.rc-et img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; image-rendering:pixelated; opacity:0; transition:opacity .25s ease-out; } .rc-et img.ok{ opacity:1; }
+.rc-et b{ position:absolute; left:0; right:0; bottom:0; padding:12% 7% 6%; background:linear-gradient(transparent, rgba(0,0,0,.82) 55%); color:#fff; font:800 clamp(8px, 1.15em, 13px)/1.1 'Cabinet Grotesk',-apple-system,sans-serif; letter-spacing:-.01em; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; text-shadow:0 1px 2px #000; }
+.rc-marca{ position:absolute; left:0; right:0; bottom:4%; text-align:center; font-size:7px; font-style:normal; letter-spacing:.08em; color:rgba(0,0,0,.38); text-transform:uppercase; white-space:nowrap; overflow:hidden; }
+/* Color: translúcidos de colores */
+.rc-gbc{ background:linear-gradient(160deg, hsl(var(--h) 70% 62% / .92), hsl(var(--h) 72% 40% / .95) 60%, hsl(var(--h) 70% 30%)); box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.25), 0 16px 26px -14px rgba(0,0,0,.85); }
+.rc-gbc .rc-marca, .rc-gba .rc-marca, .rc-md .rc-marca, .rc-sms .rc-marca, .rc-gg .rc-marca{ color:rgba(255,255,255,.45); }
+/* Advance: ancho y bajito, oscuro */
+.rc-gba{ --w:100%; aspect-ratio:1.5; clip-path:none; border-radius:22% 22% 7% 7% / 30% 30% 9% 9%; background:linear-gradient(170deg, #4a4a56, #2b2b33 60%, #1f1f26); }
+.rc-gba::before{ left:30%; right:30%; top:5%; height:6%; }
+.rc-gba .rc-et{ left:9%; right:9%; top:17%; bottom:22%; }
+/* NES: grande y gris, con estrías abajo */
+.rc-nes{ --w:94%; aspect-ratio:.92; clip-path:none; border-radius:4px; background:linear-gradient(170deg, #a8a8a8, #8e8e8e 60%, #7a7a7a); }
+.rc-nes::before{ top:auto; bottom:4%; left:10%; right:10%; height:14%; background:repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 3px, transparent 3px 8px); }
+.rc-nes .rc-et{ top:7%; bottom:24%; left:9%; right:9%; border-top:9px solid #151515; }
+.rc-nes .rc-marca{ bottom:auto; top:8%; color:rgba(255,255,255,.55); z-index:2; }
+/* Super Nintendo, Mega Drive y Sega pequeñas */
+.rc-snes{ --w:100%; aspect-ratio:1.22; clip-path:none; border-radius:14% 14% 6% 6% / 18% 18% 6% 6%; background:linear-gradient(170deg, #b9b9c2, #9a9aa5 60%, #8a8a95); }
+.rc-snes .rc-et{ left:16%; right:16%; top:12%; bottom:20%; }
+.rc-md, .rc-sms{ --w:78%; aspect-ratio:.74; clip-path:none; border-radius:6px; background:linear-gradient(170deg, #2c2c30, #151517); }
+.rc-md .rc-et, .rc-sms .rc-et{ left:10%; right:10%; top:9%; bottom:18%; }
+.rc-gg{ --w:92%; aspect-ratio:1.1; clip-path:none; border-radius:8px 8px 4px 4px; background:linear-gradient(170deg, #2a2a2e, #141416); }
+.rc.grande .rc-et b{ font-size:clamp(12px, 5.4cqw, 19px); } .rc.grande .rc-marca{ font-size:9px; }
+.rc.grande{ container-type:inline-size; }
+
+/* ── Tarjetas: los cartuchos de pie en su balda ── */
+.rt-card{ position:relative; flex:none; width:138px; padding:0; border:0; background:none; color:var(--ink); text-align:left; cursor:pointer; scroll-snap-align:start; transition:transform .14s ease-out; }
+.rt-card:active{ transform:scale(.96); }
+.rt-card .rc{ margin-bottom:10px; } .rt-card .rc-gba, .rt-card .rc-snes{ margin-top:calc(138px*.88 - 138px/1.5); }
+.rt-card .rc-snes{ margin-top:calc(138px*.88 - 138px/1.22); } .rt-card .rc-md, .rt-card .rc-sms{ margin-top:0; }
+.rt-card>b, .rt-card>small{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 13.5px/1.3 var(--ui); } .rt-card>small{ font-weight:500; font-size:12px; color:var(--muted); margin-top:1px; }
+.rt-scroll{ align-items:flex-end; }
+.rt-rejilla{ display:grid; grid-template-columns:repeat(auto-fill, minmax(138px, 1fr)); gap:22px 14px; align-items:end; } .rt-rejilla .rt-card{ width:auto; }
+.rt-rejilla .rt-card .rc-gba, .rt-rejilla .rt-card .rc-snes{ margin-top:0; }
+.rt-cuenta{ margin:0 0 14px; font:600 13px var(--ui); color:var(--muted); } .rt-mas{ display:block; height:2px; }
+.rt-chips{ margin-bottom:12px; } .rt-chips button{ flex:none; min-height:36px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:700 13px var(--ui); cursor:pointer; white-space:nowrap; }
+.rt-chips button.on{ background:var(--accent); border-color:transparent; color:#2b0517; }
+
+/* ── El dial: el cartucho del centro brilla ── */
+#rt-dial .dial-c{ height:calc(var(--w)*.96); }
+.rt-disco{ display:grid; place-items:end center; width:100%; height:100%; padding-bottom:6%; }
+.rt-disco .rc{ --w:80%; } .rt-disco .rc-gba, .rt-disco .rc-snes{ --w:100%; } .rt-disco .rc-nes{ --w:86%; }
+.rt-disco .rc{ box-shadow:inset 0 2px 0 rgba(255,255,255,.5), inset 0 -3px 0 rgba(0,0,0,.2), 0 34px 50px -20px rgba(0,0,0,.95); }
+#rt-dial .dial-info{ min-height:150px; }
+.rt-jugar{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 24px 0 20px; border:0; border-radius:999px; background:var(--accent); color:#2b0517; font:800 16px var(--ui); cursor:pointer; box-shadow:0 10px 24px -10px rgba(var(--acento-rgb), .8); transition:transform .14s ease-out; }
+.rt-jugar svg{ width:20px; height:20px; fill:currentColor; stroke:none; } .rt-jugar:active{ transform:scale(.96); } .rt-jugar.grande{ min-height:54px; font-size:17px; flex:1; }
+#rt-dial .dial-bot{ align-items:center; }
+
+/* ── Tarjetas de la portada ── */
+.rt-azar-tarj{ background:radial-gradient(90% 130% at 0% 50%, #3d0f2a, #0d0a0f 70%); }
+.rt-tragaperras{ position:relative; flex:none; display:flex; gap:6px; margin-left:18px; padding:12px 10px; border-radius:16px; background:linear-gradient(#ff4fa0, #8a1650); box-shadow:inset 0 2px 0 rgba(255,255,255,.35), 0 14px 26px -10px #000; }
+.rt-tragaperras i{ width:34px; height:56px; border-radius:6px; background:repeating-linear-gradient(#fff 0 16px, #ffd23f 16px 18px, #fff 18px 34px, #3fb8ff 34px 36px); box-shadow:inset 0 6px 8px -4px rgba(0,0,0,.5), inset 0 -6px 8px -4px rgba(0,0,0,.5); background-size:100% 72px; }
+.rt-azar-tarj:hover .rt-tragaperras i, .rt-azar-tarj:focus-visible .rt-tragaperras i{ animation:rtGira .5s linear infinite; } .rt-azar-tarj:hover .rt-tragaperras i:nth-child(2){ animation-duration:.42s; } .rt-azar-tarj:hover .rt-tragaperras i:nth-child(3){ animation-duration:.6s; }
+@keyframes rtGira{ to{ background-position:0 72px; } }
+.rt-tuyos-tarj{ background:radial-gradient(90% 130% at 0% 50%, #1b1640, #0b0b10 70%); }
+.rt-tuyos-ani{ position:relative; flex:none; width:128px; height:150px; margin-left:12px; }
+.rt-tuyos-ani i{ position:absolute; left:30px; top:34px; width:62px; height:72px; border-radius:5px 5px 9px 9px; background:linear-gradient(160deg,#d9d5ce,#a39e96); clip-path:polygon(0 0,86% 0,100% 10%,100% 100%,0 100%); box-shadow:0 14px 26px -10px #000; }
+.rt-tuyos-ani i::after{ content:''; position:absolute; left:11%; right:11%; top:16%; bottom:15%; border-radius:3px; background:linear-gradient(160deg,#ff4fa0,#5b5bd6); }
+.rt-tuyos-ani i:nth-child(1){ transform:translate(-16px,-12px) rotate(-12deg) scale(.86); opacity:.6; } .rt-tuyos-ani i:nth-child(2){ transform:rotate(6deg); }
+.rt-tuyos-tarj:hover .rt-tuyos-ani i:nth-child(2){ animation:rtMete 1.3s ease-in-out infinite; } @keyframes rtMete{ 50%{ transform:translateY(10px) rotate(6deg); } }
+
+/* ── Seguir jugando: la foto de donde ibas ── */
+.rt-seg{ flex:none; width:220px; padding:0; border:0; background:none; color:var(--ink); text-align:left; cursor:pointer; scroll-snap-align:start; }
+.rt-seg-p{ position:relative; display:grid; place-items:center; aspect-ratio:10/9; border-radius:14px; overflow:hidden; background:#0b0b0e; box-shadow:inset 0 0 0 6px rgba(255,255,255,.06), 0 12px 24px -14px #000; }
+.rt-seg-p.rc-gba{ aspect-ratio:3/2; } .rt-seg-p.rc-nes, .rt-seg-p.rc-snes, .rt-seg-p.rc-md, .rt-seg-p.rc-sms{ aspect-ratio:4/3; }
+.rt-seg-p img{ width:100%; height:100%; object-fit:contain; image-rendering:pixelated; } .rt-seg-p .rc{ --w:56%; }
+.rt-seg-p>i{ position:absolute; right:10px; bottom:10px; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--accent); color:#2b0517; box-shadow:0 8px 18px -6px #000; } .rt-seg-p>i svg{ width:20px; height:20px; fill:currentColor; stroke:none; margin-left:2px; }
+.rt-seg>b{ display:block; margin-top:9px; font:800 15px/1.2 'Cabinet Grotesk',-apple-system,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rt-seg>small{ display:block; margin-top:2px; font:500 12.5px var(--ui); color:var(--muted); }
+
+/* ── Consolas: cada una dibujada, con juegos pasando por su pantalla ── */
+.rtc-lista{ display:grid; gap:16px; }
+.rt-cons{ position:relative; overflow:hidden; display:flex; align-items:center; gap:4px; width:100%; min-height:200px; padding:0 18px 0 0; border:0; border-radius:24px; color:#fff; text-align:left; cursor:pointer; background:radial-gradient(100% 140% at 0% 50%, color-mix(in srgb, var(--cc) 55%, #0b0b10), #0b0b10 75%); transition:transform .14s ease-out; }
+.rt-cons:active{ transform:scale(.98); }
+.rt-cons-t{ flex:1; min-width:0; } .rt-cons-t b{ display:block; font:800 23px/1.05 'Cabinet Grotesk',-apple-system,sans-serif; letter-spacing:-.025em; } .rt-cons-t small{ display:block; margin:6px 0 13px; font:500 13.5px var(--ui); color:rgba(255,255,255,.72); }
+.rt-cons-t em{ display:inline-block; padding:9px 15px; border-radius:999px; background:#fff; color:#0b0b0d; font:800 13px var(--ui); font-style:normal; }
+.rt-maq{ position:relative; flex:none; width:150px; height:200px; margin:0 6px 0 16px; transform:rotate(-8deg) translateY(18px); }
+.rt-maq-p{ position:absolute; overflow:hidden; background:#0e1a0c; box-shadow:inset 0 0 0 2px rgba(0,0,0,.5); }
+.rt-maq-p img{ width:100%; height:100%; object-fit:cover; image-rendering:pixelated; opacity:0; transition:opacity .4s; } .rt-maq-p img.ok{ opacity:1; }
+.rt-maq::before{ content:''; position:absolute; inset:0; border-radius:14px 14px 40px 14px; background:linear-gradient(160deg,#dcd8d0,#b3aea6); box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 26px 40px -16px #000; }
+.rt-maq-gb .rt-maq-p{ left:18px; right:18px; top:20px; height:96px; border:9px solid #5d6072; border-radius:6px 6px 18px 6px; }
+.rt-maq-x{ position:absolute; left:22px; top:140px; width:34px; height:34px; background:linear-gradient(#2d2d33,#2d2d33) center/12px 34px no-repeat, linear-gradient(#2d2d33,#2d2d33) center/34px 12px no-repeat; }
+.rt-maq-b{ position:absolute; right:20px; top:136px; width:22px; height:22px; border-radius:50%; background:#a3245a; box-shadow:-28px 12px 0 #a3245a; }
+.rt-maq-gbc::before{ background:linear-gradient(160deg,#9a63e8,#5a2aa8); } .rt-maq-gbc .rt-maq-p{ left:18px; right:18px; top:20px; height:96px; border:9px solid #24222b; border-radius:6px; } .rt-maq-gbc .rt-maq-b{ background:#26232c; box-shadow:-28px 12px 0 #26232c; }
+.rt-maq-gba{ width:220px; height:130px; margin-left:-14px; transform:rotate(-6deg) translateY(10px); } .rt-maq-gba::before{ border-radius:44px; background:linear-gradient(160deg,#6c64d8,#3a33a0); }
+.rt-maq-gba .rt-maq-p{ left:52px; right:52px; top:16px; height:80px; border:7px solid #1d1d24; border-radius:6px; } .rt-maq-gba .rt-maq-x{ left:14px; top:40px; transform:scale(.8); } .rt-maq-gba .rt-maq-b{ right:12px; top:34px; background:#d8d8e0; box-shadow:-20px 12px 0 #d8d8e0; width:18px; height:18px; }
+.rt-maq-nes{ width:200px; height:150px; margin-left:-6px; transform:rotate(-6deg) translateY(14px); } .rt-maq-nes::before{ border-radius:10px; background:linear-gradient(170deg,#d5d3cf,#a9a7a2); }
+.rt-maq-nes .rt-maq-p{ left:22px; right:22px; top:16px; height:86px; border:6px solid #1b1b1d; border-radius:4px; } .rt-maq-nes .rt-maq-x{ left:22px; top:110px; transform:scale(.7); } .rt-maq-nes .rt-maq-b{ right:24px; top:114px; width:18px; height:18px; background:#d32030; box-shadow:-26px 0 0 #d32030; }
+.rt-otras{ margin-top:10px; padding:22px 20px; border-radius:22px; border:1px solid var(--line); background:var(--surface); } .rt-otras h3{ margin:0; font:800 19px 'Cabinet Grotesk',-apple-system,sans-serif; } .rt-otras p{ margin:6px 0 12px; font:500 14px/1.45 var(--ui); color:var(--muted); }
+.rt-otras-l{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; } .rt-otras-l span{ padding:7px 12px; border-radius:999px; background:color-mix(in srgb, var(--cc) 22%, transparent); color:var(--ink); font:700 13px var(--ui); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--cc) 50%, transparent); }
+
+/* ── Explorar ── */
+.rt-gen button{ min-height:76px; padding:12px 14px; border:0; border-radius:16px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; text-align:left; color:#fff; cursor:pointer; background:radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--dc) 80%, #fff 4%), color-mix(in srgb, var(--dc) 30%, #0c0c10) 62%); }
+.rt-gen b{ font:800 16px/1.1 'Cabinet Grotesk',-apple-system,sans-serif; } .rt-gen small{ margin-top:3px; font:600 12px var(--ui); color:rgba(255,255,255,.78); }
+
+/* ── Ficha: el juego encendido en la pantalla de su consola ── */
+.rtj-hero{ padding:6px 0 4px; }
+.rtj-marco{ position:relative; max-width:520px; margin:0 auto; padding:22px 22px 36px; border-radius:22px 22px 52px 22px; background:linear-gradient(160deg, color-mix(in srgb, var(--cc) 30%, #3a3d4c), color-mix(in srgb, var(--cc) 12%, #1c1d25)); box-shadow:inset 0 2px 0 rgba(255,255,255,.14), 0 30px 50px -26px #000; }
+.rtj-pant{ position:relative; overflow:hidden; aspect-ratio:10/9; border-radius:6px; background:#0b0b0e; box-shadow:inset 0 0 0 2px rgba(0,0,0,.6); }
+.rc-gba .rtj-pant{ aspect-ratio:3/2; } .rc-nes .rtj-pant, .rc-snes .rtj-pant, .rc-md .rtj-pant, .rc-sms .rtj-pant{ aspect-ratio:4/3; }
+.rtj-pant img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; opacity:0; transition:opacity .6s ease-out; } .rtj-pant img.on{ opacity:1; }
+.rtj-pant .rc{ position:absolute; inset:0; margin:auto; --w:46%; height:max-content; }
+.rtj-puntos{ display:flex; justify-content:center; gap:6px; margin-top:12px; } .rtj-puntos i{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.3); transition:background .3s, width .3s; } .rtj-puntos i.on{ width:18px; border-radius:3px; background:#fff; }
+.rtj-led{ position:absolute; left:10px; top:50%; width:7px; height:7px; border-radius:50%; background:#ff2d55; box-shadow:0 0 8px #ff2d55; } .rtj-marca{ position:absolute; right:22px; bottom:12px; font:700 10px 'Silkscreen', ui-monospace, monospace; letter-spacing:.12em; color:rgba(255,255,255,.4); text-transform:uppercase; }
+.rtj-info{ padding:22px 0 0; } .rtj-info h1{ margin:0; font:800 30px/1.05 'Cabinet Grotesk',-apple-system,sans-serif; letter-spacing:-.03em; overflow-wrap:anywhere; } .rtj-meta{ margin:6px 0 0; font:600 14px var(--ui); color:var(--muted); }
+.rtj-chips{ display:flex; flex-wrap:wrap; gap:7px; margin:14px 0 18px; } .rtj-chip{ padding:6px 11px; border-radius:999px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); font:700 12.5px var(--ui); color:var(--ink); } .rtj-chip.c{ background:color-mix(in srgb, var(--cc) 26%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--cc) 55%, transparent); }
+.rtj-bot{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; } .rtj-sec{ min-height:48px; padding:0 18px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:700 14.5px var(--ui); cursor:pointer; }
+.rtj-guardada{ margin:10px 0 0; font:600 13px var(--ui); color:var(--accent-texto); }
+.rtj-desc{ margin:18px 0 0; font:500 15.5px/1.55 var(--ui); color:var(--ink); }
+.rtj-datos{ display:flex; flex-wrap:wrap; gap:10px 24px; margin:18px 0 6px; } .rtj-datos span{ font:600 14px var(--ui); color:var(--ink); } .rtj-datos b{ display:block; margin-bottom:2px; font:700 11.5px var(--ui); color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.rtj-web{ display:flex; align-items:center; gap:10px; width:100%; min-height:50px; margin-top:10px; padding:0 14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:700 14.5px var(--ui); text-decoration:none; cursor:pointer; }
+.rtj-web svg{ width:20px; height:20px; fill:none; stroke:var(--accent-texto); stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; } .rtj-web.peligro svg{ stroke:#ff6b6b; }
+#rtj-mas, #rtj-par{ margin-top:30px; }
+
+/* ── Mis juegos ── */
+.rt-partidas{ display:grid; gap:12px; } .rt-partida{ display:flex; align-items:center; gap:14px; padding:10px; border-radius:18px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); }
+.rt-partida-p{ flex:none; display:grid; place-items:center; width:96px; aspect-ratio:10/9; padding:0; border:0; border-radius:10px; overflow:hidden; background:#0b0b0e; cursor:pointer; } .rt-partida-p.rc-gba{ aspect-ratio:3/2; }
+.rt-partida-p img{ width:100%; height:100%; object-fit:contain; image-rendering:pixelated; } .rt-partida-p .rc{ --w:60%; }
+.rt-partida>span{ flex:1; min-width:0; } .rt-partida b{ display:block; font:700 15px var(--ui); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rt-partida small{ display:block; margin-top:3px; font:500 12.5px var(--ui); color:var(--muted); }
+.rt-subir{ margin-bottom:26px; padding:18px; border-radius:20px; border:1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); background:color-mix(in srgb, var(--accent) 7%, transparent); }
+.rt-subir .cta-btn{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; } .rt-subir .cta-btn svg{ width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.rt-subir p{ margin:12px 0 0; font:500 13.5px/1.45 var(--ui); color:var(--muted); } .rt-subir .rk-ayuda{ color:var(--ink); }
+
+/* ── Al azar: la tragaperras ── */
+.rt-azar{ position:fixed; inset:0; z-index:2600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:20px; background:rgba(6,5,8,.82); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); opacity:0; transition:opacity .2s ease-out; }
+.rt-azar.on{ opacity:1; } .rt-azar[hidden]{ display:none; }
+.rt-azar-x{ position:absolute; right:16px; top:calc(env(safe-area-inset-top) + 12px); color:#fff; }
+.rt-ventana{ position:relative; width:220px; height:224px; overflow:hidden; border-radius:22px; padding:0 14px; background:linear-gradient(#ff4fa0, #8a1650); box-shadow:inset 0 3px 0 rgba(255,255,255,.35), 0 30px 60px -20px #000; }
+.rt-ventana::before, .rt-ventana::after{ content:''; position:absolute; left:0; right:0; height:40px; z-index:2; pointer-events:none; } .rt-ventana::before{ top:0; background:linear-gradient(#8a1650, transparent); } .rt-ventana::after{ bottom:0; background:linear-gradient(transparent, #8a1650); }
+.rt-rodillo{ display:flex; flex-direction:column; gap:14px; padding:20px 0; will-change:transform; } .rt-rodillo .rc{ flex:none; --w:76%; } .rt-rodillo .rc-gba, .rt-rodillo .rc-snes{ --w:100%; margin-block:18px; }
+.rt-azar-t{ min-height:130px; text-align:center; color:#fff; } .rt-azar-t b{ display:block; font:800 26px/1.1 'Cabinet Grotesk',-apple-system,sans-serif; letter-spacing:-.02em; } .rt-azar-t small{ display:block; margin:6px 0 16px; font:500 14px var(--ui); color:rgba(255,255,255,.72); }
+.rt-azar-t div{ display:flex; flex-wrap:wrap; justify-content:center; gap:10px; } .rt-azar-t .rtj-sec{ background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.2); color:#fff; }
+
+/* ══ LA CONSOLA ══════════════════════════════════════════════ */
+body.en-rtv{ overflow:hidden; }
+.rt-ver{ --cc:#ff4fa0; --ar:1.111; --carcasa:#1c1c22; --carcasa2:#0f0f13; --tinta:#fff; --bisel:#2a2c36; --bt:#2b2b33; --bt-t:#d8d8de; --cara:#a3245a; --cara-t:#ffd9e8; --menu:#45454f;
+  position:fixed; inset:0; z-index:3000; display:none; flex-direction:column; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  background:radial-gradient(130% 90% at 50% 0%, var(--carcasa), var(--carcasa2)); color:var(--tinta); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); outline:none; }
+.rt-ver.activo{ display:flex; animation:rtvEntra .32s cubic-bezier(.2,.8,.2,1); } @keyframes rtvEntra{ from{ opacity:0; transform:scale(1.04); } }
+/* Cada consola con su carcasa */
+.rt-ver[data-c="gb"]{ --carcasa:#dcd8d0; --carcasa2:#b8b3aa; --tinta:#2b2a33; --bisel:#5d6072; --bt:#2d2d33; --cara:#a3245a; --menu:#8d8a94; }
+.rt-ver[data-c="gbc"]{ --carcasa:#8a52dc; --carcasa2:#4a2290; --bisel:#24222b; --bt:#24222b; --cara:#2a2730; --cara-t:#c9b6ff; --menu:#3a3446; }
+.rt-ver[data-c="gba"]{ --carcasa:#6a62d6; --carcasa2:#2f2992; --bisel:#1d1d24; --bt:#1f1f27; --cara:#dcdce4; --cara-t:#3a3a48; --menu:#24242e; }
+.rt-ver[data-c="nes"]{ --carcasa:#d9d7d2; --carcasa2:#a8a6a1; --tinta:#1e1e21; --bisel:#1b1b1d; --bt:#1c1c1f; --cara:#d32030; --cara-t:#ffe3e6; --menu:#2c2c30; }
+.rt-ver[data-c="snes"]{ --carcasa:#cfcfd8; --carcasa2:#9d9daa; --tinta:#26262e; --bisel:#3a3a44; --bt:#33333b; --cara:#5b4bb5; --menu:#8c8c98; }
+.rt-ver[data-c="md"], .rt-ver[data-c="sms"], .rt-ver[data-c="gg"]{ --carcasa:#2c2c32; --carcasa2:#0c0c0e; --bisel:#151518; --bt:#4a4a54; --cara:#3a3a44; --cara-t:#e6e6ee; --menu:#55555f; }
+.rtv-barra{ position:relative; z-index:5; display:flex; align-items:center; gap:2px; min-height:52px; padding:4px 8px; }
+.rtv-b{ flex:none; display:grid; place-items:center; width:42px; height:42px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--tinta); cursor:pointer; opacity:.82; }
+.rtv-b svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; } .rtv-b:active{ background:rgba(127,127,127,.2); } .rtv-b.on{ opacity:1; color:var(--acento); background:rgba(var(--acento-rgb), .14); }
+#rtv-rap svg{ fill:currentColor; stroke:none; }
+.rtv-tit{ flex:1; min-width:0; padding:0 4px; } .rtv-tit b{ display:block; font:800 15px/1.2 'Cabinet Grotesk',-apple-system,sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rtv-tit small{ display:block; font:600 11.5px var(--ui); opacity:.65; }
+.rtv-pant{ position:relative; z-index:2; flex:none; display:flex; justify-content:center; padding:6px 14px 0; }
+.rtv-marco{ position:relative; width:min(100%, 560px, calc((100dvh - 430px) * var(--ar) + 44px)); min-width:min(100%, 250px); padding:16px 22px 30px; border-radius:16px 16px 42px 16px; background:var(--bisel); box-shadow:inset 0 2px 0 rgba(255,255,255,.12), 0 20px 40px -22px rgba(0,0,0,.9); }
+.rtv-cristal{ position:relative; overflow:hidden; aspect-ratio:var(--ar); border-radius:4px; background:#000; box-shadow:inset 0 0 0 2px rgba(0,0,0,.7); }
+.rtv-juego, .rtv-juego iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; display:block; background:#000; }
+.rtv-led{ position:absolute; left:8px; top:42%; width:7px; height:7px; border-radius:50%; background:#ff2d55; box-shadow:0 0 8px #ff2d55; }
+.rtv-marca{ position:absolute; right:22px; bottom:9px; font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.42); }
+/* Aspecto de la pantalla */
+.rtv-filtro{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+.rt-ver[data-filtro="lcd"] .rtv-filtro{ background:repeating-linear-gradient(rgba(0,0,0,.22) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.rt-ver[data-filtro="crt"] .rtv-filtro{ background:repeating-linear-gradient(rgba(0,0,0,.32) 0 1px, transparent 1px 3px), radial-gradient(120% 100% at 50% 50%, transparent 62%, rgba(0,0,0,.55)); }
+.rt-ver[data-filtro="crt"] .rtv-cristal{ border-radius:14px / 18px; }
+/* Cargando: el cartucho entra en la ranura */
+.rtv-carga{ position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:radial-gradient(circle at 50% 40%, #1b1b22, #050506); transition:opacity .6s ease-out; }
+.rtv-carga.fuera{ opacity:0; pointer-events:none; }
+.rtv-ranura{ width:38%; max-width:130px; animation:rtvRanura 1.4s cubic-bezier(.3,.7,.2,1) both; } .rtv-ranura .rc-gba, .rtv-ranura .rc-snes{ --w:150%; margin-left:-25%; }
+@keyframes rtvRanura{ from{ transform:translateY(-70%); opacity:0; } 40%{ opacity:1; } 75%{ transform:translateY(6%); } to{ transform:translateY(0); } }
+.rtv-pulsa{ margin:0; font-size:12px; letter-spacing:.2em; color:#fff; text-transform:uppercase; animation:rtvLate 1s steps(2) infinite; } @keyframes rtvLate{ 50%{ opacity:.2; } }
+.rtv-carga.error{ padding:18px; text-align:center; } .rtv-carga.error p{ margin:0 0 8px; font:600 14px/1.4 var(--ui); color:#fff; }
+.rtv-msg{ position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 60px); z-index:6; transform:translate(-50%, -8px); padding:8px 14px; border-radius:999px; background:rgba(0,0,0,.78); color:#fff; font:700 13px var(--ui); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; white-space:nowrap; }
+.rtv-msg.on{ opacity:1; transform:translate(-50%, 0); }
+
+/* El mando: botones colocados sobre su zona; en vertical, debajo de la pantalla */
+.rtv-mando{ position:relative; z-index:3; flex:1; min-height:250px; pointer-events:none; }
+.rtv-mando>*{ pointer-events:auto; }
+.rtv-cruz{ position:absolute; left:max(22px, 6%); top:50%; width:var(--cz, 150px); height:var(--cz, 150px); transform:translateY(-50%); }
+.rtv-cruz i{ position:absolute; background:var(--bt); box-shadow:inset 0 2px 0 rgba(255,255,255,.12), 0 4px 0 rgba(0,0,0,.35); transition:filter .05s; }
+.rtv-cruz i.u, .rtv-cruz i.d{ left:34%; width:32%; height:36%; } .rtv-cruz i.u{ top:0; border-radius:8px 8px 0 0; } .rtv-cruz i.d{ bottom:0; border-radius:0 0 8px 8px; }
+.rtv-cruz i.l, .rtv-cruz i.r{ top:34%; width:36%; height:32%; } .rtv-cruz i.l{ left:0; border-radius:8px 0 0 8px; } .rtv-cruz i.r{ right:0; border-radius:0 8px 8px 0; }
+.rtv-cruz b{ position:absolute; left:33%; top:33%; width:34%; height:34%; background:var(--bt); } .rtv-cruz b::after{ content:''; position:absolute; inset:28%; border-radius:50%; background:rgba(0,0,0,.25); }
+.rtv-cruz i.on{ filter:brightness(1.9); box-shadow:inset 0 2px 6px rgba(0,0,0,.4); }
+.rtv-cara{ position:absolute; right:max(22px, 6%); top:50%; width:var(--cz, 150px); height:var(--cz, 150px); transform:translateY(-50%); }
+.rtv-bt{ position:absolute; display:grid; place-items:center; padding:0; border:0; border-radius:50%; background:var(--cara); color:var(--cara-t); cursor:pointer; box-shadow:inset 0 3px 0 rgba(255,255,255,.22), 0 5px 0 rgba(0,0,0,.35), 0 10px 18px -8px rgba(0,0,0,.6); transition:transform .05s, filter .05s; touch-action:none; }
+.rtv-bt span{ font:800 17px var(--ui); pointer-events:none; } .rtv-bt.on{ transform:translateY(3px) scale(.95); filter:brightness(1.35); box-shadow:inset 0 2px 6px rgba(0,0,0,.4), 0 2px 0 rgba(0,0,0,.35); }
+.rtv-cara .rtv-bt{ width:42%; height:42%; } .rtv-cara .c0{ left:2%; top:46%; } .rtv-cara .c1{ right:2%; top:12%; }
+.tres .rtv-cara .rtv-bt{ width:34%; height:34%; } .tres .rtv-cara .c0{ left:0; top:52%; } .tres .rtv-cara .c1{ left:33%; top:33%; } .tres .rtv-cara .c2{ right:0; top:14%; }
+.rombo .rtv-cara .rtv-bt{ width:34%; height:34%; } .rombo .rtv-cara .c0{ left:0; top:33%; } .rombo .rtv-cara .c1{ left:33%; top:0; } .rombo .rtv-cara .c2{ left:33%; bottom:0; } .rombo .rtv-cara .c3{ right:0; top:33%; }
+.rt-ver[data-c="snes"] .rombo .c0{ background:#2aa04a; } .rt-ver[data-c="snes"] .rombo .c1{ background:#2a6fd6; } .rt-ver[data-c="snes"] .rombo .c2{ background:#e8b51e; } .rt-ver[data-c="snes"] .rombo .c3{ background:#d63a3a; } .rt-ver[data-c="snes"] .rombo .rtv-bt{ color:#fff; }
+.rtv-menu{ position:absolute; left:50%; bottom:max(18px, 8%); display:flex; gap:18px; transform:translateX(-50%); }
+.rtv-menu .rtv-bt{ position:relative; width:66px; height:22px; border-radius:11px; background:var(--menu); color:var(--tinta); transform:rotate(-24deg); box-shadow:inset 0 2px 0 rgba(255,255,255,.18), 0 3px 0 rgba(0,0,0,.3); }
+.rtv-menu .rtv-bt span{ position:absolute; top:26px; font:700 10px var(--ui); letter-spacing:.08em; text-transform:uppercase; color:var(--tinta); opacity:.75; } .rtv-menu .rtv-bt.on{ transform:rotate(-24deg) translateY(2px); }
+.rtv-hombros{ position:absolute; left:0; right:0; top:4px; display:flex; justify-content:space-between; padding:0 14px; }
+.rtv-hombros .rtv-bt{ position:relative; width:112px; height:40px; border-radius:20px 20px 10px 10px; background:var(--bt); color:var(--bt-t); } .rtv-hombros .rtv-bt:first-child{ border-radius:22px 12px 10px 10px; } .rtv-hombros .rtv-bt:last-child{ border-radius:12px 22px 10px 10px; }
+.con-hombros .rtv-cruz, .con-hombros .rtv-cara{ top:56%; }
+/* Con un mando de verdad conectado, fuera los botones de la pantalla y la pantalla más grande */
+.rt-ver.con-mando .rtv-mando{ display:none; } .rt-ver.con-mando .rtv-pant{ flex:1; align-items:center; } .rt-ver.con-mando .rtv-marco{ width:min(100%, 900px, calc((100dvh - 150px) * var(--ar) + 44px)); }
+@media (max-height:700px) and (orientation:portrait){ .rtv-mando{ --cz:126px; min-height:210px; } .rtv-marco{ width:min(100%, 560px, calc((100dvh - 360px) * var(--ar) + 44px)); } }
+/* En horizontal: la pantalla en el centro y los mandos a los lados */
+@media (orientation:landscape) and (max-height:620px){
+  .rtv-barra{ position:absolute; left:0; right:0; top:0; padding:calc(env(safe-area-inset-top) + 2px) calc(env(safe-area-inset-right) + 6px) 0 calc(env(safe-area-inset-left) + 6px); min-height:44px; background:linear-gradient(rgba(0,0,0,.35), transparent); }
+  .rtv-pant{ flex:1; align-items:center; padding:46px 0 8px; }
+  .rtv-marco{ width:auto; height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); aspect-ratio:auto; padding:10px 12px 14px; border-radius:12px; }
+  .rtv-cristal{ height:100%; width:auto; aspect-ratio:var(--ar); }
+  .rtv-led, .rtv-marca{ display:none; }
+  .rtv-mando{ position:absolute; inset:0; z-index:4; min-height:0; --cz:min(140px, 34dvh); }
+  .rtv-cruz{ left:calc(env(safe-area-inset-left) + 18px); top:58%; } .rtv-cara{ right:calc(env(safe-area-inset-right) + 18px); top:58%; }
+  .rtv-menu{ bottom:calc(env(safe-area-inset-bottom) + 10px); left:auto; right:calc(env(safe-area-inset-right) + 14px); transform:none; gap:10px; }
+  .rtv-menu .rtv-bt{ width:50px; height:20px; transform:none; } .rtv-menu .rtv-bt span{ top:-15px; font-size:8.5px; } .rtv-menu .rtv-bt.on{ transform:translateY(2px); }
+  .rtv-menu{ right:auto; left:calc(env(safe-area-inset-left) + 22px); }
+  .rtv-hombros{ top:48px; padding:0 calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px); } .rtv-hombros .rtv-bt{ width:96px; height:34px; }
+  .rtv-cruz i, .rtv-bt:not(.menu){ opacity:.92; }
+}
+@media (min-width:900px) and (orientation:landscape) and (min-height:621px){ .rtv-mando{ display:none; } .rtv-pant{ flex:1; align-items:center; } .rtv-marco{ width:min(100%, 960px, calc((100dvh - 150px) * var(--ar) + 44px)); } }
+@media (prefers-reduced-motion:reduce){ .rt-ver.activo, .rtv-ranura, .rtv-pulsa, .rt-azar-tarj .rt-tragaperras i, .rt-tuyos-ani i{ animation:none !important; } }

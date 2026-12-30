@@ -30,7 +30,7 @@
       clearTimeout(_auNubeT);
       _auNubeT = setTimeout(async ()=>{
         if(!sesionActual) return;
-        const pf = perfilActivo||'-', mio = {r: auLeer('emisoras', []).map(x=>x.id).slice(0,60), p: auLeer('podcasts', []).map(x=>x.id).slice(0,100), t: auLeer('tvfav', []).map(x=>x.id).filter(id=>/^(es|w):/.test(id)).slice(0,100)};
+        const pf = perfilActivo||'-', mio = {r: auLeer('emisoras', []).map(x=>x.id).slice(0,60), p: auLeer('podcasts', []).map(x=>x.id).slice(0,100), t: auLeer('tvfav', []).map(x=>x.id).filter(id=>/^(es|w):/.test(id)).slice(0,100), j: auLeer('rtfav', []).map(x=>x.id).filter(id=>/^h:/.test(id)).slice(0,200)};
         try{
           await _metaSubir('cm_audio', {...(sesionActual.user.user_metadata?.cm_audio||{}), [pf]: mio});
           if(sesionActual.user.user_metadata?.cm_audio?.[pf] && pf===(perfilActivo||'-')) auGuardar('nube', mio);
@@ -44,15 +44,15 @@
       let cambio = false;
       try{
         const base = auLeer('nube', {r:[], p:[]});
-        for(const [k, clave, traer] of [['r','emisoras',radioPorIds], ['p','podcasts',podPorIds], ...(typeof tvPorIds==='function' ? [['t','tvfav',tvPorIds]] : [])]){
-          if(k==='t' && !n.t) continue;   // cuentas de antes de TVMood
+        for(const [k, clave, traer] of [['r','emisoras',radioPorIds], ['p','podcasts',podPorIds], ...(typeof tvPorIds==='function' ? [['t','tvfav',tvPorIds]] : []), ...(typeof rtPorIds==='function' ? [['j','rtfav',rtPorIds]] : [])]){
+          if((k==='t' && !n.t) || (k==='j' && !n.j)) continue;   // cuentas de antes de TVMood o de RetroMood
           const nube = (n[k]||[]).map(String), b = (base[k]||[]).map(String), aqui = auLeer(clave, []);
           const quedan = aqui.filter(x=>nube.includes(String(x.id)) || !b.includes(String(x.id)));
           const tengo = new Set(aqui.map(x=>String(x.id))), faltan = nube.filter(id=>!tengo.has(id) && !b.includes(id));
           const nuevos = faltan.length ? await traer(faltan) : [];
           if(nuevos.length || quedan.length!==aqui.length){ auGuardar(clave, [...quedan, ...nuevos]); cambio = true; }
         }
-        auGuardar('nube', {r:(n.r||[]).map(String), p:(n.p||[]).map(String), t:(n.t||[]).map(String)});
+        auGuardar('nube', {r:(n.r||[]).map(String), p:(n.p||[]).map(String), t:(n.t||[]).map(String), j:(n.j||[]).map(String)});
       }catch(e){}
       window._auBajando = false;
       return cambio;

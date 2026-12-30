@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.emulatorjs.org; style-src 'self' 'unsafe-inline' https://cdn.emulatorjs.org; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.emulatorjs.org https://hh3.gbdev.io; worker-src 'self' blob:; font-src 'self' data: https://cdn.emulatorjs.org; object-src 'none'; base-uri 'self'">
+<title>RetroMood · consola</title>
+<style>
+  html,body{ margin:0; height:100%; background:#000; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; }
+  #juego{ position:absolute; inset:0; }
+  /* Solo la pantalla del juego: los botones, menús y mandos los pone RetroMood */
+  .ejs_virtualGamepad_parent, .ejs_menu_bar, .ejs_context_menu, .ejs_start_button, .ejs_settings_parent, .ejs_popup_container, .ejs_message, .ejs_menu_button, .ejs_virtualGamepad_open, [class*="ejs_menu_bar"], .ejs_volume_parent{ display:none !important; }
+  #juego canvas{ image-rendering:pixelated; }
+  body.suave #juego canvas{ image-rendering:auto; }
+</style>
+</head>
+<body>
+<div id="juego"></div>
+<script>
+// CineMood · RetroMood: la consola. Esta página solo lleva el emulador (EmulatorJS, GPL-3.0: https://github.com/EmulatorJS/EmulatorJS);
+// RetroMood la abre en un marco y le pasa el juego por la dirección: ?s=<consola>&u=<juego>&id=<clave para sus partidas>
+(function(){
+  const q = new URLSearchParams(location.search), u = q.get('u') || '';
+  if(!/^(https:\/\/hh3\.gbdev\.io\/|blob:)/.test(u)){ parent.postMessage({retro:'error', m:'juego'}, location.origin); return; }
+  window.EJS_player = '#juego';
+  window.EJS_core = q.get('s') || 'gb';
+  window.EJS_gameUrl = u;
+  window.EJS_gameID = q.get('id') || u;
+  window.EJS_gameName = q.get('id') || 'juego';
+  window.EJS_pathtodata = 'https://cdn.emulatorjs.org/4.2.3/data/';
+  window.EJS_startOnLoaded = true;
+  window.EJS_language = 'es-ES';
+  window.EJS_disableDatabases = true;
+  window.EJS_backgroundColor = '#000';
+  window.EJS_color = '#ff5fa2';
+  window.EJS_volume = 1;
+  window.EJS_noAutoFocus = false;
+  window.EJS_onGameStart = ()=>parent.postMessage({retro:'empieza'}, location.origin);
+  window.EJS_ready = ()=>parent.postMessage({retro:'listo'}, location.origin);
+  window.addEventListener('error', e=>parent.postMessage({retro:'error', m:String(e.message||'')}, location.origin));
+  const s = document.createElement('script'); s.src = EJS_pathtodata + 'loader.js';
+  s.onerror = ()=>parent.postMessage({retro:'error', m:'emulador'}, location.origin);
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

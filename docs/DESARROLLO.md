@@ -153,6 +153,35 @@ Sustituye a la antigua pantalla «En directo»: `abrirDirecto()` ahora abre TVMo
   también van a la cuenta (`cm_audio.t`).
 - **Pruebas:** `node --test pruebas/tvmood.test.mjs`
 
+## RetroMood
+
+Quinta app de «Tú»: consolas de siempre. `js/retromood.js` y `css/retromood.css` son las pantallas (dial de cartuchos, estados de
+ánimo, consolas, explorar, ficha y Mis juegos), con la barra y las piezas de `js/audio-casa.js`. Cada juego se dibuja como el
+cartucho de su consola y se juega a pantalla completa con la carcasa y el mando táctil de esa consola (vertical u horizontal).
+
+- **El emulador:** EmulatorJS 4.2.3 (GPL-3.0), desde su CDN, dentro de `retro-juego.html` (un iframe con su propia política de
+  seguridad: es la única página que permite `unsafe-eval`, que el emulador necesita). Solo carga juegos de `hh3.gbdev.io` o del
+  propio aparato (`blob:`). Habla con la app por `postMessage` (`listo`, `empieza`, `error`); la app pulsa los botones con
+  `gameManager.simulateInput` (cada pulsación dura al menos 80 ms, para que los toques rápidos no se pierdan).
+  Núcleos: NES fceumm, Super Nintendo snes9x, Game Boy y Color gambatte, Advance mGBA, Mega Drive, Master System y Game Gear
+  Genesis Plus GX. Nintendo 3DS no existe para el navegador. Con un mando Bluetooth conectado se quitan los botones de la pantalla.
+- **Catálogo homebrew:** `python herramientas/retro.py` renueva `datos/retro.json` desde Homebrew Hub (juegos de aficionados de
+  Game Boy, Color, Advance y NES, publicados gratis por sus autores). Quita demos, juegos sin terminar y los que usan personajes de
+  otros (Pokémon, Mario…). Las descripciones en español están en `herramientas/retro/descripciones.json`
+  (`python herramientas/retro.py faltan` dice cuáles faltan). Después, `python herramientas/versionar.py`.
+- **Tus copias:** Mis juegos → Tus copias. Se cargan .zip (se abren en el propio navegador) o el archivo suelto; la consola sale de
+  la extensión o de la cabecera, y se guardan solo en ese aparato (IndexedDB `cm-retro`, almacén `propios`). La app no busca ni
+  descarga juegos.
+- **Reconocer tus copias:** `python herramientas/retro-ids.py` genera `datos/retro-ids/<consola>.json` desde libretro-database
+  (huella CRC32 → nombre, año, compañía y género). La huella de NES se calcula sin su cabecera de 16 bytes y la de Super Nintendo sin
+  la de 512 de las copiadoras. La carátula se pide a libretro-thumbnails con el nombre exacto. Si no se reconoce, se queda con el
+  nombre del archivo.
+- **Partidas:** guardar y cargar (casilla «1») y la partida automática al salir o al cambiar de app («auto», con foto de la
+  pantalla), en IndexedDB `cm-retro`, almacén `partidas`. «Seguir jugando» de Inicio sale de ahí. No van a la cuenta.
+- **Guardado:** favoritos, recientes y tiempo jugado en localStorage por perfil; los favoritos del catálogo también van a la cuenta
+  (`cm_audio.j`).
+- **Pruebas:** `node --test pruebas/retromood.test.mjs`
+
 ## Especiales y homenajes
 
 Los especiales son listas para ver en orden con línea temporal (`js/colecciones.js` pinta, `js/rutas.js` lleva la ruta
