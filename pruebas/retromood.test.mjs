@@ -105,3 +105,27 @@ test('listas para reconocer copias: una por consola, con nombre en cada juego', 
     for (const [k, x] of v.slice(0, 2000)) { A.match(k, /^[0-9A-F]{8}$/); A.ok(typeof x[0] === 'string' && x[0].length > 0); }
   }
 });
+
+test('ficha de juegos conocidos: cada juego con su nombre en libretro, y tu copia lleva a él por su huella', () => {
+  const W = JSON.parse(readFileSync(new URL('../datos/retro-wiki.json', import.meta.url), 'utf8'));
+  A.ok(W.j.length > 1000);
+  const listas = {};
+  for (const c of ['gb', 'gbc', 'gba', 'nes', 'snes', 'md', 'sms', 'gg']) listas[c] = JSON.parse(readFileSync(new URL(`../datos/retro-ids/${c}.json`, import.meta.url), 'utf8'));
+  const nombres = Object.fromEntries(Object.entries(listas).map(([c, L]) => [c, new Set(Object.values(L.j).map(v => v[0]))]));
+  const qs = new Set();
+  for (const [q, n, wiki, y, sl, cs, gen, ser, fra, dev] of W.j) {
+    A.ok(Number.isInteger(q) && !qs.has(q), 'repetido Q' + q); qs.add(q);
+    A.ok(n && n.trim(), 'sin nombre Q' + q);
+    A.ok(Object.keys(cs).length, 'sin consola Q' + q);
+    for (const [c, ni] of Object.entries(cs)) A.ok(nombres[c].has(ni), `Q${q}: «${ni}» no está en la lista de ${c}`);
+    for (const i of [...ser, ...fra]) A.ok(i < W.sagas.length);
+    for (const i of dev) A.ok(i < W.devs.length);
+  }
+  // Toda huella con número de Wikidata apunta a un juego que está en la ficha
+  for (const L of Object.values(listas)) for (const v of Object.values(L.j)) if (v[4]) A.ok(qs.has(v[4]), `${v[0]} → Q${v[4]} sin ficha`);
+  // Super Mario Bros. 3 (USA): su huella lleva a su juego, con artículo en español
+  const smb3 = listas.nes.j['661019C6'];
+  A.equal(smb3[0], 'Super Mario Bros. 3 (USA)');
+  const g = W.j.find(x => x[0] === smb3[4]);
+  A.ok(g && /Super Mario Bros\. 3/.test(g[1]) && g[2], 'Super Mario Bros. 3 sin ficha');
+});

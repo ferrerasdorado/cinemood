@@ -89,7 +89,7 @@
     const _rtPropioGuardar = p=>_rtTx('propios', 'readwrite', s=>s.put(p));
     const _rtPropioQuitar = id=>_rtTx('propios', 'readwrite', s=>s.delete(id));
     // Un juego propio como los demás (sin el archivo: ese se lee al jugar)
-    const _rtDePropio = p=>({id:p.id, s:p.id, n:p.n, c:p.c, u:'', i:[], l:'', d:p.d||'', y:p.y||0, g:0, propio:true, caratula:p.car||'', genero:p.gen||'', info:p.info||''});
+    const _rtDePropio = p=>({id:p.id, s:p.id, n:p.n, c:p.c, u:'', i:[], l:'', d:p.d||'', y:p.y||0, g:0, propio:true, caratula:p.car||'', genero:p.gen||'', crc:p.crc||'', completo:p.completo||'', cl:p.cl||''});
     const _rtImgs = new Map();   // capturas guardadas (Blob) → dirección para <img>
     function _rtBlobUrl(k, b){ if(!b) return ''; const v = _rtImgs.get(k); if(v && v.b===b) return v.u; if(v) URL.revokeObjectURL(v.u); const u = URL.createObjectURL(b); _rtImgs.set(k, {b, u}); return u; }
 
@@ -122,7 +122,7 @@
         c.innerHTML = `<div id="rt-seguir"></div>
           <div class="desc-fila" id="rt-animos-f">${auFilaCab('¿A qué te apetece jugar?')}<div class="animos" id="rt-animos"></div></div>
           <button type="button" class="cata-tarj rt-azar-tarj" onclick="rtAzar()"><span class="rt-tragaperras" aria-hidden="true"><i></i><i></i><i></i></span><span><b>¿No sabes a qué jugar?</b><small>Tira de la palanca y que decidan los cartuchos.</small><em>Sorpréndeme</em></span></button>
-          <div id="rt-dest"></div><div id="rt-nuevos"></div><div id="rt-favs"></div><div id="rt-rec"></div>
+          <div id="rt-dest"></div><div id="rt-clasicos"></div><div id="rt-nuevos"></div><div id="rt-favs"></div><div id="rt-rec"></div>
           <div id="rt-c-gba"></div><div id="rt-c-gbc"></div><div id="rt-c-gb"></div><div id="rt-c-nes"></div>
           <button type="button" class="cata-tarj rt-tuyos-tarj" onclick="rtTuyos()"><span class="rt-tuyos-ani" aria-hidden="true"><i></i><i></i></span><span><b>Juega a los tuyos</b><small>Carga la copia de un juego que tengas (.zip, .gba, .sfc, .nes…). Se queda en este aparato.</small><em>Cargar un juego</em></span></button>
           <p class="au-pie">Juegos homebrew de <a href="https://hh.gbdev.io" target="_blank" rel="noopener">Homebrew Hub</a>: los publican sus autores para jugarlos gratis, y cada ficha lleva a su web. El emulador es <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener">EmulatorJS</a> (GPL-3.0). Las partidas se guardan en este aparato.</p>`;
@@ -135,6 +135,7 @@
           auDial(d, D, {i:0, arte:x=>`<span class="rt-disco">${rtCart(x,'grande')}</span>`, centro:x=>_rtInfo(x), toca:x=>rtFicha(x.id,'dial')}); }
         _rtFila('rt-dest', 'Destacados', 'Lo mejor del homebrew, para empezar', dest, 'dest', "rtLista('dest')", 'Todos');
         _rtFila('rt-nuevos', 'Recién llegados', 'Lo último que han publicado sus autores', [...L].sort((a,b)=>b.a.localeCompare(a.a)).slice(0,30), 'nuevos', "rtLista('nuevos')", 'Todos');
+        _rtWiki().then(W=>_rtFila('rt-clasicos', 'Grandes clásicos', 'Los más conocidos de cada consola, con su ficha completa', W.L.slice(0,30).map(o=>_rtDeWiki(o, W)), 'clasicos', "rtLista('clasicos')", 'Todos')).catch(()=>{});
         for(const k of ['gba','gbc','gb','nes']){ const l = L.filter(x=>x.c===k); auPerezosa(document.getElementById('rt-c-'+k), el=>_rtFila(el, RT_CONS[k].n, l.length+' juegos', l, 'c-'+k, `rtLista('c:${k}')`, 'Todos')); }
       }catch(e){ document.getElementById('rt-dest').innerHTML = `<p class="rk-ayuda">No se ha podido cargar el catálogo. <button type="button" class="au-todo" onclick="_rtP=null;_rtPintar()">Reintentar</button></p>`; }
     }
@@ -158,25 +159,33 @@
 
     // ── Ánimos y listas ──
     async function rtAnimo(k){ const m = RT_ANIMOS.find(x=>x.k===k); if(m) rtLista('g:'+m.g.join(','), m.n); }
-    const RTL = {k:'', t:'', orden:'dest', c:'', L:[], n:0};
+    const RTL = {k:'', t:'', orden:'dest', c:'', L:[], n:0, tipo:'', H:[], W:[]};
+    // Los estados de ánimo y los géneros enseñan los clásicos (con ficha, aunque no los tengas) y el homebrew que se juega ya
     async function rtLista(k, titulo){
-      const {L, dest} = await rtDatos(); let l = L, t = titulo || '';
+      const {L, dest} = await rtDatos(); let l = L, t = titulo || '', w = [];
       if(k==='dest'){ l = dest; t = 'Destacados'; }
       else if(k==='nuevos'){ l = [...L].sort((a,b)=>b.a.localeCompare(a.a)); t = 'Recién llegados'; }
+      else if(k==='clasicos'){ l = []; t = 'Grandes clásicos'; }
       else if(k.startsWith('c:')){ const c = k.slice(2); l = L.filter(x=>x.c===c); t = RT_CONS[c].n; }
       else if(k.startsWith('g:')){ const b = k.slice(2).split(',').reduce((a,g)=>a|_rtBit(g),0); l = L.filter(x=>x.g & b); t = t || RETRO_GEN.find(g=>g[0]===k.slice(2))?.[1] || 'Juegos'; }
-      Object.assign(RTL, {k, t, L:l, c:k.startsWith('c:') ? 'fija' : '', orden:k==='nuevos' ? 'nuevos' : 'dest', n:0});
+      if(k==='clasicos' || k.startsWith('g:') || k.startsWith('c:')){
+        try{ const W = await _rtWiki(), b = k.startsWith('g:') ? k.slice(2).split(',').reduce((a,g)=>a|_rtBit(g),0) : 0, c = k.startsWith('c:') ? k.slice(2) : '';
+          w = W.L.filter(o=>c ? o.cs[c] : !b || (o.g & b)).map(o=>_rtDeWiki(o, W, c)); }catch(e){ w = []; } }
+      const tipo = w.length && l.length ? (k.startsWith('c:') ? 'homebrew' : 'clasicos') : w.length ? 'clasicos' : '';
+      Object.assign(RTL, {k, t, H:l, W:w, tipo, L:tipo==='clasicos' ? w : l, c:k.startsWith('c:') ? 'fija' : '', orden:k==='nuevos' ? 'nuevos' : 'dest', n:0});
       irA('p-retro-lista'); _rtListaPintar();
     }
+    function rtListaTipo(t){ RTL.tipo = t; RTL.L = t==='clasicos' ? RTL.W : RTL.H; if(RTL.c!=='fija') RTL.c = ''; if(RTL.orden==='nuevos' && t==='clasicos') RTL.orden = 'dest'; _rtListaPintar(); scrollTo({top:0}); }
     function _rtListaPintar(){
       document.getElementById('rtl-tit').textContent = RTL.t;
-      const cons = [...new Set(RTL.L.map(x=>x.c))], filtro = RTL.c==='fija' ? '' : RTL.c;
-      document.getElementById('rtl-modos').innerHTML = `<div class="au-atajos rt-chips" role="group" aria-label="Ordenar">${[['dest','Destacados'],['nuevos','Más nuevos'],['az','De la A a la Z']].map(([k,n])=>`<button type="button" class="${RTL.orden===k ? 'on' : ''}" aria-pressed="${RTL.orden===k}" onclick="RTL.orden='${k}';RTL.n=0;_rtListaPintar()">${n}</button>`).join('')}</div>`
+      const cons = [...new Set(RTL.L.map(x=>x.c))].filter(c=>RT_CONS[c]), filtro = RTL.c==='fija' ? '' : RTL.c, cl = RTL.tipo==='clasicos';
+      document.getElementById('rtl-modos').innerHTML = (RTL.H.length && RTL.W.length ? `<div class="au-atajos rt-chips rt-tipo" role="group" aria-label="Qué juegos">${[['clasicos','Clásicos', RTL.W.length],['homebrew','Para jugar ya', RTL.H.length]].map(([k,n,c])=>`<button type="button" class="${RTL.tipo===k ? 'on' : ''}" aria-pressed="${RTL.tipo===k}" onclick="rtListaTipo('${k}')">${n} <small>${c}</small></button>`).join('')}</div>` : '')
+        + `<div class="au-atajos rt-chips" role="group" aria-label="Ordenar">${[['dest', cl ? 'Más conocidos' : 'Destacados'],['nuevos', cl ? 'Más recientes' : 'Más nuevos'],['az','De la A a la Z']].map(([k,n])=>`<button type="button" class="${RTL.orden===k ? 'on' : ''}" aria-pressed="${RTL.orden===k}" onclick="RTL.orden='${k}';RTL.n=0;_rtListaPintar()">${n}</button>`).join('')}</div>`
         + (RTL.c!=='fija' && cons.length>1 ? `<div class="au-atajos rt-chips" role="group" aria-label="Consola"><button type="button" class="${!filtro ? 'on' : ''}" onclick="RTL.c='';RTL.n=0;_rtListaPintar()">Todas</button>${cons.map(c=>`<button type="button" class="${filtro===c ? 'on' : ''}" onclick="RTL.c='${c}';RTL.n=0;_rtListaPintar()">${_escHtml(RT_CONS[c].n)}</button>`).join('')}</div>` : '');
       let l = RTL.L.filter(x=>!filtro || x.c===filtro);
-      if(RTL.orden==='nuevos') l = [...l].sort((a,b)=>b.a.localeCompare(a.a)); else if(RTL.orden==='az') l = [...l].sort((a,b)=>a.n.localeCompare(b.n, 'es'));
+      if(RTL.orden==='nuevos') l = [...l].sort((a,b)=>a.a && b.a ? b.a.localeCompare(a.a) : (b.y||0)-(a.y||0)); else if(RTL.orden==='az') l = [...l].sort((a,b)=>a.n.localeCompare(b.n, 'es'));
       rtGrupo('lista', l); RTL.vis = l; RTL.n = 0;
-      const el = document.getElementById('rtl-lista'); el.innerHTML = `<p class="rt-cuenta">${l.length} ${l.length===1 ? 'juego' : 'juegos'}</p><div class="rt-rejilla" id="rtl-rej"></div><i id="rtl-mas" class="rt-mas"></i>`;
+      const el = document.getElementById('rtl-lista'); el.innerHTML = `<p class="rt-cuenta">${l.length} ${l.length===1 ? 'juego' : 'juegos'}${cl ? ' · toca uno para ver su ficha; si tienes tu copia, se juega desde ahí' : ''}</p><div class="rt-rejilla" id="rtl-rej"></div><i id="rtl-mas" class="rt-mas"></i>`;
       _rtListaMas();
     }
     function _rtListaMas(){
@@ -226,39 +235,113 @@
     // ══ FICHA ════════════════════════════════════════════════════════════
     async function rtFicha(id, grupo){
       let x = _rtReg.get(id); if(!x) return;
-      const P = await rtPartida(id+'|auto');
-      const el = document.getElementById('rtj-cuerpo'), caps = x.i.length ? x.i : (x.caratula ? [x.caratula] : []), f = rtEsFav(id), ide = _escHtml(id);
+      const P = x.wiki ? null : await rtPartida(id+'|auto');
+      const conocido = x.propio || x.wiki, nom = x.completo || x.ni || '', lib = RT_LIBRETRO[x.cl || x.c];
+      const tit = conocido && nom && lib ? [_rtMini(x.cl || x.c, nom, 'Named_Titles'), _rtMini(x.cl || x.c, nom, 'Named_Snaps')] : [];
+      const caps = x.i.length ? x.i : tit, caja = conocido ? x.caratula : '';
+      const el = document.getElementById('rtj-cuerpo'), f = rtEsFav(id), ide = _escHtml(id), ver = (x.completo||'').match(/\((.*)\)\s*$/);
+      const mia = x.wiki ? await _rtCopiaDe(x.q) : null;
       el.innerHTML = `<div class="rtj-hero rc-${x.c}" style="--cc:${RT_CONS[x.c]?.c||'#888'}">
-          <div class="rtj-marco"><div class="rtj-pant" id="rtj-pant">${caps.length ? caps.map((u,i)=>`<img src="${_escHtml(u)}" alt="Captura ${i+1} de ${_escHtml(x.n)}" class="${i ? '' : 'on'}" referrerpolicy="no-referrer" loading="${i ? 'lazy' : 'eager'}">`).join('') : rtCart(x,'grande')}</div>${caps.length>1 ? `<div class="rtj-puntos">${caps.map((u,i)=>`<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}<i class="rtj-led" aria-hidden="true"></i><span class="rtj-marca">${_escHtml(RT_CONS[x.c]?.n||'')}</span></div>
+          <div class="rtj-marco"><div class="rtj-pant" id="rtj-pant">${caps.length ? caps.map((u,i)=>`<img src="${_escHtml(u)}" alt="Captura ${i+1} de ${_escHtml(x.n)}" class="${i ? '' : 'on'}" referrerpolicy="no-referrer" loading="${i ? 'lazy' : 'eager'}" onerror="_rtCapMal(this)">`).join('') : ''}${rtCart(x,'grande')}</div>${caps.length>1 ? `<div class="rtj-puntos">${caps.map((u,i)=>`<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}<i class="rtj-led" aria-hidden="true"></i><span class="rtj-marca">${_escHtml(RT_CONS[x.c]?.n||'')}</span></div>
         </div>
-        <div class="rtj-info"><h1>${_escHtml(x.n)}</h1><p class="rtj-meta">${_escHtml([x.d, x.y||''].filter(Boolean).join(' · '))}</p>
+        <div class="rtj-info${caja ? ' con-caja' : ''}">${caja ? `<img class="rtj-caja" src="${_escHtml(caja)}" alt="Carátula de ${_escHtml(x.n)}" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.classList.remove('con-caja')">` : ''}<h1>${_escHtml(x.n)}</h1><p class="rtj-meta">${_escHtml([x.d, x.y||''].filter(Boolean).join(' · '))}</p>
           <div class="rtj-chips"><span class="rtj-chip c" style="--cc:${RT_CONS[x.c]?.c}">${_escHtml(RT_CONS[x.c]?.n||'')}</span>${_rtGenTxt(x).map(g=>`<span class="rtj-chip">${_escHtml(g)}</span>`).join('')}${x.o ? '<span class="rtj-chip">Código abierto</span>' : ''}${x.propio ? '<span class="rtj-chip">Tu copia</span>' : ''}</div>
-          <div class="rtj-bot">${P ? `<button type="button" class="rt-jugar grande" onclick="rtJugar('${ide}',{seguir:1})">${_auIco('play')}Seguir donde lo dejé</button><button type="button" class="rtj-sec" onclick="rtJugar('${ide}')">Empezar de nuevo</button>` : `<button type="button" class="rt-jugar grande" onclick="rtJugar('${ide}')">${_auIco('play')}Jugar</button>`}
+          <div class="rtj-bot">${x.wiki ? (mia ? `<button type="button" class="rt-jugar grande" onclick="rtJugar('${_escHtml(mia.id)}')">${_auIco('play')}Jugar con tu copia</button>` : `<button type="button" class="rtj-sec" onclick="rtTuyos()">${_auIco('subir')}Cargar mi copia</button>`)
+              : P ? `<button type="button" class="rt-jugar grande" onclick="rtJugar('${ide}',{seguir:1})">${_auIco('play')}Seguir donde lo dejé</button><button type="button" class="rtj-sec" onclick="rtJugar('${ide}')">Empezar de nuevo</button>` : `<button type="button" class="rt-jugar grande" onclick="rtJugar('${ide}')">${_auIco('play')}Jugar</button>`}
             <button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-rtfav="${ide}" aria-pressed="${f}" aria-label="Favorito" onclick="rtFav('${ide}')">${_auIco('corazon')}</button></div>
+          ${x.wiki && !mia ? '<p class="rtj-guardada otro">No lo tienes en este aparato. Si cargas tu copia, se reconoce sola.</p>' : ''}
           ${P ? `<p class="rtj-guardada">Partida guardada ${_escHtml(_rtHace(P.t))}</p>` : ''}
-          ${x.x ? `<p class="rtj-desc">${_escHtml(x.x)}</p>` : ''}${x.info ? `<p class="rtj-desc">${_escHtml(x.info)}</p>` : ''}
-          <div class="rtj-datos">${x.lic ? `<span><b>Licencia</b>${_escHtml(x.lic)}</span>` : ''}${x.y ? `<span><b>Año</b>${x.y}</span>` : ''}${x.d ? `<span><b>${x.propio ? 'Compañía' : 'Autor'}</b>${_escHtml(x.d)}</span>` : ''}</div>
+          ${x.x ? `<p class="rtj-desc">${_escHtml(x.x)}</p>` : ''}<div id="rtj-wiki"></div>
+          <div class="rtj-datos">${x.lic ? `<span><b>Licencia</b>${_escHtml(x.lic)}</span>` : ''}${x.y ? `<span><b>Año</b>${x.y}</span>` : ''}${x.d ? `<span><b>${conocido ? 'Compañía' : 'Autor'}</b>${_escHtml(x.d)}</span>` : ''}${ver ? `<span><b>Tu versión</b>${_escHtml(ver[1])}</span>` : ''}</div>
           ${x.w ? `<a class="rtj-web" href="${_escHtml(x.w)}" target="_blank" rel="noopener">${_auIco('mundo')}La web de su autor</a>` : ''}
           ${x.v ? `<a class="rtj-web" href="https://www.youtube.com/watch?v=${_escHtml(x.v)}" target="_blank" rel="noopener">${_auIco('play')}Ver un vídeo del juego</a>` : ''}
           ${x.propio ? `<button type="button" class="rtj-web peligro" onclick="rtPropioBorrar('${ide}')">${_auIco('papelera')}Quitar de este aparato</button>` : ''}
-        </div><div id="rtj-mas"></div><div id="rtj-par"></div>`;
+        </div><div id="rtj-saga"></div><div id="rtj-par"></div><div id="rtj-mas"></div>`;
       irA('p-retro-juego'); scrollTo({top:0});
-      _rtFichaPasar(caps.length);
-      if(!x.propio){ const {L} = await rtDatos();
-        if(x.d) _rtFila('rtj-mas', 'Más de '+x.d, '', L.filter(y=>y.d===x.d && y.id!==x.id), 'mas');
-        const par = L.filter(y=>y.id!==x.id && y.d!==x.d && (y.g & x.g)).map(y=>({y, s:(y.c===x.c)*2 + _rtBits(y.g & x.g)})).sort((a,b)=>b.s-a.s).slice(0,24).map(o=>o.y);
-        _rtFila('rtj-par', 'Si te gusta este', 'Del mismo estilo', par, 'par'); }
+      _rtFichaPasar();
+      if(conocido){ _rtFichaConocida(x); return; }
+      const {L} = await rtDatos();
+      if(x.d) _rtFila('rtj-mas', 'Más de '+x.d, '', L.filter(y=>y.d===x.d && y.id!==x.id), 'mas');
+      const par = L.filter(y=>y.id!==x.id && y.d!==x.d && (y.g & x.g)).map(y=>({y, s:(y.c===x.c)*2 + _rtBits(y.g & x.g)})).sort((a,b)=>b.s-a.s).slice(0,24).map(o=>o.y);
+      _rtFila('rtj-par', 'Si te gusta este', 'Del mismo estilo', par, 'par');
+    }
+    // Una captura que no existe se quita; si no queda ninguna, se ve el cartucho
+    function _rtCapMal(im){ const p = im.parentElement; im.remove(); const l = p && p.querySelectorAll('img'); if(l && l.length && !p.querySelector('img.on')) l[0].classList.add('on'); }
+
+    // ══ LA FICHA DE LOS JUEGOS CONOCIDOS: Wikidata + Wikipedia (python herramientas/retro-wiki.py) ══
+    // Imágenes: libretro-thumbnails, por el nombre exacto del juego en las listas de libretro
+    const RT_LIBRETRO = {gb:'Nintendo_-_Game_Boy', gbc:'Nintendo_-_Game_Boy_Color', gba:'Nintendo_-_Game_Boy_Advance', nes:'Nintendo_-_Nintendo_Entertainment_System',
+      snes:'Nintendo_-_Super_Nintendo_Entertainment_System', md:'Sega_-_Mega_Drive_-_Genesis', sms:'Sega_-_Master_System_-_Mark_III', gg:'Sega_-_Game_Gear'};
+    const _rtMini = (c, nombre, tipo)=>`https://raw.githubusercontent.com/libretro-thumbnails/${RT_LIBRETRO[c]}/master/${tipo}/${encodeURIComponent(nombre.replace(/[&*/:`<>?\\|"]/g, '_'))}.png`;
+    const RT_GEN_WIKI = [['plataformas',/plataforma/], ['aventura',/aventura/], ['rpg',/\brol\b|rpg/], ['puzle',/puzle|logica|rompecabezas|juego de mesa|cartas|preguntas/],
+      ['disparos',/disparos|shoot|matamarcianos|tirador/], ['arcade',/arcade|pinball|laberinto/], ['accion',/accion|lucha|beat|hack and slash|yo contra el barrio/], ['estrategia',/estrategia|tactic/],
+      ['carreras',/carreras|conduccion|karts?\b/], ['deportes',/deporte|futbol|baloncesto|golf|tenis|beisbol|hockey|boxeo|lucha libre/], ['ritmo',/ritmo|musica|musical/],
+      ['simulacion',/simulacion|simulador|crianza|mascota virtual/], ['terror',/terror|horror/], ['historias',/novela visual|aventura grafica|conversacional|point and click/], ['roguelike',/roguelike|roguelite/]];
+    let _rtWikiP = null;
+    function _rtWiki(){
+      return _rtWikiP || (_rtWikiP = fetch('datos/retro-wiki.json?v=b336d8b3').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(j=>{
+        const gtxt = (j.gen||[]).map(t=>_tvNormRt(t));
+        const porQ = new Map(), L = j.j.map(([q, n, wiki, y, sl, cs, gen, ser, fra, dev, lg])=>{ const o = {q, n, wiki, y, sl, cs, gen, ser, fra, dev, lg:lg||''};
+          const txt = [_tvNormRt(lg), ...gen.map(i=>gtxt[i]||'')].join(' | '); o.g = RT_GEN_WIKI.reduce((a,[k,re])=>re.test(txt) ? a|_rtBit(k) : a, 0); porQ.set(q, o); return o; });
+        return {L, porQ, sagas:j.sagas, devs:j.devs}; }).catch(e=>{ _rtWikiP = null; throw e; }));
+    }
+    // Un juego de Wikidata como los demás: id «w:<número>», con la consola desde la que se llega si salió para ella
+    function _rtDeWiki(o, W, c){
+      const cl = o.cs[c] ? c : (c==='gb' && o.cs.gbc) ? 'gbc' : (c==='gbc' && o.cs.gb) ? 'gb' : Object.keys(o.cs)[0], ni = o.cs[cl];
+      return {id:'w:'+o.q, s:'w:'+o.q, q:o.q, n:o.n, c:cl, cl, ni, u:'', i:[], l:'', y:o.y||0, g:o.g||0, wiki:true, d:o.dev.slice(0,2).map(i=>W.devs[i]).filter(Boolean).join(', '),
+        genero:o.lg, caratula:_rtMini(cl, ni, 'Named_Boxarts')};
+    }
+    // El número de Wikidata de tu copia: está en su huella (5.º campo de datos/retro-ids)
+    async function _rtQde(x){
+      if(x.q) return x.q; if(!x.crc) return 0;
+      for(const c of x.c==='gb' ? ['gb','gbc'] : x.c==='gbc' ? ['gbc','gb'] : [x.c]){ const L = await _rtIds(c), m = L?.j?.[x.crc.toUpperCase()]; if(m && m[4]) return m[4]; }
+      return 0;
+    }
+    async function _rtCopiaDe(q){ for(const p of await rtPropios()){ if(await _rtQde(_rtDePropio(p))===q) return p; } return null; }
+    async function _rtFichaConocida(x){
+      let W, q; try{ [W, q] = await Promise.all([_rtWiki(), _rtQde(x)]); }catch(e){ return; }
+      const o = W.porQ.get(q); if(!o || !document.getElementById('rtj-cuerpo').contains(document.getElementById('rtj-wiki'))) return;
+      if(o.wiki) _rtWikiTexto(o.wiki).then(t=>{ const el = document.getElementById('rtj-wiki'); if(!t || !el || _rtReg.get(x.id)!==x) return;
+        el.innerHTML = `<p class="rtj-desc">${_escHtml(t.texto)}</p><p class="rtj-fuente">Texto de <a href="${_escHtml(t.url)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)</p>`; });
+      const sus = new Set([o.q]), aQ = l=>l.map(y=>{ sus.add(y.q); return _rtDeWiki(y, W, x.c); });
+      // De la misma saga (si no tiene, de su franquicia), en cualquier consola, por orden de salida
+      const tSaga = o.ser.length ? o.ser : o.fra, campo = o.ser.length ? 'ser' : 'fra';
+      const saga = tSaga.length ? W.L.filter(y=>y.q!==o.q && y[campo].some(i=>tSaga.includes(i))).sort((a,b)=>(a.y||9999)-(b.y||9999)) : [];
+      if(saga.length) _rtFila('rtj-saga', 'De la misma saga', [tSaga.map(i=>W.sagas[i]).find(Boolean), saga.length+(saga.length===1 ? ' juego' : ' juegos')].filter(Boolean).join(' · '), aQ(saga.slice(0,30)), 'saga');
+      // Si te gustó: con algún género en común, de la misma consola o compañía, y que sean conocidos. Si salen pocos, se afloja.
+      const fam = c=>c==='gbc' ? 'gb' : c==='gg' ? 'sms' : c, minimo = Math.max(6, o.sl*.25), vistos = new Set([_tvNormRt(o.n)]);
+      const nota = y=>{ const g = y.gen.filter(i=>o.gen.includes(i)).length, lg = !!o.lg && y.lg===o.lg;
+        return {g, lg, s:g*2 + (lg ? 1.5 : 0) + (y.dev.some(i=>o.dev.includes(i)) ? 1 : 0) + (Object.keys(y.cs).some(c=>fam(c)===fam(x.c)) ? 1.5 : 0) + Math.log2(1+y.sl)*1.6 - Math.abs((y.y||o.y)-(o.y||y.y))/5}; };
+      const elegir = (vale, l)=>W.L.filter(y=>!sus.has(y.q)).map(y=>({y, n:nota(y)})).filter(p=>vale(p.y, p.n)).sort((a,b)=>b.n.s-a.n.s).forEach(p=>{ const k = _tvNormRt(p.y.n); if(l.length<24 && !vistos.has(k)){ vistos.add(k); l.push(p.y); } });
+      const par = []; elegir((y, n)=>y.sl>=minimo && (o.gen.length && y.gen.length ? n.g>0 : n.lg), par);
+      if(par.length<10) elegir((y, n)=>y.sl>=3 && (n.g>0 || n.lg), par);
+      if(par.length) _rtFila('rtj-par', 'Si te gustó '+x.n, 'Del mismo estilo', aQ(par), 'par');
+      const dv = o.dev.find(i=>W.devs[i]), mas = dv!=null ? W.L.filter(y=>!sus.has(y.q) && y.dev.includes(dv)).sort((a,b)=>b.sl-a.sl) : [];
+      if(mas.length>1) _rtFila('rtj-mas', 'Más de '+W.devs[dv], '', aQ(mas.slice(0,24)), 'mas');
+    }
+    // La entradilla del artículo de la Wikipedia en español (se guarda en este aparato para no pedirla otra vez)
+    const _rtWikiMem = new Map();
+    async function _rtWikiTexto(titulo){
+      if(_rtWikiMem.has(titulo)) return _rtWikiMem.get(titulo);
+      const g = auLeer('rtwiki', {}); if(g[titulo]){ _rtWikiMem.set(titulo, g[titulo]); return g[titulo]; }
+      try{ const r = await fetch('https://es.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(titulo.replace(/ /g, '_')), {headers:{'Accept':'application/json'}}); if(!r.ok) return null;
+        const j = await r.json(), texto = String(j.extract||'').trim(); if(!texto || j.type==='disambiguation') return null;
+        const t = {texto, url:j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || 'https://es.wikipedia.org/wiki/'+encodeURIComponent(titulo)};
+        _rtWikiMem.set(titulo, t); const k = Object.keys(g); if(k.length>=80) delete g[k[0]]; g[titulo] = t; auGuardar('rtwiki', g); return t;
+      }catch(e){ return null; }
     }
     const _rtBits = n=>{ let c = 0; while(n){ c += n&1; n >>>= 1; } return c; };
     let _rtFpT = 0;
-    function _rtFichaPasar(n){
-      clearInterval(_rtFpT); if(n<2) return; let i = 0;
+    function _rtFichaPasar(){
+      clearInterval(_rtFpT); let i = 0;
       _rtFpT = setInterval(()=>{ const p = document.getElementById('rtj-pant'); if(!p || !document.getElementById('p-retro-juego').classList.contains('activa')){ clearInterval(_rtFpT); return; }
-        i = (i+1)%n; p.querySelectorAll('img').forEach((im,k)=>im.classList.toggle('on', k===i)); p.parentElement.querySelectorAll('.rtj-puntos i').forEach((d,k)=>d.classList.toggle('on', k===i)); }, 2800);
+        const l = p.querySelectorAll('img'), d = p.parentElement.querySelectorAll('.rtj-puntos i'); if(l.length<2){ d.forEach(e=>e.remove()); return; }
+        i = (i+1)%l.length; l.forEach((im,k)=>im.classList.toggle('on', k===i)); d.forEach((e,k)=>{ e.classList.toggle('on', k===i); e.hidden = k>=l.length; }); }, 2800);
     }
 
     // ── Favoritos y jugados (los favoritos también van a tu cuenta) ──
-    const _rtMin = x=>({id:x.id, s:x.s, n:x.n, c:x.c, u:x.u, i:(x.i||[]).slice(0,2), l:x.l, d:x.d, y:x.y, g:x.g, a:x.a, w:x.w, lic:x.lic, v:x.v, o:x.o, x:x.x, propio:x.propio||undefined});
+    const _rtMin = x=>({id:x.id, s:x.s, n:x.n, c:x.c, u:x.u, i:(x.i||[]).slice(0,2), l:x.l, d:x.d, y:x.y, g:x.g, a:x.a, w:x.w, lic:x.lic, v:x.v, o:x.o, x:x.x, propio:x.propio||undefined,
+      wiki:x.wiki||undefined, q:x.q||undefined, cl:x.cl||undefined, ni:x.ni||undefined, caratula:x.caratula||undefined, genero:x.genero||undefined, crc:x.crc||undefined, completo:x.completo||undefined});
     const rtEsFav = id=>auLeer('rtfav', []).some(x=>x.id===id);
     function rtFav(id){
       const x = _rtReg.get(id); if(!x) return; let l = auLeer('rtfav', []); const si = !l.some(y=>y.id===id);
@@ -331,8 +414,8 @@
       if(typeof rtIdentificar==='function') rtIdentificar(p).then(m=>{ if(m) rtMiosPintar(); }).catch(()=>{});
     }
     // ── Reconocer tu copia: su huella (CRC32) en las listas de juegos conocidos (python herramientas/retro-ids.py) ──
-    const RT_IDS = {gb:'datos/retro-ids/gb.json?v=a950babe', gbc:'datos/retro-ids/gbc.json?v=2d4f8d10', gba:'datos/retro-ids/gba.json?v=ae7c54f8', nes:'datos/retro-ids/nes.json?v=318bbee6',
-      snes:'datos/retro-ids/snes.json?v=c9f73e76', md:'datos/retro-ids/md.json?v=19e6a6cb', sms:'datos/retro-ids/sms.json?v=94653adc', gg:'datos/retro-ids/gg.json?v=ccf07569'};
+    const RT_IDS = {gb:'datos/retro-ids/gb.json?v=9589fc37', gbc:'datos/retro-ids/gbc.json?v=794e22a5', gba:'datos/retro-ids/gba.json?v=df30e71e', nes:'datos/retro-ids/nes.json?v=a557ccb4',
+      snes:'datos/retro-ids/snes.json?v=f059eda9', md:'datos/retro-ids/md.json?v=a349a416', sms:'datos/retro-ids/sms.json?v=ff57c17c', gg:'datos/retro-ids/gg.json?v=2c1c5370'};
     const _rtIdsP = {};
     const _rtIds = c=>_rtIdsP[c] || (_rtIdsP[c] = fetch(RT_IDS[c]).then(r=>r.ok ? r.json() : null).catch(()=>{ delete _rtIdsP[c]; return null; }));
     async function rtIdentificar(p){
@@ -343,7 +426,7 @@
         const [nombre, y, d, gen] = m, repo = L.sistema.replace(/ /g, '_');
         const p2 = {...p, n:nombre.replace(/\s*\(.*$/, '').trim() || p.n, completo:nombre, y:y||p.y||0, d:String(d||'').replace(/\s*\?+$/, '').trim(), gen:gen||'',
           car:`https://raw.githubusercontent.com/libretro-thumbnails/${repo}/master/Named_Boxarts/${encodeURIComponent(nombre.replace(/[&*/:`<>?\\|"]/g, '_'))}.png`,
-          info:'Reconocido como «'+nombre+'».'};
+          cl:c};
         await _rtPropioGuardar(p2).catch(()=>{}); rtApuntar([_rtDePropio(p2)]);
         if(document.getElementById('p-retro-juego').classList.contains('activa') && document.querySelector('#rtj-cuerpo h1')) rtFicha(p2.id);
         return true;

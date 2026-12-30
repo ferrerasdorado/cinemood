@@ -176,6 +176,14 @@ cartucho de su consola y se juega a pantalla completa con la carcasa y el mando 
   (huella CRC32 → nombre, año, compañía y género). La huella de NES se calcula sin su cabecera de 16 bytes y la de Super Nintendo sin
   la de 512 de las copiadoras. La carátula se pide a libretro-thumbnails con el nombre exacto. Si no se reconoce, se queda con el
   nombre del archivo.
+- **Ficha completa de los juegos conocidos:** `python herramientas/retro-wiki.py` (después de `retro-ids.py`) genera
+  `datos/retro-wiki.json` desde Wikidata (CC0): artículo de la Wikipedia en español, año, compañías, géneros, saga, franquicia y en
+  cuántas Wikipedias sale cada juego, juntado por nombre con las listas de libretro. También escribe en cada huella de
+  `datos/retro-ids` el número de Wikidata de su juego (5.º campo). Wikidata deja una consulta por minuto: tarda unos 15 minutos
+  (`RETRO_WIKI_CACHE=<carpeta>` guarda las respuestas para repetirlo al momento). En la ficha de tu copia salen la entradilla de la
+  Wikipedia en español (se pide al abrirla, con su crédito CC BY-SA, y se guarda en el aparato), la pantalla de título y una captura
+  (libretro-thumbnails), y las filas «De la saga…», «Si te gustó…» (mismo género, compañía y consola, y que sea conocido) y «Más
+  de…». Esos juegos se abren con id `w:<número>`: ficha sin «Jugar», con «Cargar mi copia» o «Jugar con tu copia» si ya la tienes.
 - **Partidas:** guardar y cargar (casilla «1») y la partida automática al salir o al cambiar de app («auto», con foto de la
   pantalla), en IndexedDB `cm-retro`, almacén `partidas`. «Seguir jugando» de Inicio sale de ahí. No van a la cuenta.
 - **Guardado:** favoritos, recientes y tiempo jugado en localStorage por perfil; los favoritos del catálogo también van a la cuenta
