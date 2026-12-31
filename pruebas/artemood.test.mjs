@@ -67,3 +67,53 @@ test('direcciones de las imágenes como las sirve Commons', () => {
   // Solo anchos que Commons sirve
   for (const w of fuente.matchAll(/arImg\([^,()]+,\s*(\d+)\)|_arImgTag\([^,()]+,\s*(\d+)/g)) A.ok([330, 960, 1280, 1920, 3840].includes(+(w[1] || w[2])), 'ancho que Commons no sirve: ' + w[0]);
 });
+
+// ── Más allá de la pintura: piezas del Met, de Cleveland y de Wikidata (Egipto, esculturas, vikingos) ──
+const OB = leer('objetos.json');
+
+test('objetos.json: cada pieza con imagen, colección y índices válidos', () => {
+  A.ok(OB.o.length > 2000, 'faltan piezas: ' + OB.o.length);
+  const vistos = new Set();
+  for (const o of OB.o) {
+    const [id, n, a, y, m, img, sl, col, tipo, ep, bits, al] = o;
+    A.ok(/^[mcw]\d+$/.test(id) && !vistos.has(id), 'id repetido o raro: ' + id); vistos.add(id);
+    A.ok(n && typeof n === 'string', 'sin título: ' + id);
+    A.ok(a === -1 || (a >= 0 && a < OB.autores.length), 'autor fuera de rango: ' + id);
+    A.ok(m >= 0 && m < OB.museos.length, 'museo fuera de rango: ' + id);
+    A.ok(/^m:[a-z]+\/[^/].*\.(jpe?g|png)$/i.test(img) || /^v:\S+_web\.jpg$/.test(img) || /^c:[0-9a-f]{2}\/\S+\.(jpe?g|png|webp)$/i.test(img), 'imagen rara: ' + img);
+    if (img.startsWith('c:')) { const [h, ...f] = img.slice(2).split('/'); A.strictEqual(h, createHash('md5').update(f.join('/')).digest('hex').slice(0, 2), 'carpeta de Commons mal calculada: ' + img); }
+    A.ok(y === 'x' || (Number.isInteger(y) && y > -40000 && y < 1950), 'año raro: ' + id + ' ' + y);
+    A.ok(col >= 0 && col < OB.cols.length && tipo < OB.tipos.length && ep < OB.epocas.length, 'índice fuera de rango: ' + id);
+    A.ok(bits >= 0 && bits < (1 << J.animos.length) && sl >= 0 && (al === 0 || al > 0));
+  }
+  for (const m of OB.museos) A.ok(m.n, 'museo sin nombre: ' + JSON.stringify(m));   // los que Wikidata no sitúa no salen en el globo
+  A.ok(OB.museos.filter(m => m.la || m.lo).length > OB.museos.length * .9, 'demasiados museos sin sitio');
+});
+
+test('piezas libres: ningún autor muerto hace menos de 80 años', () => {
+  const tope = new Date().getFullYear() - 81;
+  for (const a of OB.autores) A.ok(!a[3] || a[3] <= tope, `${a[1]} murió en ${a[3]}`);
+  for (const n of ['Constantin Brâncuși', 'Alberto Giacometti', 'Henry Moore', 'Pablo Picasso']) A.ok(!OB.autores.some(a => a[1] === n), n + ' no debería estar');
+});
+
+test('fichas de las piezas: en el trozo que calcula la app', () => {
+  const ini = fuente.indexOf('    const _arTrozo ='), trozo = fuente.slice(ini, fuente.indexOf('\n', ini));
+  const { _arTrozo } = vm.runInNewContext(trozo.replace('const _arTrozo', 'var _arTrozo').replace(/\/\/.*$/, '') + '\n({_arTrozo})', { Math, String });
+  const ids = new Set(OB.o.map(o => o[0]));
+  let n = 0;
+  for (let k = 0; k < 16; k++) for (const [id, f] of Object.entries(leer(`objetos-fichas-${k}.json`))) {
+    A.strictEqual(_arTrozo(id), k, 'ficha en otro trozo: ' + id); A.ok(ids.has(id), 'ficha de una pieza que no está: ' + id);
+    A.ok(!f.fotos || f.fotos.every(u => /^[a-z]+\/[^/]/.test(u)), 'foto rara: ' + id); n++;
+  }
+  A.ok(n >= ids.size * .9, 'faltan fichas: ' + n);
+});
+
+test('direcciones de las imágenes del Met y de Cleveland', () => {
+  const trozo = fuente.slice(fuente.indexOf('    const _arRuta ='), fuente.indexOf('    // Si Commons no da ese tamaño'));
+  const { arImg } = vm.runInNewContext(trozo + '; ({arImg})', { encodeURIComponent });
+  A.strictEqual(arImg({ u: 'm:eg/DP-21418-002.jpg' }, 960), 'https://images.metmuseum.org/CRDImages/eg/web-large/DP-21418-002.jpg');
+  A.strictEqual(arImg({ u: 'm:eg/DP-21418-002.jpg' }, 3840), 'https://images.metmuseum.org/CRDImages/eg/original/DP-21418-002.jpg');
+  A.strictEqual(arImg({ u: 'm:eg/25.6 front.jpg' }, 960), 'https://images.metmuseum.org/CRDImages/eg/web-large/25.6%20front.jpg');
+  A.strictEqual(arImg({ u: 'v:1971.137/1971.137_web.jpg' }, 330), 'https://openaccess-cdn.clevelandart.org/1971.137/1971.137_web.jpg');
+  A.strictEqual(arImg({ u: 'v:1971.137/1971.137_web.jpg' }, 1920), 'https://openaccess-cdn.clevelandart.org/1971.137/1971.137_print.jpg');
+});

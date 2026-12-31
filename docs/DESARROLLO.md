@@ -215,6 +215,27 @@ las piezas de `js/audio-casa.js`. El globo es el de RadioMood (`js/radiomundo.js
   género, temas y ánimo, de cualquier museo), «Más obras en…» y «Pintados por las mismas fechas».
 - **Estados de ánimo:** bits que pone el generador con expresiones sobre lo que aparece, el género y el título (`ANIMOS`).
 - **Guardado:** favoritos y vistas en localStorage por perfil; los favoritos también van a la cuenta (`cm_audio.a`).
+- **Más allá de la pintura** (Antiguo Egipto, esculturas y vikingos): otro archivo, `datos/arte/objetos.json`, que la app carga solo
+  cuando hace falta (`arObjetos()`) y junta con los cuadros: los artistas que ya están como pintores (Miguel Ángel, Degas…) suman sus
+  piezas, y los museos nuevos salen en el globo. Las piezas tienen id `m<n>` (Met), `c<n>` (Cleveland) o `w<n>` (Wikidata) y su ficha
+  en `datos/arte/objetos-fichas-<n>.json` (16 trozos, por un hash del id que calculan igual `trozo()` del generador y `_arTrozo()` de
+  la app). Para generarlo:
+  1. `ARTE_CACHE=<carpeta> python herramientas/arte-met.py "10:*:isHighlight=true" "13:*:isHighlight=true" "12:sculpture:isHighlight=true" 13:statue 12:sculpture 10`
+     baja del Met (API de acceso abierto, CC0) las piezas destacadas, las estatuas griegas y romanas, las esculturas europeas y el arte
+     egipcio. Su búsqueda va por páginas de 500 y no pasa de 10.000 resultados; si se va deprisa bloquea (403) un rato, así que baja
+     de dos en dos con pausa (unas 50 piezas por minuto) y se puede cortar y seguir.
+  2. `ARTE_CACHE=<carpeta> python herramientas/arte-cleveland.py` baja del Museo de Arte de Cleveland (CC0) lo egipcio y las esculturas.
+  3. `ARTE_CACHE=<carpeta> python herramientas/arte-objetos.py` junta lo bajado con Wikidata (Turín, Louvre, El Cairo, esculturas
+     famosas de cualquier museo, piedras rúnicas, barcos y tesoros vikingos), clasifica cada pieza por tipo (sarcófago, ushebti,
+     piedra rúnica…) y época (del Predinástico al Egipto romano, época vikinga…), y escribe los dos archivos. `ARTE_SIN_WIKIDATA=1`
+     lo hace solo con el Met y Cleveland, para probar. Después, `python herramientas/versionar.py`.
+  - **Imágenes:** las del Met (`m:` → `images.metmuseum.org`, `web-large` o `original`) y Cleveland (`v:` → `_web.jpg` o `_print.jpg`)
+    son de dominio público; las de Commons (`c:`) llevan en la ficha el autor y la licencia de la foto, que se piden al abrirla.
+    Las fotos del Met no se usan para sacar la paleta: el Met las redirige y la redirección no da permiso para leerlas.
+  - **Ficha de pieza** (`arPieza`): más fotos (el Met suele tener varias vistas), fecha, época, dinastía, material, medidas, procedencia,
+    sala, su tamaño junto a una persona, la Wikipedia o el texto del museo (en inglés), y las filas «Si te gusta esta pieza…» (misma
+    colección, tipo, época y ánimo, de cualquier museo, como mucho tres del mismo), «Más piezas en…» y «De la misma época».
+  - Las piedras rúnicas que están al aire libre van como «lugares» (`lugar:` en vez de museo): salen en el globo, no en las listas de museos.
 - **Pruebas:** `node --test pruebas/artemood.test.mjs`
 
 ## Especiales y homenajes

@@ -66,13 +66,19 @@ PREFIX schema: <http://schema.org/> PREFIX wikibase: <http://wikiba.se/ontology#
 def ql(q, nombre):
     if CACHE and os.path.exists(os.path.join(CACHE, nombre + '.json')):
         return json.load(open(os.path.join(CACHE, nombre + '.json'), encoding='utf-8'))
-    for intento in range(5):
+    for intento in range(12):   # QLever limita a ratos (429): se espera cada vez más, hasta unos 13 minutos en total
         try:
             u = 'https://qlever.dev/api/wikidata?query=' + urllib.parse.quote(PRE + q)
             r = json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'CineMood-ArteMood/1.0 (generador de datos)', 'Accept': 'application/sparql-results+json'}), timeout=900))['results']['bindings']
             break
         except Exception as e:
-            print('   reintento', intento + 1, '·', e); time.sleep(10 * (intento + 1))
+            # QLever da a cada cliente unos 600 s de consulta por hora; al pasarse responde «Please retry in N s»
+            espera = min(120, 15 * (intento + 1))
+            try:
+                m = re.search(r'retry in (\d+)\s*s', e.read().decode('utf-8', 'replace')) if hasattr(e, 'read') else None
+                if m: espera = int(m.group(1)) + 10
+            except Exception: pass
+            print('   reintento', intento + 1, '·', e, '· espero', espera, 's', flush=True); time.sleep(espera)
     else:
         raise SystemExit('QLever no responde: ' + nombre)
     print(f'   {nombre}: {len(r)} filas')
