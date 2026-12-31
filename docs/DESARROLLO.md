@@ -190,6 +190,33 @@ cartucho de su consola y se juega a pantalla completa con la carcasa y el mando 
   (`cm_audio.j`).
 - **Pruebas:** `node --test pruebas/retromood.test.mjs`
 
+## ArteMood
+
+Sexta app de «Tú»: los cuadros de los grandes museos del mundo, en alta resolución. `js/artemood.js` y `css/artemood.css` son las
+pantallas (dial de cuadros, la obra del día, estados de ánimo, museos con globo, explorar, ficha, pintor y Mis obras), con la barra y
+las piezas de `js/audio-casa.js`. El globo es el de RadioMood (`js/radiomundo.js`) con un punto por museo.
+
+- **Datos:** `python herramientas/arte.py` genera `datos/arte/obras.json` (museos, pintores, movimientos, géneros, temas y todos los
+  cuadros, en filas compactas) y `datos/arte/fichas-<n>.json` (lo de la ficha, en 32 trozos por número de Wikidata % 32) desde
+  Wikidata (CC0), consultado en QLever (`qlever.dev`), que responde en segundos y sin el límite de una consulta por minuto del
+  servicio oficial. `ARTE_CACHE=<carpeta>` guarda las respuestas para repetirlo al momento. Después, `python herramientas/versionar.py`
+  (las fichas usan la misma huella que `obras.json`).
+- **Qué entra:** las pinturas con imagen y título de los museos de `MUSEOS` (71 grandes museos) que salen en alguna Wikipedia o son de
+  un pintor conocido (30 Wikipedias o más), y todas las de «1001 pinturas que hay que ver antes de morir» que tengan imagen, estén
+  donde estén. Fuera las de pintores muertos hace menos de 80 años (derechos de autor en España: Picasso, Dalí, Miró…) y los años
+  imposibles (antes de nacer el pintor o después de morir). Unos 34.000 cuadros de 2.900 pintores en 187 museos.
+- **Imágenes:** de Wikimedia Commons, con la carpeta (md5 del nombre del archivo) ya calculada. Commons solo sirve miniaturas de
+  ciertos anchos (330, 960, 1280, 1920, 3840); si el original es más pequeño, se usa el original. A pantalla completa se carga la de
+  3840 con zoom de pellizco y doble toque.
+- **Ficha:** datos (técnica, medidas, museo), su tamaño de verdad junto a una persona de 1,70 m, «Qué aparece» (cada cosa lleva a más
+  cuadros donde aparece), su paleta (sacada de la imagen con un canvas: Commons deja leerla), la entradilla de la Wikipedia en español
+  o, si no hay, en inglés (con su crédito y el enlace al artículo), películas (Wikidata y unas pocas comprobadas a mano en
+  `PELIS_A_MANO`; se abren en CineMood si TMDB las encuentra), y las filas «Más de…», «Si te gusta este cuadro…» (mismo movimiento,
+  género, temas y ánimo, de cualquier museo), «Más obras en…» y «Pintados por las mismas fechas».
+- **Estados de ánimo:** bits que pone el generador con expresiones sobre lo que aparece, el género y el título (`ANIMOS`).
+- **Guardado:** favoritos y vistas en localStorage por perfil; los favoritos también van a la cuenta (`cm_audio.a`).
+- **Pruebas:** `node --test pruebas/artemood.test.mjs`
+
 ## Especiales y homenajes
 
 Los especiales son listas para ver en orden con línea temporal (`js/colecciones.js` pinta, `js/rutas.js` lleva la ruta

@@ -1,0 +1,449 @@
+// CineMood · ArteMood: los cuadros de los grandes museos del mundo, con su imagen en alta resolución.
+// (Parte de index.html; se carga como script clásico, después de js/audio-casa.js: todo comparte el mismo ámbito global.)
+//
+// Datos: datos/arte/obras.json y datos/arte/fichas-<n>.json (python herramientas/arte.py, de Wikidata, CC0).
+// Imágenes: Wikimedia Commons, al tamaño que hace falta (las miniaturas de upload.wikimedia.org). Textos: Wikipedia (CC BY-SA).
+// Solo obras libres: pintores muertos hace más de 80 años. Favoritos: en este aparato y en tu cuenta (auSubir, clave «a»).
+
+    // ══ SU CASA ══════════════════════════════════════════════════════════
+    Object.assign(_AUI, {
+      cuadro:'<rect x="3" y="4" width="18" height="16" rx="1.500"/><rect x="6" y="7" width="12" height="10"/><path d="M6 15l3.500-3.500 2.500 2.500 2-2 4 3.500"/>',
+      museo:'<path d="M3 9l9-5 9 5M5 9v9M9 9v9M15 9v9M19 9v9M3 20h18"/>', pincel:'<path d="M14 4l6 6-8.500 8.500a3 3 0 01-4.200 0l-1.800-1.800a3 3 0 010-4.200z"/><path d="M5.500 14.500L3 21l6.500-2.500"/>',
+      ampliar:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', cine:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.500h4M3 14.500h4M17 9.500h4M17 14.500h4"/>',
+      regla:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l1.500 1.500M13 7l2 2"/>', libro1001:'<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>'
+    });
+    _CASA_ICO.museos = _AUI.museo; _CASA_ICO.mios = _CASA_ICO.mios || '<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.200 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z"/>';
+    _CASA.arte = {inicio:'p-arte', museos:'p-arte-museos', explora:'p-arte-explora', mios:'p-arte-mios'};
+    const _AR_P = {'p-arte':'inicio', 'p-arte-museos':'museos', 'p-arte-explora':'explora', 'p-arte-mios':'mios', 'p-arte-lista':'explora', 'p-arte-obra':'inicio', 'p-arte-pintor':'explora'};
+    Object.keys(_AR_P).forEach(k=>{ _CASA_DE[k] = 'arte'; _CASA_TAB[k] = _AR_P[k]; _TAB_DE_PANTALLA[k] = 'cuenta'; });
+    ['p-arte-lista','p-arte-obra','p-arte-pintor'].forEach(k=>_CASA_DETALLE.add(k));
+    _CASA_BARRA.arte = ['ArteMood', [['inicio','Inicio'],['museos','Museos'],['explora','Explorar'],['mios','Mis obras']]];
+    Object.assign(_CASA_PINTA, {'p-arte':()=>_arPintar(), 'p-arte-museos':()=>arMuseosAbrir(), 'p-arte-explora':()=>_arExplora(), 'p-arte-mios':()=>arMiosPintar()});
+    { const antes = _tabActualizar; window._tabActualizar = _tabActualizar = function(id){
+        const r = antes(id), de = _CASA_DE[id]; document.body.classList.toggle('en-arte', de==='arte' || (de==='*' && _casa==='arte'));
+        if(id!=='p-arte-museos') _arGloboParar();
+        return r; }; }
+    function abrirArteMood(){ _casa = 'arte'; irA('p-arte'); _arPintar(); auBajar().then(c=>{ if(c) _arPintarMios(); }); }
+
+    // ══ ESTADOS DE ÁNIMO (los bits los pone herramientas/arte.py) ══════════
+    const AR_ANIMOS = [
+      {k:'calma', n:'Calma', s:'Paisajes, jardines y ríos', c:'#5fc48a', i:'<path d="M3 18c3-4 5-6 9-6s6 2 9 6M3 18h18"/><circle cx="16" cy="7" r="2.500"/>'},
+      {k:'mar', n:'El mar', s:'Barcos, olas y tormentas', c:'#3fa4ff', i:'<path d="M3 15c2 0 2-1.500 4.500-1.500S9.500 15 12 15s2.500-1.500 4.500-1.500S19 15 21 15M3 19c2 0 2-1.500 4.500-1.500S9.500 19 12 19s2.500-1.500 4.500-1.500S19 19 21 19"/><path d="M8 12V4l6 6H8"/>'},
+      {k:'noche', n:'De noche', s:'Lunas, velas y estrellas', c:'#8f8cff', i:'<path d="M20 14.500A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/>'},
+      {k:'amor', n:'Amor', s:'Besos, parejas y Cupido', c:'#ff5f8f', i:'<path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0112 7.200 4.300 4.300 0 0119.500 10c0 5.400-7.500 10-7.500 10z"/>'},
+      {k:'mitos', n:'Dioses y mitos', s:'Venus, Apolo, Baco…', c:'#e6b54a', i:'<path d="M5 21h14M7 21V9M12 21V9M17 21V9M4 9h16L12 3z"/>'},
+      {k:'retratos', n:'Miradas', s:'Retratos que te miran', c:'#ff9a5a', i:'<circle cx="12" cy="9" r="4"/><path d="M4.500 21a7.500 7.500 0 0115 0"/>'},
+      {k:'bodegones', n:'Flores y bodegones', s:'Fruta, jarrones y flores', c:'#ff7ad1', i:'<path d="M12 21v-7M12 14c-4 0-6-3-6-6 3 0 6 2 6 6zM12 14c4 0 6-3 6-6-3 0-6 2-6 6z"/><circle cx="12" cy="6" r="2.500"/>'},
+      {k:'cotidiano', n:'La vida de antes', s:'Mercados, cocinas y fiestas', c:'#c9a46b', i:'<path d="M4 10h16l-1.500 10h-13zM8 10V7a4 4 0 018 0v3"/>'},
+      {k:'ciudades', n:'Ciudades', s:'Calles, plazas y canales', c:'#4fd1d9', i:'<path d="M3 21V9l5-3v15M8 21V4l6 3v14M14 21v-9l7-2v11M3 21h18"/>'},
+      {k:'batallas', n:'Historia y batallas', s:'Guerras, héroes y reyes', c:'#ff5a3c', i:'<path d="M14.500 4.500l5 5L9 20H4v-5z"/><path d="M12 7l5 5"/>'},
+      {k:'oscuro', n:'El lado oscuro', s:'Muerte, brujas y vanitas', c:'#b06bff', i:'<path d="M12 3a7 7 0 00-7 7c0 2.500 1.200 4 2.500 5v3h9v-3c1.300-1 2.500-2.500 2.500-5a7 7 0 00-7-7z"/><path d="M9.500 11h.01M14.500 11h.01M10 21h4"/>'},
+      {k:'animales', n:'Animales', s:'Perros, caballos y cacerías', c:'#9bd34a', i:'<path d="M5 13c0-3 2-5 4-5l2-3 1 3h2a5 5 0 015 5v3h-3l-1 4H9l-1-4H5z"/>'},
+      {k:'fe', n:'Lo sagrado', s:'Vírgenes, ángeles y santos', c:'#f2d16b', i:'<path d="M12 3v18M7 8h10"/>'}
+    ];
+    // Los grandes movimientos, en orden de la historia (el nombre es el de Wikidata)
+    const AR_MOVS = ['Primitivo flamenco','Primer Renacimiento','Alto Renacimiento','Renacimiento italiano','escuela veneciana','Renacimiento alemán','manierismo','barroco','pintura del Siglo de oro neerlandés','pintura barroca de Flandes','Rococó','neoclasicismo','romanticismo','academicismo','Hermandad Prerrafaelita','realismo','pintura del Realismo','orientalismo','impresionismo','posimpresionismo','simbolismo','modernismo','expresionismo','Arte naíf'];
+    const AR_SIGLOS = [[1200,1399,'Gótico','Siglos XIII y XIV'],[1400,1499,'Siglo XV','Van Eyck, Botticelli, El Bosco'],[1500,1599,'Siglo XVI','Leonardo, Rafael, Tiziano'],[1600,1699,'Siglo XVII','Velázquez, Rembrandt, Vermeer'],[1700,1799,'Siglo XVIII','Goya joven, Canaletto, Watteau'],[1800,1869,'Siglo XIX','Goya, Turner, Friedrich'],[1870,1945,'De 1870 en adelante','Monet, Van Gogh, Klimt']];
+    const AR_REGION = {es:'España', eu:'Europa', am:'América', as:'Asia', ot:'Otras colecciones'};
+
+    // ══ DATOS ════════════════════════════════════════════════════════════
+    let _arP = null;
+    const _AR_OBRAS = 'datos/arte/obras.json?v=f63edc12', _AR_V = _AR_OBRAS.split('v=')[1];   // las fichas salen a la vez que obras.json: misma huella
+    function arDatos(){
+      return _arP || (_arP = fetch(_AR_OBRAS).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
+        const P = J.pintores.map((p,i)=>({i, q:p[0], n:p[1], na:p[2], mu:p[3], wiki:p[4], img:p[5], pais:p[6], pelis:p[7]||[], obras:[]}));
+        const M = J.museos.map((m,i)=>({...m, i, obras:[]}));
+        const O = J.o.map(o=>({id:'a'+o[0], q:o[0], n:o[1], a:o[2], y:o[3], m:o[4], f:o[5], h:o[6], sl:o[7], mov:o[8], gen:o[9], b:o[10], t:o[11], mil:o[12]}));
+        O.forEach(x=>{ if(x.a>=0) P[x.a].obras.push(x); M[x.m].obras.push(x); });
+        const D = {O, P, M, movs:J.movs, gens:J.gens, temas:J.temas, animos:J.animos, cine:J.cine||[], porId:new Map(O.map(x=>[x.id, x]))};
+        D.bit = k=>1<<J.animos.indexOf(k);
+        return D;
+      }).catch(e=>{ _arP = null; throw e; }));
+    }
+    async function artePorIds(ids){ const D = await arDatos(); return ids.map(id=>D.porId.get(String(id))).filter(Boolean).map(_arMin); }
+    const _arMin = x=>({id:x.id, n:x.n});
+    // Lo que hace falta en la ficha, en trozos (cada cuadro va al trozo q % 32)
+    const _arFichaP = new Map();
+    function _arFicha(q){ const k = q % 32; if(!_arFichaP.has(k)) _arFichaP.set(k, fetch(`datos/arte/fichas-${k}.json?v=${_AR_V}`).then(r=>r.ok ? r.json() : {}).catch(()=>{ _arFichaP.delete(k); return {}; })); return _arFichaP.get(k).then(F=>F[q] || {}); }
+
+    // ── Imágenes de Commons, al ancho justo (Commons solo sirve ciertos anchos: 330, 960, 1280, 1920, 3840) ──
+    const _arRuta = (h, f)=>`${h[0]}/${h}/${encodeURIComponent(f)}`;
+    function arImg(x, w){
+      const r = _arRuta(x.h, x.f); if(!w) return `https://upload.wikimedia.org/wikipedia/commons/${r}`;
+      return `https://upload.wikimedia.org/wikipedia/commons/thumb/${r}/${w}px-${encodeURIComponent(x.f)}${/\.webp$/i.test(x.f) ? '.png' : ''}`;
+    }
+    // Si Commons no da ese tamaño (el original es más pequeño), el original
+    function _arImgMal(im){ const o = im.dataset.orig; if(o && im.src!==o){ im.src = o; delete im.dataset.orig; return; } im.classList.add('mal'); }
+    const _arImgTag = (x, w, extra)=>`<img src="${_escHtml(arImg(x, w))}" data-orig="${_escHtml(arImg(x))}" alt="${_escHtml(x.n)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('ok')" onerror="_arImgMal(this)"${extra||''}>`;
+    const _arRetrato = p=>{ if(!p || !p.img) return ''; const [h, ...f] = p.img.split('/'); return `https://upload.wikimedia.org/wikipedia/commons/thumb/${_arRuta(h, f.join('/'))}/330px-${encodeURIComponent(f.join('/'))}`; };
+
+    // ── Registro de grupos (como en las otras casas): para abrir la ficha desde cualquier fila ──
+    const _arGrupos = {};
+    function arGrupo(k, l){ _arGrupos[k] = l; return l; }
+    function _arPintorTxt(D, x){ const p = D.P[x.a]; return p ? p.n : 'Anónimo'; }
+    function _arSub(D, x){ return [_arPintorTxt(D, x), x.y || ''].filter(Boolean).join(' · '); }
+
+    // Tarjeta de un cuadro: marco y su imagen, sin recortar en la ficha; en las filas, llena el hueco
+    function arCard(D, x, grupo){
+      return `<button type="button" class="ar-card" onclick="arObra('${x.id}','${grupo}')"><span class="ar-marco">${_arImgTag(x, 330)}${x.mil ? '<i class="ar-1001" title="De las 1001 pinturas">1001</i>' : ''}</span><b>${_escHtml(x.n)}</b><small>${_escHtml(_arSub(D, x))}</small></button>`;
+    }
+    function _arFila(D, el, t, sub, l, grupo, accion, txt){
+      if(typeof el==='string') el = document.getElementById(el); if(!el) return;
+      if(!l.length){ el.innerHTML = ''; return; } arGrupo(grupo, l);
+      el.innerHTML = `<div class="desc-fila">${auFilaCab(t, sub, accion, txt)}<div class="desc-scroll ar-scroll">${l.slice(0,30).map(x=>arCard(D, x, grupo)).join('')}</div></div>`;
+    }
+    // Un número que cambia cada día: la obra del día y el orden del dial son los mismos todo el día
+    function _arDia(){ const d = new Date(); return d.getFullYear()*1000 + Math.floor((d - new Date(d.getFullYear(),0,0))/864e5); }
+    function _arBarajar(l, semilla){ let s = semilla>>>0 || 1; const r = ()=>(s = (s*1664525 + 1013904223)>>>0)/4294967296; const o = [...l]; for(let i=o.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
+
+    // ══ INICIO ═══════════════════════════════════════════════════════════
+    async function _arPintar(){
+      const d = document.getElementById('ar-dial'), c = document.getElementById('ar-cuerpo'); _casaPerfil(d, 'ar-cuerpo');
+      if(!d.childElementCount) d.innerHTML = `<div class="dial-bg" aria-hidden="true"><i></i><i></i></div>
+        <header class="casa-cab"><button type="button" class="casa-salir" onclick="casaSalir()" aria-label="Salir">${_auIco('atras')}</button><h1>Arte<em>Mood</em></h1><button type="button" onclick="arAzar()">${_auIco('azar')}Sorpréndeme</button></header>
+        <p class="dial-sal" id="ar-dial-sal"></p>
+        <div class="dial-caja ar-dial-caja"><button type="button" class="dial-f izq" onclick="document.getElementById('ar-dial')._mueve(-1)" aria-label="Anterior">${_auIco('atras')}</button><div class="dial-pista"></div><button type="button" class="dial-f der" onclick="document.getElementById('ar-dial')._mueve(1)" aria-label="Siguiente">${_auIco('atras')}</button></div>
+        <div class="dial-info" id="ar-dial-info"></div>`;
+      document.getElementById('ar-dial-sal').textContent = _saludo()+'. Hoy, en los museos del mundo…';
+      if(!c.childElementCount){
+        c.innerHTML = `<div id="ar-dia"></div>
+          <div class="desc-fila">${auFilaCab('¿Qué te apetece ver?')}<div class="animos" id="ar-animos"></div></div>
+          <div id="ar-1001"></div><div id="ar-maestros"></div><div id="ar-prado"></div><div id="ar-favs"></div><div id="ar-rec"></div>
+          <button type="button" class="mundo-tarj ar-mundo-tarj" onclick="casaIr('museos')"><span class="ar-museo-ani" aria-hidden="true"><i></i><i></i><i></i></span><span><b>La vuelta al mundo en museos</b><small>Gira el globo y entra en el Prado, el Louvre, el Met o el Hermitage</small><em>Abrir el globo</em></span></button>
+          <div id="ar-cine"></div><div id="ar-siglos"></div><div id="ar-movs"></div><div id="ar-es"></div>
+          <p class="au-pie">Datos de <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0). Imágenes de <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>: obras de dominio público, cada una con su página y su licencia. Textos de Wikipedia (CC BY-SA). Solo están los pintores que murieron hace más de 80 años: Picasso, Dalí o Miró aún tienen derechos de autor.</p>`;
+      }
+      _arPintarMios();
+      let D; try{ D = await arDatos(); }catch(e){ document.getElementById('ar-dia').innerHTML = `<p class="rk-ayuda">No se han podido cargar los cuadros. <button type="button" class="au-todo" onclick="_arP=null;_arPintar()">Reintentar</button></p>`; return; }
+      document.getElementById('ar-animos').innerHTML = AR_ANIMOS.map(m=>_animo(m,'arAnimo')).join('');
+      const top = D.O.filter(x=>x.sl>=8 || x.mil), hoy = _arDia();
+      if(!d.dataset.k){ d.dataset.k = '1'; const L = arGrupo('dial', _arBarajar(top, hoy).slice(0,24));
+        auDial(d, L.map(x=>({...x, l:arImg(x, 330)})), {i:0, arte:x=>`<span class="ar-dial-c"><span class="ar-dial-m">${_arImgTag(x, 960, ' loading="eager"')}</span></span>`, centro:x=>_arInfo(D, x), toca:x=>arObra(x.id,'dial')}); }
+      _arDiaPintar(D, _arBarajar(D.O.filter(x=>x.sl>=15), hoy+7)[0]);
+      _arFila(D, 'ar-1001', 'Las 1001 imprescindibles', 'Del libro «1001 pinturas que hay que ver antes de morir»', D.O.filter(x=>x.mil), '1001', "arLista('1001')", 'Todas');
+      _arMaestros(D);
+      const prado = D.M.find(m=>m.q==='Q160112'); if(prado) _arFila(D, 'ar-prado', 'Del Museo del Prado', prado.obras.length.toLocaleString('es')+' obras en ArteMood', prado.obras, 'prado', `arLista('m:${prado.i}')`, 'Todas');
+      auPerezosa(document.getElementById('ar-cine'), el=>_arCine(D, el));
+      auPerezosa(document.getElementById('ar-siglos'), el=>_arSiglos(D, el));
+      auPerezosa(document.getElementById('ar-movs'), el=>_arMovsFila(D, el));
+      auPerezosa(document.getElementById('ar-es'), el=>_arMuseosFila(D, el, 'es', 'Museos de España'));
+    }
+    function _arInfo(D, x){
+      const e = document.getElementById('ar-dial-info'), f = arEsFav(x.id), m = D.M[x.m];
+      e.innerHTML = `<h2>${_escHtml(x.n)}</h2><p><b>${_escHtml(_arPintorTxt(D, x))}</b>${x.y ? ' · '+x.y : ''} · ${_escHtml(m.n)}</p>
+        <div class="dial-bot"><button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-arfav="${x.id}" aria-pressed="${f}" aria-label="Favorito: ${_escHtml(x.n)}" onclick="arFav('${x.id}')">${_auIco('corazon')}</button><button type="button" class="dial-play ar-ver" onclick="arObra('${x.id}','dial')"><span>${_auIco('cuadro')}Ver la obra</span></button><button type="button" class="au-ico" aria-label="Ampliar ${_escHtml(x.n)}" onclick="arZoom('${x.id}')">${_auIco('ampliar')}</button></div>`;
+    }
+    function _arDiaPintar(D, x){
+      const el = document.getElementById('ar-dia'); if(!el || !x) return; arGrupo('dia', [x]); const m = D.M[x.m];
+      el.innerHTML = `<button type="button" class="ar-dia" onclick="arObra('${x.id}','dia')"><span class="ar-dia-img">${_arImgTag(x, 960, ' loading="eager"')}</span><span class="ar-dia-t"><small>La obra del día</small><b>${_escHtml(x.n)}</b><em>${_escHtml(_arSub(D, x))} · ${_escHtml(m.n)}</em><span class="ar-dia-txt" id="ar-dia-txt"></span></span></button>`;
+      _arFicha(x.q).then(F=>F.wiki || F.wen ? _arWiki(F.wiki ? 'es' : 'en', F.wiki || F.wen) : null).then(w=>{ const t = document.getElementById('ar-dia-txt'); if(t && w && w.extract) t.textContent = w.extract.length>190 ? w.extract.slice(0,190).replace(/\s+\S*$/,'')+'…' : w.extract; });
+    }
+    function _arMaestros(D){
+      const el = document.getElementById('ar-maestros'), L = D.P.filter(p=>p.obras.length>=8).slice(0,30);
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Los grandes maestros', 'Toda su obra, de todos los museos', "arPintores()", 'Todos')}<div class="desc-scroll ar-scroll">${L.map(p=>_arPintorCard(D, p)).join('')}</div></div>`;
+    }
+    function _arPintorCard(D, p){
+      const x = p.obras[0], r = _arRetrato(p);
+      return `<button type="button" class="ar-pint" onclick="arPintor(${p.i})"><span class="ar-pint-f">${x ? _arImgTag(x, 330) : ''}${r ? `<img class="ar-pint-r" src="${_escHtml(r)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><b>${_escHtml(p.n)}</b><small>${p.obras.length} ${p.obras.length===1 ? 'obra' : 'obras'}${p.na || p.mu ? ' · '+[p.na||'?', p.mu||'?'].join('–') : ''}</small></button>`;
+    }
+    function _arCine(D, el){ _arFila(D, el, 'Cuadros de película', 'Salen en el cine o lo inspiraron', D.cine.map(q=>D.porId.get('a'+q)).filter(Boolean), 'cine'); }
+    function _arSiglos(D, el){
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Un paseo por los siglos', 'De los primitivos a las vanguardias')}<div class="desc-scroll ar-scroll">${AR_SIGLOS.map((s,i)=>{ const l = D.O.filter(x=>x.y>=s[0] && x.y<=s[1]); const x = l[0]; return x ? `<button type="button" class="ar-tema" onclick="arLista('s:${i}')"><span class="ar-marco">${_arImgTag(x, 330)}</span><b>${s[2]}</b><small>${s[3]} · ${l.length.toLocaleString('es')}</small></button>` : ''; }).join('')}</div></div>`;
+    }
+    function _arMovsFila(D, el){
+      const L = AR_MOVS.map(n=>D.movs.indexOf(n)).filter(i=>i>=0).map(i=>({i, l:D.O.filter(x=>x.mov.includes(i))})).filter(o=>o.l.length>=12);
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Movimientos', 'Del gótico al expresionismo')}<div class="desc-scroll ar-scroll">${L.map(o=>`<button type="button" class="ar-tema" onclick="arLista('v:${o.i}')"><span class="ar-marco">${_arImgTag(o.l[0], 330)}</span><b>${_escHtml(_arMay(D.movs[o.i]))}</b><small>${o.l.length.toLocaleString('es')} obras</small></button>`).join('')}</div></div>`;
+    }
+    function _arMuseosFila(D, el, r, t){
+      const L = D.M.filter(m=>m.r===r && m.obras.length).sort((a,b)=>b.obras.length-a.obras.length);
+      el.innerHTML = `<div class="desc-fila">${auFilaCab(t, '', "casaIr('museos')", 'Todos')}<div class="desc-scroll ar-scroll">${L.map(m=>_arMuseoCard(m)).join('')}</div></div>`;
+    }
+    const _arMuseoCard = m=>`<button type="button" class="ar-tema ar-museo" onclick="arLista('m:${m.i}')"><span class="ar-marco">${_arImgTag(m.obras[0], 330)}</span><b>${_escHtml(m.n)}</b><small>${_escHtml(m.ciudad || m.pais || '')} · ${m.obras.length.toLocaleString('es')}</small></button>`;
+    const _arMay = s=>String(s||'').charAt(0).toUpperCase()+String(s||'').slice(1);
+    function _arPintarMios(){
+      arDatos().then(D=>{
+        const fav = arIds('artefav').map(id=>D.porId.get(id)).filter(Boolean), rec = arIds('arterec').map(id=>D.porId.get(id)).filter(Boolean);
+        _arFila(D, 'ar-favs', 'Tus obras favoritas', '', fav, 'favs', "casaIr('mios')");
+        _arFila(D, 'ar-rec', 'Vistas hace poco', '', rec, 'rec');
+      }).catch(()=>{});
+    }
+    async function arAzar(){ const D = await arDatos(); const l = D.O.filter(x=>x.sl>=3); const x = l[Math.floor(Math.random()*l.length)]; arGrupo('azar', [x]); arObra(x.id, 'azar'); }
+    function arAnimo(k){ arLista('b:'+k); }
+
+    // ══ FAVORITOS Y VISTAS ═══════════════════════════════════════════════
+    const arIds = k=>auLeer(k, []).map(x=>String(x.id));
+    const arEsFav = id=>arIds('artefav').includes(String(id));
+    async function arFav(id){
+      const D = await arDatos(), x = D.porId.get(id); if(!x) return; let l = auLeer('artefav', []); const ya = l.some(y=>y.id===id);
+      l = ya ? l.filter(y=>y.id!==id) : [_arMin(x), ...l].slice(0, 500); auGuardar('artefav', l); auSubir();
+      document.querySelectorAll(`[data-arfav="${id}"]`).forEach(b=>{ b.classList.toggle('on', !ya); b.setAttribute('aria-pressed', String(!ya)); });
+      _aviso(ya ? 'Quitada de tus favoritas' : 'Guardada en tus favoritas'); _arPintarMios();
+    }
+    function _arVista(x){ const l = auLeer('arterec', []).filter(y=>y.id!==x.id); auGuardar('arterec', [_arMin(x), ...l].slice(0, 60)); }
+
+    // ══ LISTAS: ánimo, museo, pintor, movimiento, tema, siglo, las 1001 ═══
+    const RTL_AR = {k:'', orden:'fama', l:[], n:0};
+    async function arLista(k){
+      const D = await arDatos(); let l = [], t = '', sub = '';
+      const [tipo, v] = [k.split(':')[0], k.slice(k.indexOf(':')+1)];
+      if(k==='1001'){ l = D.O.filter(x=>x.mil); t = 'Las 1001 imprescindibles'; sub = 'Del libro «1001 pinturas que hay que ver antes de morir»'; }
+      else if(tipo==='b'){ const m = AR_ANIMOS.find(a=>a.k===v), b = D.bit(v); l = D.O.filter(x=>x.b & b); t = m.n; sub = m.s; }
+      else if(tipo==='m'){ const m = D.M[+v]; l = m.obras; t = m.n; sub = [m.ciudad, m.pais].filter(Boolean).join(', '); }
+      else if(tipo==='v'){ l = D.O.filter(x=>x.mov.includes(+v)); t = _arMay(D.movs[+v]); sub = 'Movimiento'; }
+      else if(tipo==='g'){ l = D.O.filter(x=>x.gen.includes(+v)); t = _arMay(D.gens[+v]); sub = 'Género'; }
+      else if(tipo==='t'){ l = D.O.filter(x=>x.t.includes(+v)); t = _arMay(D.temas[+v]); sub = 'Cuadros donde aparece'; }
+      else if(tipo==='s'){ const s = AR_SIGLOS[+v]; l = D.O.filter(x=>x.y>=s[0] && x.y<=s[1]); t = s[2]; sub = s[3]; }
+      Object.assign(RTL_AR, {k, l, orden:'fama', n:0, museo:-1}); document.getElementById('arl-tit').textContent = t; document.getElementById('arl-sub').textContent = sub;
+      irA('p-arte-lista'); scrollTo({top:0}); _arListaPintar(D);
+    }
+    function arListaOrden(o){ RTL_AR.orden = o; RTL_AR.n = 0; arDatos().then(D=>_arListaPintar(D)); }
+    function arListaMuseo(i){ RTL_AR.museo = +i; RTL_AR.n = 0; arDatos().then(D=>_arListaPintar(D)); }
+    function _arListaPintar(D){
+      let l = RTL_AR.museo>=0 ? RTL_AR.l.filter(x=>x.m===RTL_AR.museo) : [...RTL_AR.l];
+      if(RTL_AR.orden==='antiguas') l = l.filter(x=>x.y).sort((a,b)=>a.y-b.y); else if(RTL_AR.orden==='recientes') l = l.filter(x=>x.y).sort((a,b)=>b.y-a.y); else if(RTL_AR.orden==='azar') l = _arBarajar(l, Date.now()&0xffff);
+      const mus = RTL_AR.k.startsWith('m:') ? [] : Object.entries(RTL_AR.l.reduce((o,x)=>(o[x.m] = (o[x.m]||0)+1, o), {})).sort((a,b)=>b[1]-a[1]).slice(0,12);
+      document.getElementById('arl-modos').innerHTML = `<div class="au-atajos rt-chips ar-chips">${[['fama','Más conocidas'],['antiguas','Más antiguas'],['recientes','Más recientes'],['azar','Al azar']].map(([k,n])=>`<button type="button" class="${RTL_AR.orden===k ? 'on' : ''}" onclick="arListaOrden('${k}')">${n}</button>`).join('')}</div>
+        ${mus.length>1 ? `<div class="au-atajos rt-chips ar-chips"><button type="button" class="${RTL_AR.museo<0 ? 'on' : ''}" onclick="arListaMuseo(-1)">Todos los museos</button>${mus.map(([i,n])=>`<button type="button" class="${RTL_AR.museo===+i ? 'on' : ''}" onclick="arListaMuseo(${i})">${_escHtml(D.M[i].n)} <small>${n}</small></button>`).join('')}</div>` : ''}
+        <p class="ar-cuenta">${l.length.toLocaleString('es')} ${l.length===1 ? 'obra' : 'obras'}. Toca una para verla en grande.</p>`;
+      arGrupo('lista', l); const el = document.getElementById('arl-lista'); el.innerHTML = '<div class="ar-rejilla"></div>'; RTL_AR.n = 0; RTL_AR.vis = l;
+      const rej = el.firstElementChild, pedir = ()=>{ const a = RTL_AR.n, b = Math.min(l.length, a+40); rej.insertAdjacentHTML('beforeend', l.slice(a,b).map(x=>arCard(D, x, 'lista')).join('')); RTL_AR.n = b; return b>=l.length; };
+      if(!pedir()) auMas(el, pedir); else auMasFin(el);
+    }
+
+    // ══ PINTORES ═════════════════════════════════════════════════════════
+    async function arPintores(){
+      const D = await arDatos(); arGrupo('pintores', []); RTL_AR.k = 'pintores'; document.getElementById('arl-tit').textContent = 'Pintores'; document.getElementById('arl-sub').textContent = 'Los más conocidos primero';
+      document.getElementById('arl-modos').innerHTML = `<p class="ar-cuenta">${D.P.filter(p=>p.obras.length).length.toLocaleString('es')} pintores con obras en ArteMood.</p>`;
+      const L = D.P.filter(p=>p.obras.length), el = document.getElementById('arl-lista'); el.innerHTML = '<div class="ar-rejilla pint"></div>'; let n = 0;
+      const rej = el.firstElementChild, pedir = ()=>{ const b = Math.min(L.length, n+40); rej.insertAdjacentHTML('beforeend', L.slice(n,b).map(p=>_arPintorCard(D, p)).join('')); n = b; return b>=L.length; };
+      irA('p-arte-lista'); scrollTo({top:0}); if(!pedir()) auMas(el, pedir); else auMasFin(el);
+    }
+    async function arPintor(i){
+      const D = await arDatos(), p = D.P[+i]; if(!p) return; const r = _arRetrato(p), el = document.getElementById('arp-cuerpo');
+      const mus = Object.entries(p.obras.reduce((o,x)=>(o[x.m] = (o[x.m]||0)+1, o), {})).sort((a,b)=>b[1]-a[1]);
+      const movs = Object.entries(p.obras.flatMap(x=>x.mov).reduce((o,v)=>(o[v] = (o[v]||0)+1, o), {})).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>+e[0]);
+      el.innerHTML = `<div class="arp-cab">${r ? `<img class="arp-r" src="${_escHtml(r)}" alt="Retrato de ${_escHtml(p.n)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><h1>${_escHtml(p.n)}</h1><p>${_escHtml([p.na || p.mu ? [p.na||'?', p.mu||'?'].join('–') : '', p.pais].filter(Boolean).join(' · '))}</p>
+          <div class="rtj-chips">${movs.map(v=>`<button type="button" class="rtj-chip" onclick="arLista('v:${v}')">${_escHtml(_arMay(D.movs[v]))}</button>`).join('')}<span class="rtj-chip">${p.obras.length} ${p.obras.length===1 ? 'obra' : 'obras'}</span></div></div></div>
+        <div class="desc-fila ar-p-obras">${auFilaCab('Sus obras', 'Las más conocidas primero')}<div class="ar-rejilla" id="arp-obras"></div></div>
+        <div id="arp-wiki"></div>
+        ${p.pelis.length ? `<div class="ar-sec"><h3>${_auIco('cine')}Películas sobre ${_escHtml(p.n)}</h3><div class="ar-pelis">${p.pelis.map(f=>_arPeliBtn(f)).join('')}</div></div>` : ''}
+        <div class="ar-sec"><h3>${_auIco('museo')}Dónde ver su obra</h3><div class="ar-mus">${mus.map(([m,n], k)=>`<button type="button"${k>=6 ? ' hidden' : ''} onclick="arPintorMuseo(${p.i},${m})"><b>${_escHtml(D.M[m].n)}</b><small>${_escHtml(D.M[m].ciudad || D.M[m].pais || '')} · ${n} ${n===1 ? 'obra' : 'obras'}</small></button>`).join('')}${mus.length>6 ? `<button type="button" class="au-todo ar-mus-mas" onclick="this.parentElement.querySelectorAll('[hidden]').forEach(b=>b.hidden=false);this.remove()">Ver los ${mus.length} museos ›</button>` : ''}</div></div>
+        <div id="arp-par"></div>`;
+      arGrupo('pintor', p.obras); document.getElementById('arp-obras').innerHTML = p.obras.slice(0,12).map(x=>arCard(D, x, 'pintor')).join('');
+      if(p.obras.length>12) document.getElementById('arp-obras').insertAdjacentHTML('afterend', `<button type="button" class="au-todo ar-mas" onclick="arPintorTodas(${p.i})">Ver sus ${p.obras.length} obras ›</button>`);
+      irA('p-arte-pintor'); scrollTo({top:0});
+      if(p.wiki) _arWiki('es', p.wiki).then(w=>_arWikiPintar('arp-wiki', w, 'es', p.wiki));
+      // Pintores parecidos: mismo movimiento y época
+      const cerca = D.P.filter(o=>o!==p && o.obras.length>=3 && (!p.na || !o.na || Math.abs(o.na-p.na)<40) && o.obras.some(x=>x.mov.some(v=>movs.includes(v)))).slice(0,20);
+      document.getElementById('arp-par').innerHTML = cerca.length ? `<div class="desc-fila">${auFilaCab('Si te gusta '+p.n, 'Pintores de su época y su estilo')}<div class="desc-scroll ar-scroll">${cerca.map(o=>_arPintorCard(D, o)).join('')}</div></div>` : '';
+    }
+    async function arPintorTodas(i){ const D = await arDatos(), p = D.P[+i]; Object.assign(RTL_AR, {k:'p:'+i, l:p.obras, orden:'fama', museo:-1}); document.getElementById('arl-tit').textContent = p.n; document.getElementById('arl-sub').textContent = 'Toda su obra'; irA('p-arte-lista'); scrollTo({top:0}); _arListaPintar(D); }
+    async function arPintorMuseo(i, m){ await arPintorTodas(i); arListaMuseo(m); }
+
+    // ══ LA FICHA DEL CUADRO ══════════════════════════════════════════════
+    async function arObra(id, grupo){
+      const D = await arDatos(), x = D.porId.get(id); if(!x) return; _arVista(x);
+      const m = D.M[x.m], p = D.P[x.a], f = arEsFav(id), el = document.getElementById('aro-cuerpo');
+      el.innerHTML = `<div class="aro-hero"><div class="aro-pared" id="aro-pared"></div><button type="button" class="aro-cuadro" onclick="arZoom('${id}')" aria-label="Ampliar ${_escHtml(x.n)}">${_arImgTag(x, 1280, ' loading="eager" id="aro-img" crossorigin="anonymous"')}<span class="aro-lupa">${_auIco('ampliar')}Ampliar</span></button></div>
+        <div class="aro-info"><h1>${_escHtml(x.n)}</h1>
+          <p class="aro-meta">${p ? `<button type="button" onclick="arPintor(${p.i})">${_escHtml(p.n)}</button>` : 'Anónimo'}${x.y ? ' · '+x.y : ''}</p>
+          <p class="aro-museo"><button type="button" onclick="arLista('m:${m.i}')">${_auIco('museo')}${_escHtml(m.n)}</button>${m.ciudad ? ' · '+_escHtml(m.ciudad) : ''}</p>
+          <div class="rtj-chips">${x.mil ? `<button type="button" class="rtj-chip c ar-c1001" onclick="arLista('1001')">${_auIco('libro1001')}De las 1001 imprescindibles</button>` : ''}${x.mov.map(v=>`<button type="button" class="rtj-chip" onclick="arLista('v:${v}')">${_escHtml(_arMay(D.movs[v]))}</button>`).join('')}${x.gen.map(v=>`<button type="button" class="rtj-chip" onclick="arLista('g:${v}')">${_escHtml(_arMay(D.gens[v]))}</button>`).join('')}</div>
+          <div class="rtj-bot"><button type="button" class="rt-jugar grande ar-btn" onclick="arZoom('${id}')">${_auIco('ampliar')}Verlo a pantalla completa</button><button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-arfav="${id}" aria-pressed="${f}" aria-label="Favorito" onclick="arFav('${id}')">${_auIco('corazon')}</button><button type="button" class="au-ico" aria-label="Compartir" onclick="arCompartir('${id}')">${_auIco('compartir')}</button></div>
+          <div id="aro-wiki"></div><div id="aro-datos"></div><div id="aro-tam"></div><div id="aro-aparece"></div><div id="aro-color"></div><div id="aro-cine"></div>
+          <p class="ar-cred">Imagen: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.f)}" target="_blank" rel="noopener">Wikimedia Commons</a> · Datos: <a href="https://www.wikidata.org/wiki/Q${x.q}" target="_blank" rel="noopener">Wikidata</a></p>
+        </div><div id="aro-mas"></div><div id="aro-par"></div><div id="aro-mus"></div><div id="aro-epoca"></div>`;
+      irA('p-arte-obra'); scrollTo({top:0});
+      const img = document.getElementById('aro-img'); if(img.complete && img.naturalWidth) _arColores(img, x); else img.addEventListener('load', ()=>_arColores(img, x), {once:true});
+      document.getElementById('aro-pared').style.backgroundImage = `url("${arImg(x, 330).replace(/"/g, '%22')}")`;
+      const F = await _arFicha(x.q); if(document.getElementById('aro-cuerpo')!==el || !el.contains(img)) return;
+      // Datos
+      const dat = [x.y ? ['Año', x.y] : null, F.mat ? ['Técnica', F.mat.map(_arMay).join(', ')] : null, F.al ? ['Medidas', `${_arCm(F.al)} × ${_arCm(F.an)} cm`] : null, ['Museo', m.n + (m.ciudad ? ', '+m.ciudad : '')],
+        F.m ? ['También en', F.m.map(i=>D.M[i].n).join(', ')] : null, F.en ? ['Título en inglés', F.en] : null, F.tema ? ['Tema', F.tema.map(_arMay).join(', ')] : null].filter(Boolean);
+      document.getElementById('aro-datos').innerHTML = `<div class="rtj-datos">${dat.map(([k,v])=>`<span><b>${k}</b>${_escHtml(String(v))}</span>`).join('')}</div>`;
+      if(F.al && F.an) _arTamano(F.al, F.an, x);
+      if(F.d) document.getElementById('aro-aparece').innerHTML = `<div class="ar-sec"><h3>${_auIco('lupa')}Qué aparece</h3><div class="ar-aparece">${F.d.map(t=>{ const i = D.temas.indexOf(t); return i>=0 ? `<button type="button" onclick="arLista('t:${i}')">${_escHtml(_arMay(t))}</button>` : `<span>${_escHtml(_arMay(t))}</span>`; }).join('')}</div></div>`;
+      const pelis = [...(F.pelis||[]).map(f=>[...f, 'obra']), ...(p ? p.pelis.map(f=>[...f, 'pintor']) : [])];
+      if(pelis.length) document.getElementById('aro-cine').innerHTML = `<div class="ar-sec"><h3>${_auIco('cine')}En el cine</h3>${F.pelis ? `<div class="ar-pelis">${F.pelis.map(f=>_arPeliBtn(f)).join('')}</div>` : ''}${p && p.pelis.length ? `<p class="ar-cine-sub">Películas sobre ${_escHtml(p.n)}</p><div class="ar-pelis">${p.pelis.map(f=>_arPeliBtn(f)).join('')}</div>` : ''}</div>`;
+      if(F.wiki || F.wen) _arWiki(F.wiki ? 'es' : 'en', F.wiki || F.wen).then(w=>_arWikiPintar('aro-wiki', w, F.wiki ? 'es' : 'en', F.wiki || F.wen));
+      // Filas: más del pintor, parecidos de cualquier museo, del mismo museo y de su época
+      if(p && p.obras.length>1) _arFila(D, 'aro-mas', 'Más de '+p.n, p.obras.length+' obras en ArteMood', p.obras.filter(y=>y!==x), 'mas', `arPintor(${p.i})`, 'Ver su obra');
+      _arFila(D, 'aro-par', 'Si te gusta este cuadro…', 'Parecidos, de cualquier museo del mundo', _arParecidos(D, x), 'par');
+      _arFila(D, 'aro-mus', 'Más obras en '+m.n, '', m.obras.filter(y=>y!==x && y.a!==x.a).slice(0,30), 'mus', `arLista('m:${m.i}')`, 'Todo el museo');
+      if(x.y) _arFila(D, 'aro-epoca', 'Pintados por las mismas fechas', `Hacia ${Math.round(x.y/10)*10}`, D.O.filter(y=>y!==x && y.a!==x.a && y.y && Math.abs(y.y-x.y)<=8 && y.sl>=2).slice(0,30), 'epoca');
+    }
+    const _arCm = v=>Number(v).toLocaleString('es', {maximumFractionDigits:1});
+    function _arParecidos(D, x){
+      const tem = new Set(x.t), pop = Math.log2(1+x.sl);
+      return D.O.filter(y=>y!==x && y.a!==x.a).map(y=>{
+        const mv = y.mov.filter(v=>x.mov.includes(v)).length, gn = y.gen.filter(v=>x.gen.includes(v)).length, tm = y.t.filter(v=>tem.has(v)).length, bt = x.b & y.b ? _arBits(x.b & y.b) : 0;
+        if(!mv && !gn && !tm && !bt) return null;
+        return {y, s:mv*3 + gn*2 + tm*1.2 + bt + Math.log2(1+y.sl)*.9 - Math.abs((y.y||x.y||0)-(x.y||y.y||0))/45 - Math.abs(Math.log2(1+y.sl)-pop)*.15};
+      }).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,40).filter((o,i,l)=>l.findIndex(z=>z.y.a===o.y.a)>=i-0 && l.slice(0,i).filter(z=>z.y.a===o.y.a).length<2).slice(0,24).map(o=>o.y);
+    }
+    const _arBits = n=>{ let c = 0; while(n){ c += n&1; n >>>= 1; } return c; };
+
+    // Tamaño real: el cuadro junto a una persona de 1,70 m
+    function _arTamano(al, an, x){
+      const alto = Math.max(al, 170), esc = 150/alto, w = an*esc, h = al*esc, ph = 170*esc, pw = ph/2, ancho = w + pw + 30;
+      document.getElementById('aro-tam').innerHTML = `<div class="ar-sec"><h3>${_auIco('regla')}Su tamaño de verdad</h3><div class="ar-tam"><svg viewBox="0 0 ${ancho.toFixed(1)} 160" role="img" aria-label="El cuadro mide ${_arCm(al)} por ${_arCm(an)} centímetros; al lado, una persona de 1,70 metros">
+        <path transform="translate(0 ${(156-ph).toFixed(1)}) scale(${(ph/48).toFixed(4)})" fill="currentColor" opacity=".5" d="M12 0a5 5 0 110 10 5 5 0 010-10zM6 12h12a3 3 0 013 3v13h-3.500v20h-4V31h-3v17h-4V28H3V15a3 3 0 013-3z"/>
+        <image href="${_escHtml(arImg(x, 330))}" x="${(pw+30).toFixed(1)}" y="${(156-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none"/><rect x="${(pw+30).toFixed(1)}" y="${(156-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="#c9a24a" stroke-width="1.500"/>
+        <path d="M0 156.5H${ancho.toFixed(1)}" stroke="currentColor" opacity=".3"/></svg><p>${_arCm(al)} × ${_arCm(an)} cm${al>=200 || an>=300 ? '. Enorme: más alto que una persona.' : al<=40 && an<=40 ? '. Cabe en las manos.' : ''}</p></div></div>`;
+    }
+    // Sus colores, sacados de la propia imagen (Commons deja leerla)
+    function _arColores(img, x){
+      try{
+        const c = document.createElement('canvas'), w = 48, h = Math.max(1, Math.round(48*img.naturalHeight/img.naturalWidth)); c.width = w; c.height = h; const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(img, 0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h).data, cajas = new Map();
+        for(let i=0;i<d.length;i+=4){ const k = (d[i]>>5)<<6 | (d[i+1]>>5)<<3 | (d[i+2]>>5); const o = cajas.get(k) || {n:0, r:0, g:0, b:0}; o.n++; o.r += d[i]; o.g += d[i+1]; o.b += d[i+2]; cajas.set(k, o); }
+        const L = [...cajas.values()].sort((a,b)=>b.n-a.n).map(o=>[o.r/o.n, o.g/o.n, o.b/o.n]), P = [];
+        for(const c1 of L){ if(P.every(c2=>Math.hypot(c1[0]-c2[0], c1[1]-c2[1], c1[2]-c2[2])>48)) P.push(c1); if(P.length>=6) break; }
+        const hex = c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+        const el = document.getElementById('aro-color'); if(!el || !P.length) return;
+        el.innerHTML = `<div class="ar-sec"><h3>${_auIco('pincel')}Su paleta</h3><div class="ar-paleta">${P.map(c=>`<span style="--c:${hex(c)}"><i></i><small>${hex(c)}</small></span>`).join('')}</div></div>`;
+        document.getElementById('aro-pared').style.setProperty('--pared', hex(P[0]));
+      }catch(e){}
+    }
+    // Películas: se buscan en TMDB por título y año; si coincide, se abre su ficha de CineMood
+    const _arPeliBtn = f=>`<button type="button" class="ar-peli" onclick="arPeli(this)" data-t="${_escHtml(f[0])}" data-y="${f[1]||''}">${_auIco('cine')}<b>${_escHtml(f[0])}</b>${f[1] ? `<small>${f[1]}</small>` : ''}</button>`;
+    async function arPeli(b){
+      const t = b.dataset.t, y = +b.dataset.y||0; b.disabled = true;
+      try{
+        const j = await _tmdbJson('/search/movie&query='+encodeURIComponent(t)+'&language=es-ES'), n = s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        const l = (j.results||[]).filter(r=>[r.title, r.original_title].some(z=>n(z)===n(t)) || (y && String(r.release_date||'').startsWith(String(y)))).sort((a,b)=>(y && String(b.release_date||'').startsWith(String(y))) - (y && String(a.release_date||'').startsWith(String(y))) || (b.vote_count||0)-(a.vote_count||0));
+        if(l[0]) abrirDetalle({...l[0], _tipo:'movie'}); else _aviso('No encuentro «'+t+'» en CineMood');
+      }catch(e){ _aviso('No se ha podido buscar la película', true); }
+      b.disabled = false;
+    }
+    async function arCompartir(id){
+      const D = await arDatos(), x = D.porId.get(id); if(!x) return; const u = 'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.f), t = `${x.n} · ${_arPintorTxt(D, x)}`;
+      try{ if(navigator.share){ await navigator.share({title:t, text:t+' (ArteMood)', url:u}); return; } await navigator.clipboard.writeText(t+' '+u); _aviso('Enlace copiado'); }catch(e){}
+    }
+
+    // ── Wikipedia: el resumen del artículo (en español; si no hay, el inglés) ──
+    const _arWikiC = new Map();
+    function _arWiki(lang, titulo){
+      const k = lang+':'+titulo; if(_arWikiC.has(k)) return _arWikiC.get(k);
+      const p = fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(titulo)}`).then(r=>r.ok ? r.json() : null).catch(()=>null);
+      _arWikiC.set(k, p); return p;
+    }
+    function _arWikiPintar(elId, w, lang, titulo){
+      const el = document.getElementById(elId); if(!el || !w || !w.extract) return;
+      el.innerHTML = `<div class="ar-wiki">${lang==='en' ? '<p class="ar-wiki-en">Solo hay artículo en la Wikipedia en inglés</p>' : ''}<p lang="${lang}"${w.extract.length>420 ? ' class="corto"' : ''}>${_escHtml(w.extract)}</p>${w.extract.length>420 ? '<button type="button" class="ar-leer" onclick="this.previousElementSibling.classList.remove(\'corto\');this.remove()">Leer más</button>' : ''}<a href="https://${lang}.wikipedia.org/wiki/${encodeURIComponent(titulo)}" target="_blank" rel="noopener">${_auIco('mundo')}Leer el artículo completo${lang==='en' ? ' (en inglés)' : ''}</a><small>Texto de Wikipedia (CC BY-SA)</small></div>`;
+    }
+
+    // ══ A PANTALLA COMPLETA, CON ZOOM ════════════════════════════════════
+    const ARZ = {s:1, x:0, y:0, p:new Map(), el:null};
+    async function arZoom(id){
+      const D = await arDatos(), x = D.porId.get(id); if(!x) return;
+      let z = document.getElementById('ar-zoom');
+      if(!z){ z = document.createElement('div'); z.id = 'ar-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); document.body.appendChild(z); }
+      z.innerHTML = `<div class="arz-lienzo" id="arz-lienzo"><img id="arz-img" alt="${_escHtml(x.n)}" referrerpolicy="no-referrer" draggable="false"></div>
+        <div class="arz-cab"><div><b>${_escHtml(x.n)}</b><small>${_escHtml(_arSub(D, x))}</small></div><button type="button" class="au-ico" onclick="arZoomCerrar()" aria-label="Cerrar">${_auIco('x')}</button></div>
+        <p class="arz-pista" id="arz-pista">Pellizca o toca dos veces para acercarte</p><span class="arz-carga" id="arz-carga">Cargando a toda resolución…</span>`;
+      z.classList.add('on'); document.body.classList.add('en-arz'); z.setAttribute('aria-label', x.n);
+      Object.assign(ARZ, {s:1, x:0, y:0, el:document.getElementById('arz-lienzo')}); ARZ.p.clear(); _arzPintar();
+      // Primero la de 960 (ya suele estar en caché), luego la grande; si la grande no existe, el original
+      const im = document.getElementById('arz-img'); im.src = arImg(x, 960);
+      const g = new Image(); g.referrerPolicy = 'no-referrer'; let intento = 0;
+      g.onload = ()=>{ if(document.getElementById('arz-img')===im){ im.src = g.src; document.getElementById('arz-carga')?.remove(); } };
+      g.onerror = ()=>{ intento++; if(intento===1) g.src = arImg(x, 1920); else if(intento===2) g.src = arImg(x); else document.getElementById('arz-carga')?.remove(); };
+      g.src = arImg(x, 3840);
+      _arzManos(ARZ.el); history.pushState({...(history.state||{}), arz:1}, ''); setTimeout(()=>document.getElementById('arz-pista')?.classList.add('fuera'), 2600);
+    }
+    function arZoomCerrar(atras){ const z = document.getElementById('ar-zoom'); if(!z || !z.classList.contains('on')) return; z.classList.remove('on'); document.body.classList.remove('en-arz'); z.innerHTML = ''; if(!atras && history.state?.arz) history.back(); }
+    addEventListener('popstate', ()=>{ if(document.getElementById('ar-zoom')?.classList.contains('on')) arZoomCerrar(true); });
+    addEventListener('keydown', e=>{ if(e.key==='Escape') arZoomCerrar(); });
+    function _arzPintar(){ const im = document.getElementById('arz-img'); if(im) im.style.transform = `translate(${ARZ.x.toFixed(1)}px,${ARZ.y.toFixed(1)}px) scale(${ARZ.s.toFixed(3)})`; }
+    function _arzLimitar(){ const r = ARZ.el.getBoundingClientRect(), im = document.getElementById('arz-img'), iw = im ? im.clientWidth : r.width, ih = im ? im.clientHeight : r.height, mx = Math.max(0, (iw*ARZ.s - r.width)/2), my = Math.max(0, (ih*ARZ.s - r.height)/2); ARZ.x = Math.max(-mx, Math.min(mx, ARZ.x)); ARZ.y = Math.max(-my, Math.min(my, ARZ.y)); }
+    function _arzZoom(k, cx, cy){ const r = ARZ.el.getBoundingClientRect(), s0 = ARZ.s, s1 = Math.max(1, Math.min(10, s0*k)), ox = cx - r.left - r.width/2, oy = cy - r.top - r.height/2;
+      ARZ.x = ox - (ox - ARZ.x)*s1/s0; ARZ.y = oy - (oy - ARZ.y)*s1/s0; ARZ.s = s1; _arzLimitar(); _arzPintar(); }
+    function _arzManos(el){
+      let ult = 0, d0 = 0, prev = null;
+      el.onpointerdown = e=>{ el.setPointerCapture(e.pointerId); ARZ.p.set(e.pointerId, [e.clientX, e.clientY]); if(ARZ.p.size===2){ const [a,b] = [...ARZ.p.values()]; d0 = Math.hypot(a[0]-b[0], a[1]-b[1]); } prev = [e.clientX, e.clientY];
+        const t = Date.now(); if(ARZ.p.size===1 && t-ult<300){ const im = document.getElementById('arz-img'); im.classList.add('anima'); if(ARZ.s>1.2){ ARZ.s = 1; ARZ.x = ARZ.y = 0; _arzPintar(); } else _arzZoom(3, e.clientX, e.clientY); setTimeout(()=>im.classList.remove('anima'), 260); ult = 0; } else ult = t; };
+      el.onpointermove = e=>{ if(!ARZ.p.has(e.pointerId)) return; ARZ.p.set(e.pointerId, [e.clientX, e.clientY]);
+        if(ARZ.p.size===2){ const [a,b] = [...ARZ.p.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if(d0>0) _arzZoom(d/d0, (a[0]+b[0])/2, (a[1]+b[1])/2); d0 = d; }
+        else if(ARZ.p.size===1 && prev){ ARZ.x += e.clientX-prev[0]; ARZ.y += e.clientY-prev[1]; _arzLimitar(); _arzPintar(); }
+        prev = [e.clientX, e.clientY]; };
+      el.onpointerup = el.onpointercancel = e=>{ ARZ.p.delete(e.pointerId); d0 = 0; const q = [...ARZ.p.values()][0]; prev = q ? [...q] : null; };
+      el.onwheel = e=>{ e.preventDefault(); _arzZoom(e.deltaY<0 ? 1.15 : 1/1.15, e.clientX, e.clientY); };
+    }
+
+    // ══ MUSEOS: EL GLOBO Y LA LISTA ══════════════════════════════════════
+    const _arM = {g:null, n:0};
+    const GLOBO_ORO = {halo:['rgba(230,180,80,.34)','rgba(220,170,70,.10)','rgba(217,164,65,0)'], pts:['rgba(240,195,100,.85)','rgba(255,215,130,1)','rgba(170,150,120,.55)','rgba(220,200,160,.8)'], brillo:['rgba(230,170,60,.14)','rgba(200,140,255,.08)']};
+    let GloboArte = null;
+    async function _globoArte(){
+      if(GloboArte) return GloboArte; if(typeof Globo==='undefined') await cargarModulo('radiomundo');
+      GloboArte = class extends Globo {
+        constructor(cv, op){ super(cv, {pal:GLOBO_ORO, ...op}); }
+        async empezar(){ if(this.vivo) return; this.vivo = true; const [W, D] = await Promise.all([_mundoDatos(), arDatos()]);
+          const L = D.M.filter(m=>m.obras.length && (m.la || m.lo)), n = L.length, G = {n, P:new Float32Array(n*3), N:new Uint16Array(n), G:new Float32Array(n*2), K:L.map(m=>m.i)};
+          L.forEach((m,i)=>{ const a = m.la*Math.PI/180, b = m.lo*Math.PI/180; G.P.set([Math.cos(a)*Math.cos(b), Math.cos(a)*Math.sin(b), Math.sin(a)], i*3); G.G[i*2] = m.la; G.G[i*2+1] = m.lo; G.N[i] = Math.min(65000, 40+m.obras.length); });
+          this.D = {...G, tierra:W.tierra}; this.sol = _solAhora(); this.medir(); this.pedir(); }
+        museo(p){ const D = this.D; for(let i=0;i<D.n;i++) if(D.G[i*2]===p.la && D.G[i*2+1]===p.lo) return D.K[i]; return -1; }
+      };
+      return GloboArte;
+    }
+    async function arMuseosAbrir(){
+      _arMuseosLista();
+      if(!_arM.g){ try{ _arM.g = new (await _globoArte())(document.getElementById('arm-cv'), {z:1, r:.47, alParar:_arMuseoParado, alTocar:()=>document.getElementById('p-arte-museos').classList.add('tocado')}); }catch(e){ return; } }
+      const primera = !_arM.g.D; try{ await _arM.g.empezar(); }catch(e){ document.getElementById('arm-sitio').textContent = 'No se ha podido cargar el globo'; return; }
+      if(primera){ _arM.g.la = .3; _arM.g.lo = -1; _arM.g.a(40.41, -3.69, 1500); }
+    }
+    function _arGloboParar(){ if(_arM.g) _arM.g.parar(); }
+    function arMuseoAzar(){ if(_arM.g){ document.getElementById('p-arte-museos').classList.add('tocado'); _arM.g.azar(); } }
+    async function _arMuseoParado(p){
+      const n = ++_arM.n, t = document.getElementById('arm-sitio'), s = document.getElementById('arm-sub'), l = document.getElementById('arm-obras');
+      if(!p){ t.textContent = 'Mar abierto'; s.textContent = 'Aquí no hay ningún museo. Sigue girando.'; l.innerHTML = ''; return; }
+      const D = await arDatos(), m = D.M[_arM.g.museo(p)]; if(!m || n!==_arM.n) return; _arM.ult = m.i;
+      t.textContent = m.n; s.textContent = [m.ciudad, m.pais].filter(Boolean).join(', ') + ' · ' + m.obras.length.toLocaleString('es') + ' obras';
+      _arFila(D, l, 'Lo más conocido', '', m.obras.slice(0,24), 'globo', `arLista('m:${m.i}')`, 'Todo el museo');
+    }
+    function arMuseoEntrar(){ if(_arM.ult>=0 && _arM.ult!=null) arLista('m:'+_arM.ult); }
+    async function _arMuseosLista(){
+      const el = document.getElementById('arm-lista'); if(el.dataset.ok) return; let D; try{ D = await arDatos(); }catch(e){ return; } el.dataset.ok = '1';
+      el.innerHTML = Object.entries(AR_REGION).map(([r, nom])=>{ const L = D.M.filter(m=>m.r===r && m.obras.length).sort((a,b)=>b.obras.length-a.obras.length); if(!L.length) return '';
+        return `<div class="desc-fila">${auFilaCab(nom, L.length+' '+(L.length===1 ? 'museo' : 'museos'))}<div class="ar-mus grande">${L.map(m=>`<button type="button" onclick="arLista('m:${m.i}')"><span class="ar-mus-img">${_arImgTag(m.obras[0], 330)}</span><span><b>${_escHtml(m.n)}</b><small>${_escHtml([m.ciudad, m.pais].filter(Boolean).join(', '))} · ${m.obras.length.toLocaleString('es')} obras</small></span></button>`).join('')}</div></div>`; }).join('');
+    }
+
+    // ══ EXPLORAR ═════════════════════════════════════════════════════════
+    async function _arExplora(){
+      const el = document.getElementById('are-resto'); if(el.dataset.ok) return; let D; try{ D = await arDatos(); }catch(e){ el.innerHTML = '<p class="rk-ayuda">No se han podido cargar los cuadros.</p>'; return; } el.dataset.ok = '1';
+      const temas = D.temas.map((t,i)=>({t, i, n:D.O.filter(x=>x.t.includes(i)).length})).filter(o=>o.n>=25 && !/^(retrato|pintura|de pie|sentado|varón|mujer|hombre)$/i.test(o.t)).slice(0,80);
+      const gens = D.gens.map((g,i)=>({g, i, n:D.O.filter(x=>x.gen.includes(i)).length})).filter(o=>o.n>=20).slice(0,24);
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Pintores', '', 'arPintores()', 'Todos')}<div class="desc-scroll ar-scroll">${D.P.filter(p=>p.obras.length>=5).slice(0,24).map(p=>_arPintorCard(D, p)).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Por estado de ánimo')}<div class="animos">${AR_ANIMOS.map(m=>_animo(m,'arAnimo')).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Géneros')}<div class="ar-aparece">${gens.map(o=>`<button type="button" onclick="arLista('g:${o.i}')">${_escHtml(_arMay(o.g))} <small>${o.n}</small></button>`).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Movimientos')}<div class="ar-aparece">${AR_MOVS.map(n=>D.movs.indexOf(n)).filter(i=>i>=0).map(i=>`<button type="button" onclick="arLista('v:${i}')">${_escHtml(_arMay(D.movs[i]))}</button>`).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Qué aparece en el cuadro', 'Cuadros con perros, con barcos, con la Luna…')}<div class="ar-aparece">${temas.map(o=>`<button type="button" onclick="arLista('t:${o.i}')">${_escHtml(_arMay(o.t))} <small>${o.n}</small></button>`).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab('Por siglos')}<div class="ar-aparece">${AR_SIGLOS.map((s,i)=>`<button type="button" onclick="arLista('s:${i}')">${s[2]}</button>`).join('')}</div></div>`;
+    }
+    let _arBT = 0;
+    function arBuscar(q){
+      clearTimeout(_arBT); _arBT = setTimeout(async ()=>{
+        const res = document.getElementById('are-res'), resto = document.getElementById('are-resto'), n = s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+        const t = n(q).trim(); if(t.length<2){ res.innerHTML = ''; resto.hidden = false; return; } resto.hidden = true;
+        const D = await arDatos(), pal = t.split(/\s+/);
+        const P = D.P.filter(p=>p.obras.length && pal.every(w=>n(p.n).includes(w))).slice(0,12);
+        const M = D.M.filter(m=>m.obras.length && pal.every(w=>n(m.n+' '+m.ciudad).includes(w)));
+        const O = D.O.filter(x=>{ const s = n(x.n+' '+_arPintorTxt(D, x)); return pal.every(w=>s.includes(w)); }).slice(0,200);
+        arGrupo('buscar', O);
+        res.innerHTML = (P.length ? `<div class="desc-fila">${auFilaCab('Pintores')}<div class="desc-scroll ar-scroll">${P.map(p=>_arPintorCard(D, p)).join('')}</div></div>` : '')
+          + (M.length ? `<div class="desc-fila">${auFilaCab('Museos')}<div class="desc-scroll ar-scroll">${M.map(_arMuseoCard).join('')}</div></div>` : '')
+          + (O.length ? `<div class="desc-fila">${auFilaCab('Obras', O.length>=200 ? 'Las 200 más conocidas' : O.length+' encontradas')}<div class="ar-rejilla">${O.slice(0,80).map(x=>arCard(D, x, 'buscar')).join('')}</div></div>` : '')
+          || '<p class="au-vacio">No hay ningún cuadro, pintor ni museo con ese nombre.</p>';
+      }, 180);
+    }
+
+    // ══ MIS OBRAS ════════════════════════════════════════════════════════
+    let _arMiTab = 'fav';
+    function arMiosTab(t){ _arMiTab = t; arMiosPintar(); }
+    async function arMiosPintar(){
+      document.getElementById('armi-tabs').innerHTML = [['fav','Favoritas'],['rec','Vistas hace poco']].map(([k,n])=>`<button type="button" class="${_arMiTab===k ? 'on' : ''}" onclick="arMiosTab('${k}')">${n}</button>`).join('');
+      const el = document.getElementById('armi-lista'); let D; try{ D = await arDatos(); }catch(e){ el.innerHTML = '<p class="rk-ayuda">No se han podido cargar los cuadros.</p>'; return; }
+      const l = arIds(_arMiTab==='fav' ? 'artefav' : 'arterec').map(id=>D.porId.get(id)).filter(Boolean); arGrupo('mios', l);
+      el.innerHTML = l.length ? `<div class="ar-rejilla">${l.map(x=>arCard(D, x, 'mios')).join('')}</div>` : `<p class="au-vacio">${_arMiTab==='fav' ? 'Aún no tienes obras favoritas. Toca el corazón de cualquier cuadro y aparecerá aquí, en todos tus aparatos.' : 'Aún no has abierto ningún cuadro.'}</p>`;
+    }
