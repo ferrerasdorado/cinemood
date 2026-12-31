@@ -419,10 +419,10 @@
     // Tamaño real: el cuadro junto a una persona de 1,70 m
     function _arTamano(al, an, x, que){
       const alto = Math.max(al, 170), esc = 150/alto, w = an*esc, h = al*esc, ph = 170*esc, pw = ph/2, ancho = w + pw + 30;
-      document.getElementById('aro-tam').innerHTML = `<div class="ar-sec"><h3>${_auIco('regla')}Su tamaño de verdad</h3><div class="ar-tam"><svg viewBox="0 0 ${ancho.toFixed(1)} 160" role="img" aria-label="${que || 'El cuadro'} mide ${_arCm(al)} por ${_arCm(an)} centímetros; al lado, una persona de 1,70 metros">
+      document.getElementById('aro-tam').innerHTML = `<div class="ar-sec"><h3>${_auIco('regla')}Su tamaño de verdad</h3><div class="ar-tam"><svg viewBox="0 0 ${ancho.toFixed(1)} 172" role="img" aria-label="${que || 'El cuadro'} mide ${_arCm(al)} por ${_arCm(an)} centímetros; al lado, una persona de 1,70 metros">
         <path transform="translate(0 ${(156-ph).toFixed(1)}) scale(${(ph/48).toFixed(4)})" fill="currentColor" opacity=".5" d="M12 0a5 5 0 110 10 5 5 0 010-10zM6 12h12a3 3 0 013 3v13h-3.500v20h-4V31h-3v17h-4V28H3V15a3 3 0 013-3z"/>
         <image href="${_escHtml(arImg(x, 330))}" x="${(pw+30).toFixed(1)}" y="${(156-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none"/><rect x="${(pw+30).toFixed(1)}" y="${(156-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="#c9a24a" stroke-width="1.500"/>
-        <path d="M0 156.5H${ancho.toFixed(1)}" stroke="currentColor" opacity=".3"/></svg><p>${_arCm(al)} × ${_arCm(an)} cm${al>=200 || an>=300 ? '. Enorme: más alto que una persona.' : al<=40 && an<=40 ? '. Cabe en las manos.' : ''}</p></div></div>`;
+        <path d="M0 156.5H${ancho.toFixed(1)}" stroke="currentColor" opacity=".3"/><text x="${(pw/2).toFixed(1)}" y="169" text-anchor="middle" fill="currentColor" opacity=".7" font-size="10" font-weight="700" font-family="system-ui,sans-serif">1,70 m</text></svg><p>${_arCm(al)} × ${_arCm(an)} cm${al>=200 || an>=300 ? '. Enorme: más alto que una persona.' : al<=40 && an<=40 ? '. Cabe en las manos.' : ''}</p></div></div>`;
     }
     // Sus colores, sacados de la propia imagen (Commons deja leerla)
     function _arColores(img, x){
