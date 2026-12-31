@@ -137,6 +137,7 @@
         c.innerHTML = `<div id="ar-dia"></div>
           <div class="desc-fila">${auFilaCab('¿Qué te apetece ver?')}<div class="animos" id="ar-animos"></div></div>
           <div id="ar-masalla"></div>
+          <div id="ar-360"></div>
           <div id="ar-1001"></div><div id="ar-maestros"></div><div id="ar-prado"></div><div id="ar-favs"></div><div id="ar-rec"></div>
           <button type="button" class="mundo-tarj ar-mundo-tarj" onclick="casaIr('museos')"><span class="ar-museo-ani" aria-hidden="true"><i></i><i></i><i></i></span><span><b>La vuelta al mundo en museos</b><small>Gira el globo y entra en el Prado, el Louvre, el Met o el Hermitage</small><em>Abrir el globo</em></span></button>
           <div id="ar-cine"></div><div id="ar-siglos"></div><div id="ar-movs"></div><div id="ar-es"></div>
@@ -153,6 +154,7 @@
       _arMaestros(D);
       const prado = D.M.find(m=>m.q==='Q160112'); if(prado) _arFila(D, 'ar-prado', 'Del Museo del Prado', prado.obras.length.toLocaleString('es')+' obras en ArteMood', prado.obras, 'prado', `arLista('m:${prado.i}')`, 'Todas');
       auPerezosa(document.getElementById('ar-masalla'), el=>arObjetos().then(D=>_arMasAlla(D, el, true)).catch(()=>{}));
+      _ar360Fila(D, document.getElementById('ar-360'), null, true);
       auPerezosa(document.getElementById('ar-cine'), el=>_arCine(D, el));
       auPerezosa(document.getElementById('ar-siglos'), el=>_arSiglos(D, el));
       auPerezosa(document.getElementById('ar-movs'), el=>_arMovsFila(D, el));
@@ -242,6 +244,7 @@
         ${mus.length>1 ? `<div class="au-atajos rt-chips ar-chips"><button type="button" class="${RTL_AR.museo<0 ? 'on' : ''}" onclick="arListaMuseo(-1)">Todos los museos</button>${mus.map(([i,n])=>`<button type="button" class="${RTL_AR.museo===+i ? 'on' : ''}" onclick="arListaMuseo(${i})">${_escHtml(D.M[i].n)} <small>${n}</small></button>`).join('')}</div>` : ''}
         ${eps.length>1 ? `<div class="au-atajos rt-chips ar-chips ar-linea"><button type="button" class="${RTL_AR.ep<0 ? 'on' : ''}" onclick="arListaEpoca(-1)">Todas las épocas</button>${eps.map(([i,n])=>`<button type="button" class="${RTL_AR.ep===+i ? 'on' : ''}" onclick="arListaEpoca(${i})">${_escHtml(D.epocas[i])} <small>${n}</small></button>`).join('')}</div>` : ''}
         ${tipos.length>1 ? `<div class="au-atajos rt-chips ar-chips"><button type="button" class="${RTL_AR.tipo<0 ? 'on' : ''}" onclick="arListaTipo(-1)">Todo</button>${tipos.map(([i,n])=>`<button type="button" class="${RTL_AR.tipo===+i ? 'on' : ''}" onclick="arListaTipo(${i})">${_escHtml(D.tipos[i])} <small>${n}</small></button>`).join('')}</div>` : ''}
+        ${RTL_AR.k.startsWith('m:') ? _ar360Fila(D, null, D.M[+RTL_AR.k.slice(2)].q) : ''}
         <p class="ar-cuenta">${l.length.toLocaleString('es')} ${esCol ? (l.length===1 ? 'pieza' : 'piezas') : (l.length===1 ? 'obra' : 'obras')}. Toca una para verla en grande.</p>`;
       arGrupo('lista', l); const el = document.getElementById('arl-lista'); el.innerHTML = '<div class="ar-rejilla"></div>'; RTL_AR.n = 0; RTL_AR.vis = l;
       const rej = el.firstElementChild, pedir = ()=>{ const a = RTL_AR.n, b = Math.min(l.length, a+40); rej.insertAdjacentHTML('beforeend', l.slice(a,b).map(x=>arCard(D, x, 'lista')).join('')); RTL_AR.n = b; return b>=l.length; };
@@ -311,6 +314,36 @@
       _arFila(D, 'aro-mus', 'Más obras en '+m.n, '', m.obras.filter(y=>y!==x && y.a!==x.a && !y.obj).slice(0,30), 'mus', `arLista('m:${m.i}')`, 'Todo el museo');
       if(x.y) _arFila(D, 'aro-epoca', 'Pintados por las mismas fechas', `Hacia ${Math.round(x.y/10)*10}`, D.O.filter(y=>y!==x && y.a!==x.a && !y.obj && y.y && Math.abs(y.y-x.y)<=8 && y.sl>=2).slice(0,30), 'epoca');
     }
+    // ══ VISITAS EN 360°: vídeos de los propios museos en YouTube (comprobado que dejan verse dentro de otra web) ══
+    const AR_360 = [
+      ['Q160112', 'uqeRqHQ_gfQ', 'Sala de exposiciones temporales'], ['Q160112', 'ChcFo_pMXkQ', 'El claustro de los Jerónimos'], ['Q160112', '7yycY_bf9dk', 'Taller de restauración de pintura'],
+      ['Q160112', 'YXpnF_p1dHY', 'Taller de restauración de escultura'], ['Q160112', 'hDuI3NCjyqM', 'Taller de restauración de soporte en madera'], ['Q160112', 'U1UJbb-dhNg', 'Gabinete técnico: laboratorio de análisis'],
+      ['Q160112', 'j595aqMVqP4', 'Gabinete técnico: recinto blindado'], ['Q160112', 'jb63t2YsszI', 'Gabinete de dibujos y estampas'], ['Q160112', 'CBLadscKhew', 'Los almacenes'], ['Q160112', 'l5b9jw9GjNM', 'El edificio Jerónimos por fuera'],
+      ['Q182955', '7jHygRhvHss', 'La Capilla Sixtina'], ['Q182955', 'T5NEnQs8Da4', 'Estancia de la Signatura (Rafael)'], ['Q182955', 'FqPwOAU_9BU', 'Estancia de Heliodoro (Rafael)'],
+      ['Q182955', 'MjWbolawCPE', 'La escalera de caracol'], ['Q182955', 'ak1moV6TRLc', 'Museo Etnológico Anima Mundi'], ['Q182955', 'dGy_WsCWa2g', 'Laboratorio de investigación científica'],
+      ['Q160236', 'h9OTCFAmbmA', 'El templo de Dendur'], ['Q160236', 'OTsqUNGFYlM', 'El Gran Vestíbulo'], ['Q160236', 'JydrKFwSFkE', 'Las salas de armas y armaduras'],
+      ['Q160236', 'lH10Nv2lniw', 'The Met Cloisters, el arte medieval'], ['Q160236', '79DmmD6ukYU', 'El patio Charles Engelhard'],
+      ['Q148554', 'VV91AInSTgU', 'La rotonda del elefante'],
+    ];
+    function _ar360Fila(D, el, q, inicio){
+      const L = AR_360.filter(v=>!q || v[0]===q).map(v=>({v, m:D.M.find(m=>m.q===v[0])})).filter(o=>o.m);
+      // En Inicio, uno de cada museo primero (Capilla Sixtina, Dendur, el claustro del Prado…)
+      if(inicio) L.sort((a,b)=>L.filter(o=>o.m===a.m).indexOf(a) - L.filter(o=>o.m===b.m).indexOf(b));
+      const h = L.length ? `<div class="desc-fila">${auFilaCab(q ? 'Visítalo en 360°' : 'Pasea por los museos en 360°', q ? 'Vídeos del propio museo: mueve el móvil o arrastra para mirar alrededor' : 'El Prado, los Museos Vaticanos, el Met… Vídeos de los propios museos para mirar a tu alrededor')}<div class="desc-scroll ar-scroll">${L.map(({v, m})=>`<button type="button" class="ar-360" onclick="ar360('${v[1]}')"><span class="ar-360-img"><img src="https://i.ytimg.com/vi/${v[1]}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok')"><i>360°</i></span><b>${_escHtml(v[2])}</b><small>${_escHtml(m.n)}</small></button>`).join('')}</div></div>` : '';
+      if(el) el.innerHTML = h; return h;
+    }
+    async function ar360(id){
+      const v = AR_360.find(x=>x[1]===id); if(!v) return; const m = (await arDatos().catch(()=>({M:[]}))).M.find(z=>z.q===v[0]);
+      let z = document.getElementById('ar-zoom');
+      if(!z){ z = document.createElement('div'); z.id = 'ar-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); document.body.appendChild(z); }
+      z.innerHTML = `<div class="ar-360-ver"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${_escHtml(v[2])}" allow="autoplay; encrypted-media; fullscreen; gyroscope; accelerometer; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        <div class="arz-cab"><div><b>${_escHtml(v[2])}</b><small>${m ? _escHtml(m.n)+' · ' : ''}vídeo en 360°</small></div><button type="button" class="au-ico" onclick="arZoomCerrar()" aria-label="Cerrar">${_auIco('x')}</button></div>
+        <p class="ar-360-pista">Arrastra el vídeo para mirar a tu alrededor. ¿No gira? <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Ábrelo en YouTube</a>, que en el iPhone sigue el movimiento del móvil.</p>`;
+      z.classList.add('on'); document.body.classList.add('en-arz'); z.setAttribute('aria-label', v[2]);
+      Object.assign(ARZ, {el:null, cv:null, img:null, anim:null});
+      history.pushState({...(history.state||{}), arz:1}, '');
+    }
+
     // ══ MÁS ALLÁ DE LA PINTURA: Antiguo Egipto, esculturas y vikingos ═════
     const AR_COL_SUB = ['Del Predinástico al Egipto romano: estatuas, sarcófagos, amuletos y joyas', 'De la Grecia antigua a Rodin', 'Piedras rúnicas, barcos, armas y tesoros del Norte'];
     const AR_COL_ICO = ['M12 3l9 17H3z M9 14h6', 'M12 3a3 3 0 110 6 3 3 0 010-6zM9 10h6l1 5h-2l-1 6h-2l-1-6H8z', 'M4 16c3 2 13 2 16 0l-2 4H6zM12 4v11M12 4l6 7h-6'];
@@ -528,11 +561,12 @@
       const D = await arDatos(), m = D.M[_arM.g.museo(p)]; if(!m || n!==_arM.n) return; _arM.ult = m.i;
       t.textContent = m.n; s.textContent = [m.ciudad, m.pais].filter(Boolean).join(', ') + ' · ' + m.obras.length.toLocaleString('es') + ' obras';
       _arFila(D, l, 'Lo más conocido', '', m.obras.slice(0,24), 'globo', `arLista('m:${m.i}')`, 'Todo el museo');
+      l.insertAdjacentHTML('beforeend', _ar360Fila(D, null, m.q));
     }
     function arMuseoEntrar(){ if(_arM.ult>=0 && _arM.ult!=null) arLista('m:'+_arM.ult); }
     async function _arMuseosLista(){
       const el = document.getElementById('arm-lista'); if(el.dataset.ok) return; let D; try{ D = await arObjetos().catch(()=>arDatos()); }catch(e){ return; } el.dataset.ok = '1';
-      el.innerHTML = Object.entries(AR_REGION).map(([r, nom])=>{ const L = D.M.filter(m=>m.r===r && m.obras.length && !String(m.q).startsWith('lugar:')).sort((a,b)=>b.obras.length-a.obras.length); if(!L.length) return '';
+      el.innerHTML = _ar360Fila(D, null, null) + Object.entries(AR_REGION).map(([r, nom])=>{ const L = D.M.filter(m=>m.r===r && m.obras.length && !String(m.q).startsWith('lugar:')).sort((a,b)=>b.obras.length-a.obras.length); if(!L.length) return '';
         return `<div class="desc-fila">${auFilaCab(nom, L.length+' '+(L.length===1 ? 'museo' : 'museos'))}<div class="ar-mus grande">${L.map(m=>`<button type="button" onclick="arLista('m:${m.i}')"><span class="ar-mus-img">${_arImgTag(m.obras[0], 330)}</span><span><b>${_escHtml(m.n)}</b><small>${_escHtml([m.ciudad, m.pais].filter(Boolean).join(', '))} · ${m.obras.length.toLocaleString('es')} obras</small></span></button>`).join('')}</div></div>`; }).join('');
     }
 

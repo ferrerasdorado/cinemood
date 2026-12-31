@@ -117,3 +117,11 @@ test('direcciones de las imágenes del Met y de Cleveland', () => {
   A.strictEqual(arImg({ u: 'v:1971.137/1971.137_web.jpg' }, 330), 'https://openaccess-cdn.clevelandart.org/1971.137/1971.137_web.jpg');
   A.strictEqual(arImg({ u: 'v:1971.137/1971.137_web.jpg' }, 1920), 'https://openaccess-cdn.clevelandart.org/1971.137/1971.137_print.jpg');
 });
+
+test('visitas en 360°: vídeos de YouTube bien escritos y de museos que están', () => {
+  const ini = fuente.indexOf('    const AR_360 = ['), fin = fuente.indexOf('];', ini);
+  const L = vm.runInNewContext(fuente.slice(ini, fin + 2).replace('const AR_360 =', '(') .replace(/\];$/, '])'));
+  A.ok(L.length >= 20, 'pocas visitas: ' + L.length);
+  const qs = new Set([...J.museos, ...OB.museos].map(m => m.q)), ids = new Set();
+  for (const [q, id, t] of L) { A.ok(qs.has(q), 'museo que no está: ' + q); A.ok(/^[\w-]{11}$/.test(id) && !ids.has(id), 'vídeo raro o repetido: ' + id); ids.add(id); A.ok(t, 'sin título: ' + id); }
+});

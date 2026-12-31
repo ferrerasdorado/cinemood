@@ -236,6 +236,10 @@ las piezas de `js/audio-casa.js`. El globo es el de RadioMood (`js/radiomundo.js
     sala, su tamaño junto a una persona, la Wikipedia o el texto del museo (en inglés), y las filas «Si te gusta esta pieza…» (misma
     colección, tipo, época y ánimo, de cualquier museo, como mucho tres del mismo), «Más piezas en…» y «De la misma época».
   - Las piedras rúnicas que están al aire libre van como «lugares» (`lugar:` en vez de museo): salen en el globo, no en las listas de museos.
+- **Visitas en 360°** (`AR_360`): vídeos 360° de los propios museos en YouTube (Prado, Museos Vaticanos, Met y el Museo de Historia
+  Natural del Smithsonian), comprobados con el oEmbed de YouTube (si responde 200, deja verse dentro de otra web). Salen en Inicio, en
+  Museos, en la página de cada museo y al parar el globo en él; se ven con `youtube-nocookie` a pantalla completa (`ar360`). El Prado,
+  el Louvre y el Smithsonian no dejan meter sus visitas virtuales de su web (X-Frame-Options), por eso solo están los vídeos.
 - **Pruebas:** `node --test pruebas/artemood.test.mjs`
 
 ## Especiales y homenajes
