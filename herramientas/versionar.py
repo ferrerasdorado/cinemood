@@ -64,7 +64,7 @@ for js in sorted((raiz / 'js').glob('*.js')):
 
 # 2 y 3. Las páginas
 CODIGO = re.compile(r'((?:src|href)=")((?:js|css)/[\w.-]+\.(?:js|css))(?:\?v=[0-9a-f]*)?(")')
-PAGINAS = {'index.html': None, 'bingo.html': 'bingo', 'fiesta.html': 'fiesta', 'videomood.html': None}
+PAGINAS = {'index.html': None, 'bingo.html': 'bingo', 'fiesta.html': 'fiesta'}
 for nombre, datos in PAGINAS.items():
     pagina = raiz / nombre
     texto = leer(pagina)

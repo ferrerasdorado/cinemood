@@ -1,193 +1,270 @@
-// CineMood · VideoMood: videoclips de YouTube por ánimo, estilo, década, idioma, artista y festival
-// Datos en datos/videomood.json (los genera fiestamood/scripts/videomood.py):
+// CineMood · VideoMood: videoclips, joyas, directos y sesiones de festival de YouTube, por ánimo, estilo, década, idioma y artista.
+// (Parte de index.html; se carga como script clásico, después de js/audio-casa.js: todo comparte el mismo ámbito global.)
+//
+// Datos: datos/videomood.json (fiestamood/scripts/videomood.py): Wikidata (canciones con su vídeo de YouTube),
+// vídeos oficiales de cada artista, joyas elegidas a mano y actuaciones de los canales oficiales de los festivales.
 //   clips: [id, título, artista (índice), año, estilos (bits), ánimos (bits), idioma (0 otro, 1 es, 2 en, 3 it), peso 0-9]
-(function(){
-  'use strict';
-  const ESTILOS = [['rock','Rock'],['metal','Metal'],['pop','Pop'],['indie','Indie'],['electronica','Electrónica'],['hiphop','Hip hop'],['rnb','R&B y soul'],['latino','Latino'],['punk','Punk'],['disco','Disco y funk'],['folk','Folk y cantautor'],['flamenco','Flamenco'],['kpop','K-pop']];
-  const ANIMOS = [['romantico','Romántico','#FF5C8A'],['subidon','Subidón','#FFB020'],['cana','Caña','#E5383B'],['melancolico','Melancólico','#6C8CFF'],['epico','Épico','#C77DFF'],['buenrollo','Buen rollo','#3ECF8E'],['chill','Chill','#5BD1E8']];
-  const DECADAS = [1960,1970,1980,1990,2000,2010,2020];
-  const IDIOMAS = [[1,'En español'],[2,'En inglés'],[3,'En italiano']];
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const plano = s => String(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const mini = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
-  const grande = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-  const guardado = (k, d) => { try{ return JSON.parse(localStorage.getItem('cm:vm:'+k)) ?? d; }catch(e){ return d; } };
-  const guardar = (k, v) => { try{ localStorage.setItem('cm:vm:'+k, JSON.stringify(v)); }catch(e){} };
+//   joyas: [{t, v:[[id, título, artista, año]]}]
+//   sets:  [{f, v:[[id, artista, título, duración, año, estilos, ánimos]]}]
 
-  let D = null, clips = [], porArtista = new Map(), porId = new Map();
-  const filtro = {animo:new Set(), estilo:new Set(), decada:new Set(), idioma:new Set()};
-  const fav = new Set(guardado('fav', [])), no = new Set(guardado('no', [])), rotos = new Set(guardado('rotos', []));
-  let fallos = 0, cola = [], pos = -1, colaTit = 'A continuación', player = null, playerListo = false, pendiente = null;
+    // ══ SU CASA ══════════════════════════════════════════════════════════
+    Object.assign(_AUI, {
+      video:'<rect x="2.500" y="5" width="19" height="14" rx="3"/><path d="M10 9.200v5.600l4.800-2.800z"/>',
+      escenario:'<path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-5h6v5M12 4v3"/>'
+    });
+    _CASA_ICO.directos = _AUI.escenario; _CASA_ICO.mios = _CASA_ICO.mios || _CASA_ICO.lista;
+    _CASA.video = {inicio:'p-video', directos:'p-video-directos', explora:'p-video-explora', mios:'p-video-mios'};
+    const _VM_P = {'p-video':'inicio', 'p-video-directos':'directos', 'p-video-explora':'explora', 'p-video-mios':'mios', 'p-video-lista':'explora'};
+    Object.keys(_VM_P).forEach(k=>{ _CASA_DE[k] = 'video'; _CASA_TAB[k] = _VM_P[k]; _TAB_DE_PANTALLA[k] = 'cuenta'; });
+    _CASA_DETALLE.add('p-video-lista');
+    _CASA_BARRA.video = ['VideoMood', [['inicio','Inicio'],['directos','Festivales'],['explora','Explorar'],['mios','Mis vídeos']]];
+    Object.assign(_CASA_PINTA, {'p-video':()=>_vmPintar(), 'p-video-directos':()=>vmDirectos(), 'p-video-explora':()=>_vmExplora(), 'p-video-mios':()=>vmMios()});
+    { const antes = _tabActualizar; window._tabActualizar = _tabActualizar = function(id){
+        const r = antes(id), de = _CASA_DE[id]; document.body.classList.toggle('en-video', de==='video' || (de==='*' && _casa==='video'));
+        return r; }; }
+    function abrirVideoMood(){ _casa = 'video'; irA('p-video'); _vmPintar(); }
 
-  /* ───────── datos ───────── */
-  fetch('datos/videomood.json?v=d719070c').then(r => r.json()).then(d => {
-    D = d;
-    clips = d.clips.map(c => ({id:c[0], t:c[1], a:d.artistas[c[2]], ai:c[2], y:c[3], e:c[4], m:c[5], l:c[6], p:c[7]}));
-    clips.forEach(c => { porId.set(c.id, c); if(!porArtista.has(c.ai)) porArtista.set(c.ai, []); porArtista.get(c.ai).push(c); });
-    (d.festis||[]).forEach(f => f.v = f.v.map(v => ({id:v[0], t:v[1], dur:v[2], a:f.n, festi:true})));
-    pintarFiltros(); mosaico(); pintarFilas(); previa();
-  });
+    const VM_ANIMOS = [
+      {k:0, n:'Romántico', s:'Baladas, duetos y corazones', c:'#ff5c8a', i:_AUI.corazon},
+      {k:1, n:'Subidón', s:'Para bailar y venirse arriba', c:'#ffb020', i:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'},
+      {k:2, n:'Caña', s:'Guitarras, metal y punk', c:'#ff4d3d', i:'<path d="M7 21l4-9M11 12l5-9 3 2-5 9M8 8l4 2"/>'},
+      {k:3, n:'Melancólico', s:'Para mirar por la ventana', c:'#6c8cff', i:'<path d="M7 16a4 4 0 01-.500-8 5.500 5.500 0 0110.700 1.500A3.500 3.500 0 0117 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/>'},
+      {k:4, n:'Épico', s:'Himnos y estadios', c:'#c77dff', i:'<path d="M12 3l2.600 5.600 6 .700-4.500 4.100 1.300 6-5.400-3.100-5.400 3.100 1.300-6L3.400 9.300l6-.700z"/>'},
+      {k:5, n:'Buen rollo', s:'Funk, reggae y sol', c:'#3ecf8e', i:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>'},
+      {k:6, n:'Chill', s:'Para bajar revoluciones', c:'#5bd1e8', i:'<path d="M4 15c2.500 0 2.500-2 5-2s2.500 2 5 2 2.500-2 5-2M4 19c2.500 0 2.500-2 5-2s2.500 2 5 2 2.500-2 5-2"/><path d="M15 4a4 4 0 00-4 6"/>'}
+    ];
+    const VM_ESTILOS = ['Rock','Metal','Pop','Indie','Electrónica','Hip hop','R&B y soul','Latino','Punk','Disco y funk','Folk y cantautor','Flamenco','K-pop'];
+    const VM_DECADAS = [1960,1970,1980,1990,2000,2010,2020];
+    const VM_IDIOMAS = [[1,'En español'],[2,'En inglés'],[3,'En italiano']];
+    const _vmJs = s=>JSON.stringify(String(s||'')).replace(/"/g,'&quot;');
 
-  const vale = c => !no.has(c.id) && !rotos.has(c.id);
-  function cumple(c){
-    if(filtro.animo.size && ![...filtro.animo].some(i => c.m & (1<<i))) return false;
-    if(filtro.estilo.size && ![...filtro.estilo].some(i => c.e & (1<<i))) return false;
-    if(filtro.decada.size && !(c.y && filtro.decada.has(Math.floor(c.y/10)*10))) return false;
-    if(filtro.idioma.size && !filtro.idioma.has(c.l)) return false;
-    return vale(c);
-  }
-  const hayFiltro = () => Object.values(filtro).some(s => s.size);
-
-  // Gustos: artistas, estilos y ánimos de lo que has marcado con ♥
-  function gustos(){
-    const art = new Map(), est = new Array(ESTILOS.length).fill(0), ani = new Array(ANIMOS.length).fill(0);
-    fav.forEach(id => { const c = porId.get(id); if(!c) return; art.set(c.ai, (art.get(c.ai)||0) + 1);
-      ESTILOS.forEach((_, i) => { if(c.e & (1<<i)) est[i]++; }); ANIMOS.forEach((_, i) => { if(c.m & (1<<i)) ani[i]++; }); });
-    return {art, est, ani};
-  }
-  function nota(c, g){
-    let n = c.p + Math.random()*6;
-    if(g){ n += (g.art.get(c.ai)||0)*3; ESTILOS.forEach((_, i) => { if(c.e & (1<<i)) n += g.est[i]*.6; }); ANIMOS.forEach((_, i) => { if(c.m & (1<<i)) n += g.ani[i]*.4; }); }
-    return n;
-  }
-  // Mezcla por nota sin repetir artista seguido
-  function mezclar(lista, g){
-    const orden = lista.map(c => [nota(c, g), c]).sort((a, b) => b[0]-a[0]).map(x => x[1]), r = [];
-    while(orden.length){ let i = orden.findIndex(c => !r.length || c.ai !== r[r.length-1].ai || c.ai == null); if(i < 0) i = 0; r.push(orden.splice(i, 1)[0]); }
-    return r;
-  }
-
-  /* ───────── filtros ───────── */
-  function chips(caja, lista, set, conColor){
-    $(caja).innerHTML = lista.map((x, i) => `<button type="button" class="vm-chip" data-i="${i}" aria-pressed="false"${conColor ? ` style="--c:${x[2]}"` : ''}>${conColor ? '<i></i>' : ''}${esc(x[1])}</button>`).join('');
-    $(caja).onclick = e => { const b = e.target.closest('.vm-chip'); if(!b) return; const v = lista[+b.dataset.i][0], k = typeof v === 'number' ? v : +b.dataset.i;
-      set.has(k) ? set.delete(k) : set.add(k); b.classList.toggle('on', set.has(k)); b.setAttribute('aria-pressed', set.has(k)); cambio(); };
-  }
-  function pintarFiltros(){
-    chips('f-animo', ANIMOS, filtro.animo, true);
-    chips('f-estilo', ESTILOS, filtro.estilo);
-    chips('f-decada', DECADAS.map(d => [d, d === 2020 ? '2020s' : `${String(d).slice(2)}s`]), filtro.decada);
-    chips('f-idioma', IDIOMAS, filtro.idioma);
-    $('limpiar').onclick = () => { Object.values(filtro).forEach(s => s.clear()); document.querySelectorAll('.vm-chip.on').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); cambio(); };
-  }
-  function cambio(){ $('limpiar').hidden = !hayFiltro(); $('q').value = ''; pintarFilas(); previa(); }
-
-  /* ───────── tarjetas ───────── */
-  const meta = c => [c.a, c.y || ''].filter(Boolean).join(' · ');
-  const tarjeta = (c, k) => `<button type="button" class="vm-clip" data-k="${k}"><div class="ph"><img loading="lazy" src="${mini(c.id)}" alt="">${c.dur ? `<em>${esc(c.dur)}</em>` : ''}</div><b>${esc(c.t)}</b><small>${esc(meta(c))}</small></button>`;
-  let bolsas = [];
-  function carril(titulo, lista, extra = ''){
-    if(!lista.length) return '';
-    const k = bolsas.push(lista) - 1;
-    return `<section class="vm-sec"><h2>${esc(titulo)}${extra}</h2><div class="vm-carril" data-b="${k}" data-t="${esc(titulo)}">${lista.map((c, i) => tarjeta(c, i)).join('')}</div></section>`;
-  }
-
-  function pintarFilas(){
-    if(!D) return;
-    bolsas = []; const g = fav.size ? gustos() : null; let h = '';
-    const q = plano($('q').value);
-    if(q){
-      const arts = D.artistas.map((n, i) => [n, i]).filter(([n, i]) => plano(n).includes(q) && porArtista.has(i)).slice(0, 24);
-      const res = clips.filter(c => vale(c) && (plano(c.t).includes(q) || plano(c.a).includes(q))).sort((a, b) => b.p - a.p).slice(0, 120);
-      h += artistasHtml('Artistas', arts.map(x => x[1]));
-      h += rejilla(`${res.length}${res.length === 120 ? '+' : ''} vídeos`, res);
-      if(!arts.length && !res.length) h = '<p class="vm-vacio">Nada con ese nombre</p>';
-    }else if(hayFiltro()){
-      const res = mezclar(clips.filter(cumple), g);
-      h += `<section class="vm-sec"><h2>${res.length.toLocaleString('es')} vídeos <button type="button" class="vm-play" data-todo style="height:40px;font-size:.95rem;margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Ponlos</button></h2></section>`;
-      h += res.length ? rejillaSola(res.slice(0, 240)) : '<p class="vm-vacio">Ningún vídeo con esa mezcla</p>';
-      todo = res;
-    }else{
-      if(fav.size) h += carril('Para ti', mezclar(clips.filter(vale), g).slice(0, 30));
-      if(fav.size) h += carril('Tus ♥', [...fav].map(id => porId.get(id)).filter(Boolean).reverse());
-      const joyas = (D.joyas||[]).map(id => porId.get(id)).filter(c => c && vale(c));
-      h += carril('Joyas', joyas);
-      h += festisHtml();
-      ANIMOS.forEach(([_, nom], i) => { h += carril(nom, mezclar(clips.filter(c => vale(c) && c.m & (1<<i))).slice(0, 24)); });
-      h += artistasHtml('Artistas', destacados());
-      h += carril('En español', mezclar(clips.filter(c => vale(c) && c.l === 1)).slice(0, 24));
-      DECADAS.slice(1, 6).forEach(d => { h += carril(`Los ${String(d).slice(2)}`, mezclar(clips.filter(c => vale(c) && c.y >= d && c.y < d + 10)).slice(0, 24)); });
+    // ══ DATOS ════════════════════════════════════════════════════════════
+    let _vmP = null;
+    function vmDatos(){
+      return _vmP || (_vmP = fetch('datos/videomood.json?v=d4e1b026').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
+        const C = J.clips.map(c=>({id:c[0], t:c[1], a:J.artistas[c[2]], ai:c[2], y:c[3], e:c[4], m:c[5], l:c[6], p:c[7]}));
+        const porId = new Map(C.map(x=>[x.id, x])), porArt = new Map();
+        C.forEach(x=>{ if(!porArt.has(x.ai)) porArt.set(x.ai, []); porArt.get(x.ai).push(x); });
+        const joyas = J.joyas.map(g=>({t:g.t, l:g.v.map(v=>porId.get(v[0]) || {id:v[0], t:v[1], a:v[2], y:v[3]||0, e:0, m:0, l:0, p:9})}));
+        joyas.forEach(g=>g.l.forEach(x=>porId.set(x.id, x)));
+        const sets = J.sets.map(f=>({f:f.f, l:f.v.map(v=>({id:v[0], a:v[1], t:v[2], dur:v[3], y:v[4], e:v[5]||0, m:v[6]||0, l:0, p:6, f:f.f, set:1}))}));
+        const S = sets.flatMap(f=>f.l); S.forEach(x=>porId.set(x.id, x));
+        return {C, S, porId, porArt, joyas, sets, artistas:J.artistas};
+      }).catch(e=>{ _vmP = null; throw e; }));
     }
-    $('filas').innerHTML = h;
-  }
-  let todo = [];
-  const rejillaSola = lista => { const k = bolsas.push(lista) - 1; return `<div class="vm-rejilla" data-b="${k}" data-t="Tu mezcla">${lista.map((c, i) => tarjeta(c, i)).join('')}</div>`; };
-  const rejilla = (t, lista) => lista.length ? `<section class="vm-sec"><h2>${esc(t)}</h2>${rejillaSola(lista)}</section>` : '';
-  function destacados(){
-    return [...porArtista.entries()].map(([i, l]) => [i, l.reduce((s, c) => s + c.p, 0) + Math.random()*20]).sort((a, b) => b[1]-a[1]).slice(0, 40).map(x => x[0]);
-  }
-  function artistasHtml(t, ids){
-    if(!ids.length) return '';
-    return `<section class="vm-sec"><h2>${esc(t)}</h2><div class="vm-carril artistas">${ids.map(i => { const l = porArtista.get(i), c = l.slice().sort((a, b) => b.p - a.p)[0];
-      return `<button type="button" class="vm-artista" data-art="${i}"><img loading="lazy" src="${mini(c.id)}" alt=""><b>${esc(D.artistas[i])}</b><small>${l.length} ${l.length === 1 ? 'vídeo' : 'vídeos'}</small></button>`; }).join('')}</div></section>`;
-  }
-  function festisHtml(){
-    const f = (D.festis||[]).filter(x => x.v.length);
-    if(!f.length) return '';
-    return `<section class="vm-sec"><h2>Festivales</h2><div class="vm-carril festis">${f.map((x, i) => `<button type="button" class="vm-festi" data-festi="${i}"><img loading="lazy" src="${grande(x.v[0].id)}" alt=""><div><b>${esc(x.n)}</b><small>${x.v.length} vídeos</small></div></button>`).join('')}</div></section>`;
-  }
+    const vmMini = id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, vmGrande = id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    const vmFavs = ()=>auLeer('vfav', []), vmNo = ()=>new Set(auLeer('vno', [])), vmRotos = ()=>new Set(auLeer('vrotos', []));
+    const vmEsFav = id=>vmFavs().some(x=>x.id===id);
+    function vmFav(id){
+      let l = vmFavs(); const si = l.some(y=>y.id===id);
+      l = si ? l.filter(y=>y.id!==id) : [{id}, ...l]; auGuardar('vfav', l.slice(0, 2000));
+      document.querySelectorAll(`[data-vmfav="${id}"]`).forEach(b=>{ b.classList.toggle('on', !si); b.setAttribute('aria-pressed', !si); });
+    }
+    const _vmVale = (x, no, ro)=>!no.has(x.id) && !ro.has(x.id);
+    const _vmFiltroVale = ()=>{ const no = vmNo(), ro = vmRotos(); return x=>_vmVale(x, no, ro); };
+    // Gustos: artistas, estilos y ánimos de tus ♥
+    function _vmGustos(D){
+      const art = new Map(), est = new Array(13).fill(0), ani = new Array(7).fill(0);
+      vmFavs().forEach(({id})=>{ const x = D.porId.get(id); if(!x) return; art.set(x.a, (art.get(x.a)||0)+1); for(let i=0;i<13;i++) if(x.e>>i&1) est[i]++; for(let i=0;i<7;i++) if(x.m>>i&1) ani[i]++; });
+      return {art, est, ani};
+    }
+    // Mezcla por peso (y tus gustos) sin repetir artista seguido
+    function vmMezclar(l, g){
+      const o = l.map(x=>{ let n = (x.p||5) + Math.random()*6; if(g){ n += (g.art.get(x.a)||0)*3; for(let i=0;i<13;i++) if(x.e>>i&1) n += g.est[i]*.6; for(let i=0;i<7;i++) if(x.m>>i&1) n += g.ani[i]*.4; } return [n, x]; }).sort((a,b)=>b[0]-a[0]).map(z=>z[1]), r = [];
+      while(o.length){ let i = o.findIndex(x=>!r.length || x.a!==r[r.length-1].a); if(i<0) i = 0; r.push(o.splice(i,1)[0]); }
+      return r;
+    }
+    const _vmGusto = D=>vmFavs().length ? _vmGustos(D) : null;
+    const _vmDia = ()=>{ const d = new Date(); return d.getFullYear()*1000 + Math.floor((d - new Date(d.getFullYear(),0,0))/864e5); };
+    function _vmBarajar(l, s){ s = s>>>0 || 1; const r = ()=>(s = (s*1664525 + 1013904223)>>>0)/4294967296, o = [...l]; for(let i=o.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 
-  $('filas').addEventListener('click', e => {
-    const t = e.target.closest('.vm-clip, .vm-artista, .vm-festi, [data-todo]'); if(!t) return;
-    if(t.dataset.todo !== undefined) return poner(todo, 0, 'Tu mezcla');
-    if(t.dataset.art) { const i = +t.dataset.art; return poner(mezclar(porArtista.get(i).filter(vale)), 0, D.artistas[i]); }
-    if(t.dataset.festi) { const f = D.festis.filter(x => x.v.length)[+t.dataset.festi]; return poner(f.v.filter(vale), 0, f.n); }
-    const lista = bolsas[+t.parentElement.dataset.b]; if(lista) poner(lista, +t.dataset.k, t.parentElement.dataset.t);
-  });
-  let tq; $('q').addEventListener('input', () => { clearTimeout(tq); tq = setTimeout(pintarFilas, 180); });
+    // ── Tarjetas y filas ──
+    const _vmGrupos = {}, _vmTitulos = {};
+    function vmGrupo(k, l, t){ _vmGrupos[k] = l; if(t) _vmTitulos[k] = t; return l; }
+    const _vmSub = x=>x.set ? [x.f, x.y].filter(Boolean).join(' · ') : [x.a, x.y || ''].filter(Boolean).join(' · ');
+    const _vmTit = x=>x.set ? x.a : x.t;
+    const _vmImg = id=>`<img src="${vmMini(id)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok')">`;
+    function vmCard(x, grupo, i){
+      return `<button type="button" class="vm-card" onclick="vmVer('${grupo}',${i})"><span class="vm-img">${_vmImg(x.id)}${x.dur ? `<i>${_escHtml(x.dur)}</i>` : ''}</span><b>${_escHtml(_vmTit(x))}</b><small>${_escHtml(_vmSub(x))}</small></button>`;
+    }
+    function _vmFila(el, t, sub, l, grupo, accion, txt){
+      if(typeof el==='string') el = document.getElementById(el); if(!el) return;
+      if(!l.length){ el.innerHTML = ''; return; } vmGrupo(grupo, l, t);
+      el.innerHTML = `<div class="desc-fila">${auFilaCab(t, sub, accion, txt)}<div class="desc-scroll vm-scroll">${l.slice(0,30).map((x,i)=>vmCard(x, grupo, i)).join('')}</div></div>`;
+    }
+    const _vmRejilla = (l, grupo, t)=>`<div class="vm-rejilla">${vmGrupo(grupo, l, t).slice(0, 300).map((x,i)=>vmCard(x, grupo, i)).join('')}</div>`;
+    const _vmTodos = (n, grupo, palabra)=>`<div class="vm-cab-l"><span>${n.toLocaleString('es')} ${palabra || (n===1 ? 'vídeo' : 'vídeos')}</span>${n ? `<button type="button" class="dial-play vm-todos" onclick="vmVer('${grupo}',0)"><span>${_auIco('play')}Verlos seguidos</span></button>` : ''}</div>`;
+    const _vmArtCard = (n, x, k, que)=>`<button type="button" class="vm-artista" onclick="vmArtista(${_vmJs(n)})"><span class="vm-avatar">${_vmImg(x.id)}</span><b>${_escHtml(n)}</b><small>${k} ${que}</small></button>`;
 
-  /* ───────── reposo ───────── */
-  // Antes de empezar, la cola enseña lo que sonaría con «Ponme algo»
-  function previa(){
-    if(pos >= 0) return;
-    const base = hayFiltro() ? clips.filter(cumple) : clips.filter(vale);
-    cola = mezclar(base, fav.size ? gustos() : null).slice(0, 400); colaTit = hayFiltro() ? 'Tu mezcla' : 'A continuación';
-    $('cola-tit').textContent = colaTit; $('cola-n').textContent = '';
-    $('cola').innerHTML = cola.slice(0, 40).map((c, k) => `<li><button type="button" data-p="${k}"><img loading="lazy" src="${mini(c.id)}" alt=""><span><b>${esc(c.t)}</b><small>${esc(meta(c))}</small></span></button></li>`).join('');
-  }
-  function mosaico(){
-    const l = mezclar(clips.filter(c => vale(c) && c.p >= 6)).slice(0, 36);
-    $('mosaico').innerHTML = l.map((c, i) => `<img src="${mini(c.id)}" alt="" style="animation-delay:${(i%12)*60}ms">`).join('');
-  }
-  $('empezar').onclick = () => poner(cola, 0, colaTit);
+    // ══ INICIO ═══════════════════════════════════════════════════════════
+    async function _vmPintar(){
+      const d = document.getElementById('vm-dial'), c = document.getElementById('vm-cuerpo'); _casaPerfil(d, 'vm-cuerpo');
+      if(!d.childElementCount) d.innerHTML = `<div class="dial-bg" aria-hidden="true"><i></i><i></i></div>
+        <header class="casa-cab"><button type="button" class="casa-salir" onclick="casaSalir()" aria-label="Salir">${_auIco('atras')}</button><h1>Video<em>Mood</em></h1><button type="button" onclick="vmAzar()">${_auIco('azar')}Ponme algo</button></header>
+        <p class="dial-sal" id="vm-dial-sal"></p>
+        <div class="dial-caja vm-dial-caja"><button type="button" class="dial-f izq" onclick="document.getElementById('vm-dial')._mueve(-1)" aria-label="Anterior">${_auIco('atras')}</button><div class="dial-pista"></div><button type="button" class="dial-f der" onclick="document.getElementById('vm-dial')._mueve(1)" aria-label="Siguiente">${_auIco('delante')}</button></div>
+        <div class="dial-info" id="vm-dial-info"></div>`;
+      document.getElementById('vm-dial-sal').textContent = _saludo()+'. ¿Qué te apetece ver?';
+      if(!c.childElementCount) c.innerHTML = `<div id="vm-ti"></div>
+        <div class="desc-fila">${auFilaCab('¿Cómo estás?')}<div class="animos">${VM_ANIMOS.map(m=>_animo(m,'vmAnimo')).join('')}</div></div>
+        <div id="vm-joyas"></div><div id="vm-fest"></div><div id="vm-art"></div><div id="vm-dec"></div><div id="vm-es"></div>
+        <p class="au-pie">Vídeos de YouTube, con sus datos de <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0). Los directos son de los canales oficiales de cada festival.</p>`;
+      let D; try{ D = await vmDatos(); }catch(e){ document.getElementById('vm-ti').innerHTML = `<p class="rk-ayuda">No se han podido cargar los vídeos. <button type="button" class="au-todo" onclick="_vmP=null;_vmPintar()">Reintentar</button></p>`; return; }
+      const vale = _vmFiltroVale(), hoy = _vmDia();
+      if(!d.dataset.k){ d.dataset.k = '1';
+        const L = vmGrupo('dial', _vmBarajar(D.joyas.flatMap(g=>g.l).filter(vale), hoy).filter((x,i,a)=>a.findIndex(y=>y.a===x.a)===i).slice(0, 24), 'Joyas');
+        auDial(d, L.map(x=>({...x, n:x.t, l:vmGrande(x.id)})), {i:0, arte:x=>`<span class="vm-dial-c"><img src="${vmGrande(x.id)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></span>`, centro:x=>_vmInfo(x), toca:x=>vmVer('dial', L.findIndex(y=>y.id===x.id))}); }
+      if(vmFavs().length) _vmFila('vm-ti', 'Para ti', 'Por lo que has marcado con ♥', vmMezclar([...D.C, ...D.S].filter(vale), _vmGustos(D)).slice(0, 30), 'ti');
+      document.getElementById('vm-joyas').innerHTML = D.joyas.map((g,i)=>`<div id="vm-j${i}"></div>`).join('');
+      D.joyas.forEach((g,i)=>_vmFila('vm-j'+i, g.t, '', _vmBarajar(g.l.filter(vale), hoy+i), 'j'+i, `vmLista('j:${i}')`, 'Todas'));
+      _vmFestivales(D, document.getElementById('vm-fest'));
+      auPerezosa(document.getElementById('vm-art'), el=>_vmArtistas(D, el));
+      auPerezosa(document.getElementById('vm-dec'), el=>_vmDecadas(D, el));
+      auPerezosa(document.getElementById('vm-es'), el=>_vmFila(el, 'En español', '', vmMezclar(D.C.filter(x=>vale(x) && x.l===1)).slice(0, 30), 'es', "vmLista('i:1')", 'Todos'));
+    }
+    function _vmInfo(x){
+      const e = document.getElementById('vm-dial-info'), f = vmEsFav(x.id);
+      e.innerHTML = `<h2>${_escHtml(x.t)}</h2><p><b>${_escHtml(x.a||'')}</b>${x.y ? ' · '+x.y : ''}</p>
+        <div class="dial-bot"><button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-vmfav="${x.id}" aria-pressed="${f}" aria-label="Me gusta: ${_escHtml(x.t)}" onclick="vmFav('${x.id}')">${_auIco('corazon')}</button><button type="button" class="dial-play" onclick="vmVerId('dial','${x.id}')"><span>${_auIco('play')}Ver el vídeo</span></button><button type="button" class="au-ico" aria-label="Más de ${_escHtml(x.a||'')}" onclick="vmArtista(${_vmJs(x.a)})">${_auIco('lista')}</button></div>`;
+    }
+    // Un póster por festival: entra en sus directos
+    function _vmFestivales(D, el){
+      const F = D.sets.filter(f=>f.l.length>=3).sort((a,b)=>b.l.length-a.l.length);
+      if(!F.length){ el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Festivales', 'Sets y conciertos enteros, de sus canales oficiales', "casaIr('directos')", 'Todos')}<div class="desc-scroll vm-scroll">${F.map(f=>{ const x = [...f.l].sort((a,b)=>b.y-a.y)[0]; return `<button type="button" class="vm-festi" onclick="vmDirectos(${_vmJs(f.f)});casaIr('directos')"><img src="${vmGrande(x.id)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok')"><span><b>${_escHtml(f.f)}</b><small>${f.l.length} directos</small></span></button>`; }).join('')}</div></div>`;
+    }
+    function _vmArtistas(D, el){
+      const vale = _vmFiltroVale();
+      const L = _vmBarajar([...D.porArt.entries()].filter(([i,l])=>l.length>=5).map(([i,l])=>[i, l, l.reduce((n,x)=>n+x.p, 0)]).sort((a,b)=>b[2]-a[2]).slice(0, 120).map(([i,l])=>[i,l]), _vmDia()).slice(0, 24).map(([i,l])=>({n:D.artistas[i], x:l.filter(vale).sort((a,b)=>b.p-a.p)[0] || l[0], k:l.length}));
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Artistas', '', "casaIr('explora')", 'Buscar')}<div class="desc-scroll vm-scroll">${L.map(o=>_vmArtCard(o.n, o.x, o.k, 'vídeos')).join('')}</div></div>`;
+    }
+    function _vmDecadas(D, el){
+      el.innerHTML = `<div class="desc-fila">${auFilaCab('Por décadas')}<div class="desc-scroll vm-scroll">${VM_DECADAS.map(dc=>{ const x = _vmBarajar(D.C.filter(x=>x.y>=dc && x.y<dc+10 && x.p>=7), _vmDia()+dc)[0]; return x ? `<button type="button" class="vm-deca" onclick="vmLista('d:${dc}')"><span class="vm-img">${_vmImg(x.id)}</span><b>${dc===2020 ? 'Los 2020' : 'Los '+String(dc).slice(2)}</b></button>` : ''; }).join('')}</div></div>`;
+    }
+    function vmAnimo(k){ vmLista('m:'+k); }
+    function vmArtista(n){ vmLista('a:'+n); }
+    async function vmAzar(){ const D = await vmDatos(); vmPoner(vmMezclar(D.C.filter(_vmFiltroVale()), _vmGusto(D)).slice(0, 300), 0, 'Ponme algo'); }
 
-  /* ───────── reproductor ───────── */
-  window.onYouTubeIframeAPIReady = () => {
-    player = new YT.Player('yt', { host:'https://www.youtube-nocookie.com', playerVars:{ autoplay:1, rel:0, modestbranding:1, playsinline:1, iv_load_policy:3 },
-      events:{ onReady:() => { playerListo = true; if(pendiente){ player.loadVideoById(pendiente); pendiente = null; } },
-               onStateChange:e => { if(e.data === 1) fallos = 0; if(e.data === 0) siguiente(); },
-               onError:() => { const c = cola[pos]; if(c){ rotos.add(c.id); guardar('rotos', [...rotos].slice(-3000)); } if(++fallos < 6) siguiente(); } } });
-  };
-  function cargarApi(){ if(window.YT || document.querySelector('script[data-yt]')) return; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.dataset.yt = '1'; document.head.appendChild(s); }
+    // ══ LISTAS: un ánimo, una joya, un artista, una década… ══════════════
+    // En los ánimos y las décadas se afina con estilos (Romántico + Rock, Caña + Metal…)
+    let _vmL = {k:'', est:new Set()};
+    async function vmLista(k){
+      if(_vmL.k!==k) _vmL = {k, est:new Set()};
+      if(!document.getElementById('p-video-lista').classList.contains('activa')) irA('p-video-lista');
+      const D = await vmDatos(), vale = _vmFiltroVale(), tipo = k[0], v = k.slice(2), g = _vmGusto(D);
+      let t = '', l = [], sets = [], refinar = false;
+      const porEst = x=>!_vmL.est.size || [..._vmL.est].some(i=>x.e>>i&1);
+      if(tipo==='m'){ const m = VM_ANIMOS[+v]; t = m.n; l = D.C.filter(x=>x.m>>m.k&1); sets = D.S.filter(x=>x.m>>m.k&1); refinar = true; }
+      else if(tipo==='j'){ const j = D.joyas[+v]; t = j.t; l = j.l; }
+      else if(tipo==='a'){ t = v; l = D.C.filter(x=>x.a===v).sort((a,b)=>b.p-a.p); sets = D.S.filter(x=>x.a===v).sort((a,b)=>b.y-a.y); }
+      else if(tipo==='d'){ t = +v===2020 ? 'Los 2020' : 'Los '+String(v).slice(2); l = D.C.filter(x=>x.y>=+v && x.y<+v+10); sets = D.S.filter(x=>x.y>=+v && x.y<+v+10); refinar = true; }
+      else if(tipo==='i'){ t = VM_IDIOMAS.find(z=>z[0]===+v)[1]; l = D.C.filter(x=>x.l===+v); refinar = true; }
+      l = l.filter(x=>vale(x) && porEst(x)); sets = sets.filter(x=>vale(x) && porEst(x));
+      if(refinar){ l = vmMezclar(l, g); sets = vmMezclar(sets, g); }
+      document.getElementById('vml-tit').textContent = t;
+      const m = tipo==='m' ? VM_ANIMOS[+v] : null;
+      document.getElementById('vml-modos').innerHTML = (m ? `<div class="vm-banda" style="--dc:${m.c}"><svg viewBox="0 0 24 24" aria-hidden="true">${m.i}</svg><b>${m.n}</b><small>${m.s}</small></div>` : '')
+        + (refinar ? `<div class="ar-aparece vm-chips">${VM_ESTILOS.map((n,i)=>`<button type="button" class="${_vmL.est.has(i) ? 'on' : ''}" aria-pressed="${_vmL.est.has(i)}" onclick="vmRefinar(${i})">${n}</button>`).join('')}</div>` : '');
+      const titulo = [t, ...[..._vmL.est].map(i=>VM_ESTILOS[i])].join(' + ');
+      document.getElementById('vml-lista').innerHTML = (sets.length ? `<div id="vml-sets"></div>` : '') + _vmTodos(l.length, 'lista') + (l.length ? _vmRejilla(l, 'lista', titulo) : '<p class="rk-ayuda">Nada con esa mezcla.</p>');
+      if(sets.length) _vmFila('vml-sets', tipo==='a' ? 'En directo' : 'En directo: sets y conciertos', '', sets, 'lsets', null);
+      _vmTitulos.lsets = titulo+' · en directo';
+    }
+    function vmRefinar(i){ _vmL.est.has(i) ? _vmL.est.delete(i) : _vmL.est.add(i); vmLista(_vmL.k); }
 
-  function poner(lista, i, titulo){
-    if(!lista.length) return;
-    cola = lista.slice(0, 400); pos = i; colaTit = titulo || 'A continuación';
-    $('reposo').hidden = true; $('mosaico').hidden = true; $('pantalla').classList.add('sonando'); $('reproductor').hidden = false; $('ahora').hidden = false;
-    cargarApi(); tocar();
-    $('escena').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
-  }
-  function tocar(){
-    const c = cola[pos]; if(!c) return;
-    if(playerListo) player.loadVideoById(c.id); else pendiente = c.id;
-    $('ahora-t').textContent = c.t;
-    $('ahora-a').textContent = c.a || ''; $('ahora-a').dataset.ai = c.ai ?? '';
-    const et = [c.y || '', ...ANIMOS.filter((_, k) => c.m & (1<<k)).map(x => x[1]), ...ESTILOS.filter((_, k) => c.e & (1<<k)).map(x => x[1])].filter(Boolean).slice(0, 5);
-    $('ahora-m').innerHTML = et.map(x => `<span>${esc(x)}</span>`).join('');
-    $('b-fav').setAttribute('aria-pressed', fav.has(c.id)); $('b-fav').hidden = !!c.festi; $('b-no').hidden = !!c.festi;
-    pintarCola();
-  }
-  function pintarCola(){
-    $('cola-tit').textContent = colaTit; $('cola-n').textContent = `${pos + 1} / ${cola.length}`;
-    const desde = Math.max(0, pos), l = cola.slice(desde, desde + 60);
-    $('cola').innerHTML = l.map((c, k) => `<li><button type="button" data-p="${desde + k}" class="${desde + k === pos ? 'on' : ''}"><img loading="lazy" src="${mini(c.id)}" alt=""><span><b>${esc(c.t)}</b><small>${esc(meta(c))}</small></span></button></li>`).join('');
-    $('cola').scrollTop = 0;
-  }
-  function siguiente(){ do{ pos++; }while(pos < cola.length && !vale(cola[pos])); if(pos >= cola.length){ cola = mezclar(cola); pos = 0; } tocar(); }
-  $('cola').onclick = e => { const b = e.target.closest('button'); if(!b) return; if(pos < 0) return poner(cola, +b.dataset.p, colaTit); pos = +b.dataset.p; tocar(); };
-  $('b-sig').onclick = siguiente;
-  $('b-no').onclick = () => { const c = cola[pos]; if(!c) return; no.add(c.id); guardar('no', [...no]); siguiente(); };
-  $('b-fav').onclick = () => { const c = cola[pos]; if(!c) return; fav.has(c.id) ? fav.delete(c.id) : fav.add(c.id); guardar('fav', [...fav]); $('b-fav').setAttribute('aria-pressed', fav.has(c.id)); if(!hayFiltro() && !$('q').value) pintarFilas(); };
-  $('ahora-a').onclick = () => { const i = $('ahora-a').dataset.ai; if(i !== '' && porArtista.has(+i)) poner(mezclar(porArtista.get(+i).filter(vale)), 0, D.artistas[+i]); };
-})();
+    // ══ FESTIVALES: sets y conciertos enteros ════════════════════════════
+    let _vmS = {f:'', y:0};
+    async function vmDirectos(f, y){
+      if(f!==undefined) _vmS = {f, y:0}; if(y!==undefined) _vmS.y = y;
+      const el = document.getElementById('vmd-cuerpo'), D = await vmDatos(), F = D.sets.filter(z=>z.l.length>=3).sort((a,b)=>b.l.length-a.l.length), fe = F.find(z=>z.f===_vmS.f) || F[0]; if(!fe) return; _vmS.f = fe.f;
+      const años = [...new Set(fe.l.map(x=>x.y).filter(Boolean))].sort((a,b)=>b-a), vale = _vmFiltroVale();
+      const l = fe.l.filter(x=>vale(x) && (!_vmS.y || x.y===_vmS.y)).sort((a,b)=>b.y-a.y);
+      const arts = new Map(); fe.l.forEach(x=>{ if(!arts.has(x.a)) arts.set(x.a, []); arts.get(x.a).push(x); });
+      const top = [...arts.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0, 40);
+      el.innerHTML = `<div class="ar-aparece vm-chips">${F.map(z=>`<button type="button" class="${z===fe ? 'on' : ''}" aria-pressed="${z===fe}" onclick="vmDirectos(${_vmJs(z.f)})">${_escHtml(z.f)} <small>${z.l.length}</small></button>`).join('')}</div>
+        <div class="desc-fila">${auFilaCab('Artistas', arts.size+' en '+fe.f)}<div class="desc-scroll vm-scroll">${top.map(([n, s])=>_vmArtCard(n, s[0], s.length, 'directos')).join('')}</div></div>
+        <div class="desc-fila">${auFilaCab(_vmS.y ? fe.f+' '+_vmS.y : 'Todos los directos')}<div class="ar-aparece vm-chips vm-anos"><button type="button" class="${!_vmS.y ? 'on' : ''}" onclick="vmDirectos(undefined,0)">Todos</button>${años.map(a=>`<button type="button" class="${_vmS.y===a ? 'on' : ''}" onclick="vmDirectos(undefined,${a})">${a}</button>`).join('')}</div>${_vmTodos(l.length, 'dir', l.length===1 ? 'directo' : 'directos')}${_vmRejilla(l, 'dir', fe.f+(_vmS.y ? ' '+_vmS.y : ''))}</div>`;
+    }
+
+    // ══ EXPLORAR: buscar y mezclar filtros ═══════════════════════════════
+    const _vmF = {m:new Set(), e:new Set(), d:new Set(), i:new Set()};
+    function _vmExplora(){
+      const c = (k, l)=>l.map(([v, n])=>`<button type="button" class="${_vmF[k].has(v) ? 'on' : ''}" aria-pressed="${_vmF[k].has(v)}" onclick="vmFiltro('${k}',${v})">${n}</button>`).join('');
+      document.getElementById('vme-filtros').innerHTML = `<div class="vm-f"><h3>Ánimo</h3><div class="ar-aparece vm-chips">${c('m', VM_ANIMOS.map(m=>[m.k, m.n]))}</div></div>
+        <div class="vm-f"><h3>Estilo</h3><div class="ar-aparece vm-chips">${c('e', VM_ESTILOS.map((n,i)=>[i, n]))}</div></div>
+        <div class="vm-f"><h3>Década</h3><div class="ar-aparece vm-chips">${c('d', VM_DECADAS.map(d=>[d, d===2020 ? '2020s' : String(d).slice(2)+'s']))}</div></div>
+        <div class="vm-f"><h3>Idioma</h3><div class="ar-aparece vm-chips">${c('i', VM_IDIOMAS)}</div></div>`;
+      vmBuscar(document.getElementById('vm-q').value);
+    }
+    function vmFiltro(k, v){ _vmF[k].has(v) ? _vmF[k].delete(v) : _vmF[k].add(v); _vmExplora(); }
+    let _vmBT;
+    function vmBuscar(q){ clearTimeout(_vmBT); _vmBT = setTimeout(()=>_vmBuscar(q), 160); }
+    const _vmPlano = s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+    async function _vmBuscar(q){
+      const el = document.getElementById('vme-res'), D = await vmDatos(), Q = _vmPlano(q), hay = Object.values(_vmF).some(s=>s.size);
+      if(!Q && !hay){ el.innerHTML = ''; return; }
+      let l = (Q ? [...D.C, ...D.S].filter(x=>_vmPlano(x.t+' '+x.a+' '+(x.f||'')).includes(Q)) : [...D.C, ...D.S]).filter(_vmFiltroVale());
+      if(_vmF.m.size) l = l.filter(x=>[..._vmF.m].some(i=>x.m>>i&1));
+      if(_vmF.e.size) l = l.filter(x=>[..._vmF.e].some(i=>x.e>>i&1));
+      if(_vmF.d.size) l = l.filter(x=>x.y && _vmF.d.has(Math.floor(x.y/10)*10));
+      if(_vmF.i.size) l = l.filter(x=>_vmF.i.has(x.l));
+      l = Q ? l.sort((a,b)=>(b.p||0)-(a.p||0)) : vmMezclar(l, _vmGusto(D));
+      const arts = Q ? [...new Set(l.map(x=>x.a))].filter(a=>_vmPlano(a).includes(Q)).slice(0, 12) : [];
+      const t = [q, ...VM_ANIMOS.filter(m=>_vmF.m.has(m.k)).map(m=>m.n), ...[..._vmF.e].map(i=>VM_ESTILOS[i])].filter(Boolean).join(' + ') || 'Tu mezcla';
+      el.innerHTML = (arts.length ? `<div class="ar-aparece vm-chips vm-arts">${arts.map(a=>`<button type="button" onclick="vmArtista(${_vmJs(a)})">${_escHtml(a)}</button>`).join('')}</div>` : '')
+        + _vmTodos(l.length, 'busca') + (l.length ? _vmRejilla(l, 'busca', t) : '<p class="rk-ayuda">Nada con esa mezcla.</p>');
+    }
+
+    // ══ MIS VÍDEOS ═══════════════════════════════════════════════════════
+    async function vmMios(){
+      const el = document.getElementById('vmm-cuerpo'), D = await vmDatos(), l = vmFavs().map(({id})=>D.porId.get(id)).filter(Boolean);
+      el.innerHTML = l.length ? _vmTodos(l.length, 'mios') + _vmRejilla(l, 'mios', 'Mis vídeos') : '<p class="rk-ayuda">Marca con ♥ los vídeos que te gusten y aparecerán aquí.</p>';
+    }
+
+    // ══ EL REPRODUCTOR ═══════════════════════════════════════════════════
+    // Un iframe de YouTube sin cookies; se habla con él por postMessage (la página no carga scripts de YouTube).
+    const VM = {cola:[], i:0, t:'', fr:null, fallos:0};
+    function vmVer(grupo, i){ const l = _vmGrupos[grupo]; if(l && l.length) vmPoner(l, i, _vmTitulos[grupo]); }
+    function vmVerId(grupo, id){ const l = _vmGrupos[grupo] || []; vmVer(grupo, Math.max(0, l.findIndex(x=>x.id===id))); }
+    function vmPoner(l, i, t){
+      VM.cola = l.slice(0, 400); VM.i = Math.max(0, i); VM.t = t || 'A continuación'; VM.fallos = 0;
+      try{ if(typeof AU!=='undefined' && AU.el && !AU.el.paused) AU.el.pause(); }catch(e){}
+      let z = document.getElementById('vm-ver');
+      if(!z){ z = document.createElement('div'); z.id = 'vm-ver'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'VideoMood'); document.body.appendChild(z);
+        z.innerHTML = `<div class="vmv-cab"><button type="button" class="au-ico" onclick="vmCerrar()" aria-label="Cerrar">${_auIco('abajo')}</button><b>Video<em>Mood</em></b><span></span></div>
+          <div class="vmv-cuerpo"><div class="vmv-pant"><iframe id="vm-fr" title="Vídeo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+          <div class="vmv-lado"><div class="vmv-info" id="vmv-info"></div><div class="vmv-cola-cab"><b id="vmv-t"></b><span id="vmv-n"></span></div><div class="vmv-cola" id="vmv-cola"></div></div></div>`;
+        VM.fr = document.getElementById('vm-fr'); VM.fr.addEventListener('load', _vmEscuchar);
+        window.addEventListener('message', _vmMensaje);
+        document.getElementById('vmv-cola').addEventListener('click', e=>{ const b = e.target.closest('[data-p]'); if(b){ VM.i = +b.dataset.p; _vmTocar(); } }); }
+      if(!z.classList.contains('on')){ z.classList.add('on'); document.body.classList.add('en-vmv'); history.pushState({...(history.state||{}), vmv:1}, ''); }
+      _vmTocar();
+    }
+    function _vmTocar(){
+      const x = VM.cola[VM.i]; if(!x) return;
+      VM.fr.src = `https://www.youtube-nocookie.com/embed/${x.id}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      const f = vmEsFav(x.id), M = VM_ANIMOS.filter(m=>x.m>>m.k&1).map(m=>m.n), E = VM_ESTILOS.filter((n,i)=>x.e>>i&1);
+      document.getElementById('vmv-info').innerHTML = `<h2>${_escHtml(_vmTit(x))}</h2><button type="button" class="vmv-art" onclick="vmCerrar();vmArtista(${_vmJs(x.a)})">${_escHtml(x.set ? x.t : x.a||'')}</button>
+        <div class="vmv-et">${[x.set ? x.f : '', x.y, x.dur, ...M, ...E].filter(Boolean).slice(0, 6).map(s=>`<span>${_escHtml(s)}</span>`).join('')}</div>
+        <div class="dial-bot vmv-bot"><button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-vmfav="${x.id}" aria-pressed="${f}" aria-label="Me gusta" onclick="vmFav('${x.id}')">${_auIco('corazon')}</button><button type="button" class="au-ico" aria-label="No me pongas este" onclick="vmNoQuiero()">${_auIco('x')}</button><button type="button" class="dial-play" onclick="vmSiguiente()"><span>${_auIco('delante')}Siguiente</span></button></div>`;
+      document.getElementById('vmv-t').textContent = VM.t; document.getElementById('vmv-n').textContent = `${VM.i+1} / ${VM.cola.length}`;
+      document.getElementById('vmv-cola').innerHTML = VM.cola.slice(VM.i+1, VM.i+41).map((y,k)=>`<button type="button" class="vmv-fila" data-p="${VM.i+1+k}"><span class="vm-img">${_vmImg(y.id)}${y.dur ? `<i>${_escHtml(y.dur)}</i>` : ''}</span><span><b>${_escHtml(_vmTit(y))}</b><small>${_escHtml(_vmSub(y))}</small></span></button>`).join('');
+      document.getElementById('vmv-cola').scrollTop = 0;
+    }
+    function _vmEscuchar(){ let n = 0; const t = setInterval(()=>{ try{ VM.fr.contentWindow.postMessage(JSON.stringify({event:'listening', id:1, channel:'widget'}), '*'); }catch(e){} if(++n>12) clearInterval(t); }, 250); }
+    function _vmMensaje(e){
+      if(!VM.fr || e.source!==VM.fr.contentWindow) return; let d; try{ d = JSON.parse(e.data); }catch(x){ return; }
+      const st = d.event==='onStateChange' ? d.info : d.event==='infoDelivery' && d.info ? d.info.playerState : null;
+      if(st===1) VM.fallos = 0;
+      if(st===0 && !VM._fin){ VM._fin = 1; setTimeout(()=>{ VM._fin = 0; }, 1500); vmSiguiente(); }
+      if(d.event==='onError'){ const x = VM.cola[VM.i]; if(x) auGuardar('vrotos', [...vmRotos(), x.id].slice(-3000)); if(++VM.fallos<6) vmSiguiente(); }
+    }
+    function vmSiguiente(){ const vale = _vmFiltroVale(); do{ VM.i++; }while(VM.i<VM.cola.length && !vale(VM.cola[VM.i])); if(VM.i>=VM.cola.length){ VM.cola = vmMezclar(VM.cola); VM.i = 0; } _vmTocar(); }
+    function vmNoQuiero(){ const x = VM.cola[VM.i]; if(x) auGuardar('vno', [...vmNo(), x.id]); vmSiguiente(); }
+    function vmCerrar(desdeAtras){
+      const z = document.getElementById('vm-ver'); if(!z || !z.classList.contains('on')) return;
+      z.classList.remove('on'); document.body.classList.remove('en-vmv'); VM.fr.src = 'about:blank';
+      if(!desdeAtras && history.state && history.state.vmv) history.back();
+    }
+    window.addEventListener('popstate', ()=>{ if(!(history.state && history.state.vmv)) vmCerrar(true); });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.body.classList.contains('en-vmv')) vmCerrar(); });
