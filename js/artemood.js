@@ -334,35 +334,58 @@
     }
 
     // ══ A PANTALLA COMPLETA, CON ZOOM ════════════════════════════════════
-    const ARZ = {s:1, x:0, y:0, p:new Map(), el:null};
+    // El cuadro se pinta en un lienzo del tamaño de la pantalla y solo se dibuja la parte que se ve. Antes era una imagen
+    // ampliada con CSS: en el iPhone, a mucho zoom, Safari necesitaba capas enormes y se cerraba por falta de memoria.
+    const ARZ = {s:1, x:0, y:0, p:new Map(), el:null, cv:null, img:null, raf:0, anim:null};
+    const _ARZ_MAX_PX = 20e6;   // como mucho unos 20 megapíxeles decodificados (≈80 MB)
     async function arZoom(id){
       const D = await arDatos(), x = D.porId.get(id); if(!x) return;
       let z = document.getElementById('ar-zoom');
       if(!z){ z = document.createElement('div'); z.id = 'ar-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); document.body.appendChild(z); }
-      z.innerHTML = `<div class="arz-lienzo" id="arz-lienzo"><img id="arz-img" alt="${_escHtml(x.n)}" referrerpolicy="no-referrer" draggable="false"></div>
+      z.innerHTML = `<div class="arz-lienzo" id="arz-lienzo"><canvas id="arz-cv" role="img" aria-label="${_escHtml(x.n)}"></canvas></div>
         <div class="arz-cab"><div><b>${_escHtml(x.n)}</b><small>${_escHtml(_arSub(D, x))}</small></div><button type="button" class="au-ico" onclick="arZoomCerrar()" aria-label="Cerrar">${_auIco('x')}</button></div>
         <p class="arz-pista" id="arz-pista">Pellizca o toca dos veces para acercarte</p><span class="arz-carga" id="arz-carga">Cargando a toda resolución…</span>`;
       z.classList.add('on'); document.body.classList.add('en-arz'); z.setAttribute('aria-label', x.n);
-      Object.assign(ARZ, {s:1, x:0, y:0, el:document.getElementById('arz-lienzo')}); ARZ.p.clear(); _arzPintar();
-      // Primero la de 960 (ya suele estar en caché), luego la grande; si la grande no existe, el original
-      const im = document.getElementById('arz-img'); im.src = arImg(x, 960);
-      const g = new Image(); g.referrerPolicy = 'no-referrer'; let intento = 0;
-      g.onload = ()=>{ if(document.getElementById('arz-img')===im){ im.src = g.src; document.getElementById('arz-carga')?.remove(); } };
-      g.onerror = ()=>{ intento++; if(intento===1) g.src = arImg(x, 1920); else if(intento===2) g.src = arImg(x); else document.getElementById('arz-carga')?.remove(); };
-      g.src = arImg(x, 3840);
+      Object.assign(ARZ, {s:1, x:0, y:0, el:document.getElementById('arz-lienzo'), cv:document.getElementById('arz-cv'), img:null, anim:null}); ARZ.p.clear(); _arzMedir();
+      const fin = ()=>document.getElementById('arz-carga')?.remove();
+      const cargar = (src, ok, mal)=>{ const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.onload = ()=>{ if(ARZ.cv && ARZ.cv.isConnected) ok(im); }; im.onerror = mal; im.src = src; return im; };
+      // Primero la de 960 (suele estar en caché); con su forma se elige la grande: 3840 si no pasa de ~20 Mpx, si no 1920
+      cargar(arImg(x, 960), im=>{ if(!ARZ.img) { ARZ.img = im; _arzPintar(); }
+        const r = im.naturalHeight / im.naturalWidth, anchos = (3840*3840*r <= _ARZ_MAX_PX ? [3840, 1920] : [1920]); let k = 0;
+        const sig = ()=>{ if(k < anchos.length) cargar(arImg(x, anchos[k++]), g=>{ ARZ.img = g; _arzPintar(); fin(); }, sig);
+          else if(im.naturalWidth >= 960) fin();   // ya es el original o casi
+          else cargar(arImg(x), g=>{ if(g.naturalWidth*g.naturalHeight <= _ARZ_MAX_PX){ ARZ.img = g; _arzPintar(); } fin(); }, fin); };
+        sig();
+      }, ()=>cargar(arImg(x), g=>{ if(g.naturalWidth*g.naturalHeight <= _ARZ_MAX_PX){ ARZ.img = g; _arzPintar(); } fin(); }, fin));
       _arzManos(ARZ.el); history.pushState({...(history.state||{}), arz:1}, ''); setTimeout(()=>document.getElementById('arz-pista')?.classList.add('fuera'), 2600);
     }
-    function arZoomCerrar(atras){ const z = document.getElementById('ar-zoom'); if(!z || !z.classList.contains('on')) return; z.classList.remove('on'); document.body.classList.remove('en-arz'); z.innerHTML = ''; if(!atras && history.state?.arz) history.back(); }
+    function arZoomCerrar(atras){ const z = document.getElementById('ar-zoom'); if(!z || !z.classList.contains('on')) return; z.classList.remove('on'); document.body.classList.remove('en-arz'); z.innerHTML = ''; ARZ.img = null; ARZ.cv = null; cancelAnimationFrame(ARZ.raf); if(!atras && history.state?.arz) history.back(); }
     addEventListener('popstate', ()=>{ if(document.getElementById('ar-zoom')?.classList.contains('on')) arZoomCerrar(true); });
     addEventListener('keydown', e=>{ if(e.key==='Escape') arZoomCerrar(); });
-    function _arzPintar(){ const im = document.getElementById('arz-img'); if(im) im.style.transform = `translate(${ARZ.x.toFixed(1)}px,${ARZ.y.toFixed(1)}px) scale(${ARZ.s.toFixed(3)})`; }
-    function _arzLimitar(){ const r = ARZ.el.getBoundingClientRect(), im = document.getElementById('arz-img'), iw = im ? im.clientWidth : r.width, ih = im ? im.clientHeight : r.height, mx = Math.max(0, (iw*ARZ.s - r.width)/2), my = Math.max(0, (ih*ARZ.s - r.height)/2); ARZ.x = Math.max(-mx, Math.min(mx, ARZ.x)); ARZ.y = Math.max(-my, Math.min(my, ARZ.y)); }
-    function _arzZoom(k, cx, cy){ const r = ARZ.el.getBoundingClientRect(), s0 = ARZ.s, s1 = Math.max(1, Math.min(10, s0*k)), ox = cx - r.left - r.width/2, oy = cy - r.top - r.height/2;
+    addEventListener('resize', ()=>{ if(ARZ.cv && ARZ.cv.isConnected){ _arzMedir(); _arzLimitar(); _arzPintar(); } });
+    // El lienzo, a la densidad de la pantalla (como mucho 2×: a 3× ocupa más del doble y no se nota)
+    function _arzMedir(){ const c = ARZ.cv; if(!c) return; const r = ARZ.el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio||1); ARZ.W = r.width; ARZ.H = r.height; ARZ.d = d; c.width = Math.round(r.width*d); c.height = Math.round(r.height*d); c.style.width = r.width+'px'; c.style.height = r.height+'px'; }
+    // Tamaño del cuadro en pantalla con zoom 1 (encajado, con un margen para la cabecera)
+    function _arzBase(){ const im = ARZ.img; if(!im) return [0, 0]; const f = Math.min(ARZ.W/im.naturalWidth, (ARZ.H-8)/im.naturalHeight); return [im.naturalWidth*f, im.naturalHeight*f]; }
+    function _arzPintar(){ cancelAnimationFrame(ARZ.raf); ARZ.raf = requestAnimationFrame(()=>{
+      const c = ARZ.cv, im = ARZ.img; if(!c || !im) return; const g = c.getContext('2d'), [bw, bh] = _arzBase(), w = bw*ARZ.s, h = bh*ARZ.s;
+      g.setTransform(ARZ.d, 0, 0, ARZ.d, 0, 0); g.clearRect(0, 0, ARZ.W, ARZ.H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(im, ARZ.W/2 - w/2 + ARZ.x, ARZ.H/2 - h/2 + ARZ.y, w, h); }); }
+    function _arzLimitar(){ const [bw, bh] = _arzBase(), mx = Math.max(0, (bw*ARZ.s - ARZ.W)/2), my = Math.max(0, (bh*ARZ.s - ARZ.H)/2); ARZ.x = Math.max(-mx, Math.min(mx, ARZ.x)); ARZ.y = Math.max(-my, Math.min(my, ARZ.y)); }
+    function _arzZoom(k, cx, cy){ const r = ARZ.el.getBoundingClientRect(), s0 = ARZ.s, s1 = Math.max(1, Math.min(8, s0*k)), ox = cx - r.left - r.width/2, oy = cy - r.top - r.height/2;
       ARZ.x = ox - (ox - ARZ.x)*s1/s0; ARZ.y = oy - (oy - ARZ.y)*s1/s0; ARZ.s = s1; _arzLimitar(); _arzPintar(); }
+    // Doble toque: acercar ×3 donde se toca, o volver a encajar; con una transición corta
+    function _arzIr(s, x, y){ const a = {s:ARZ.s, x:ARZ.x, y:ARZ.y}, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 240;
+      const paso = t=>{ const k = dur ? Math.min(1, (t-t0)/dur) : 1, e = 1 - Math.pow(1-k, 3); ARZ.s = a.s + (s-a.s)*e; ARZ.x = a.x + (x-a.x)*e; ARZ.y = a.y + (y-a.y)*e; _arzPintar(); if(k<1 && ARZ.cv) ARZ.anim = requestAnimationFrame(paso); };
+      cancelAnimationFrame(ARZ.anim); ARZ.anim = requestAnimationFrame(paso); }
     function _arzManos(el){
       let ult = 0, d0 = 0, prev = null;
-      el.onpointerdown = e=>{ el.setPointerCapture(e.pointerId); ARZ.p.set(e.pointerId, [e.clientX, e.clientY]); if(ARZ.p.size===2){ const [a,b] = [...ARZ.p.values()]; d0 = Math.hypot(a[0]-b[0], a[1]-b[1]); } prev = [e.clientX, e.clientY];
-        const t = Date.now(); if(ARZ.p.size===1 && t-ult<300){ const im = document.getElementById('arz-img'); im.classList.add('anima'); if(ARZ.s>1.2){ ARZ.s = 1; ARZ.x = ARZ.y = 0; _arzPintar(); } else _arzZoom(3, e.clientX, e.clientY); setTimeout(()=>im.classList.remove('anima'), 260); ult = 0; } else ult = t; };
+      el.onpointerdown = e=>{ try{ el.setPointerCapture(e.pointerId); }catch(_){} cancelAnimationFrame(ARZ.anim); ARZ.p.set(e.pointerId, [e.clientX, e.clientY]); if(ARZ.p.size===2){ const [a,b] = [...ARZ.p.values()]; d0 = Math.hypot(a[0]-b[0], a[1]-b[1]); } prev = [e.clientX, e.clientY];
+        const t = Date.now(); if(ARZ.p.size===1 && t-ult<300){
+          if(ARZ.s>1.2) _arzIr(1, 0, 0);
+          else { const r = el.getBoundingClientRect(), ox = e.clientX - r.left - r.width/2, oy = e.clientY - r.top - r.height/2, s1 = 3, [bw, bh] = _arzBase();
+            let nx = ox - ox*s1, ny = oy - oy*s1; const mx = Math.max(0, (bw*s1 - ARZ.W)/2), my = Math.max(0, (bh*s1 - ARZ.H)/2); nx = Math.max(-mx, Math.min(mx, nx)); ny = Math.max(-my, Math.min(my, ny)); _arzIr(s1, nx, ny); }
+          ult = 0; } else ult = t; };
       el.onpointermove = e=>{ if(!ARZ.p.has(e.pointerId)) return; ARZ.p.set(e.pointerId, [e.clientX, e.clientY]);
         if(ARZ.p.size===2){ const [a,b] = [...ARZ.p.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if(d0>0) _arzZoom(d/d0, (a[0]+b[0])/2, (a[1]+b[1])/2); d0 = d; }
         else if(ARZ.p.size===1 && prev){ ARZ.x += e.clientX-prev[0]; ARZ.y += e.clientY-prev[1]; _arzLimitar(); _arzPintar(); }

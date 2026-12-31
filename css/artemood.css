@@ -121,8 +121,7 @@ body.en-arte .cta-btn:not(.cta-sec), body.en-arte .rt-jugar, body.en-arte .rt-ch
 #ar-zoom.on{ display:block; animation:arzEntra .22s ease-out; } @keyframes arzEntra{ from{ opacity:0; } }
 body.en-arz{ overflow:hidden; }
 .arz-lienzo{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:grab; }
-.arz-lienzo img{ max-width:100%; max-height:100%; object-fit:contain; transform-origin:center; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; will-change:transform; }
-.arz-lienzo img.anima{ transition:transform .25s ease-out; }
+.arz-lienzo canvas{ display:block; position:absolute; left:0; top:0; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .arz-cab{ position:absolute; left:0; right:0; top:0; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 30px 18px; background:linear-gradient(rgba(0,0,0,.7), transparent); pointer-events:none; }
 .arz-cab > *{ pointer-events:auto; } .arz-cab b{ display:block; font:800 17px/1.2 'Cabinet Grotesk',-apple-system,sans-serif; } .arz-cab small{ display:block; margin-top:2px; font:500 13px var(--ui); color:rgba(255,255,255,.7); }
 .arz-cab .au-ico{ flex:none; width:44px; height:44px; color:#fff; background:rgba(255,255,255,.14); }
@@ -135,3 +134,4 @@ body.en-arz{ overflow:hidden; }
 .ar-leer{ display:block; margin:6px 0 0; padding:0; border:0; background:none; color:var(--ink); font:700 14px var(--ui); text-decoration:underline; cursor:pointer; }
 .ar-mus-mas{ align-self:flex-start; margin-top:4px; }
 .ar-p-obras{ margin-top:18px; }
+@media (max-width:767px){ #p-arte-museos .mundo-p{ position:relative; z-index:2; margin-top:-26px; padding:24px 20px 24px !important; min-height:40dvh; border-radius:26px 26px 0 0; background:var(--bg); box-shadow:0 -18px 40px -18px rgba(0,0,0,.9); } }
