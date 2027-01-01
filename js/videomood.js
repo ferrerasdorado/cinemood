@@ -60,7 +60,8 @@
         joyas.forEach(g=>g.l.forEach(x=>porId.set(x.id, x)));
         const sets = J.sets.map(f=>({f:f.f, l:f.v.map(v=>({id:v[0], a:v[1], t:v[2], dur:v[3], y:v[4], e:v[5]||0, m:v[6]||0, l:0, p:6, f:f.f, set:1}))}));
         const S = sets.flatMap(f=>f.l); S.forEach(x=>porId.set(x.id, x));
-        return {C, S, porId, porArt, joyas, sets, listas, artistas:J.artistas};
+        const n1 = J.n1 ? ['es','uk','us'].flatMap((p,k)=>(J.n1[p]||[]).map(([d,i])=>({d, k, x:C[i]})).filter(z=>z.x)).sort((a,b)=>a.d-b.d) : [];
+        return {C, S, porId, porArt, joyas, sets, listas, n1, artistas:J.artistas};
       }).catch(e=>{ _vmP = null; throw e; }));
     }
     const vmMini = id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, vmGrande = id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
@@ -118,7 +119,7 @@
       document.getElementById('vm-dial-sal').textContent = _saludo()+'. ¿Qué te apetece ver?';
       if(!c.childElementCount) c.innerHTML = `<div id="vm-ti"></div>
         <div class="desc-fila">${auFilaCab('¿Cómo estás?')}<div class="animos">${vmAnimosOrden().map(m=>_animo(m,'vmAnimo')).join('')}</div></div>
-        <div id="vm-listas"></div><div id="vm-joyas"></div><div id="vm-epocas"></div><div id="vm-fest"></div><div id="vm-art"></div><div id="vm-dec"></div><div id="vm-es"></div>
+        <div id="vm-listas"></div><div id="vm-n1"></div><div id="vm-vistos"></div><div id="vm-joyas"></div><div id="vm-epocas"></div><div id="vm-fest"></div><div id="vm-art"></div><div id="vm-dec"></div><div id="vm-es"></div>
         <p class="au-pie">Vídeos de YouTube, con sus datos de <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0). Los directos son de los canales oficiales de cada festival.</p>`;
       let D; try{ D = await vmDatos(); }catch(e){ document.getElementById('vm-ti').innerHTML = `<p class="rk-ayuda">No se han podido cargar los vídeos. <button type="button" class="au-todo" onclick="_vmP=null;_vmPintar()">Reintentar</button></p>`; return; }
       const vale = _vmFiltroVale(), hoy = _vmDia();
@@ -127,6 +128,7 @@
         auDial(d, L.map(x=>({...x, n:x.t, l:vmGrande(x.id)})), {i:0, arte:x=>`<span class="vm-dial-c"><img src="${vmGrande(x.id)}" alt="" referrerpolicy="no-referrer" onload="this.classList.add('ok')"></span>`, centro:x=>_vmInfo(x), toca:x=>vmVer('dial', L.findIndex(y=>y.id===x.id))}); }
       if(vmFavs().length) _vmFila('vm-ti', 'Para ti', 'Por lo que has marcado con ♥', vmMezclar([...D.C, ...D.S].filter(vale), _vmGustos(D)).slice(0, 30), 'ti');
       _vmListas(D, document.getElementById('vm-listas'), true);
+      if(typeof _vmJukeboxInicio==='function') _vmJukeboxInicio(D);
       auPerezosa(document.getElementById('vm-epocas'), el=>_vmListas(D, el, false));
       document.getElementById('vm-joyas').innerHTML = D.joyas.map((g,i)=>`<div id="vm-j${i}"></div>`).join('');
       D.joyas.forEach((g,i)=>_vmFila('vm-j'+i, g.t, '', _vmBarajar(g.l.filter(vale), hoy+i), 'j'+i, `vmLista('j:${i}')`, 'Todas'));
@@ -178,6 +180,7 @@
     // En los ánimos y las décadas se afina con estilos (Romántico + Rock, Caña + Metal…)
     let _vmL = {k:'', est:new Set(), ani:new Set()};
     async function vmLista(k){
+      if(k[0]==='n' && typeof _vmN1Lista==='function'){ if(!document.getElementById('p-video-lista').classList.contains('activa')) irA('p-video-lista'); return _vmN1Lista(k); }
       if(_vmL.k!==k) _vmL = {k, est:new Set(), ani:new Set()};
       if(!document.getElementById('p-video-lista').classList.contains('activa')) irA('p-video-lista');
       const D = await vmDatos(), vale = _vmFiltroVale(), tipo = k[0], v = k.slice(2), g = _vmGusto(D);

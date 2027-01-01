@@ -78,3 +78,17 @@ body.en-vmv{ overflow:hidden; }
 .vm-lst{ width:232px; } .vm-lst b{ margin:-58px 0 0 14px; height:auto; min-height:58px; padding-right:12px; font-size:19px; line-height:1.05; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .vm-lst small{ display:block; margin:8px 0 0 2px; font-size:13px; color:var(--ink-3); }
 .vm-chips-ani button.on{ background:var(--dc); border-color:var(--dc); color:#fff; }
+
+/* Máquina de discos: rótulo, modo fiesta y números 1 */
+.vmv-pant{ position:relative; }
+.vmv-rot{ position:absolute; left:4%; bottom:9%; max-width:70%; padding:.2rem 0 .2rem 14px; border-left:5px solid var(--acento); color:#fff; text-shadow:0 2px 14px rgba(0,0,0,.85); opacity:0; transform:translateX(-24px); transition:opacity .5s, transform .5s; pointer-events:none; }
+.vmv-rot.on{ opacity:1; transform:none; }
+.vmv-rot b{ display:block; font:900 clamp(18px, 2.6vw, 34px)/1.05 var(--ui); letter-spacing:-.02em; }
+.vmv-rot span{ display:block; font:700 clamp(14px, 1.7vw, 22px)/1.2 var(--ui); margin-top:4px; }
+.vmv-rot small{ display:block; font:800 clamp(10px, 1vw, 13px)/1.3 var(--ui); letter-spacing:.1em; text-transform:uppercase; opacity:.8; margin-top:6px; }
+.vmv-qr{ position:absolute; right:2.5%; bottom:5%; display:grid; justify-items:center; gap:4px; padding:10px 10px 8px; border-radius:14px; background:rgba(10,10,12,.88); color:#fff; text-decoration:none; }
+.vmv-qr span{ display:block; width:clamp(84px, 11vw, 150px); background:#fff; border-radius:6px; padding:4px; } .vmv-qr svg{ display:block; width:100%; height:auto; }
+.vmv-qr small{ font:800 10px/1 var(--ui); letter-spacing:.12em; text-transform:uppercase; } .vmv-qr b{ font:900 18px/1 var(--ui); letter-spacing:.18em; color:var(--acento); }
+.vm-fiesta-bt{ font-size:18px; font-weight:900; } .vm-fiesta-bt.on{ background:var(--acento); color:#fff; }
+.vm-nac{ display:flex; align-items:center; gap:10px; font-weight:700; margin:4px 0 10px; }
+.vm-nac input{ background:var(--superficie, #1a1a1f); color:inherit; border:1px solid rgba(255,255,255,.15); border-radius:10px; padding:8px 10px; font:inherit; color-scheme:dark; }
