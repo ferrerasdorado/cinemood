@@ -3,7 +3,7 @@
 create table if not exists public.mi_audio (
   user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
   perfil      text not null check (char_length(perfil) between 1 and 60),
-  clave       text not null check (char_length(clave) between 3 and 300 and clave ~ '^(prog|guardados|canciones|cola|gpod):'),
+  clave       text not null check (char_length(clave) between 3 and 300 and clave ~ '^(prog|guardados|canciones|cola|gpod|vfav):'),
   valor       jsonb check (valor is null or pg_column_size(valor) <= 120000),
   borrado     boolean not null default false,
   t           bigint not null default 0,          -- cuándo cambió en el aparato (ms)
@@ -23,4 +23,7 @@ create policy "audio propio" on public.mi_audio for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 revoke all on public.mi_audio from anon;
 grant select, insert, update, delete on public.mi_audio to authenticated;
+-- VideoMood: tus ♥ (vfav:<id de YouTube>), iguales en la web y la tele. En una tabla ya creada:
+alter table public.mi_audio drop constraint if exists mi_audio_clave_check;
+alter table public.mi_audio add constraint mi_audio_clave_check check (char_length(clave) between 3 and 300 and clave ~ '^(prog|guardados|canciones|cola|gpod|vfav):');
 notify pgrst, 'reload schema';

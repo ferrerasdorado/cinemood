@@ -2,7 +2,7 @@
 // cola, canciones y gustos, iguales en todos tus aparatos. La mezcla está en js/audio-fusion.js.
 // (Parte de index.html; se carga como script clásico: todo comparte el mismo ámbito global.)
 
-    const _AN_K = {prog:1, gpod:1, guardados:0, canciones:0, cola:0};   // 1 = cambia sin parar mientras escuchas
+    const _AN_K = {prog:1, gpod:1, guardados:0, canciones:0, cola:0, vfav:0};   // 1 = cambia sin parar mientras escuchas
     const _an = {t:0, para:0, va:null, no:false, ult:0, aplica:false};
     const _anCan = x=>('canciones:'+(x.a||'')+'|'+(x.c||'')).toLowerCase().slice(0,280);
     function _anLocal(){
@@ -10,6 +10,7 @@
       for(const id in P) if(id.length<280) L['prog:'+id] = {v:{...P[id], ...(oi.has(id) ? {i:oi.get(id)} : {})}, t:P[id].t||0};
       auLeer('guardados', []).forEach(x=>{ L['guardados:'+x.id] = {v:x, t:x.tg||0}; });
       auLeer('canciones', []).forEach(x=>{ L[_anCan(x)] = {v:x, t:x.t||0}; });
+      auLeer('vfav', []).forEach(x=>{ if(x && x.id) L['vfav:'+x.id] = {v:{id:x.id, t:x.t||0}, t:x.t||0}; });
       const c = auLeer('cola', null), g = auLeer('gpod', null); if(c) L['cola:_'] = {v:c.slice(0,100), t:0}; if(g) L['gpod:_'] = {v:g, t:0};
       return L;
     }
@@ -23,7 +24,7 @@
           auGuardar('prog', AU.prog);
           if(nuevos.length){ const v = new Map([...nuevos, ...auLeer('oidos', [])].map(x=>[String(x.id), x])); auGuardar('oidos', [...v.values()].sort((a,b)=>(AU.prog[b.id]?.t||0)-(AU.prog[a.id]?.t||0)).slice(0,60)); }
         }
-        for(const [p, clave] of [['guardados', x=>'guardados:'+x.id], ['canciones', _anCan]]){
+        for(const [p, clave] of [['guardados', x=>'guardados:'+x.id], ['canciones', _anCan], ['vfav', x=>'vfav:'+x.id]]){
           const t = de(p); if(!t.length) continue;
           const l = auLeer(p, []).map(x=>{ const a = A[clave(x)]; return a===undefined ? x : a && a.v; }).filter(Boolean), ya = new Set(l.map(clave));
           auGuardar(p, [...t.filter(k=>A[k] && !ya.has(k)).sort((a,b)=>A[b].t-A[a].t).map(k=>A[k].v), ...l]);
@@ -53,7 +54,7 @@
       if(!mismo()) return false;
       const ult = R.length ? new Date(new Date(R[R.length-1].actualizado).getTime()-10000).toISOString() : S.desde;
       auGuardar('sinc', {uid, desde:ult, base:f.base}); _an.ult = Date.now();
-      if(cambio){ _auPintar(); amlPintar(); if(document.getElementById('p-podcasts').classList.contains('activa')) _podPintarMios(); }
+      if(cambio){ _auPintar(); amlPintar(); if(typeof _vmPintar==='function' && document.getElementById('p-video')?.classList.contains('activa')) _vmPintar(); if(document.getElementById('p-podcasts').classList.contains('activa')) _podPintarMios(); }
       return cambio;
     }
     // Se sube al poco de cambiar algo; mientras suena un episodio, cada 45 segundos
