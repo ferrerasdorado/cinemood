@@ -77,3 +77,16 @@
         VM.i = j; VM.desde = d>20 && d<s-30 ? d : 0; _vmTocar();
       }; }
     { const inicio0 = _vmJukeboxInicio; _vmJukeboxInicio = function(D){ inicio0(D); _vmCanalFila(D); clearInterval(window._vmCanalT); window._vmCanalT = setInterval(()=>{ if(document.getElementById('vm-canal')) _vmCanalFila(D); }, 60000); }; }
+
+    // ── Vídeos rotos: si YouTube dice que no se puede poner (borrado, privado o sin permiso para insertarlo), se apunta
+    //    en la cuenta; al regenerar el catálogo se quitan los que han fallado en dos días distintos ──
+    async function _vmReportarRoto(id){
+      if(!id || typeof sb==='undefined' || !sesionActual?.user || !perfilActivo) return;
+      const dia = Math.floor(Date.now()/864e5), k = id+'@'+dia, hechos = auLeer('vrotosube', []);
+      if(hechos.includes(k)) return; auGuardar('vrotosube', [...hechos, k].slice(-500));
+      try{ await sb.from('mi_audio').upsert({user_id:sesionActual.user.id, perfil:String(perfilActivo), clave:`vroto:${id}:${dia}`, valor:{id}, borrado:false, t:Date.now()}, {onConflict:'user_id,perfil,clave'}); }catch(e){}
+    }
+    window.addEventListener('message', e=>{
+      if(!VM.fr || e.source!==VM.fr.contentWindow) return; let d; try{ d = JSON.parse(e.data); }catch(x){ return; }
+      if(d.event==='onError' && [100, 101, 150].includes(+d.info)){ const x = VM.cola[VM.i]; if(x) _vmReportarRoto(x.id); }
+    });
