@@ -51,7 +51,7 @@
     // ══ DATOS ════════════════════════════════════════════════════════════
     let _vmP = null;
     function vmDatos(){
-      return _vmP || (_vmP = fetch('datos/videomood.json?v=dd58f066').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
+      return _vmP || (_vmP = fetch('datos/videomood.json?v=1c1565a1').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
         const C = J.clips.map(c=>({id:c[0], t:c[1], a:J.artistas[c[2]], ai:c[2], y:c[3], e:c[4], m:c[5], l:c[6], p:c[7], g:c[8]||0}));
         const listas = (J.listas||[]).map(x=>({t:x.t, c:!!x.c, l:x.v.map(i=>C[i]).filter(Boolean)})).filter(x=>x.l.length>=12);
         const porId = new Map(C.map(x=>[x.id, x])), porArt = new Map();
