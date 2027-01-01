@@ -51,8 +51,8 @@
     // ══ DATOS ════════════════════════════════════════════════════════════
     let _vmP = null;
     function vmDatos(){
-      return _vmP || (_vmP = fetch('datos/videomood.json?v=1c1565a1').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
-        const C = J.clips.map(c=>({id:c[0], t:c[1], a:J.artistas[c[2]], ai:c[2], y:c[3], e:c[4], m:c[5], l:c[6], p:c[7], g:c[8]||0}));
+      return _vmP || (_vmP = fetch('datos/videomood.json?v=81be67cd').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
+        const C = J.clips.map(c=>({id:c[0], t:c[1], a:J.artistas[c[2]], ai:c[2], y:c[3], e:c[4], m:c[5], l:c[6], p:c[7], g:c[8]||0, s:c[9]||0}));
         const listas = (J.listas||[]).map(x=>({t:x.t, c:!!x.c, l:x.v.map(i=>C[i]).filter(Boolean)})).filter(x=>x.l.length>=12);
         const porId = new Map(C.map(x=>[x.id, x])), porArt = new Map();
         C.forEach(x=>{ if(!porArt.has(x.ai)) porArt.set(x.ai, []); porArt.get(x.ai).push(x); });
@@ -61,7 +61,7 @@
         const sets = J.sets.map(f=>({f:f.f, l:f.v.map(v=>({id:v[0], a:v[1], t:v[2], dur:v[3], y:v[4], e:v[5]||0, m:v[6]||0, l:0, p:6, f:f.f, set:1}))}));
         const S = sets.flatMap(f=>f.l); S.forEach(x=>porId.set(x.id, x));
         const n1 = J.n1 ? ['es','uk','us'].flatMap((p,k)=>(J.n1[p]||[]).map(([d,i])=>({d, k, x:C[i]})).filter(z=>z.x)).sort((a,b)=>a.d-b.d) : [];
-        return {C, S, porId, porArt, joyas, sets, listas, n1, artistas:J.artistas};
+        return {C, S, porId, porArt, joyas, sets, listas, n1, artistas:J.artistas, canal:J.canal||null, listasF:(J.listas||[]).map(x=>x.v), n1F:J.n1 ? ['es','uk','us'].flatMap(p=>J.n1[p]||[]) : []};
       }).catch(e=>{ _vmP = null; throw e; }));
     }
     const vmMini = id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, vmGrande = id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
@@ -117,7 +117,7 @@
         <div class="dial-caja vm-dial-caja"><button type="button" class="dial-f izq" onclick="document.getElementById('vm-dial')._mueve(-1)" aria-label="Anterior">${_auIco('atras')}</button><div class="dial-pista"></div><button type="button" class="dial-f der" onclick="document.getElementById('vm-dial')._mueve(1)" aria-label="Siguiente">${_auIco('delante')}</button></div>
         <div class="dial-info" id="vm-dial-info"></div>`;
       document.getElementById('vm-dial-sal').textContent = _saludo()+'. ¿Qué te apetece ver?';
-      if(!c.childElementCount) c.innerHTML = `<div id="vm-ti"></div>
+      if(!c.childElementCount) c.innerHTML = `<div id="vm-canal"></div><div id="vm-ti"></div>
         <div class="desc-fila">${auFilaCab('¿Cómo estás?')}<div class="animos">${vmAnimosOrden().map(m=>_animo(m,'vmAnimo')).join('')}</div></div>
         <div id="vm-listas"></div><div id="vm-n1"></div><div id="vm-vistos"></div><div id="vm-joyas"></div><div id="vm-epocas"></div><div id="vm-fest"></div><div id="vm-art"></div><div id="vm-dec"></div><div id="vm-es"></div>
         <p class="au-pie">Vídeos de YouTube, con sus datos de <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0). Los directos son de los canales oficiales de cada festival.</p>`;

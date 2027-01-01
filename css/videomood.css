@@ -92,3 +92,5 @@ body.en-vmv{ overflow:hidden; }
 .vm-fiesta-bt{ font-size:18px; font-weight:900; } .vm-fiesta-bt.on{ background:var(--acento); color:#fff; }
 .vm-nac{ display:flex; align-items:center; gap:10px; font-weight:700; margin:4px 0 10px; }
 .vm-nac input{ background:var(--superficie, #1a1a1f); color:inherit; border:1px solid rgba(255,255,255,.15); border-radius:10px; padding:8px 10px; font:inherit; color-scheme:dark; }
+.vm-canal-ya .vm-img{outline:2px solid #e0245e;outline-offset:2px}
+.vm-envivo{position:absolute;left:8px;top:8px;background:#e0245e;color:#fff;font:700 11px/1 var(--f-ui,system-ui);letter-spacing:.06em;padding:5px 7px;border-radius:4px;font-style:normal}
