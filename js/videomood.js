@@ -373,7 +373,8 @@
         if(!VM.cola.length){ VMC.cancelar(); _vmAviso({tipo:'vacio'}); return; } }
       _vmTocar();
     }
-    function vmSiguienteManual(){ VM._modo = 'manual'; vmSiguiente(); }
+    // Siguiente pulsado: responde al momento y sigue como reproducción continua (no es elegir una canción concreta)
+    function vmSiguienteManual(){ VMC.reanudar(); VM._modo = 'auto'; vmSiguiente(); }
     function vmNoQuiero(){ const x = VM.cola[VM.i]; if(x) auGuardar('vno', [...vmNo(), x.id]); vmSiguienteManual(); }
     function vmCerrar(desdeAtras){
       const z = document.getElementById('vm-ver'); if(!z || !z.classList.contains('on')) return;

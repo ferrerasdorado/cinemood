@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const RAIZ = path.join(__dirname, '..');
 const YT = 'https://www.youtube-nocookie.com';
 
-function crear({ scripts = ['videomood-control.js', 'videomood.js', 'videomood-jukebox.js', 'videomood-canal.js'].filter(f => fs.existsSync(path.join(RAIZ, 'js', f))), ls = null, clips = null, visible = true, online = true } = {}) {
+function crear({ raiz = RAIZ, scripts = ['videomood-control.js', 'videomood.js', 'videomood-jukebox.js', 'videomood-canal.js'].filter(f => fs.existsSync(path.join(raiz, 'js', f))), ls = null, clips = null, visible = true, online = true } = {}) {
   // ── reloj ──
   let ahora = 1_800_000_000_000, nT = 0; const tiempos = new Map();
   const setTimeout_ = (f, ms = 0) => { const id = ++nT; tiempos.set(id, { f, t: ahora + Math.max(0, ms) }); return id; };
@@ -34,7 +34,7 @@ function crear({ scripts = ['videomood-control.js', 'videomood.js', 'videomood-j
     get id() { return this.attrs.id || ''; }
     set id(v) { this.attrs.id = v; porId.set(v, this); }
     get src() { return this._src; }
-    set src(v) { this._src = v; if (this.tagName === 'IFRAME') { this.cargas = (this.cargas || 0) + 1; H.iframes.push({ fr: this, src: v }); } }
+    set src(v) { this._src = v; if (this.tagName === 'IFRAME' && /\/embed\//.test(v)) { this.cargas = (this.cargas || 0) + 1; H.iframes.push({ fr: this, src: v }); } }
     get innerHTML() { return this._html; }
     set innerHTML(v) { this._html = String(v); for (const m of this._html.matchAll(/<(\w+)[^>]*\sid="([^"]+)"/g)) { const e = new El(m[1]); e.id = m[2]; e.padre = this; if (e.tagName === 'IFRAME') { const s = /src="([^"]*)"/.exec(m[0]); if (s) e.src = s[1]; } } }
     get childElementCount() { return this._html ? 1 : 0; }
@@ -124,7 +124,7 @@ function crear({ scripts = ['videomood-control.js', 'videomood.js', 'videomood-j
     run: c => vm.runInContext(c, ctx),
   };
   H.catalogo = clips || catalogoPrueba();
-  for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(RAIZ, 'js', f), 'utf8'), ctx, { filename: f });
+  for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(raiz, 'js', f), 'utf8'), ctx, { filename: f });
   return H;
 }
 

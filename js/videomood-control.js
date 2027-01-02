@@ -155,6 +155,8 @@
         seleccionar, evento,
         // «Toca para reproducir»: playVideo desde el toque y vuelve a correr la espera
         tocar(){ if(!S || !A || S.estado!=='gesto') return; S.estado = 'cargando'; io.aviso(null); io.reproducir(); reloj(); },
+        // la persona pide seguir (Siguiente): la cola vuelve a poder saltar un fallo antes de pararse
+        reanudar(){ fallosSeguidos = 0; },
         reintentar(){ if(!S) return; const x = S.x; fallosSeguidos = 0; S.res = S.res || 'reintento'; return seleccionar(x, 'manual'); },
         // el usuario elige otra publicación dudosa de la misma canción
         elegir(vid){ if(!S || !vid) return; limpiarTodo(); io.aviso(null); S.cands = [vid]; S.k = 0; S.espera = 0; S.alts = true; S.avanzado = false; S.res = null; intentar(vid); },

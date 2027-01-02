@@ -257,3 +257,11 @@ test('alternativas en el catálogo real: unas cuantas canciones tienen otra publ
   A.ok(seguras > 500, 'seguras: ' + seguras);
   console.log(`catálogo: ${L.length} canciones · con otra publicación segura ${seguras} · solo dudosas ${dudosas}`);
 });
+
+test('Siguiente pulsado tras una parada: la cola sigue y puede saltar un fallo antes de volver a pararse', () => {
+  const b = banco();
+  b.c.seleccionar(X, 'auto'); b.ev('error', 100); b.c.seleccionar({ id: 'YYYYYYYYYYY', t: 'B' }, 'auto'); b.ev('error', 100);
+  A.equal(b.aviso().tipo, 'detenido');
+  b.c.reanudar(); b.c.seleccionar({ id: 'WWWWWWWWWWW', t: 'C' }, 'auto'); b.ev('error', 100);
+  A.equal(b.io.avances, 2, 'salta una vez'); A.equal(b.io.avisos.filter(Boolean).pop().tipo, 'salto');
+});
