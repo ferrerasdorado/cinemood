@@ -1756,7 +1756,7 @@
           .order('actualizado', {ascending:false}).limit(1);
         if(error) return null;
         const r = (data||[])[0];
-        return r && r.pos_seg > 5 && !(r.dur_seg > 0 && r.pos_seg >= r.dur_seg - 60) ? r : null;   // casi al final cuenta como terminado
+        return r && r.pos_seg > 5 && !progresoTerminadoPor(r.pos_seg, r.dur_seg) ? r : null;   // casi al final cuenta como terminado (criterio común, progreso.js)
       }catch(e){ return null; }
     }
     async function _pintarBotonVer(){

@@ -98,7 +98,7 @@
         if(retomoAplicado) return; retomoAplicado = true;
         if(enDirecto()) return;
         const t = _progLocalLeer(key).s;
-        if(t>5 && (!isFinite(v.duration) || t<v.duration*0.92)){ try{ v.currentTime = t; }catch(e){} }
+        if(t>5 && (!isFinite(v.duration) || !progresoTerminadoPor(t, v.duration))){ try{ v.currentTime = t; }catch(e){} }
       };
       const guardar = forzar=>{
         if(enDirecto() || v.currentTime<=1 || v.duration<=10 || terminado) return;
@@ -106,7 +106,7 @@
         // pisaría con fecha de ahora lo que has seguido viendo en la tele
         if(Math.abs(v.currentTime - subido) < 2) return;
         _progLocalGuardar(key, v.currentTime);
-        if(v.duration>30 && v.currentTime >= v.duration*0.92){ terminado = true; progresoTerminado(ctx); }   // una sola vez, no en cada tic de los créditos
+        if(progresoTerminadoPor(v.currentTime, v.duration)){ terminado = true; progresoTerminado(ctx); }   // una sola vez, no en cada tic de los créditos
         else { subido = v.currentTime; progresoSubir(ctx, v.currentTime, v.duration, forzar===true); } };
       const mostrarError = detalle=>{
         if(miTurno !== window._visorTurno) return;

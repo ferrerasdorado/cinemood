@@ -6,6 +6,9 @@
 // el reproductor sigue funcionando como siempre, recordando solo en este aparato.
 
     let _progSinTabla = false, _progUltimaSubida = {};
+    // Criterio único de «terminado» en toda la web (como el reproductor y la app de la tele): visto el 92 %
+    const PROG_FIN = 0.92;
+    function progresoTerminadoPor(pos, dur){ return dur > 30 && pos >= dur * PROG_FIN; }
     const _progClave = ctx => ctx.tipo==='tv' ? `tv-${ctx.tmdbId}-${ctx.season}-${ctx.episode}` : `movie-${ctx.tmdbId}`;
     const _progEsFaltaTabla = e => e && (e.code==='42P01' || e.code==='PGRST205' || /mi_progreso/.test(String(e.message||'')));
 
@@ -67,7 +70,7 @@
       const {data, error} = await sb.from('mi_progreso').select('*').eq('user_id', sesionActual.user.id).eq('perfil_id', perfilActivo).order('actualizado', {ascending:false}).limit(40);
       if(_progEsFaltaTabla(error)){ _progSinTabla = true; listo([]); return; }
       if(error || !data){ listo([]); return; }
-      const vistos = new Set(), filas = data.filter(r=>{ const k = r.tipo+'-'+r.tmdb_id; if(vistos.has(k) || !(r.pos_seg>5)) return false; vistos.add(k); return true; }).slice(0,15);
+      const vistos = new Set(), filas = data.filter(r=>{ const k = r.tipo+'-'+r.tmdb_id; if(vistos.has(k) || !(r.pos_seg>5) || progresoTerminadoPor(r.pos_seg, r.dur_seg)) return false; vistos.add(k); return true; }).slice(0,15);
       listo(filas);
     }
     // reanudar: abre la ficha y, en cuanto sabe por dónde vas, las fuentes de ese punto (al cerrarlas quedas en la ficha)
