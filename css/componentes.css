@@ -199,7 +199,9 @@
 .calor-c.sin{color:transparent;text-shadow:none}
 .calor-c.vacia{background:none;cursor:default}
 .calor-c.visto{box-shadow:inset 0 0 0 2px rgba(255,255,255,.95),0 0 0 1.5px var(--ink,#1b1d1c)}
-.calor-leyenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11px;color:var(--k-767973)}
+.calor-leyenda{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11px;color:var(--k-9a9d96)}
+/* con el dedo: casillas de 44 px de ancho (antes 38×28) y los números de capítulo a la misma altura */
+@media (pointer:coarse){.calor-c{width:44px;height:36px;font-size:11.5px}.calor-n{height:36px}.calor-c:hover{transform:none}}
 .calor-leyenda span{display:flex;align-items:center;gap:5px}
 .calor-leyenda i{width:12px;height:12px;border-radius:3px;background:var(--c)}
 .calor-leyenda i.visto-i{background:var(--k-ece9e2);box-shadow:inset 0 0 0 2px #fff,0 0 0 1.5px var(--ink,#1b1d1c)}

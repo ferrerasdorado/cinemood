@@ -11,6 +11,7 @@
       const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const IMG = (ruta, tam) => ruta ? `https://image.tmdb.org/t/p/${tam}${ruta}` : '';
       const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      const INFO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
       const PAUSA = '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 
       // ── Seguir viendo ──
@@ -33,8 +34,9 @@
           const quedan = r.dur_seg > 0 ? Math.max(1, Math.round((r.dur_seg - r.pos_seg) / 60)) : null;
           const sub = [r.tipo === 'tv' ? `T${r.temporada} · E${r.episodio}` : 'Película', quedan ? `quedan ${quedan} min` : ''].filter(Boolean).join(' · ');
           const img = r.fondo ? IMG(r.fondo, 'w500') : IMG(r.poster, 'w342');
-          cartas.push(`<div class="sv-card" role="button" tabindex="0" data-prog="${i}" aria-label="Seguir viendo ${esc(r.titulo)}, ${esc(sub)}">
+          cartas.push(`<div class="sv-card" role="button" tabindex="0" data-prog="${esc(r.clave)}" aria-label="Seguir viendo ${esc(r.titulo)}, ${esc(sub)}">
             <div class="sv-img">${img ? `<img loading="lazy" src="${img}" alt="">` : ''}<div class="sv-barra"><i style="width:${pct}%"></i></div>
+            <button type="button" class="sv-quitar sv-ficha" data-ficha="1" aria-label="Ver la ficha de ${esc(r.titulo)}">${INFO}</button>
             <button type="button" class="sv-quitar" data-quitar="${esc(r.clave)}" aria-label="Quitar de Seguir viendo">${X}</button></div>
             <div class="similar-titulo">${esc(r.titulo)}</div><div class="similar-meta">${esc(sub)}</div></div>`);
         });
@@ -51,11 +53,12 @@
         series.forEach((it, i) => {
           if(enProg.has(String(it.tmdb_id))) return;
           serIdx.push(i);
-          cartas.push(`<div class="sv-card sv-serie" role="button" tabindex="0" data-serie="${i}" aria-label="${esc(it.titulo)}: vas por la temporada ${it._progreso.temporada}, episodio ${it._progreso.episodio}">
-            <div class="sv-img" id="sv-serie-img-${i}">${it.poster_path ? `<img loading="lazy" class="sv-poster" src="${IMG(it.poster_path, 'w342')}" alt="">` : ''}<span class="sv-et">Serie</span><div class="sv-barra" id="sv-serie-barra-${i}" hidden><i></i></div></div>
+          cartas.push(`<div class="sv-card sv-serie" role="button" tabindex="0" data-serie="${esc(it.tmdb_id)}" aria-label="${esc(it.titulo)}: vas por la temporada ${it._progreso.temporada}, episodio ${it._progreso.episodio}">
+            <div class="sv-img" id="sv-serie-img-${esc(it.tmdb_id)}"><button type="button" class="sv-quitar sv-ficha" data-ficha="1" aria-label="Ver la ficha de ${esc(it.titulo)}">${INFO}</button>${it.poster_path ? `<img loading="lazy" class="sv-poster" src="${IMG(it.poster_path, 'w342')}" alt="">` : ''}<span class="sv-et">Serie</span><div class="sv-barra" id="sv-serie-barra-${esc(it.tmdb_id)}" hidden><i></i></div></div>
             <div class="similar-titulo">${esc(it.titulo)}</div><div class="similar-meta">Vas por T${it._progreso.temporada} · E${it._progreso.episodio}</div>
             <div class="cv-ep" id="cv-ep-${i}"></div></div>`);
         });
+        try{ localStorage.setItem('cm:huecoSV', cartas.length ? '1' : '0'); }catch(e){}
         if(!cartas.length){ wrap.style.display = 'none'; fila.innerHTML = ''; return; }
         const izq = fila.scrollLeft;
         fila.innerHTML = cartas.join('');
@@ -63,16 +66,17 @@
         wrap.style.display = 'block';
         // el siguiente episodio (con su botón «Visto») lo sigue poniendo juegos.js en cada #cv-ep-i
         if(series.length && typeof _pintarSiguientesEpisodios === 'function') _pintarSiguientesEpisodios(series);
-        serIdx.forEach(i => fondoSerie(series[i], i));
+        serIdx.forEach(i => fondoSerie(series[i]));
         if(mar){ fondoMaraton(mar); if(typeof maratonDatosPintar === 'function') maratonDatosPintar(); }
       }
       // la imagen horizontal de la serie y lo que llevas visto (de la misma consulta, ya guardada, que usa el siguiente episodio)
-      async function fondoSerie(it, i){
+      async function fondoSerie(it){
+        const i = it.tmdb_id;   // id estable: si la fila se repinta mientras llega la imagen, no cae en otra serie
         try{
           const d = await _tmdbCacheado(`/tv/${it.tmdb_id}&language=es-ES`);
           const caja = document.getElementById(`sv-serie-img-${i}`); if(!caja || !d) return;
           if(d.backdrop_path){
-            const im = caja.querySelector('img') || caja.insertBefore(document.createElement('img'), caja.firstChild);
+            const im = caja.querySelector('img:not(button img)') || caja.insertBefore(document.createElement('img'), caja.firstChild);
             im.className = ''; im.alt = ''; im.loading = 'lazy'; im.src = IMG(d.backdrop_path, 'w500');
           }
           const q = typeof _loQueQueda === 'function' ? _loQueQueda(d, it.episodios_vistos) : null;
@@ -100,9 +104,17 @@
         const re = t.closest('[data-recorrido]'); if(re){ e.stopPropagation(); abrirEspecial(re.dataset.recorrido); return; }
         if(t.closest('.cv-visto')) return;   // el botón «Visto» del siguiente episodio va por su cuenta
         const c = t.closest('.sv-card'); if(!c) return;
-        if(c.dataset.prog != null) abrirDesdeSeguirViendo(+c.dataset.prog);
+        // tocar la tarjeta reanuda; el botón (i) abre solo la ficha
+        const soloFicha = !!t.closest('[data-ficha]'); if(soloFicha) e.stopPropagation();
+        if(c.dataset.prog != null){
+          const i = (window._seguirViendo||[]).findIndex(r => r.clave === c.dataset.prog);
+          if(i >= 0) abrirDesdeSeguirViendo(i, !soloFicha);
+        }
         else if(c.dataset.mar) espVerSiguiente();
-        else if(c.dataset.serie != null) abrirDetalleDesdeContinuar(+c.dataset.serie);
+        else if(c.dataset.serie != null){
+          const i = (window.continuarViendoActual||[]).findIndex(it => String(it.tmdb_id) === c.dataset.serie);
+          if(i >= 0){ abrirDetalleDesdeContinuar(i); if(!soloFicha) _reanudarCuandoLista(Number(c.dataset.serie), 'tv'); }
+        }
       }
 
       // ── Hoy en CineMood ──
@@ -159,4 +171,29 @@
       }
       if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
       window._hoyCmContar = contarHoy;
-    })();
+    
+      // ── Huecos reservados: si la última vez hubo «Seguir viendo» / «Para ti», se deja su sitio con un esqueleto
+      //    mientras llegan los datos, para que el resto de Inicio no dé un salto al aparecer ──
+      (function huecos(){
+        const leer = k => { try{ return localStorage.getItem(k) === '1'; }catch(e){ return false; } };
+        const cartaEsq = '<div class="sv-card hueco-esq" aria-hidden="true"><span class="esq" style="display:block;aspect-ratio:16/9;border-radius:6px"></span><span class="esq" style="display:block;width:70%;height:12px;margin-top:8px"></span></div>';
+        const poster = '<div class="hueco-esq-p" aria-hidden="true"><span class="esq" style="display:block;width:100%;aspect-ratio:2/3;border-radius:8px"></span><span class="esq" style="display:block;width:80%;height:11px;margin-top:7px"></span></div>';
+        const sv = document.getElementById('seguir-viendo-wrap'), svf = document.getElementById('seguir-viendo-scroll');
+        if(sv && svf && leer('cm:huecoSV') && !svf.children.length){ svf.innerHTML = cartaEsq.repeat(4); sv.style.display = 'block'; }
+        const pt = document.getElementById('para-ti-wrap');
+        if(pt && leer('cm:huecoPT') && pt.style.display === 'none'){
+          const h = document.createElement('div'); h.className = 'hueco-esq-fila'; h.innerHTML = poster.repeat(5);
+          pt.appendChild(h); pt.style.display = 'block';
+        }
+        // si no llega nada (sin sesión, sin red), el hueco se recoge
+        setTimeout(()=>{
+          if(svf && svf.querySelector('.hueco-esq') && svf.children.length === svf.querySelectorAll('.hueco-esq').length){ svf.innerHTML = ''; sv.style.display = 'none'; }
+          window._paraTiHuecoFuera && window._paraTiHuecoFuera(true);
+        }, 12000);
+        window._paraTiHuecoFuera = function(timeout){
+          const h = pt && pt.querySelector('.hueco-esq-fila'); if(!h) return;
+          h.remove();
+          if(timeout && !(window.paraTiPelisActual||[]).length && !(window.paraTiSeriesActual||[]).length) pt.style.display = 'none';
+        };
+      })();
+})();

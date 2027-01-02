@@ -70,10 +70,31 @@
       const vistos = new Set(), filas = data.filter(r=>{ const k = r.tipo+'-'+r.tmdb_id; if(vistos.has(k) || !(r.pos_seg>5)) return false; vistos.add(k); return true; }).slice(0,15);
       listo(filas);
     }
-    async function abrirDesdeSeguirViendo(i){
+    // reanudar: abre la ficha y, en cuanto sabe por dónde vas, las fuentes de ese punto (al cerrarlas quedas en la ficha)
+    async function abrirDesdeSeguirViendo(i, reanudar){
       const r = (window._seguirViendo||[])[i]; if(!r) return;
       try{
         const d = await _tmdbJson(`/${r.tipo}/${r.tmdb_id}&language=es-ES`);
         await abrirDetalle({...d, title: d.title||d.name, release_date: d.release_date||d.first_air_date, _tipo: r.tipo});
+        if(reanudar) _reanudarCuandoLista(r.tmdb_id, r.tipo, r.tipo==='tv' && r.temporada ? {s:r.temporada, e:r.episodio} : null);
       }catch(e){ _aviso('No se pudo abrir. Revisa tu conexión.', true); }
+    }
+    // Espera (como mucho 6 s) a que la ficha tenga lo necesario y lanza «Ver»; si no llega, te quedas en la ficha
+    function _reanudarCuandoLista(id, tipo, ep){
+      const t0 = Date.now();
+      const mirar = ()=>{
+        const p = typeof peliculaActual!=='undefined' && peliculaActual;
+        if(!p || String(p.id)!==String(id) || !document.getElementById('p-detalle')?.classList.contains('activa')) return;   // ya has ido a otro sitio
+        const lista = tipo==='tv' ? (String(window.tvIdActual)===String(id) && window.temporadasSeriesActual && window._verTxt) : window._verTxt;
+        if(lista){
+          // un respiro para que el botón termine de saber el capítulo (vistos y progreso llegan casi a la vez)
+          setTimeout(()=>{
+            if(peliculaActual!==p || !document.getElementById('p-detalle')?.classList.contains('activa')) return;
+            if(ep) abrirFuentesEpisodio(ep.s, ep.e); else verAhoraFicha();
+          }, tipo==='tv' && !ep ? 450 : 0);
+          return;
+        }
+        if(Date.now() - t0 < 6000) setTimeout(mirar, 120);
+      };
+      setTimeout(mirar, 150);
     }

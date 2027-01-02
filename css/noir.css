@@ -1582,3 +1582,11 @@ html.lp-tocando, html.lp-tocando *{ -webkit-user-select:none !important; user-se
 /* Top 10 compacto: aire antes de la fila siguiente */
 #desc-top10:not(:empty){ margin-bottom:26px; }
 #desc-top10 .desc-fila-cab{ margin-bottom:12px; }
+
+/* Atrás dentro del índice pegado de la ficha (auditoría 2027-01-02) */
+#p-detalle .d-indice-atras{ display:none; }
+#p-detalle .d-indice.pegado .d-indice-atras{
+  display:flex; align-items:center; justify-content:center; flex:0 0 40px; height:40px; margin-right:2px;
+  position:sticky; left:0; z-index:1; border:0; border-radius:50%; background:rgba(9,9,11,.985); color:#fff; cursor:pointer;
+}
+#p-detalle .d-indice-atras svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }

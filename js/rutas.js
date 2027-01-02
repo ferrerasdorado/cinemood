@@ -835,12 +835,14 @@
     // ── PARA TI (recomendaciones según tus títulos mejor puntuados) ─────
     async function cargarParaTi(){
       const wrap = document.getElementById('para-ti-wrap');
-      if(!sesionActual){ wrap.style.display='none'; return; }
+      if(!sesionActual){ wrap.style.display='none'; if(window._paraTiHuecoFuera) window._paraTiHuecoFuera(); return; }
       await Promise.all([refrescarParaTi('movie'), refrescarParaTi('tv')]);
       _perfilGustoEnSegundoPlano();
       const hayPelis = document.getElementById('para-ti-pelis-wrap').style.display !== 'none';
       const haySeries = document.getElementById('para-ti-series-wrap').style.display !== 'none';
       wrap.style.display = (hayPelis || haySeries) ? 'block' : 'none';
+      if(window._paraTiHuecoFuera) window._paraTiHuecoFuera();
+      try{ localStorage.setItem('cm:huecoPT', (hayPelis || haySeries) ? '1' : '0'); }catch(e){}
       paraTiVer(paraTiVer());
     }
     // Un solo «Para ti» con selector Películas / Series (se recuerda la última elección)

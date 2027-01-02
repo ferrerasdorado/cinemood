@@ -911,8 +911,12 @@
           const prox=d.next_episode_to_air;
           if(prox&&prox.air_date){
             const fd=new Date(prox.air_date+'T12:00:00'), f=fd.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',...(fd.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});
-            if(prox.air_date > _hoyISO()) html += _cuentaAtrasHTML(prox.air_date, `T${prox.season_number} · E${prox.episode_number} se estrena en`);
-            html+=`<div class="ficha-proximo"><b>Próximo episodio:</b> T${prox.season_number} · E${prox.episode_number}${prox.name&&!/^Episodio \d+$/i.test(prox.name)?` «${_escHtml(prox.name)}»`:''} · ${f}</div>`;
+            const ca = prox.air_date > _hoyISO() ? _cuentaAtrasHTML(prox.air_date, `T${prox.season_number} · E${prox.episode_number} · ${f}`) : '';
+            html += ca;
+            const nombre = prox.name&&!/^Episodio \d+$/i.test(prox.name) ? `«${_escHtml(prox.name)}»` : '';
+            // con cuenta atrás, la fecha ya está en ella: aquí solo queda el nombre (si lo tiene)
+            if(!ca) html+=`<div class="ficha-proximo"><b>Próximo episodio:</b> T${prox.season_number} · E${prox.episode_number}${nombre?` ${nombre}`:''} · ${f}</div>`;
+            else if(nombre) html+=`<div class="ficha-proximo">${nombre}</div>`;
           }else if(d.status==='Returning Series'){
             html+=`<div class="ficha-proximo"><b>Renovada:</b> habrá más temporadas, aún sin fecha.</div>`;
           }else if(d.status==='Ended'||d.status==='Canceled'){
@@ -1468,7 +1472,8 @@
       const claves = secs.map(s=>s.dataset.indice).join('|');
       if(nav.dataset.claves !== claves){
         nav.dataset.claves = claves;
-        nav.innerHTML = secs.map(s=>`<button type="button" class="d-indice-b" data-ir="${_escHtml(s.dataset.indice)}">${_escHtml(s.dataset.indice)}</button>`).join('') + '<i class="d-indice-raya" aria-hidden="true"></i>';
+        // Atrás dentro del índice: la cabecera se queda arriba al bajar y el índice pegado es lo único a mano
+        nav.innerHTML = `<button type="button" class="d-indice-atras" onclick="volverDesdeDetalle()" aria-label="Atrás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>` + secs.map(s=>`<button type="button" class="d-indice-b" data-ir="${_escHtml(s.dataset.indice)}">${_escHtml(s.dataset.indice)}</button>`).join('') + '<i class="d-indice-raya" aria-hidden="true"></i>';
       }
       nav.hidden = false;
       _indiceMarcar();

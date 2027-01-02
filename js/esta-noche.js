@@ -160,11 +160,27 @@
         hero.insertBefore(layer, hero.firstChild);
         _nocheTrailerT = setTimeout(()=>{
           if(!document.body.contains(hero)) return;
-          const ifr = layer.querySelector('iframe'); if(ifr && ifr.dataset.src) ifr.src = ifr.dataset.src;
-          hero.classList.add('reproduciendo');
+          layer.dataset.listo = '1';
+          _nocheTrailerVer(hero);
         }, 2500);
+        // fuera de la vista (has bajado, otra pantalla o la app en segundo plano) el tráiler se quita: no suena ni gasta
+        if('IntersectionObserver' in window){
+          const obs = new IntersectionObserver(es=>{
+            if(!document.body.contains(hero)){ obs.disconnect(); return; }
+            hero._trVisible = es[es.length-1].isIntersecting; _nocheTrailerVer(hero);
+          }, {threshold:0.2});
+          obs.observe(hero);
+        } else hero._trVisible = true;
       }catch(e){}
     }
+    function _nocheTrailerVer(hero){
+      const layer = hero.querySelector('.noche-video'), ifr = layer && layer.querySelector('iframe');
+      if(!ifr || !layer.dataset.listo) return;
+      const ver = hero._trVisible !== false && !document.hidden;
+      if(ver && !ifr.dataset.on){ ifr.dataset.on = '1'; ifr.src = ifr.dataset.src; hero.classList.add('reproduciendo'); }
+      else if(!ver && ifr.dataset.on){ delete ifr.dataset.on; ifr.src = 'about:blank'; hero.classList.remove('reproduciendo'); }
+    }
+    document.addEventListener('visibilitychange', ()=>{ const h = document.querySelector('#inicio-noche .noche-hero'); if(h) _nocheTrailerVer(h); });
     // Logo oficial del título (artwork) sobre el hero de Inicio, como en la ficha.
     // Si TMDB tiene logo, sustituye al título serif; si no, se queda el serif de siempre.
     async function _nocheLogoInicio(x){

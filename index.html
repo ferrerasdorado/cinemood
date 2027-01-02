@@ -154,10 +154,6 @@
         </div>
       </div>
       <div id="inicio-noche"></div>
-      <div class="inicio-animo-fila" id="inicio-animo-fila">
-        <div class="ia-t">¿Qué te apetece sentir?</div>
-        <div class="ia-chips ia-cartas" id="ia-cartas"></div>
-      </div>
       <div id="seguir-viendo-wrap" style="display:none">
         <div class="section-label cv-cab">Seguir viendo <button type="button" class="d-saga-link" onclick="abrirMisSeries()">Mis series ›</button></div>
         <div class="scroll-wrap">
@@ -166,22 +162,12 @@
           <div class="scroll-arrow right" aria-label="Desplazar hacia la derecha" onclick="scrollCarrusel('seguir-viendo-scroll',1)">›</div>
         </div>
       </div>
+      <div class="inicio-animo-fila" id="inicio-animo-fila">
+        <div class="ia-t">¿Qué te apetece sentir?</div>
+        <div class="ia-chips ia-cartas" id="ia-cartas"></div>
+      </div>
       <div id="avisos-series" style="display:none"></div>
       <div id="inicio-ci-arriba" class="ci-ini-pos"></div>
-      <section class="hoy-cm" id="hoy-cm" aria-label="Hoy en CineMood" hidden>
-        <div class="section-label hoy-cm-cab">Hoy en CineMood</div>
-        <div class="hoy-cm-pista" id="hoy-cm-pista">
-          <div id="inicio-ficcion"></div>
-          <div id="inicio-homenaje"></div>
-          <div id="inicio-viaje"></div>
-          <div id="hoy-cine" style="display:none"></div>
-          <div id="inicio-temporada"></div>
-          <div id="inicio-oscar"></div>
-          <div id="logro-destacado" style="display:none"></div>
-        </div>
-        <div class="hoy-cm-puntos" id="hoy-cm-puntos"></div>
-      </section>
-      <div id="tu-semana" style="display:none"></div>
       <div id="para-ti-wrap" style="display:none">
         <div class="pt-cab">
           <div class="section-label mb-0">Para ti</div>
@@ -215,6 +201,20 @@
         </div>
         
       </div>
+      <div id="tu-semana" style="display:none"></div>
+      <section class="hoy-cm" id="hoy-cm" aria-label="Hoy en CineMood" hidden>
+        <div class="section-label hoy-cm-cab">Hoy en CineMood</div>
+        <div class="hoy-cm-pista" id="hoy-cm-pista">
+          <div id="inicio-ficcion"></div>
+          <div id="inicio-homenaje"></div>
+          <div id="inicio-viaje"></div>
+          <div id="hoy-cine" style="display:none"></div>
+          <div id="inicio-temporada"></div>
+          <div id="inicio-oscar"></div>
+          <div id="logro-destacado" style="display:none"></div>
+        </div>
+        <div class="hoy-cm-puntos" id="hoy-cm-puntos"></div>
+      </section>
       <div id="inicio-ci-medio" class="ci-ini-pos"></div>
       <div class="inicio-sec" id="inicio-animo">
         <div class="inicio-sec-t">¿Qué te apetece sentir?</div>
@@ -795,13 +795,13 @@
       </div>
       <div class="d-siguiente" id="d-siguiente" style="display:none"></div>
       <div class="detalle-box" id="d-mas-gustado" style="display:none"></div>
+      <div class="detalle-box" id="d-sinopsis-box" data-indice="Resumen"><div class="detalle-box-label">Sinopsis</div><div class="detalle-sinopsis-text" id="d-sinopsis"><span class="txt-suave">Cargando...</span></div><button type="button" class="d-sinopsis-mas" id="d-sinopsis-mas" hidden onclick="alternarSinopsis()" aria-expanded="false">Leer más</button></div>
       <div class="detalle-box fadn-box" id="d-adn-box" data-indice="Resumen" style="display:none">
         <div class="detalle-box-label">Su ADN</div>
         <div class="fadn-barras" id="d-adn"></div>
         <div class="fadn-temas" id="d-temas-box" style="display:none"><div class="fadn-sub">Temas</div><div class="temas-row" id="d-temas"></div></div>
         <div class="fadn-fila" id="d-adn-fila" hidden></div>
       </div>
-      <div class="detalle-box" id="d-sinopsis-box" data-indice="Resumen"><div class="detalle-box-label">Sinopsis</div><div class="detalle-sinopsis-text" id="d-sinopsis"><span class="txt-suave">Cargando...</span></div><button type="button" class="d-sinopsis-mas" id="d-sinopsis-mas" hidden onclick="alternarSinopsis()" aria-expanded="false">Leer más</button></div>
       <div class="detalle-box no-pleg" id="d-trailer-box"><div class="detalle-box-label">Tráiler y vídeos</div><div id="d-trailer-content"><span class="txt-suave">Cargando...</span></div><div class="d-videos" id="d-videos"></div></div>
       <div class="detalle-box no-pleg" id="d-galeria-box" style="display:none"><div class="detalle-box-label">Imágenes</div><div class="galeria-tira" id="d-galeria"></div></div>
       <div class="detalle-box no-pleg d-detras" id="d-detras" hidden><div class="detalle-box-label" id="d-detras-label">Detrás de la película</div><div class="detras-fila" id="d-detras-fila"></div></div>

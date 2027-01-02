@@ -927,7 +927,11 @@
       else if(cineRef && dias(cineRef)>-240 || casaUS) lineas.push('<span id="d-estreno-casa">Aún sin fecha para verla en casa en España</span>');
       if(!lineas.length) return;
       // Cuenta atrás viva para lo que está por llegar (primero el cine; si ya está en cines, la llegada a casa)
-      const cuenta = cineES && dias(cineES)>0 ? _cuentaAtrasHTML(cineES, 'Se estrena en cines en') : casa && dias(casa)>0 && !casaPais ? _cuentaAtrasHTML(casa, 'Llega a casa en') : '';
+      // la fecha va en la cuenta atrás y su línea se quita, para no decir lo mismo dos veces
+      let cuenta = '';
+      if(cineES && dias(cineES)>0){ cuenta = _cuentaAtrasHTML(cineES, `En cines el ${larga(cineES)}`); if(cuenta) lineas.shift(); }
+      else if(casa && dias(casa)>0 && !casaPais){ cuenta = _cuentaAtrasHTML(casa, `En casa el ${larga(casa)}`); const k = lineas.findIndex(l=>l.includes('En casa (')); if(cuenta && k>=0) lineas.splice(k, 1); }
+      if(!cuenta && !lineas.length) return;
       el.innerHTML = cuenta + lineas.map(l=>`<div>${l}</div>`).join('');
       el.style.display = 'block';
       _estrenoCasa();

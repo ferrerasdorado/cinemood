@@ -334,6 +334,8 @@
         }catch(e){ return; }
       }
       if(!datos.cines.length && !datos.casa.length && !datos.eps.length){ box.style.display = 'none'; return; }
+      // por día de estreno (dentro del mismo día se mantiene el orden por afinidad: sort es estable)
+      ['cines','casa','eps'].forEach(k=>(datos[k]||[]).sort((a,b)=>String(a.f||'').localeCompare(String(b.f||''))));
       window._semana = datos;
       const dia = f => { const d = new Date(f+'T12:00:00'), h = iso(new Date()); return f===h ? 'Hoy' : d.toLocaleDateString('es-ES',{weekday:'short', day:'numeric'}).replace('.',''); };
       const fila = (l, tipo, k) => l.map((x,i)=>`<button type="button" class="sem-item" onclick="abrirDetalle({id:_semana.${k}[${i}].id,_tipo:'${tipo}',title:_semana.${k}[${i}].t,poster_path:_semana.${k}[${i}].poster,release_date:_semana.${k}[${i}].f})">

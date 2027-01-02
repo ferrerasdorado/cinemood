@@ -94,3 +94,11 @@
 .tu-desp-c > .section-label:first-of-type{ margin-top:4px; }
 .tu-sec-sub{ margin-top:26px; }
 @media (prefers-reduced-motion: reduce){ .tu-desp-f{ transition:none; } }
+
+/* «Seguir viendo»: tocar reanuda; (i) abre la ficha */
+.sv-quitar.sv-ficha{ right:40px; }
+.sv-quitar.sv-ficha svg{ width:14px; height:14px; fill:none; stroke:#fff; stroke-width:2.2; stroke-linecap:round; }
+.sv-serie .sv-quitar.sv-ficha{ right:6px; }
+.hueco-esq-fila{ display:flex; gap:10px; overflow:hidden; margin-top:12px; }
+.hueco-esq-p{ flex:0 0 108px; }
+.sv-card.hueco-esq{ pointer-events:none; }
