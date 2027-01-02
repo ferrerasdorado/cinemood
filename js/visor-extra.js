@@ -148,7 +148,7 @@
       try{
         const imdb = await _imdbIdDe('tv', ctx.tmdbId);
         const id = `${imdb}:${ctx.season}:${ctx.episode}`;
-        const addons = addonsLeer().filter(a=>_addonManeja(a,'subtitles','series',id));
+        const addons = addonsActivas('subtitles','series',id);
         for(const a of addons){
           if(mio!==VX.turno) return;
           try{

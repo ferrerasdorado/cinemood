@@ -1,0 +1,538 @@
+{
+ "descripcion": "Batería compartida de agrupación (web y TV). Hashes y enlaces ficticios.",
+ "casos": [
+  {
+   "nombre": "obligatorio: A da X, X, Y; B da Y, Z",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000003"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "brutos": 5,
+    "validos": 5,
+    "repInternos": 1,
+    "grupos": 3,
+    "compartidos": 1,
+    "exclusivos": 2,
+    "parcial": false,
+    "posibles": 0,
+    "exclusivosPor": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "nombre": "obligatorio invertido: B primero",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000003"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "brutos": 5,
+    "repInternos": 1,
+    "grupos": 3,
+    "compartidos": 1,
+    "exclusivos": 2,
+    "parcial": false,
+    "exclusivosPor": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "nombre": "C falla: comparación parcial",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000003"
+      }
+     }
+    ],
+    []
+   ],
+   "estados": [
+    "ok",
+    "ok",
+    "fallo"
+   ],
+   "espera": {
+    "grupos": 3,
+    "exclusivos": 2,
+    "parcial": true,
+    "exclusivosPor": [
+     1,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "nombre": "C reintentado devuelve X: A se queda sin exclusivos",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000003"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 3,
+    "compartidos": 2,
+    "exclusivos": 1,
+    "parcial": false,
+    "exclusivosPor": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "nombre": "un solo addon con respuesta: exclusivos sin determinar",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     }
+    ],
+    []
+   ],
+   "estados": [
+    "ok",
+    "fallo"
+   ],
+   "espera": {
+    "grupos": 2,
+    "exclusivos": null,
+    "parcial": true
+   }
+  },
+  {
+   "nombre": "recortado a 500: parcial",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000001"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000002"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "truncado"
+   ],
+   "espera": {
+    "grupos": 2,
+    "exclusivos": 2,
+    "parcial": true
+   }
+  },
+  {
+   "nombre": "pack: mismo hash, capítulos distintos no se juntan",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000009",
+       "behaviorHints": {
+        "filename": "Serie.S01E01.mkv"
+       }
+      }
+     },
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000009",
+       "behaviorHints": {
+        "filename": "Serie.S01E02.mkv"
+       }
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000009",
+       "behaviorHints": {
+        "filename": "carpeta/Serie.S01E01.mkv"
+       }
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 2,
+    "compartidos": 1,
+    "repInternos": 0
+   }
+  },
+  {
+   "nombre": "pack: índice sin nombre no se mezcla con un nombre",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000009",
+       "fileIdx": 3
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000009",
+       "behaviorHints": {
+        "filename": "Serie.S01E01.mkv"
+       }
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000009",
+       "fileIdx": 3
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 2,
+    "compartidos": 1
+   }
+  },
+  {
+   "nombre": "hash sin archivo: se une si ese torrent solo tiene un archivo conocido",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "000000000000000000000000000000000000000a",
+       "behaviorHints": {
+        "filename": "Pelicula.1922.mkv"
+       }
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "000000000000000000000000000000000000000a"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 1,
+    "compartidos": 1
+   }
+  },
+  {
+   "nombre": "hash sin archivo de un pack con varios capítulos: aparte",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "000000000000000000000000000000000000000b",
+       "behaviorHints": {
+        "filename": "S01E01.mkv"
+       }
+      }
+     },
+     {
+      "s": {
+       "infoHash": "000000000000000000000000000000000000000b",
+       "behaviorHints": {
+        "filename": "S01E02.mkv"
+       }
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "000000000000000000000000000000000000000b"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 3,
+    "compartidos": 0
+   }
+  },
+  {
+   "nombre": "hash en base32 y en hex es el mismo",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "6162636465666768696a6b6c6d6e6f7071727374"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "url": "magnet:?xt=urn:btih:MFRGGZDFMZTWQ2LKNNWG23TPOBYXE43U&dn=x"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 1,
+    "compartidos": 1,
+    "exclusivos": 0
+   }
+  },
+  {
+   "nombre": "enlace directo: la firma no distingue, el archivo sí",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "url": "https://cdn.prueba.test/v/pelicula.mkv?token=aaa&expires=1"
+      }
+     },
+     {
+      "s": {
+       "url": "https://cdn.prueba.test/v/pelicula.mkv?file=2&token=bbb"
+      }
+     }
+    ],
+    [
+     {
+      "s": {
+       "url": "https://cdn.prueba.test/v/pelicula.mkv?token=ccc&X-Amz-Signature=zz"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 2,
+    "compartidos": 1,
+    "repInternos": 0
+   }
+  },
+  {
+   "nombre": "solo coinciden título y tamaño: posible coincidencia, se conservan los dos",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000014"
+      },
+      "nombre": "Pelicula.Prueba.1922.1080p.mkv",
+      "tamano": 1288490189
+     }
+    ],
+    [
+     {
+      "s": {
+       "infoHash": "0000000000000000000000000000000000000015"
+      },
+      "nombre": "Pelicula Prueba 1922 1080p",
+      "tamano": 1288490190
+     }
+    ]
+   ],
+   "estados": [
+    "ok",
+    "ok"
+   ],
+   "espera": {
+    "grupos": 2,
+    "compartidos": 0,
+    "posibles": 1,
+    "exclusivos": 2
+   }
+  },
+  {
+   "nombre": "sin hash ni enlace: cada fila es su grupo",
+   "proveedores": [
+    [
+     {
+      "s": {
+       "name": "A"
+      }
+     },
+     {
+      "s": {
+       "name": "A"
+      }
+     }
+    ]
+   ],
+   "estados": [
+    "ok"
+   ],
+   "espera": {
+    "grupos": 2,
+    "repInternos": 0,
+    "exclusivos": null
+   }
+  }
+ ]
+}

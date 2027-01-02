@@ -35,7 +35,7 @@
         if(window._visorTurnoTV !== turnoTV) return;
         const type = ctx.tipo==='tv' ? 'series' : 'movie';
         const id = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
-        const addons = addonsLeer().filter(a=>_addonManeja(a,'subtitles',type,id));
+        const addons = addonsActivas('subtitles',type,id);
         if(!addons.length) return;
         const acumulados = [];
         await Promise.all(addons.map(async a=>{
@@ -45,7 +45,7 @@
             items.forEach((x,i)=>acumulados.push({
               url: _urlSegura(x.url),
               lang: String(x.lang||x.language||'und').slice(0,24),
-              label: (String(x.label||x.lang||'Subtítulo').slice(0,70)+' · '+a.nombre+' #'+(i+1))
+              label: (String(x.label||x.lang||'Subtítulo').slice(0,70)+' · '+addonEtiqueta(a)+' #'+(i+1))
             }));
           }catch(e){}
         }));

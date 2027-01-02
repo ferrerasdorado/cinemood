@@ -24,7 +24,7 @@
     }
     // Al pasar (o pararse) sobre «Ver ahora» se empieza a buscar: al pulsar, la lista ya está o va por la mitad
     function _verAdelantarFicha(){
-      const p = peliculaActual; if(!p || !addonsLeer().length) return;
+      const p = peliculaActual; if(!p || !addonsLeer().some(a=>a.activo!==false)) return;
       const d = window._verDestino, tv = p._tipo==='tv';
       const ctx = {tipo: tv?'tv':'movie', tmdbId: tv ? (window.tvIdActual||p.id) : p.id, titulo: p.title||p.name||''};
       if(tv) _ctxSerie(ctx, d ? d.s : null, d ? d.e : null);
@@ -141,7 +141,10 @@
       const pt=!es&&/\bdublado\b|\bdub(?:lado)?[ ._-]?pt\b|portugu[eê]s|🇧🇷|🇵🇹/i.test(audioTexto);
       // «[AD download]», «[RD⬇]»…: el servicio de debrid aún no lo tiene (lo que llega es un vídeo de «descargando»)
       const descarga=/\[(?:AD|RD|PM|TB|DL|OC|ED|EN)\s*(?:download|⬇)/iu.test(String(s.name||''));
-      return {texto,es,cast,lat,en,multi,cam,pt,descarga,idiomaConocido:es||en||multi||/french|fran[cç][eé]s|german|alem[aá]n|italian|italiano|portugu[eê]s|russian|ruso|japanese|japon[eé]s/i.test(audioTexto),calidad,semillas,tamano,subs:subs.length>0||subLineas.length>0,subEs,subEn,hdr,dv,alInstante};
+      const clasif=AddonsNucleo.clasificar(texto), hay=x=>clasif.audio.some(a=>a.idioma===x);
+      // El clasificador también ve «CAST», «LAT» o «ES-419» sueltos: se suma a lo de antes, nunca lo quita
+      const cast2=cast||hay('cast'), lat2=lat||hay('lat'), es2=es||cast2||lat2||hay('es');
+      return {clasif,texto,es:es2,cast:cast2,lat:lat2,en,multi,cam,pt,descarga,idiomaConocido:es2||en||multi||clasif.audio.some(a=>a.idioma!=='?')||/french|fran[cç][eé]s|german|alem[aá]n|italian|italiano|portugu[eê]s|russian|ruso|japanese|japon[eé]s/i.test(audioTexto),calidad,semillas,tamano,subs:subs.length>0||subLineas.length>0,subEs,subEn,hdr,dv,alInstante};
     }
     // Idioma, como en la tele: castellano, español sin decir cuál, latino, original/inglés/multi y, al final, doblada al portugués
     const _ftePriIdioma = m => m.cast ? 4 : m.lat ? 2 : m.es ? 3 : m.pt ? 0 : 1;
@@ -235,18 +238,20 @@
       const ep = ctx.serieNas && ctx.vista!=='episodio' ? 1 : ctx.episode;
       const temp = ctx.serieNas && ctx.vista==='serie' ? ctx.temporadas[0].n : ctx.season;
       const vid = ctx.tipo==='tv' ? `${imdb}:${temp}:${ep}` : imdb;
-      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof window._cmExtraFuentes==='function' ? window._cmExtraFuentes(ctx) : []);
+      const cands = addonsActivas('stream',tipoA,vid).concat(_fteIntegrados(ctx));
       // ¿Tus addons de subtítulos tienen alguno en español para esto? (para el filtro «Inglés + subtítulos ES»)
       window._fteSubsEs = false;
-      if(!ctx.nas){ const subsA = addons.filter(a=>_addonManeja(a,'subtitles',tipoA,vid));
+      if(!ctx.nas){ const subsA = addonsActivas('subtitles',tipoA,vid);
         Promise.all(subsA.map(a=>_fetchAddon(_addonUrl(a,'subtitles',tipoA,vid)).then(d=>(d&&d.subtitles||[]).some(x=>/^(spa|es|esp|es-es|es-419)$/i.test(x.lang||''))).catch(()=>false)))
           .then(r=>{ if(window._fte===ctx && r.some(Boolean)){ window._fteSubsEs = true; if(typeof window._ftePintar==='function') window._ftePintar(); } }); }
-      if(!cands.length){ body.replaceChildren(...[intro].filter(Boolean), _fEl('p',{class:'fte-msg',text:'Ninguno de tus addons da fuentes de vídeo para '+(ctx.tipo==='tv'?'series':'películas')+'. Revisa «Mis addons».'})); return; }
+      if(!cands.length){ body.replaceChildren(...[intro].filter(Boolean), _fEl('p',{class:'fte-msg',text:addons.some(a=>a.activo!==false) ? 'Ninguno de tus addons activos da fuentes de vídeo para '+(ctx.tipo==='tv'?'series':'películas')+'.' : 'Todos tus addons están en pausa.'}),
+        _fEl('button',{type:'button',class:'fte-btn',onclick:()=>{ cerrarFuentes(); abrirAddons(); }},'Mis addons')); return; }
 
       // La búsqueda es compartida y se guarda 5 min: si ya se buscó (al pasar por «Ver ahora», o al abrir antes), sale al momento
       const bq = _fteBuscarEn(ctx, imdb, cands, tipoA, temp, ep), resultados = bq.resultados;
-      let mostrar = FTE_PAGINA, tmBuscar = null;
-      const filtros = {..._fteFiltrosGuardados(), subtitulos:'todos', proveedor:'todos', buscar:'', aqui:'todo'};
+      let mostrar = FTE_PAGINA, tmBuscar = null, tmEspera = null;
+      const filtros = {..._fteFiltrosGuardados(), subtitulos:'todos', proveedor:'todos', buscar:'', aqui:'todo', ocultarMic:false, soloCast:false, origenAudio:'todos'};
+      ctx.filtros = filtros;   // las tarjetas marcan «Origen ?» si ocultas MIC
 
       // Controles: chips rápidos de idioma y calidad, orden, búsqueda y «Más filtros»
       const chips = (clave, titulo, opciones) => {
@@ -264,7 +269,11 @@
       const mas = _fEl('details',{class:'fte-mas-filtros'}, _fEl('summary',{text:'Más filtros'}),
         _fEl('div',{class:'fte-filtros'},
           sel('subtitulos','Subtítulos',[['todos','Sin filtrar'],['es','En español'],['en','En inglés'],['indicados','Con alguno'],['desconocidos','Sin información']]),
-          cands.length>1 ? sel('proveedor','Addon',[['todos','Todos'],...cands.map((a,i)=>[String(i),a.nombre])]) : null));
+          cands.length>1 ? sel('proveedor','Addon',[['todos','Todos'],...cands.map((a,i)=>[String(i),bq.nombres[i]])]) : null,
+          sel('origenAudio','Origen de audio',[['todos','Todos'],['digital','Digital'],['line','LINE'],['mic','MIC'],['?','Desconocido']]),
+          _fEl('div',{class:'fte-chips fte-audio',role:'group','aria-label':'Audio'}, ...[['ocultarMic','Ocultar MIC'],['soloCast','Solo castellano']].map(([k,t])=>{
+            const b = _fEl('button',{type:'button',class:'fte-chip','aria-pressed':'false','data-audio':k,onclick:()=>{ filtros[k]=!filtros[k]; b.classList.toggle('on',filtros[k]); b.setAttribute('aria-pressed',String(filtros[k])); mostrar=FTE_PAGINA; pintar(); }}, t);
+            return b; }))));
       const controles = _fEl('div',{class:'fte-controles'},
         chips('idioma','Idioma',[['todos','Todos'],['es','Español'],['cast','Castellano'],['lat','Latino'],['en','Inglés']].concat(ctx.nas ? [] : [['ensub','Inglés + subtítulos ES']])),
         chips('resolucion','Calidad',[['todas','Todas'],['2160','4K'],['1080','1080p'],['720','720p']]),
@@ -275,13 +284,13 @@
       const pie = _fEl('div',{class:'fte-pie'});
       body.replaceChildren(...[intro, controles, resumen, listaUI, pie].filter(Boolean));
 
-      const quitarFiltros = ()=>{ Object.assign(filtros,{idioma:'todos',resolucion:'todas',subtitulos:'todos',proveedor:'todos',buscar:'',aqui:'todo'}); buscar.value=''; mas.querySelectorAll('select').forEach(s=>s.selectedIndex=0); _fteGuardarFiltros(filtros); mostrar=FTE_PAGINA; controles.querySelectorAll('.fte-chips').forEach(c=>c.querySelectorAll('.fte-chip').forEach((b,i)=>{ b.classList.toggle('on',i===0); b.setAttribute('aria-pressed',i===0?'true':'false'); })); pintar(); };
+      const quitarFiltros = ()=>{ Object.assign(filtros,{idioma:'todos',resolucion:'todas',subtitulos:'todos',proveedor:'todos',buscar:'',aqui:'todo',ocultarMic:false,soloCast:false,origenAudio:'todos'}); buscar.value=''; mas.querySelectorAll('[data-audio]').forEach(b=>{ b.classList.remove('on'); b.setAttribute('aria-pressed','false'); }); mas.querySelectorAll('select').forEach(s=>s.selectedIndex=0); _fteGuardarFiltros(filtros); mostrar=FTE_PAGINA; controles.querySelectorAll('.fte-chips').forEach(c=>c.querySelectorAll('.fte-chip').forEach((b,i)=>{ b.classList.toggle('on',i===0); b.setAttribute('aria-pressed',i===0?'true':'false'); })); pintar(); };
 
       function pasa(r){
         const m=r.meta,f=filtros;
         if(!_fteEntra(r, ctx)) return false;
         if(rotas.has(_fteClaveRota(r.s))) return false;
-        if(f.proveedor!=='todos'&&String(r.proveedor)!==f.proveedor)return false;
+        if(f.proveedor!=='todos'&&!(r.provs||[r.proveedor]).includes(Number(f.proveedor)))return false;   // también si ese addon no es el que se muestra
         if(f.buscar&&!m.texto.toLowerCase().includes(f.buscar))return false;
         if(f.idioma==='es'&&!m.es)return false;
         if(f.idioma==='cast'&&!m.cast)return false;
@@ -296,6 +305,7 @@
         if(f.subtitulos==='en'&&!m.subEn)return false;
         if(f.subtitulos==='desconocidos'&&m.subs)return false;
         if(f.aqui==='aqui'&&!(r.compat&&(r.compat.nivel==='si'||r.compat.nivel==='quizas')))return false;
+        if(!AddonsNucleo.pasaAudio(m.clasif,{ocultarMic:f.ocultarMic,soloCast:f.soloCast,origen:f.origenAudio}))return false;   // apagados: como antes
         return true;
       }
       // «Recomendado»: en «Ver», primero lo que se reproduce en este navegador; luego lo que se puede ver al momento, luego en español (castellano antes que latino),
@@ -325,16 +335,35 @@
         if(!vivo()) return;
         const entran = resultados.filter(r=>_fteEntra(r, ctx));
         const lista = ordenar(resultados.filter(pasa));
-        const hayFiltro = filtros.idioma!=='todos'||filtros.resolucion!=='todas'||filtros.subtitulos!=='todos'||filtros.proveedor!=='todos'||!!filtros.buscar||filtros.aqui!=='todo';
+        const hayFiltro = filtros.ocultarMic||filtros.soloCast||filtros.origenAudio!=='todos'||filtros.idioma!=='todos'||filtros.resolucion!=='todas'||filtros.subtitulos!=='todos'||filtros.proveedor!=='todos'||!!filtros.buscar||filtros.aqui!=='todo';
         // Resumen: cuántos hay y cómo ha ido cada addon, en una línea
         const pend = bq.pend;
-        const estadoAddons = bq.cands.map((a,i)=>[a, bq.estados[i]]).map(([a,e])=>_fEl('span',{class:'fte-addon-est'+(e.ok===false?' mal':e.ok?' ok':''),title:e.txt}, a.nombre+' · '+e.txt));
+        // Cada proveedor con su estado; los que fallaron, con su reintento; los que pasan de 500, con «+500»
+        const foco = document.activeElement && resumen.contains(document.activeElement) ? document.activeElement.getAttribute('data-foco') : null;
+        const espera = e => e.espera && e.espera>Date.now() ? ' · '+Math.ceil((e.espera-Date.now())/1000)+' s' : '';
+        const estadoAddons = bq.cands.map((a,i)=>{
+          const e = bq.estados[i];
+          const px = bq.stats && bq.stats.porProveedor[i], excl = e.ok===true && !e.vacio && px ? (px.exclusivos==null ? '' : ' · '+px.exclusivos+(px.exclusivos===1 ? ' exclusivo' : ' exclusivos')) : '';
+          const txt = bq.nombres[i]+' · '+e.txt+excl+(e.revisar ? ' · Revisar' : '')+(e.limite ? ' · límite' : '');
+          const clase = 'fte-addon-est'+(e.ok===false?' mal':e.vacio?'':e.ok?' ok':'')+(e.revisar?' revisar':'');
+          if(e.ok===false && e.tipo && e.tipo!=='cancelada') return _fEl('button',{type:'button',class:clase+' fte-reintento','data-foco':'r'+i,disabled:!bq.puedeReintentar(i),
+            'aria-label':'Reintentar '+bq.nombres[i],onclick:()=>{ bq.reintentar(i); }}, txt+' · ↻'+espera(e));
+          if(e.mas) return _fEl('button',{type:'button',class:clase+' fte-reintento','data-foco':'m'+i,'aria-label':'Procesar 500 más de '+bq.nombres[i],onclick:()=>{ bq.procesarMas(i); }}, txt+' · +500');
+          return _fEl('span',{class:clase}, txt);
+        });
+        const fallidos = bq.cands.filter((_,i)=>bq.puedeReintentar(i)).length;
+        // Si un servidor pidió esperar, el botón se vuelve a habilitar solo al cumplirse
+        const prox = Math.min(...bq.estados.map(e=>e.espera && e.espera>Date.now() ? e.espera : Infinity));
+        clearTimeout(tmEspera); if(prox<Infinity) tmEspera = setTimeout(()=>{ if(vivo()) pintar(); }, Math.min(prox-Date.now()+50, 600e3));
         resumen.replaceChildren(...[
           _fEl('span',{class:'fte-cuenta'}, pend && !lista.length ? 'Buscando…' : `${lista.length} ${lista.length===1?'resultado':'resultados'}`+(hayFiltro&&lista.length!==entran.length?` de ${entran.length}`:'')),
           hayFiltro ? _fEl('button',{type:'button',class:'fte-link',onclick:quitarFiltros},'Quitar filtros') : null,
           rotas.size && !ctx.nas ? _fEl('button',{type:'button',class:'fte-link',onclick:()=>{ _fteRestaurarRotas(); rotas = new Set(); pintar(); }},`Restaurar rotas (${rotas.size})`) : null,
+          fallidos>1 ? _fEl('button',{type:'button',class:'fte-link','data-foco':'rf',onclick:()=>{ bq.reintentarFallidos(); }},`Reintentar fallidos (${fallidos})`) : null,
           _fEl('span',{class:'fte-adb-prog',text:progresoAdb(lista)}),
-          _fEl('div',{class:'fte-addons'}, ...estadoAddons)].filter(Boolean));
+          _fEl('div',{class:'fte-addons'}, ...estadoAddons),
+          bq.stats && bq.stats.brutos ? _fEl('p',{class:'fte-recuento'}, _fteRecuento(bq.stats)) : null].filter(Boolean));
+        if(foco){ const f = resumen.querySelector(`[data-foco="${foco}"]`); if(f && !f.disabled) f.focus({preventScroll:true}); }
         const vistos = lista.slice(0, mostrar);
         if(!ctx.nas) apuntarReproducibles(lista);
         listaUI.replaceChildren(...vistos.map(r=>_fteTarjeta(r, ctx)));
@@ -406,55 +435,140 @@
     // El panel de fuentes y «Ver» directo preguntan a tus addons a través de esto: la misma búsqueda (mismo capítulo y mismos addons)
     // se reutiliza durante 5 min y, si está en marcha, se engancha a ella. Las repetidas entre addons (mismo torrent) salen una vez.
     const _FTE_BQ = new Map(), _FTE_BQ_MS = 5*60e3, _FTE_ADDON_TOPE = 25000;
-    const _fteClaveRepe = s => { const h = typeof _hashDeFuente==='function' ? _hashDeFuente(s) : ''; return h ? 'h:'+h+':'+String(s.filename||'').toLowerCase() : ''; };
+    // Buscadores integrados (en la versión completa, TPB/Knaben/Nyaa; aquí solo el enganche): espacio de nombres «int:»
+    function _fteIntegrados(ctx){
+      const f = typeof window._cmExtraFuentes==='function' ? window._cmExtraFuentes : typeof _buscadoresAddons==='function' ? _buscadoresAddons : null;
+      let l = []; try{ l = f ? f(ctx) || [] : []; }catch(e){ l = []; }
+      return l.filter(b=>b && typeof b==='object').map(b=>{ if(!AddonsNucleo.esInterno(b.id)) b.id = AddonsNucleo.idInterno(b.nombre); return b; });
+    }
+    // Pausar, reactivar, quitar o cambiar de cuenta: se olvidan las búsquedas guardadas y se paran las que van en marcha
+    function _fteOlvidarBusquedas(){
+      for(const b of _FTE_BQ.values()){ b.olvidada = true; (b.ctrls||[]).forEach(c=>{ try{ c && c.abort(); }catch(e){} }); }
+      _FTE_BQ.clear();
+    }
+    const FTE_BLOQUE = 500, FTE_CRUDOS_MAX = 5000;   // se procesan 500 por proveedor; en memoria, como mucho 5000 por si pides más
+    const _FTE_TECNICOS = new Set(['timeout','http','red','formato']);
     function _fteBuscarEn(ctx, imdb, cands, tipoA, temp, ep){
       const ahora = Date.now();
       for(const [k,b] of _FTE_BQ) if(ahora-b.t > _FTE_BQ_MS || (b.sinNada && !b.pend)) _FTE_BQ.delete(k);
       const vid = ctx.tipo==='tv' ? `${imdb}:${temp}:${ep}` : imdb;
-      const clave = [ctx.tipo, ctx.tmdbId, vid, cands.map(a=>a.url || 'x:'+a.nombre).join('|')].join('·');
+      const clave = [ctx.tipo, ctx.tmdbId, vid, cands.map(a=>a.id).join('|')].join('·');
       let b = _FTE_BQ.get(clave);
-      if(b) return b;
-      b = {clave, t:ahora, cands, resultados:[], estados:cands.map(()=>({txt:'buscando…', ok:null, n:0})), pend:cands.length, oyentes:new Set(), repes:new Map()};
+      // Reutilizar (precarga que aprovecha la ficha, volver a abrir, repintar): es una lectura de caché, no otra consulta
+      if(b){ if(!b.contadaCache){ b.contadaCache = true; b.cands.forEach(a=>{ if(typeof addonsDiagCache==='function') addonsDiagCache(a.id); }); } return b; }
+      const et = typeof addonEtiquetas==='function' ? addonEtiquetas() : new Map();
+      b = {clave, t:ahora, cands, nombres:cands.map(a=>et.get(a.id) || a.nombre), resultados:[], filas:cands.map(()=>[]), descartes:cands.map(()=>0), crudos:cands.map(()=>null),
+        estados:cands.map(()=>({txt:'buscando…', ok:null, n:0})), pend:0, oyentes:new Set(), repes:new Map(), ctrls:[], gen:cands.map(()=>0)};
       if(!ctx.nas && typeof _adbPrepararCuenta==='function') _adbPrepararCuenta();   // AllDebrid: foto de tu cuenta mientras buscan los addons
       _FTE_BQ.set(clave, b);
       const avisar = ()=>[...b.oyentes].forEach(f=>{ try{ f(); }catch(e){} });
       const jugable = r => (r.clase.tipo==='play')*2 + (r.compat && r.compat.nivel!=='no');
-      cands.forEach((a,proveedor)=>{
-        const p = a.streams ? a.streams(ctx, imdb, ctx.tipo==='tv' ? temp : null, ctx.tipo==='tv' ? ep : null) : _fetchAddon(_addonUrl(a,'stream',tipoA,vid));
-        // ningún addon ni buscador deja «Buscando…» sin fin
-        Promise.race([p, new Promise((_,mal)=>setTimeout(()=>mal(new Error('No respondió a tiempo')), _FTE_ADDON_TOPE))]).then(d=>{
+      // Agrupa las repetidas (misma descarga o mismo enlace sin firma) con las reglas del núcleo: siempre a partir de todas las filas
+      // y en el orden fijo de los proveedores, así da lo mismo quién contestó antes y un reintento sustituye lo suyo sin descolocar lo demás.
+      // Cada grupo conserva todos sus orígenes (r.provs) aunque cambie el representante. Se muta la misma lista b.resultados.
+      const estadoGrupo = e => e.ok===true ? (e.mas || e.limite ? 'truncado' : 'ok') : e.ok===false ? 'fallo' : 'pendiente';
+      const reagrupar = ()=>{
+        const {grupos, stats} = AddonsNucleo.agrupar(b.filas.map((f,p)=>f.map(r=>({clave:r.clave, parecida:r.parecida, puntos:jugable(r)})).concat(Array(b.descartes[p]).fill({valida:false}))), b.estados.map(estadoGrupo));
+        const out = grupos.map(g=>{
+          const r = b.filas[g.rep.p][g.rep.i];
+          r.provs = g.ids; r.otros = g.ids.filter(p=>p!==g.rep.p).map(p=>b.nombres[p]);
+          return r;
+        });
+        b.resultados.splice(0, b.resultados.length, ...out);
+        b.stats = stats; b.agrupado = {grupos, stats};
+      };
+      const procesar = (proveedor, raw, desde)=>{
+        const a = cands[proveedor];
+        let n = 0;
+        raw.slice(desde, desde+FTE_BLOQUE).forEach((original,i)=>{
+          const s = _fuenteLimpia(original);
+          if(!s || !(s.url || s.externalUrl || s.infoHash || s.ytId)){ b.descartes[proveedor]++; return; }   // sin nada que abrir: descartada
+          const meta = _fteMetadatos(original);
+          b.filas[proveedor].push({s, a, proveedor, etiqueta:b.nombres[proveedor], pos:desde+i, meta, tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}, clase:_clasificarFuente(s), compat:_fteCompat(s,meta),
+            clave:AddonsNucleo.claveGrupo(original), parecida:AddonsNucleo.claveParecida(_fteNombreTorrent(s), meta.tamano)});
+          n++;
+        });
+        return n;
+      };
+      // Búsqueda cerrada: su aportación se apunta una vez (un reintento o «+500» sustituyen la entrada; reabrir la ficha no suma)
+      const apuntarBusqueda = ()=>{
+        if(b.pend || b.olvidada || !b.agrupado || typeof addonsDiagBusqueda!=='function') return;
+        b.regId = b.regId || AddonsNucleo.nuevoId();
+        addonsDiagBusqueda(b.regId, AddonsNucleo.entradaBusqueda(cands.map(x=>x.id), b.estados.map(estadoGrupo), b.agrupado, tipoA));
+      };
+      const txtEstado = (total, proc)=> !total ? 'sin resultados' : total>proc ? `${proc} de ${total} resultados` : `${total} resultados`;
+      // Una sola petición real por proveedor y búsqueda (o por reintento): aquí se mide y se apunta
+      const lanzar = (proveedor, intento)=>{
+        const a = cands[proveedor], plazo = intento==='reintento' ? ADDON_MS_REINTENTO : ADDON_MS;
+        const gen = ++b.gen[proveedor];
+        const ctrl = new AbortController(); b.ctrls[proveedor] = ctrl;
+        b.pend++;
+        b.estados[proveedor] = {txt: intento==='reintento' ? 'reintentando…' : 'buscando…', ok:null, n:0, reintentando: intento==='reintento'};
+        const t0 = performance.now();
+        const p = a.streams ? a.streams(ctx, imdb, ctx.tipo==='tv' ? temp : null, ctx.tipo==='tv' ? ep : null, {ms:plazo, signal:ctrl.signal})
+                            : _fetchAddon(_addonUrl(a,'stream',tipoA,vid), {ms:plazo, signal:ctrl.signal, sinCache: intento==='reintento'});
+        // Salvaguarda general: nunca antes del plazo del propio fetch
+        let tmTope;
+        const tope = new Promise((_,mal)=>{ tmTope = setTimeout(()=>{ ctrl.abort(); mal(Object.assign(new Error('No respondió a tiempo'), {tipo:'timeout'})); }, Math.max(_FTE_ADDON_TOPE, plazo+5000)); });
+        let diag = null;
+        Promise.race([p, tope]).then(d=>{
+          if(b.olvidada || gen!==b.gen[proveedor]) return;   // búsqueda olvidada (pausa, cuenta) o sustituida por un reintento
           const raw = Array.isArray(d&&d.streams) ? d.streams : [];
-          let n = 0;
-          raw.slice(0,500).forEach((original,pos)=>{
-            const s = _fuenteLimpia(original); if(!s) return;
-            const meta = _fteMetadatos(original);
-            const r = {s, a, proveedor, pos, meta, tipoT: ctx.tipo==='tv' ? _fteTipoTorrent(s) : {clase:'pelicula'}, clase:_clasificarFuente(s), compat:_fteCompat(s,meta)};
-            n++;
-            const kr = _fteClaveRepe(s), ya = kr && b.repes.get(kr);
-            if(ya){
-              // la misma descarga en otro addon: se queda una (la que se puede ver aquí, si alguna) y se anota el otro addon
-              const quien = ya.a.nombre;
-              if(jugable(r) > jugable(ya)){ b.resultados[b.resultados.indexOf(ya)] = r; b.repes.set(kr, r); r.otros = [...(ya.otros||[]), quien]; }
-              else if(ya.a!==a && !(ya.otros||[]).includes(a.nombre)) (ya.otros = ya.otros || []).push(a.nombre);
-              return;
-            }
-            if(kr) b.repes.set(kr, r);
-            b.resultados.push(r);
-          });
-          b.estados[proveedor] = {txt: raw.length ? raw.length+(raw.length>500?'+':'')+' resultados' : 'sin resultados', ok: raw.length>0, n};
-        }).catch(e=>{ b.estados[proveedor] = {txt: String(e && e.message || 'Error').replace(/\.$/,''), ok:false, n:0}; })
-          .finally(()=>{ b.pend--; if(!b.pend && !b.resultados.length) b.sinNada = true; avisar(); });
-      });
+          b.filas[proveedor] = []; b.descartes[proveedor] = 0;
+          b.crudos[proveedor] = raw.length>FTE_BLOQUE ? raw.slice(0, FTE_CRUDOS_MAX) : null;
+          const n = procesar(proveedor, raw, 0);
+          const proc = Math.min(raw.length, FTE_BLOQUE);
+          b.estados[proveedor] = {txt: txtEstado(raw.length, proc), ok: true, vacio: !raw.length, n, total: raw.length, proc, mas: raw.length>proc};   // vacía también es respuesta válida
+          reagrupar();
+          diag = {r: n ? 'datos' : 'vacio', n, tot: raw.length, tope: raw.length>FTE_BLOQUE};
+        }).catch(e=>{
+          if(gen!==b.gen[proveedor]) return;
+          const tipo = b.olvidada ? 'cancelada' : AddonsNucleo.tipoError(e);
+          if(b.olvidada) return void (diag = {r:'cancelada'});
+          const espera = e && e.espera ? Date.now()+e.espera : 0;
+          b.estados[proveedor] = {txt: String(e && e.message || 'Error').replace(/\.$/,''), ok:false, n:0, tipo, espera};
+          b.filas[proveedor] = []; b.descartes[proveedor] = 0; reagrupar();
+          diag = {r: tipo, http: e && e.status};
+        }).finally(()=>{
+          clearTimeout(tmTope);
+          b.pend--;
+          if(diag && typeof addonsDiagRegistrar==='function')
+            addonsDiagRegistrar(a.id, {...diag, t:Date.now(), ms:performance.now()-t0, int:intento, rec:tipoA});
+          if(!b.pend && !b.resultados.length) b.sinNada = true; else if(b.resultados.length) b.sinNada = false;
+          apuntarBusqueda();
+          if(gen===b.gen[proveedor] && b.estados[proveedor].ok===false && b.estados[proveedor].tipo && _FTE_TECNICOS.has(b.estados[proveedor].tipo))
+            b.estados[proveedor].revisar = typeof addonsDiagDe==='function' && AddonsNucleo.revisar(addonsDiagDe(a.id));
+          avisar();
+        });
+      };
+      // Reintento manual de un proveedor que falló (hasta 15 s). Nunca a los que respondieron, ni dos a la vez,
+      // ni antes de la espera que pidió el servidor.
+      b.puedeReintentar = i => { const e = b.estados[i]; return !!e && e.ok===false && !!e.tipo && !e.reintentando && e.tipo!=='cancelada' && !(e.espera && e.espera>Date.now()); };
+      b.reintentar = i => { if(b.olvidada || !b.puedeReintentar(i)) return false; b.t = Date.now(); b.sinNada = false; lanzar(i, 'reintento'); avisar(); return true; };
+      b.reintentarFallidos = () => cands.map((_,i)=>i).filter(i=>b.puedeReintentar(i)).map(i=>b.reintentar(i)).filter(Boolean).length;
+      // Más de 500: procesa el siguiente bloque de lo ya recibido, sin volver a preguntar
+      b.procesarMas = i => {
+        const e = b.estados[i], raw = b.crudos[i];
+        if(!e || !e.mas || !raw) return false;
+        const desde = e.proc, n = procesar(i, raw, desde);
+        const proc = Math.min(raw.length, desde+FTE_BLOQUE);
+        Object.assign(e, {n: e.n+n, proc, mas: proc<raw.length, txt: txtEstado(e.total, proc), limite: proc>=raw.length && e.total>raw.length});
+        reagrupar();
+        apuntarBusqueda();
+        avisar();
+        return true;
+      };
+      cands.forEach((_,proveedor)=>lanzar(proveedor, 'inicial'));
       return b;
     }
     // Para adelantar la búsqueda (al pasar por «Ver ahora», o el siguiente capítulo durante los créditos): mismos pasos que el panel
     async function _fteAdelantar(ctx){
       try{
         if(!ctx || (ctx.tipo!=='movie' && ctx.tipo!=='tv') || ctx.nas) return null;
-        const addons = addonsLeer(); if(!addons.length) return null;
+        if(!addonsLeer().some(a=>a.activo!==false)) return null;
         const imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId);
         const tipoA = ctx.tipo==='tv' ? 'series' : 'movie', vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
-        const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof _buscadoresAddons==='function' ? _buscadoresAddons(ctx) : []);
+        const cands = addonsActivas('stream',tipoA,vid).concat(_fteIntegrados(ctx));
         return cands.length ? _fteBuscarEn(ctx, imdb, cands, tipoA, ctx.season, ctx.episode) : null;
       }catch(e){ return null; }
     }
@@ -511,25 +625,44 @@
       // En los packs, el tamaño que indica el addon suele ser el de un solo capítulo: mejor no mostrarlo
       if(m.tamano && !(r.tipoT && (r.tipoT.clase==='temporada'||r.tipoT.clase==='serie'))) add(_nasBytes(m.tamano));
       if(m.semillas>=0) add('👤 '+m.semillas.toLocaleString('es-ES'));
-      const idioma = m.cast ? 'Castellano' : m.lat ? 'Latino' : m.es ? 'Español' : m.multi ? 'Multi' : m.pt ? 'Portugués' : m.en ? 'Inglés' : '';
+      const idioma = m.cast ? 'Castellano' : m.lat ? 'Latino' : m.es ? 'Español' : m.multi ? 'Multi' : m.pt ? 'Portugués' : m.en ? 'Inglés' : (m.clasif && m.clasif.audio.some(a=>a.etiqueta==='VO')) ? 'VO' : '';
       if(idioma) add(idioma, m.es ? 'es' : '');
+      // Audio: origen (MIC, LINE, digital) y códec/canales por pista. Del nombre = deducido; de las pistas = verificado (✓)
+      const pistas = (m.clasif && m.clasif.audio) || [], varias = pistas.length > 1;
+      pistas.forEach(a=>{
+        const dudoso = a.origen==='?' && ctx.filtros && ctx.filtros.ocultarMic;
+        const dato = [{mic:'MIC',line:'LINE',digital:'Digital'}[a.origen]||'', [a.codec && a.codec.toUpperCase(), a.canales].filter(Boolean).join(' '), dudoso ? 'origen ?' : ''].filter(Boolean);
+        if(!dato.length) return;
+        const quien = varias ? ({cast:'CAST',lat:'LAT',es:'ES',en:'EN',otro:a.etiqueta||'Otro'}[a.idioma]||'') : '';
+        t.push(_fEl('span',{class:'fte-tag'+(a.origen==='mic'?' tor':''),text:(a.verificado?'✓ ':'')+[quien, ...dato].filter(Boolean).join(' '),title:a.verificado?'Pista verificada':'Deducido del nombre'}));
+      });
+      if(!pistas.length && ctx.filtros && ctx.filtros.ocultarMic) add('Origen ?');
       if(m.subEs) add('Subs ES');
       if(r.clase && r.clase.tipo==='no' && _hashDeFuente(r.s) && !ctx.nas) add('Torrent','tor');
       if(r.clase && r.clase.debrid && !ctx.nas) t.push(_fteTagAdb(r));
       if(m.cam) add('CAM','tor');
       return _fEl('div',{class:'fte-tags'}, ...t);
     }
+    // Recuentos de la búsqueda: brutos, válidos, descartados, repetidos dentro de un addon, grupos y coincidencias entre addons
+    function _fteRecuento(st){
+      const n = (x, uno, varios) => x+' '+(x===1 ? uno : varios);
+      return [n(st.brutos,'recibida','recibidas'), n(st.validos,'válida','válidas'), st.descartados ? n(st.descartados,'descartada','descartadas') : null,
+        st.repInternos ? n(st.repInternos,'repetida en su addon','repetidas en su addon') : null, n(st.grupos,'grupo','grupos'),
+        n(st.compartidos,'en varios addons','en varios addons'), st.exclusivos==null ? 'Exclusivos: sin determinar' : n(st.exclusivos,'exclusivo','exclusivos'),
+        st.posibles ? n(st.posibles,'posible coincidencia','posibles coincidencias') : null, st.parcial ? 'parcial' : null].filter(Boolean).join(' · ');
+    }
     function _fteTarjeta(r, ctx){
       const s = r.s, a = r.a;
       const nombre = _fteNombreTorrent(s), archivo = _fteArchivo(s);
       const sitio = (String(s.description||'').match(/⚙️?\s*([^\n👤💾]+)/u)||[])[1];
-      const origen = [a.nombre, sitio && sitio.trim()].filter(Boolean).join(' · ');
+      const origen = [r.etiqueta || a.nombre, sitio && sitio.trim()].filter(Boolean).join(' · ');
       const estado = _fEl('p',{class:'fte-estado',role:'status','aria-live':'polite'});
       const tarjeta = _fEl('article',{class:'fte-card'},
         _fteEtiquetas(r, ctx),
         _fEl('h4',{class:'fte-card-tit',text:nombre, title:nombre}),
         archivo ? _fEl('p',{class:'fte-card-sub',text:'Archivo: '+archivo, title:archivo}) : null,
-        _fEl('p',{class:'fte-card-origen',text:origen}));
+        _fEl('p',{class:'fte-card-origen',text:origen}),
+        r.otros && r.otros.length ? _fEl('p',{class:'fte-card-origen fte-tambien',text:'También disponible en '+r.otros.join(', ')}) : null);
       const acciones = ctx.nas ? _nasAccionTarjeta(r, ctx, estado) : _fteAcciones(r, ctx, estado);
       tarjeta.append(acciones, estado);
       tarjeta._r = r;   // para actualizar su estado de AllDebrid sin repintar la lista
@@ -683,7 +816,7 @@
       if(!vivo()) return 'cancelado';
       const tipoA = ctx.tipo==='tv' ? 'series' : 'movie';
       const vid = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
-      const cands = addons.filter(a=>_addonManeja(a,'stream',tipoA,vid)).concat(typeof window._cmExtraFuentes==='function' ? window._cmExtraFuentes(ctx) : []);
+      const cands = addonsActivas('stream',tipoA,vid).concat(_fteIntegrados(ctx));
       if(!cands.length){ abrirFuentes(ctx); return 'lista'; }
       const bq = _fteBuscarEn(ctx, imdb, cands, tipoA, ctx.season, ctx.episode), resultados = bq.resultados;
       const rotas = _fteRotas();

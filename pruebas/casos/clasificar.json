@@ -1,0 +1,336 @@
+{
+ "descripcion": "Batería compartida web/TV (fase 5). audio: [idioma, origen, códec, canales]; video: [res, fuente, hdr]; ocultarMic/soloCast/ocultarMicYCast: si pasa ese filtro",
+ "casos": [
+  {
+   "n": "2160p + CAST MIC",
+   "t": "Pelicula 2160p + CAST MIC",
+   "audio": [
+    [
+     "cast",
+     "mic",
+     null,
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    2160,
+    null,
+    null
+   ],
+   "ocultarMic": false,
+   "soloCast": true,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "1080p + ES-419 LINE",
+   "t": "Pelicula 1080p + ES-419 LINE",
+   "audio": [
+    [
+     "lat",
+     "line",
+     null,
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    1080,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "4K + AC3 5.1 no confirma doblaje",
+   "t": "Pelicula 4K + AC3 5.1",
+   "audio": [
+    [
+     "?",
+     "?",
+     "ac3",
+     "5.1"
+    ]
+   ],
+   "subs": [],
+   "video": [
+    2160,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "VO + SUB ES",
+   "t": "Pelicula VO + SUB ES",
+   "audio": [
+    [
+     "otro",
+     "?",
+     null,
+     null
+    ]
+   ],
+   "subs": [
+    "es"
+   ],
+   "video": [
+    0,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "Dual ES sin región",
+   "t": "Pelicula Dual ES 1080p",
+   "audio": [
+    [
+     "es",
+     "?",
+     null,
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    1080,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "CAST MIC + ENG 5.1: no se oculta el archivo entero",
+   "t": "Pelicula CAST MIC + ENG 5.1",
+   "audio": [
+    [
+     "cast",
+     "mic",
+     null,
+     null
+    ],
+    [
+     "en",
+     "?",
+     null,
+     "5.1"
+    ]
+   ],
+   "subs": [],
+   "video": [
+    0,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": true,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "MICHAEL no es MIC",
+   "t": "MICHAEL.2024.1080p.WEB-DL",
+   "audio": [],
+   "subs": [],
+   "video": [
+    1080,
+    "web",
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "ONLINE no es LINE",
+   "t": "Live.ONLINE.2023.720p.HDTV",
+   "audio": [],
+   "subs": [],
+   "video": [
+    720,
+    "tv",
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "Line of Duty no es LINE",
+   "t": "LINE.OF.DUTY.S01E01.1080p",
+   "audio": [],
+   "subs": [],
+   "video": [
+    1080,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "HDTS no confirma MIC",
+   "t": "Pelicula.2024.HDTS.CASTELLANO",
+   "audio": [
+    [
+     "cast",
+     "?",
+     null,
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    0,
+    "cam",
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": true,
+   "ocultarMicYCast": true
+  },
+  {
+   "n": "DDP5 1 y Dolby Vision",
+   "t": "Serie S01E01 2160p ATV WEB-DL DDP5 1 Atmos DV HDR H 265",
+   "audio": [
+    [
+     "?",
+     "?",
+     "eac3",
+     "5.1"
+    ]
+   ],
+   "subs": [],
+   "video": [
+    2160,
+    "web",
+    "dv"
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "tamaño 1.4 GB no son canales",
+   "t": "Pelicula.1080p.BluRay.Castellano.AC3 💾 1.4 GB",
+   "audio": [
+    [
+     "cast",
+     "?",
+     "ac3",
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    1080,
+    "bluray",
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": true,
+   "ocultarMicYCast": true
+  },
+  {
+   "n": "banderas",
+   "t": "🇪🇸 / 🇬🇧 💾 2.1 GB",
+   "audio": [
+    [
+     "cast",
+     "?",
+     null,
+     null
+    ],
+    [
+     "en",
+     "?",
+     null,
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    0,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": true,
+   "ocultarMicYCast": true
+  },
+  {
+   "n": "VOSE",
+   "t": "Pelicula.2023.VOSE.1080p",
+   "audio": [
+    [
+     "otro",
+     "?",
+     null,
+     null
+    ]
+   ],
+   "subs": [
+    "es"
+   ],
+   "video": [
+    1080,
+    null,
+    null
+   ],
+   "ocultarMic": true,
+   "soloCast": false,
+   "ocultarMicYCast": false
+  },
+  {
+   "n": "castellano digital",
+   "t": "Pelicula 1080p Castellano Digital DTS 5.1 HDR10",
+   "audio": [
+    [
+     "cast",
+     "digital",
+     "dts",
+     "5.1"
+    ]
+   ],
+   "subs": [],
+   "video": [
+    1080,
+    null,
+    "hdr10"
+   ],
+   "ocultarMic": true,
+   "soloCast": true,
+   "ocultarMicYCast": true
+  },
+  {
+   "n": "solo MIC sin más pistas: se oculta",
+   "t": "Pelicula.2024.TS.Castellano.MIC",
+   "audio": [
+    [
+     "cast",
+     "mic",
+     null,
+     null
+    ]
+   ],
+   "subs": [],
+   "video": [
+    0,
+    "cam",
+    null
+   ],
+   "ocultarMic": false,
+   "soloCast": true,
+   "ocultarMicYCast": false
+  }
+ ]
+}

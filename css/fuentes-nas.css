@@ -103,6 +103,9 @@
 .fte-addon-est::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--line);vertical-align:1px}
 .fte-addon-est.ok::before{background:#2e7d32}
 .fte-addon-est.mal::before{background:#c0392b}
+.fte-reintento{font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:999px;padding:0 10px;min-height:44px;color:var(--ink);cursor:pointer}
+.fte-reintento:disabled{opacity:.5;cursor:default}
+.fte-addon-est.revisar{font-weight:700}
 
 /* Tarjeta de un resultado */
 .fte-lista{display:flex;flex-direction:column;gap:8px}
@@ -217,3 +220,38 @@ html:not(.con-nas) .solo-nas{display:none !important}
 .visor-mas-fila .visor-subs-op{flex:1 1 0;min-width:64px;text-align:center}
 .visor-subs-op{min-height:40px;padding:8px 12px;border:1px solid #2c2f2d;border-radius:8px;background:#1b1d1c;color:#fff;font-family:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
 .visor-subs-op.activo{border-color:#fff;background:#fff;color:#111}
+/* Mis addons: estado, alias y pausa */
+.addon-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.addon-card .addon-tag{display:inline-block;margin:0;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--muted)}
+.addon-card .addon-tag.ok{color:#1e7a3a;border-color:currentColor}
+.addon-card .addon-tag.pausa{color:#8f5600;border-color:currentColor}
+[data-theme="dark"] .addon-card .addon-tag.ok{color:#6fcf75}
+[data-theme="dark"] .addon-card .addon-tag.pausa{color:#f0a54a}
+.addon-card .addon-tag.mal{color:#b3261e;border-color:currentColor}
+[data-theme="dark"] .addon-card .addon-tag.mal{color:#ff8a80}
+.addon-pausado b{opacity:.7}
+.addon-acc,.addon-editor{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.addon-acc button,.addon-editor button{margin-top:0;min-height:44px;min-width:44px}
+.addon-editor .addon-alias{flex:1 1 180px;min-width:0;margin:0}
+.fte-recuento{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.fte-tambien{white-space:normal}
+/* Diagnóstico de addons */
+.diag-orden{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.diag-orden .btn-limpiar{padding:4px 12px;border:1px solid var(--line);border-radius:999px}
+.diag-orden [aria-pressed="true"]{background:var(--accent,#e50914);color:#fff;border-color:transparent}
+.diag-seccion{margin-bottom:14px}
+.diag-resumen,.diag-bloque{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px 12px;margin-top:8px}
+.diag-fila .addon-acc{margin-top:6px}
+.diag-resumen{grid-template-columns:repeat(4,minmax(0,1fr))}
+.diag-dato{display:flex;flex-direction:column;min-width:0}
+.addon-card .diag-dato span{font-size:11px;color:var(--muted);margin:0}
+.diag-dato b{font-size:13px;font-weight:600;word-break:break-word}
+.diag-detalle{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.diag-tabla{width:100%;max-width:420px;border-collapse:collapse;font-size:13px}
+.diag-tabla th,.diag-tabla td{padding:3px 8px 3px 0;text-align:left}
+.diag-tabla tbody th{font-weight:400;color:var(--muted);font-size:12px}
+.diag-tabla thead th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.diag-tabla td{font-weight:600}
+.diag-bloque h4{grid-column:1/-1;margin:6px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.diag-nada,.diag-pie{font-size:12px;color:var(--muted);margin:4px 0}
+@media (max-width:520px){.diag-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}}

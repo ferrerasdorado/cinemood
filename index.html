@@ -38,7 +38,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/app.css?v=8b1c0cc9">
   <link rel="stylesheet" href="css/editorial.css?v=0d77db09">
-  <link rel="stylesheet" href="css/fuentes-nas.css?v=ef0b8958">
+  <link rel="stylesheet" href="css/fuentes-nas.css?v=6543d513">
   <link rel="stylesheet" href="css/acceso.css?v=61d9c18f">
   <link rel="stylesheet" href="css/componentes.css?v=aa4531cf">
   <!-- Estilos del modo tele: no se cargan al abrir; los pone js/modulos.js aquí mismo (para no cambiar el orden) al
@@ -1388,12 +1388,31 @@
     </div>
   </div>
 
+  <div class="pantalla" id="p-addons-diag">
+    <div class="wrap">
+      <div class="pantalla-header">
+        <span class="btn-atras" onclick="irA('p-addons', true)">‹ Atrás</span>
+        <h2>Diagnóstico</h2>
+        <span></span>
+      </div>
+      <div class="diag-orden" id="diag-orden" role="group" aria-label="Ordenar">
+        <button type="button" class="btn-limpiar" data-orden="errores" onclick="addonsDiagOrden('errores')">Errores</button>
+        <button type="button" class="btn-limpiar" data-orden="rapidez" onclick="addonsDiagOrden('rapidez')">Rapidez</button>
+        <button type="button" class="btn-limpiar" data-orden="exclusivos" onclick="addonsDiagOrden('exclusivos')">Exclusivos</button>
+      </div>
+      <div id="diag-lista"></div>
+      <div class="addon-io-botones diag-acciones">
+        <div class="cta-btn cta-sec" role="button" tabindex="0" onclick="addonsDiagExportar()">Exportar informe</div>
+        <div class="cta-btn cta-sec" role="button" tabindex="0" onclick="addonsDiagLimpiar()">Borrar estadísticas</div>
+      </div>
+    </div>
+  </div>
   <div class="pantalla" id="p-addons">
     <div class="wrap">
       <div class="pantalla-header">
         <span class="btn-atras" onclick="irA('p-cuenta', true)">‹ Atrás</span>
         <h2>Mis addons</h2>
-        <span></span>
+        <button type="button" class="btn-limpiar" onclick="abrirAddonsDiag()">Diagnóstico</button>
       </div>
       <div class="section-label">Añadir un addon a mano</div>
       <input aria-label="https:///manifest.json" class="auth-input" id="addon-url" type="url" placeholder="https://…/manifest.json" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')addonInstalar()">
@@ -2009,7 +2028,7 @@
   <!-- Pantallas que se cargan al entrar en ellas (ver <template id="modulos-diferidos"> justo antes) -->
   <script src="js/modulos.js?v=73bcfa54"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
-  <script src="js/navegacion.js?v=0468a94f"></script>
+  <script src="js/navegacion.js?v=c17f6cc6"></script>
   <script src="js/animo.js?v=384e6bf4"></script>
   <script src="js/descubre.js?v=be0490d7"></script>
   <script src="js/ficha.js?v=789a6b00"></script>
@@ -2030,14 +2049,15 @@
   <script src="js/premios.js?v=b91edd36"></script>
   <script src="js/esta-noche.js?v=fa18b58b"></script>
   <script src="js/prediccion.js?v=a3197e68"></script>
-  <script src="js/addons.js?v=deb98613"></script>
-  <script src="js/fuentes.js?v=643a45cf"></script>
-  <script src="js/reproductor.js?v=474af058"></script>
+  <script src="js/addons-nucleo.js?v=5314d056"></script>
+  <script src="js/addons.js?v=4df716c0"></script>
+  <script src="js/fuentes.js?v=4afd0f20"></script>
+  <script src="js/reproductor.js?v=5d345867"></script>
   <script src="js/enviar.js?v=62c49b6a"></script>
   <script src="js/progreso.js?v=4884ea2d"></script>
   <script src="js/tele.js?v=37adb8c1"></script>
-  <script src="js/subtitulos.js?v=a565cce9"></script>
-  <script src="js/visor-extra.js?v=92d73b5d"></script>
+  <script src="js/subtitulos.js?v=db5078fd"></script>
+  <script src="js/visor-extra.js?v=230fe543"></script>
   <script src="js/videos.js?v=2fe823c5"></script>
   <script src="js/debrid.js?v=1b535426"></script>
   <script src="js/listas-tv.js?v=b441f51b"></script>

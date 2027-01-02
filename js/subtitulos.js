@@ -50,7 +50,7 @@
         const imdb = await _imdbIdDe(ctx.tipo, ctx.tmdbId);
         if(!vigente()) return;
         const tipo = ctx.tipo==='tv' ? 'series' : 'movie', id = ctx.tipo==='tv' ? `${imdb}:${ctx.season}:${ctx.episode}` : imdb;
-        const addons = addonsLeer().filter(a=>_addonManeja(a,'subtitles',tipo,id));
+        const addons = addonsActivas('subtitles',tipo,id);
         if(!addons.length && !(window._visorFuente && (window._visorFuente.subtitles||[]).length)){ estado.textContent = 'No tienes ningún addon de subtítulos. Puedes añadir uno en Tú → Mis addons.'; return; }
         const todos = [];
         // primero los que trae la fuente que estás viendo (van con ese archivo: suelen ir sincronizados)
@@ -69,7 +69,7 @@
         estado.textContent = todos.length ? `${todos.length} subtítulos. Toca uno para activarlo.` : 'Tus addons no tienen subtítulos para esto.';
         lista.replaceChildren(quitar, ...internas, ...todos.slice(0,60).map(({x,a})=>{
           const b = _fEl('button',{type:'button',class:'visor-sub',onclick:()=>{ marcar(b); _subtitulosCargar(x, estado, ctx, ++_subs.turno); }},
-            _subtitulosIdioma(x.lang)+(x.label && x.label!==x.lang ? ' · '+String(x.label).slice(0,60) : '')+' · '+a.nombre);
+            _subtitulosIdioma(x.lang)+(x.label && x.label!==x.lang ? ' · '+String(x.label).slice(0,60) : '')+' · '+addonEtiqueta(a));
           return b;
         }));
       }catch(e){ if(vigente()) estado.textContent = e.message; }
