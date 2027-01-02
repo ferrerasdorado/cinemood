@@ -1465,7 +1465,10 @@
     }
     function _indiceAlto(){
       const css = getComputedStyle(document.documentElement), barra = document.getElementById('d-indice');
-      return (parseFloat(css.getPropertyValue('--nav-h'))||0) + (parseFloat(css.getPropertyValue('--cab-h'))||0) + (barra ? barra.offsetHeight : 0) + 10;
+      // en la ficha la cabecera no se queda pegada (va sobre la imagen) y el índice se pega arriba del todo:
+      // no se suma --cab-h (antes cada sección quedaba ~70 px por debajo del índice)
+      const cab = document.getElementById('p-detalle')?.classList.contains('activa') ? 0 : (parseFloat(css.getPropertyValue('--cab-h'))||0);
+      return (parseFloat(css.getPropertyValue('--nav-h'))||0) + cab + (barra ? barra.offsetHeight : 0) + 10;
     }
     function _indicePintar(){
       const nav = document.getElementById('d-indice'); if(!nav) return;

@@ -141,7 +141,7 @@
           return;
         }
         cont.className='';
-        if(pendiente && !window._mlAyudaGestos){ window._mlAyudaGestos=true; estado.append(_fEl('span',{class:'ml-gesto-ayuda',text:' En el móvil: desliza ← para marcar como vista y → para quitarla.'})); }
+        // (sin texto de ayuda de los gestos: la auditoría y la regla de la casa piden solo dato y acción)
         cont.replaceChildren(...visibles.map((it,i)=>{
           const info=_fEl('div',{class:'ml-info'},
             _fEl('button',{class:'ml-titulo',type:'button',onclick:()=>abrirDetalleDesdeBiblioteca(i)},String(it.titulo||'Sin título')),

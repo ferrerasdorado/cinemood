@@ -83,6 +83,6 @@ body.sin-perfil > *:not(#selector-perfil):not(#splash):not(script):not(style):no
 #p-biblioteca .ml-seg .tipo-btn{min-height:38px;padding:8px 6px;font-size:13px}
 #p-biblioteca .ml-barra .ml-buscar{margin:8px 0 0;min-height:40px;padding-top:9px;padding-bottom:9px}
 #p-biblioteca .ml-atajos:not(:has(#btn-elige-por-mi:not([style*="none"]))){display:none}
-#p-biblioteca .ml-elige{min-height:36px;padding:6px 14px;font-size:13px}
+#p-biblioteca .ml-atajos .ml-elige{flex:0 0 auto;min-height:36px;padding:6px 14px;font-size:13px}
 #p-biblioteca .ml-especiales-pie{margin-top:28px}
 #p-biblioteca .ml-pie{display:block;margin:20px auto 0}
