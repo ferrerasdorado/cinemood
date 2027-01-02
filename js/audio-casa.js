@@ -46,6 +46,29 @@
       else irA(id, true);
       _casaPintar(id);
     }
+    // ── Saltar de una app Mood a otra: tocar el nombre de la cabecera abre las nueve (las mismas tarjetas de «Tú») ──
+    function casaApps(){
+      let f = document.getElementById('casa-apps');
+      if(!f){
+        f = document.createElement('div'); f.id = 'casa-apps'; f.className = 'casa-apps'; f.hidden = true;
+        f.innerHTML = '<div class="casa-apps-fondo"></div><div class="casa-apps-hoja" role="dialog" aria-modal="true" aria-label="Apps Mood"><div class="tu-audio"></div></div>';
+        document.body.appendChild(f);
+        f.querySelector('.casa-apps-fondo').onclick = ()=>{ f.hidden = true; };
+        f.querySelector('.tu-audio').addEventListener('click', e=>{ if(e.target.closest('button')) f.hidden = true; });
+        document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !f.hidden) f.hidden = true; });
+      }
+      const src = [...document.querySelectorAll('.tu-audio')].find(x=>!f.contains(x));
+      f.querySelector('.tu-audio').innerHTML = src ? src.innerHTML : '';
+      f.hidden = false;
+      const b = f.querySelector('.tu-audio button'); if(b) b.focus({preventScroll:true});
+    }
+    document.addEventListener('click', e=>{ const h = e.target.closest && e.target.closest('.casa-cab h1'); if(h) casaApps(); });
+    document.addEventListener('keydown', e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.casa-cab h1')){ e.preventDefault(); casaApps(); } });
+    // el nombre de la cabecera se puede tocar y enfocar
+    let _casaEtqT = 0;
+    new MutationObserver(()=>{ if(_casaEtqT) return; _casaEtqT = setTimeout(()=>{ _casaEtqT = 0;   // agrupado: no se mira en cada cambio de la página
+      document.querySelectorAll('.casa-cab h1:not([role])').forEach(h=>{ h.setAttribute('role','button'); h.tabIndex = 0; h.setAttribute('aria-label', h.textContent+': cambiar de app'); }); }, 400); })
+      .observe(document.body, {childList:true, subtree:true});
     function casaSalir(){ const n = _navEstado(); if(n.pila[n.i-1]?.p==='p-cuenta') history.back(); else irA('p-cuenta', true); }
     function _casaPintar(id){
       if(id==='p-radio') _radioPintar(); else if(id==='p-podcasts') _podPintar(); else if(id==='p-mundo') radioMundoAbrir(); else if(id==='p-catas') cataAbrir();

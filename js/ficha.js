@@ -223,8 +223,9 @@
           window._sug = r;
           el.innerHTML = r.map((x,i)=>{
             const per = x.media_type==='person', f = (x.release_date||x.first_air_date||'').slice(0,4);
+            const orig = !per && (x.original_title||x.original_name), verO = orig && normalizarTitulo(orig)!==normalizarTitulo(x.title||x.name||'');
             const sub = per ? `${x.known_for_department==='Directing' ? 'Dirección' : 'Interpretación'}${x.known_for?.[0] ? ` · ${_escHtml(x.known_for[0].title||x.known_for[0].name||'')}` : ''}` : `${x.media_type==='tv'?'Serie':'Película'}${f ? ' · '+f : ''}${x.vote_average ? ` · ★ ${_dec1(x.vote_average)}` : ''}`;
-            return `<button type="button" class="sug${per?' per':''}" onclick="abrirSugerencia(${i})"><img loading="lazy" src="https://image.tmdb.org/t/p/w92${per ? x.profile_path : x.poster_path}" alt=""><span class="sug-t"><b>${_escHtml(x.title||x.name||'')}</b><span>${sub}</span></span></button>`;
+            return `<button type="button" class="sug${per?' per':''}" onclick="abrirSugerencia(${i})"><img loading="lazy" src="https://image.tmdb.org/t/p/w92${per ? x.profile_path : x.poster_path}" alt=""><span class="sug-t"><b>${_escHtml(x.title||x.name||'')}</b><span>${verO ? `${_escHtml(orig)} · ` : ''}${sub}</span></span></button>`;
           }).join('');
         }catch(e){}
       }, 280);
@@ -350,6 +351,7 @@
       if(!n.movie && !n.tv && !n.person){ div.innerHTML = `<p class="rk-ayuda">Nada para «${_escHtml(B.q)}».</p>`; return; }
       const chips = [['todo','Todo'],['movie','Películas'],['tv','Series'],['person','Personas']].filter(([k])=>k==='todo' || n[k]);
       window._busVS = B.suyas.filter(pasa); window._busVT = B.titulos.filter(pasa); window._busVP = B.parecidas.filter(pasa);
+      [..._busVS, ..._busVT].forEach(x=>{ x._verOriginal = true; });
       window._personasBuscadas = B.personas;
       const verPer = (f==='todo' || f==='person') && B.personas.length, verTit = f!=='person';
       const rejilla = (arr, nombre) => `<div class="desc-rejilla">${arr.map((p,i)=>_descTarjeta(p, nombre, i)).join('')}</div>`;

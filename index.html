@@ -364,7 +364,7 @@
     <div class="wrap">
       <div class="pantalla-header">
         <span class="btn-atras" onclick="if(_navEstado().i>0) history.back(); else irA('p-descubre', true)">‹ Atrás</span>
-        <h2>Explorador</h2>
+        <h2>Filtros avanzados</h2>
         <span></span>
       </div>
       <div id="exp-filtros"></div>
@@ -451,7 +451,7 @@
       <div id="desc-hero"></div>
       <div class="desc-sec-cab" id="desc-tools-cab"><span class="desc-xp-t">Busca a tu manera</span></div>
       <div class="desc-herr" id="desc-tools">
-        <button type="button" class="desc-h prin" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><span>Explorador</span></button>
+        <button type="button" class="desc-h prin" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><span>Filtros avanzados</span></button>
         <button type="button" class="desc-h" onclick="descSorprendeme()"><svg viewBox="0 0 24 24"><path d="M3 7h3.5l10 10H20M3 17h3.5l3.2-3.2M14.5 7H20"/><path d="M17.5 4.2L20.5 7l-3 2.8M17.5 14.2l3 2.8-3 2.8"/></svg><span>Sorpréndeme</span></button>
         <button type="button" class="desc-h" onclick="abrirQueVemos()" aria-label="Descubrimiento rápido" title="Descubrimiento rápido"><svg viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="2.2"/><path d="M3 7v10M21 7v10"/></svg><span>Rápido</span></button>
         <button type="button" class="desc-h" onclick="abrirSeisGrados()"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="12" cy="5" r="2.4"/><path d="M8.2 10.8l2-3.6M13.8 7.2l2 3.6M8.4 12h7.2"/></svg><span>Seis grados</span></button>
@@ -1785,18 +1785,21 @@
         <h2>Mi lista</h2>
         <button class="ml-enlace" type="button" onclick="abrirEstadisticas()">Tus estadísticas</button>
       </div>
-      <p class="ml-ayuda">Lo que quieres ver y lo que ya has visto, en un solo sitio.</p>
-      <div id="ml-especiales" class="esp-bonita"></div>
-      <div class="tipo-row" id="biblioteca-tab-row">
+      <!-- Barra compacta que se queda arriba al bajar: estado, tipo y buscar -->
+      <div class="ml-barra">
+      <div class="ml-barra-fila">
+      <div class="tipo-row ml-seg" id="biblioteca-tab-row">
         <button type="button" class="tipo-btn active" data-tab="pendiente" aria-pressed="true" onclick="selectBibliotecaTab(this)"><span class="tipo-text">Pendientes</span></button>
         <button type="button" class="tipo-btn" data-tab="visto" aria-pressed="false" onclick="selectBibliotecaTab(this)"><span class="tipo-text">Vistas</span></button>
       </div>
-      <div class="tipo-row" id="biblioteca-tipo-row" style="margin-top:8px">
+      <div class="tipo-row ml-seg" id="biblioteca-tipo-row">
         <button type="button" class="tipo-btn active" data-tipo="todos" aria-pressed="true" onclick="selectBibliotecaTipo(this)"><span class="tipo-text">Todo</span></button>
         <button type="button" class="tipo-btn" data-tipo="movie" aria-pressed="false" onclick="selectBibliotecaTipo(this)"><span class="tipo-text">Películas</span></button>
         <button type="button" class="tipo-btn" data-tipo="tv" aria-pressed="false" onclick="selectBibliotecaTipo(this)"><span class="tipo-text">Series</span></button>
       </div>
+      </div>
       <input aria-label="Buscar en tu lista" type="search" id="ml-buscar" class="auth-input ml-buscar" placeholder="Buscar en tu lista…" autocomplete="off" oninput="_mlFiltroCambio(true)">
+      </div>
       <!-- Filtros y orden plegados: la lista se ve antes (el número de filtros activos sale en el título) -->
       <details class="ml-mas" id="ml-mas">
         <summary>Filtros y orden <span id="ml-mas-n"></span></summary>
@@ -1822,11 +1825,13 @@
         </div>
       </details>
       <div class="ml-atajos">
-        <button type="button" class="cta-btn" id="btn-elige-por-mi" style="display:none" onclick="elegirPorMi()">Elige una por mí</button>
-        <button type="button" class="ml-secundario" onclick="abrirLaHasVisto()">Añadir lo que ya he visto</button>
+        <button type="button" class="ml-secundario ml-elige" id="btn-elige-por-mi" style="display:none" onclick="elegirPorMi()">Elige una por mí</button>
       </div>
       <p id="ml-estado" class="ml-ayuda" role="status" aria-live="polite"></p>
       <div id="biblioteca-lista" aria-busy="false"></div>
+      <!-- Maratones y colecciones y «Añadir lo que ya he visto» van debajo de la lista: lo primero es lo tuyo -->
+      <div id="ml-especiales" class="esp-bonita ml-especiales-pie"></div>
+      <button type="button" class="ml-secundario ml-pie" onclick="abrirLaHasVisto()">Añadir lo que ya he visto</button>
     </div>
   </div>
 

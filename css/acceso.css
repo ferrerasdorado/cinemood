@@ -75,3 +75,14 @@ body.sin-perfil > *:not(#selector-perfil):not(#splash):not(script):not(style):no
   @media(min-width:768px){.mi-lista-mobile{display:none}}
   @media(max-width:480px){.inicio-header-row{flex-wrap:wrap}.inicio-mis-acciones{margin-left:auto;align-items:center}.ml-fila{gap:10px}.ml-fila img{width:52px;height:78px}}
 .gate-reintentar{display:block;margin:14px auto 0;max-width:220px}
+
+/* Mi lista compacta (auditoría 2027-01-02): la primera película sube; estado, tipo y buscar quedan pegados arriba */
+#p-biblioteca .ml-barra{position:sticky;top:calc(var(--nav-h,0px) + var(--cab-h,0px));z-index:110;margin:0 -20px;padding:6px 20px 8px;background:var(--bg)}
+#p-biblioteca .ml-barra-fila{display:flex;gap:8px;flex-wrap:wrap}
+#p-biblioteca .ml-seg{flex:1 1 auto;margin:0;gap:4px}
+#p-biblioteca .ml-seg .tipo-btn{min-height:38px;padding:8px 6px;font-size:13px}
+#p-biblioteca .ml-barra .ml-buscar{margin:8px 0 0;min-height:40px;padding-top:9px;padding-bottom:9px}
+#p-biblioteca .ml-atajos:not(:has(#btn-elige-por-mi:not([style*="none"]))){display:none}
+#p-biblioteca .ml-elige{min-height:36px;padding:6px 14px;font-size:13px}
+#p-biblioteca .ml-especiales-pie{margin-top:28px}
+#p-biblioteca .ml-pie{display:block;margin:20px auto 0}

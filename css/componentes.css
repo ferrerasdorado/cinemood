@@ -288,3 +288,6 @@
 .tv-tele-quitar:hover,.tv-tele-quitar:focus-visible,.tv-teles-reintentar:hover,.tv-teles-reintentar:focus-visible{border-color:var(--acento, var(--accent))}
 .tv-teles-vacio{margin:0;font-size:13px;color:var(--k-767973, var(--muted))}
 .tv-teles-reintentar{min-height:30px;padding:4px 12px;margin-left:4px}
+
+/* Título original bajo el de aquí en los resultados del buscador */
+.desc-o{font-size:11.5px;color:var(--muted,#9a9d96);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

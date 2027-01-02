@@ -50,9 +50,10 @@
         const dia = Math.floor(Date.now()/864e5), rotar = a => a.length<2 ? a : a.slice(dia % a.length).concat(a.slice(0, dia % a.length));
         return [
           ..._descEncantariaFilas(prov).map(f=>({...f, slot:'a'})),
-          ...rotar([_descPorqueFila(prov), _descRinconesFila(prov), _descDiferente(prov)].filter(Boolean)).map(f=>({...f, slot:'a'})),
+          // menos filas seguidas: cada día salen 2 de estas 3 y uno de los dos bloques de «Para rebuscar» (van rotando)
+          ...rotar([_descPorqueFila(prov), _descRinconesFila(prov), _descDiferente(prov)].filter(Boolean)).slice(0, 2).map(f=>({...f, slot:'a'})),
           ...[...novedades, ...tend, ...cines].map(f=>({...f, slot:'b'})),
-          ...rotar([_descJoyas(prov), series]).flat(),
+          ...rotar([_descJoyas(prov), series])[0],
         ];
       }
       // «Explorar» es un directorio; las listas se abren desde él. Sin cuenta, debajo va además «Lo que se ve»
@@ -721,10 +722,16 @@
       return `<div class="desc-card desc-ancha" data-k="${p.id}-${p._tipo}" onclick="abrirDetalle(${arr}[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
         <div class="desc-poster"><img loading="lazy" src="https://image.tmdb.org/t/p/${img}" alt="">${fecha ? `<span class="desc-ancha-f${f===hoy ? ' hoy' : ''}">${_escHtml(fecha.toUpperCase())}</span>` : ''}<b class="desc-ancha-t">${_escHtml(p.title)}</b>${_descMarca(p)}${_prevBadge(p)}</div></div>`;
     }
+    // En los resultados del buscador, el título original debajo cuando no coincide con el de aquí («Tiempos modernos» / Modern Times)
+    function _descOriginal(p){
+      const o = p._verOriginal && (p.original_title || p.original_name);
+      if(!o || normalizarTitulo(o) === normalizarTitulo(p.title||p.name||'')) return '';
+      return `<div class="desc-o">${_escHtml(o)}</div>`;
+    }
     function _descTarjeta(p, arr, i){
       return `<div class="desc-card" data-k="${p.id}-${p._tipo}" onclick="abrirDetalle(${arr}[${i}])" ${_lp({id:p.id,tipo:p._tipo,t:p.title,poster:p.poster_path,f:p.release_date})}>
         <div class="desc-poster"><img loading="lazy" src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="">${_descBadgeFecha(p)}${_descMarca(p)}${_prevBadge(p)}${p._tipo==='tv' ? '<span class="cinta-serie">Serie</span>' : ''}</div>
-        <div class="desc-t">${_escHtml(p.title)}</div>
+        <div class="desc-t">${_escHtml(p.title)}</div>${_descOriginal(p)}
         <div class="desc-m">${_descFecha(p)}${p._g!==undefined && p._tipo==='tv' ? ' · Serie' : ''}${_descVotosOk(p) ? ` · ★ ${p.vote_average.toFixed(1)}` : ''}</div></div>`;
     }
     async function abrirDescubre(){
@@ -879,7 +886,7 @@
       const sec = (t, cuerpo) => `<section class="dsc-sec"><h3 class="dsc-h">${t}</h3>${cuerpo}</section>`;
       const listas = [['top','Mejor nota del público',"descAbrirLista('top')"], ['joyas','Joyas ocultas',"descAbrirLista('joyas')"], ['series','Series para tu tiempo',"descAbrirLista('series','tv')"],
         ...(prov ? [] : [['publico','El público sí, la crítica no',"descAbrirLista('publico')"]]), ['imp','Las 100 imprescindibles','abrirImprescindibles()'], ['premios','Premios',"abrirPremios('oscar')"]];
-      el.innerHTML = `<button type="button" class="dsc-exp" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><b>Explorador</b><span>Género · año · plataforma · nota</span><i aria-hidden="true">›</i></button>`
+      el.innerHTML = `<button type="button" class="dsc-exp" onclick="abrirExplorador(true)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/></svg><b>Filtros avanzados</b><span>Género · año · plataforma · nota</span><i aria-hidden="true">›</i></button>`
         + sec('Géneros', `<div class="dsc-gen">${de('gen').map(g=>`<button type="button" class="desc-gen" data-g="${g.k}" style="--c:${g.c}" onclick="descAbrirGenero('${g.k}')"><span class="desc-gen-n">${_escHtml(g.n)}</span></button>`).join('')}</div>`)
         + sec('Por década', chips(DESC_DECADAS.map(([d,l])=>[l, `descAbrirDecada(${d})`])))
         + sec('Procedencia', chips(de('origen').map(g=>[g.n, `descAbrirGenero('${g.k}')`])))
