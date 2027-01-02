@@ -887,7 +887,11 @@
         const items=[];
         if(tipo==='movie'){
           if(d.runtime)items.push({val:formatDuracion(d.runtime),label:'Duración'});
-          if(peliculaActual && peliculaActual.id===id) _acabaPintar(d.runtime, false);
+          if(peliculaActual && peliculaActual.id===id){
+            // la ficha pudo abrirse sin fecha (Mi lista, enlaces…): con ella se sabe si está por estrenar
+            if(d.release_date && !peliculaActual.release_date){ peliculaActual.release_date = d.release_date; if(_sinEstrenar(peliculaActual)) _pintarBotonVer(); }
+            _acabaPintar(d.runtime, false);
+          }
           if(d.release_date)items.push({val:d.release_date.substring(0,4),label:'Año'});
           const pc=d.production_countries?.[0], pais=pc&&(_paisEs(pc.iso_3166_1)||pc.name);if(pais)items.push({val:_escHtml(pais),label:'País'});
           if(d.original_language)items.push({val:_escHtml(_idiomaMayus(d.original_language)),label:'Idioma original'});
@@ -1506,7 +1510,7 @@
     // ── «Si empiezas ahora, acaba a las 23:42» (en series, con lo que dura un capítulo) ──
     function _acabaPintar(min, serie){
       const el = document.getElementById('d-acaba'); if(!el) return;
-      if(!(min > 0) || min > 600){ el.hidden = true; window._acabaHora = null; return; }
+      if(!(min > 0) || min > 600 || (!serie && _sinEstrenar(peliculaActual))){ el.hidden = true; el.dataset.min = ''; window._acabaHora = null; return; }
       el.dataset.min = min; el.dataset.serie = serie ? '1' : '';
       _acabaTic();
     }
@@ -1720,12 +1724,17 @@
     // ── Botón principal «Ver»: sabe por dónde vas ──
     // Serie: «Continuar T2·E4 · quedan 23 min» (minuto guardado en mi_progreso) · «Continuar T2·E5» (siguiente sin ver)
     //        · «Empezar T1·E1» · «Volver a verla». Película a medias: «Seguir viendo · quedan 40 min».
+    // Película que aún no se ha estrenado en ningún sitio: devuelve su fecha (AAAA-MM-DD) o null
+    function _sinEstrenar(p){
+      const f = p && p._tipo!=='tv' && (p.release_date||'').slice(0,10);
+      return f && f > _hoyISO() ? f : null;
+    }
     function _pintarBotonVerTexto(titulo, sub, pct){
       const b = document.getElementById('btn-ver'); if(!b) return;
       window._verTxt = {titulo, sub, pct};
       _seguirPintar(/^Continuar/.test(titulo) ? window._verDestino : null, sub, pct);
-      // sin otra línea debajo, la hora a la que acaba (antes iba en «Antes de verla»)
-      if(!sub && window._acabaHora && window._acabaHora.p===peliculaActual) sub = `acaba a las ${window._acabaHora.h}`;
+      // sin otra línea debajo, la hora a la que acaba (antes iba en «Antes de verla»); nunca en lo que no se ha estrenado
+      if(!sub && !_sinEstrenar(peliculaActual) && window._acabaHora && window._acabaHora.p===peliculaActual) sub = `acaba a las ${window._acabaHora.h}`;
       const lbl = b.lastElementChild, barra = b.querySelector('.ver-barra');
       lbl.innerHTML = `<span class="ver-tit">${_escHtml(titulo)}</span>${sub ? `<span class="ver-sub">${_escHtml(sub)}</span>` : ''}`;
       b.setAttribute('aria-label', sub ? `${titulo}, ${sub}` : titulo);
@@ -1751,7 +1760,9 @@
       const pctDe = r => r.dur_seg > 0 ? r.pos_seg / r.dur_seg * 100 : null;
       if(p._tipo!=='tv'){
         window._verDestino = null;
+        const estreno = !prog && _sinEstrenar(p);
         if(prog){ const q = quedan(prog); _pintarBotonVerTexto('Seguir viendo', q ? `quedan ${q} min` : '', pctDe(prog)); }
+        else if(estreno) _pintarBotonVerTexto(`Se estrena el ${new Date(estreno+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',...(estreno.slice(0,4)!==_hoyISO().slice(0,4)?{year:'numeric'}:{})})}`, '', null);
         else _pintarBotonVerTexto('Ver ahora', '', null);
         return;
       }

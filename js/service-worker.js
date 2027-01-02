@@ -14,8 +14,11 @@
         // el navegador renovó la suscripción a los avisos: se sube la nueva
         if(e.data && e.data.tipo==='suscripcion-cambiada'){ try{ localStorage.removeItem('cm:avisosEndpoint'); }catch(_){} if(typeof _avisosSincronizar==='function') _avisosSincronizar(); return; }
         if(!e.data || e.data.tipo!=='nueva-version' || document.getElementById('aviso-version')) return;
+        // «Más tarde» lo aparca hasta la próxima vez que se abra la app
+        try{ if(sessionStorage.getItem('cm:versionLuego')) return; }catch(_){}
         const d = document.createElement('div'); d.id = 'aviso-version'; d.className = 'aviso-version';
-        d.innerHTML = '<span>Hay una versión nueva de CineMood</span><button type="button" onclick="location.reload()">Actualizar</button>';
+        d.innerHTML = '<span>Hay una versión nueva de CineMood</span><span class="av-acc"><button type="button" class="av-luego">Más tarde</button><button type="button" onclick="location.reload()">Actualizar</button></span>';
+        d.querySelector('.av-luego').onclick = ()=>{ try{ sessionStorage.setItem('cm:versionLuego','1'); }catch(_){} d.remove(); };
         document.body.appendChild(d);
       });
     }

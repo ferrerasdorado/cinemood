@@ -118,12 +118,13 @@
 .pc-ico-solo{display:none}
 .pc-nav-logo,.pc-nav-actions{flex:none}
 .pc-nav-busqueda{min-width:0}
+@media (min-width:1024px){.pc-nav-busqueda{min-width:240px}}
 .pc-nav-busqueda input{min-width:0;width:100%}
-@media (max-width:1240px){
+@media (max-width:1600px){
   .pc-nav{padding:12px 24px;gap:14px}
   .pc-nav-logo .saludo{display:none}
 }
-@media (max-width:1080px){
+@media (max-width:1500px){
   .pc-nav-btn .pc-txt{display:none}
   .pc-ico-solo{display:inline}
   .pc-nav-btn{padding:8px 10px;font-size:17px;justify-content:center;min-width:40px;min-height:40px}

@@ -1,5 +1,6 @@
 /* CineMood · Estilos base de toda la app (incluido el modo TV) */
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { overflow-x: clip; } /* las transiciones de pantalla (translateX) no ensanchan la página */
     body { background: var(--k-f5f3ef); color: #fff; font-family: -apple-system, sans-serif; min-height: 100vh; }
     h1, .pc-nav-logo, .pantalla-header h2, .detalle-titulo, .persona-nombre-grande,
     .especial-banner-titulo, .especial-tile-titulo, .item-nombre, .especial-item-titulo,
@@ -649,6 +650,8 @@
     .esp-sec-cab { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; }
     .esp-sec-cab h3 { font: 800 19px 'Cabinet Grotesk', -apple-system, sans-serif; margin: 0; }
     .aviso-version { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2147483000; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px 11px 16px; border-radius: 14px; background: #1b1d1c; color: #fff; font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: escAparece .3s ease; }
+    .aviso-version .av-acc { display: flex; gap: 6px; flex: none; }
+    .aviso-version button.av-luego { background: transparent; color: var(--k-9a9d96, #9a9d96); padding: 8px 10px; }
     .aviso-version button { border: 0; border-radius: 999px; padding: 8px 14px; background: var(--acento); color: #fff; font: 800 13px 'Satoshi', -apple-system, sans-serif; cursor: pointer; }
 
 

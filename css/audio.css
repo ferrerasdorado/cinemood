@@ -8,8 +8,8 @@
 .tu-audio{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
 .tu-audio button{ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:2px; min-height:116px; padding:14px; border-radius:16px; border:1px solid var(--line); background:radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--dc) 30%, transparent), transparent 62%), var(--surface); color:var(--ink); text-align:left; cursor:pointer; transition:transform .14s ease-out; }
 .tu-audio button:active{ transform:scale(.97); }
-.tu-audio svg{ position:absolute; top:14px; left:14px; width:26px; height:26px; fill:none; stroke:var(--dc); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-.tu-audio b{ font:800 17px 'Cabinet Grotesk',-apple-system,sans-serif; letter-spacing:-.02em; }
+.tu-audio svg{ flex:none; margin-bottom:auto; padding-bottom:10px; box-sizing:content-box; width:26px; height:26px; fill:none; stroke:var(--dc); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.tu-audio b{ max-width:100%; overflow-wrap:anywhere; font:800 clamp(15px, 4.4vw, 17px) 'Cabinet Grotesk',-apple-system,sans-serif; letter-spacing:-.02em; }
 .tu-audio span{ font:500 12px var(--ui); color:var(--muted); }
 
 /* ── Común ── */
@@ -142,7 +142,7 @@
 #au-mini .au-ico{ color:#a9aaa5; width:42px; } #au-mini .au-mini-play{ color:#fff; } #au-mini .au-mini-play svg{ width:27px; height:27px; }
 .au-mini-p{ position:absolute; left:0; bottom:0; width:100%; height:2.5px; background:var(--acento); transform:scaleX(0); transform-origin:left; }
 .carga svg{ animation:auLate 1s ease-in-out infinite alternate; } @keyframes auLate{ from{ opacity:.35; } }
-@media (max-width:767px){ body.con-audio{ padding-bottom:calc(144px + max(12px, env(safe-area-inset-bottom, 0px))); } body.con-audio .cm-deshacer{ bottom:calc(env(safe-area-inset-bottom) + 154px); } }
+@media (max-width:767px){ body.con-audio{ padding-bottom:calc(144px + max(12px, env(safe-area-inset-bottom, 0px))); } body.con-audio .cm-deshacer, body.con-audio .lg-aviso, body.con-audio .ci-aviso-acc, body.con-audio .tele-flotante{ bottom:calc(env(safe-area-inset-bottom) + 154px); } body.con-audio .aviso-version{ bottom:calc(env(safe-area-inset-bottom) + 146px); } }
 @media (min-width:768px){ #au-mini{ left:auto; right:24px; bottom:24px; width:380px; } body.con-audio{ padding-bottom:100px; } .au-p .desc-scroll{ margin:0; padding:0 0 4px; } .au-card{ width:150px; } .au-card.pod{ width:160px; } .au-rejilla{ grid-template-columns:repeat(5, minmax(0,1fr)); } .au-momentos{ grid-template-columns:repeat(3,1fr); } .tu-audio button{ min-height:130px; } }
 .modo-tv #au-mini{ bottom:24px; }
 
