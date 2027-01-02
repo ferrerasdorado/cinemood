@@ -36,22 +36,22 @@
   <!-- Tipos de letra: no frenan la apertura (sin cobertura, la app abría en blanco esperándolos); el service worker los guarda -->
   <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=cabinet-grotesk@700,800,900&f[]=clash-grotesk@400,500,600,700&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/app.css?v=34560ef2">
+  <link rel="stylesheet" href="css/app.css?v=8b1c0cc9">
   <link rel="stylesheet" href="css/editorial.css?v=0d77db09">
   <link rel="stylesheet" href="css/fuentes-nas.css?v=9ff2bbf8">
-  <link rel="stylesheet" href="css/acceso.css?v=b0347f26">
-  <link rel="stylesheet" href="css/componentes.css?v=8fc7f1b5">
+  <link rel="stylesheet" href="css/acceso.css?v=93ab230c">
+  <link rel="stylesheet" href="css/componentes.css?v=aa4531cf">
   <!-- Estilos del modo tele: no se cargan al abrir; los pone js/modulos.js aquí mismo (para no cambiar el orden) al
        entrar en el modo tele. Dentro de <template> no se cargan, pero sw.js los guarda y versionar.py les pone huella. -->
   <template id="modulos-diferidos-css"><link rel="stylesheet" data-modulo="modo-tele" href="css/modo-tele.css?v=afa1765d"><link rel="stylesheet" data-modulo="modo-tele" href="css/modo-tele-vivo.css?v=a0ee7d7e"></template>
-  <link rel="stylesheet" href="css/noir.css?v=27a109d2">
+  <link rel="stylesheet" href="css/noir.css?v=bbb2508a">
   <link rel="stylesheet" href="css/descubre-plus.css?v=e75500b6">
   <link rel="stylesheet" href="css/inicio-plus.css?v=b526cfd2">
   <link rel="stylesheet" href="css/mando.css?v=41e2becb">
   <link rel="stylesheet" href="css/ficha-plus.css?v=a2a93912">
   <link rel="stylesheet" href="css/colecciones-inteligentes.css?v=a5ab8797">
-  <link rel="stylesheet" href="css/audio.css?v=bf022a54">
-  <link rel="stylesheet" href="css/audio-casa.css?v=f039d0ad">
+  <link rel="stylesheet" href="css/audio.css?v=8424216c">
+  <link rel="stylesheet" href="css/audio-casa.css?v=f04f84ff">
   <link rel="stylesheet" href="css/adaptaciones.css?v=b3f0f4a1">
   <link rel="stylesheet" href="css/libromood.css?v=aeb0b5de">
   <link rel="stylesheet" href="css/tvmood.css?v=8d4fcfe0">
@@ -60,7 +60,7 @@
   <link rel="stylesheet" href="css/retromood.css?v=e2c787d5">
   <link rel="stylesheet" href="css/viaje.css?v=9306b859">
   <link rel="stylesheet" href="css/experiencias.css?v=bd798f08">
-  <link rel="stylesheet" href="css/agrupado.css?v=44fd3e25">
+  <link rel="stylesheet" href="css/agrupado.css?v=409ccad7">
 </head>
 <body class="sin-sesion">
 <div id="splash" aria-hidden="true">
@@ -1985,6 +1985,12 @@
   <!-- No se cargan al abrir: los carga js/modulos.js al entrar en su pantalla. Dentro de <template> el navegador no
        los pide ni los ejecuta, pero sw.js los guarda para usar la app sin conexión y versionar.py les pone huella. -->
   <template id="modulos-diferidos">
+    <script src="js/libromood.js?v=d4377156"></script>
+    <script src="js/artemood.js?v=efd61517"></script>
+    <script src="js/retromood.js?v=eec2fc58"></script>
+    <script src="js/videomood.js?v=517cd729"></script>
+    <script src="js/videomood-jukebox.js?v=0489cce1"></script>
+    <script src="js/videomood-canal.js?v=ddbe5231"></script>
     <script src="js/viaje.js?v=bb49c51f"></script>
     <script src="js/cielo.js?v=1b1cb312"></script>
     <script src="js/rodajes.js?v=80a7d46b"></script>
@@ -2001,34 +2007,34 @@
   <script src="js/perfiles.js?v=f985725d"></script>
   <script src="js/dialogos.js?v=585f2700"></script>
   <!-- Pantallas que se cargan al entrar en ellas (ver <template id="modulos-diferidos"> justo antes) -->
-  <script src="js/modulos.js?v=0f8e35a5"></script>
+  <script src="js/modulos.js?v=73bcfa54"></script>
   <script src="js/accesibilidad.js?v=e1e5ac07"></script>
   <script src="js/navegacion.js?v=0468a94f"></script>
   <script src="js/animo.js?v=384e6bf4"></script>
-  <script src="js/descubre.js?v=fcaab1cc"></script>
-  <script src="js/ficha.js?v=f2b32db5"></script>
-  <script src="js/similares.js?v=99627f70"></script>
+  <script src="js/descubre.js?v=be0490d7"></script>
+  <script src="js/ficha.js?v=08cdf148"></script>
+  <script src="js/similares.js?v=7024494a"></script>
   <script src="js/adn-motor.js?v=32e5b03c"></script>
   <script src="js/especiales.js?v=562bba92"></script>
   <script src="js/colecciones.js?v=449ad300"></script>
-  <script src="js/rutas.js?v=c4e5783c"></script>
+  <script src="js/rutas.js?v=990f86ea"></script>
   <script src="js/mi-actividad.js?v=688a5a2b"></script>
   <script src="js/proximos.js?v=df25887c"></script>
   <script src="js/primeros-pasos.js?v=be2e5deb"></script>
   <script src="js/importar.js?v=77837fe3"></script>
-  <script src="js/juegos.js?v=ea57813e"></script>
+  <script src="js/juegos.js?v=2bef1431"></script>
   <script src="js/estadisticas.js?v=e2e2eee1"></script>
   <script src="js/extras-ficha.js?v=b4e7ec1d"></script>
   <script src="js/herramientas.js?v=249cc2a1"></script>
   <script src="js/cuenta.js?v=972598f6"></script>
   <script src="js/premios.js?v=b91edd36"></script>
-  <script src="js/esta-noche.js?v=0d29fb10"></script>
+  <script src="js/esta-noche.js?v=fa18b58b"></script>
   <script src="js/prediccion.js?v=a3197e68"></script>
   <script src="js/addons.js?v=deb98613"></script>
   <script src="js/fuentes.js?v=cf8931b8"></script>
-  <script src="js/reproductor.js?v=58327b31"></script>
+  <script src="js/reproductor.js?v=474af058"></script>
   <script src="js/enviar.js?v=62c49b6a"></script>
-  <script src="js/progreso.js?v=c0751bf8"></script>
+  <script src="js/progreso.js?v=4884ea2d"></script>
   <script src="js/tele.js?v=37adb8c1"></script>
   <script src="js/subtitulos.js?v=a565cce9"></script>
   <script src="js/visor-extra.js?v=92d73b5d"></script>
@@ -2053,21 +2059,15 @@
   <script src="js/audio.js?v=c9136a71"></script>
   <script src="js/radiomood.js?v=6ece2bd0"></script>
   <script src="js/podcastmood.js?v=8d9c8cb7"></script>
-  <script src="js/audio-casa.js?v=8ceb6316"></script>
+  <script src="js/audio-casa.js?v=487d0bde"></script>
   <link rel="prefetch" href="js/libros-epl.js?v=c6c8038a" as="script">
-  <script src="js/libromood.js?v=d4377156"></script>
   <script src="js/tvmood.js?v=529da2f1"></script>
-  <script src="js/retromood.js?v=eec2fc58"></script>
-  <script src="js/artemood.js?v=efd61517"></script>
-  <script src="js/videomood.js?v=517cd729"></script>
   <script src="js/fiesta-qr.js?v=c109767c"></script>
-  <script src="js/videomood-jukebox.js?v=0489cce1"></script>
-  <script src="js/videomood-canal.js?v=ddbe5231"></script>
   <script src="js/adaptaciones.js?v=dec4922c"></script>
   <script src="js/audio-nube.js?v=0a462be6"></script>
   <script src="js/experiencias.js?v=2a537741"></script>
   <script src="js/ficcion.js?v=882e18f3"></script>
-  <script src="js/agrupado.js?v=fb9c90e8"></script>
-  <script src="js/service-worker.js?v=f5ec3f4d"></script>
+  <script src="js/agrupado.js?v=e8d7a2a7"></script>
+  <script src="js/service-worker.js?v=d4c119a4"></script>
 </body>
 </html>

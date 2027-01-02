@@ -30,6 +30,14 @@
     'modo-tele': {css: ['css/modo-tele.css', 'css/modo-tele-vivo.css'], js: ['js/modo-tele.js', 'js/modo-tele-vivo.js'], llamar: ['mtActivar']},
     // Navegación con el mando: solo hace algo en la tele, y allí se carga nada más abrir.
     'modo-tv': {js: ['js/modo-tv.js'], llamar: []},
+    // Apps Mood que solo hacen falta al entrar en ellas (~250 KB menos al abrir la web). Sus estilos siguen en el <head>.
+    // js/adaptaciones.js llama a libCatalogo/libroAbrir desde la ficha; js/audio.js a *PorIds al bajar tus favoritos
+    // de la cuenta; js/audio-nube.js a _vmPintar solo con VideoMood abierto. RadioMood, PodcastMood y TVMood no se
+    // difieren: el reproductor de audio, «En directo» y la navegación los usan desde fuera.
+    libro: {js: ['js/libromood.js'], llamar: ['abrirLibroMood', 'libBuscar', 'libCatalogo', 'libroAbrir'], pantallas: /^p-libros?(-|$)/},
+    arte: {js: ['js/artemood.js'], llamar: ['abrirArteMood', 'arBuscar', 'arMuseoAzar', 'arMuseoEntrar', 'artePorIds'], pantallas: /^p-arte(-|$)/},
+    retro: {js: ['js/retromood.js'], llamar: ['abrirRetroMood', 'rtBuscar', 'rtPorIds'], pantallas: /^p-retro(-|$)/},
+    video: {js: ['js/videomood.js', 'js/videomood-jukebox.js', 'js/videomood-canal.js'], llamar: ['abrirVideoMood', 'vmBuscar', '_vmPintar'], pantallas: /^p-video(-|$)/},
   };
 
   // La dirección con huella de cada archivo, tal como está en las plantillas de index.html
@@ -161,6 +169,22 @@
       if(!quitada && !modulos.has('viaje')) enReposo(silencioso('viaje'));
     });
     alActivar('p-descubre', () => { if(!modulos.has('viaje')) enReposo(silencioso('viaje')); });
+    // Red de seguridad: si se llega a una pantalla de una app Mood sin pasar por su «abrir» (atrás/adelante del
+    // navegador), se carga y se pinta esa pantalla
+    for(const [nombre, m] of Object.entries(MODULOS)){
+      if(!m.pantallas) continue;
+      document.querySelectorAll('.pantalla[id]').forEach(el => {
+        if(!m.pantallas.test(el.id)) return;
+        alActivar(el.id, () => {
+          if(modulos.has(nombre)) return;
+          cargarModulo(nombre).then(() => {
+            if(!el.classList.contains('activa')) return;
+            if(typeof _tabActualizar === 'function') _tabActualizar(el.id);
+            if(typeof _casaPintar === 'function') _casaPintar(el.id);
+          }).catch(e => { console.error(e); fallo(); });
+        });
+      });
+    }
   }
   // Espera a que se hayan ejecutado todos los scripts de index.html: los módulos usan lo que definen
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar, {once: true}); else arrancar();
