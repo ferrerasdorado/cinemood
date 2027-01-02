@@ -59,6 +59,7 @@
       window._fte = null;
       window._fteReproducibles = [];   // «Probar otra» no puede ofrecer fuentes de otro título
       window._fteTurno = (window._fteTurno||0) + 1;   // descarta lo que aún estuviera cargando
+      if(window._fteAdbCtl){ window._fteAdbCtl.abort(); window._fteAdbCtl = null; }   // y deja de comprobar en AllDebrid
       if(!document.getElementById('visor').classList.contains('activo')) document.body.style.overflow = '';
     }
 
@@ -211,6 +212,7 @@
       const ctx = window._fte; if(!ctx) return;
       const body = document.getElementById('fte-body');
       const mi = (window._fteTurno = (window._fteTurno||0) + 1); // descarta respuestas de una petición anterior
+      if(window._fteAdbCtl){ window._fteAdbCtl.abort(); window._fteAdbCtl = null; }
       const vivo = ()=>mi===window._fteTurno && window._fte===ctx;
       if(ctx.serieNas && ctx.vista==='capitulos'){ _nasSerieCapitulos(ctx, body, vivo); return; }
       const intro = ctx.serieNas ? _nasSerieIntro(ctx) : ctx.nas ? _nasBloqueAuto() : null;
@@ -331,9 +333,10 @@
           _fEl('span',{class:'fte-cuenta'}, pend && !lista.length ? 'Buscando…' : `${lista.length} ${lista.length===1?'resultado':'resultados'}`+(hayFiltro&&lista.length!==entran.length?` de ${entran.length}`:'')),
           hayFiltro ? _fEl('button',{type:'button',class:'fte-link',onclick:quitarFiltros},'Quitar filtros') : null,
           rotas.size && !ctx.nas ? _fEl('button',{type:'button',class:'fte-link',onclick:()=>{ _fteRestaurarRotas(); rotas = new Set(); pintar(); }},`Restaurar rotas (${rotas.size})`) : null,
+          _fEl('span',{class:'fte-adb-prog',text:progresoAdb(lista)}),
           _fEl('div',{class:'fte-addons'}, ...estadoAddons)].filter(Boolean));
         const vistos = lista.slice(0, mostrar);
-        if(!ctx.nas) window._fteReproduciblesK = _progKey(ctx), window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no' && r.adb!=='no').map(r=>({s:r.s, a:r.a}));
+        if(!ctx.nas) apuntarReproducibles(lista);
         listaUI.replaceChildren(...vistos.map(r=>_fteTarjeta(r, ctx)));
         if(!lista.length) listaUI.append(_fEl('p',{class:'fte-msg fte-vacio'},
           pend ? 'Esperando a los addons…' :
@@ -344,12 +347,54 @@
         pie.replaceChildren(...[
           lista.length>mostrar ? _fEl('button',{type:'button',class:'fte-btn fte-mostrar-mas',onclick:()=>{ mostrar+=FTE_PAGINA; pintar(); }},`Mostrar ${Math.min(FTE_PAGINA,lista.length-mostrar)} más · quedan ${lista.length-mostrar}`) : null,
           torrentsSolo ? _fEl('p',{class:'fte-nota-corta',text:'«Torrent» significa que no se puede ver aquí sin un servicio como AllDebrid configurado en el addon' + (_conNas() ? ', pero sí puedes enviarlo al NAS.' : '.')}) : null].filter(Boolean));
+        comprobarAdb(lista);
+      }
+      function apuntarReproducibles(lista){
+        window._fteReproduciblesK = _progKey(ctx);
+        window._fteReproducibles = lista.filter(r=>r.clase.tipo==='play' && r.compat && r.compat.nivel!=='no' && r.adb!=='no').map(r=>({s:r.s, a:r.a}));
+      }
+      // ── AllDebrid: comprobación progresiva ──
+      // Cuando todos los addons han respondido, se comprueba por lotes en el orden de la lista (primero lo que prefieres):
+      // lo que se ve y una página más, como mínimo 60. «Mostrar más» amplía la cobertura. Al cerrar la hoja se cancela.
+      let adbCtl = null;
+      const debridDe = l => l.filter(r=>r.clase && r.clase.debrid && _hashDeFuente(r.s));
+      function progresoAdb(lista){
+        if(ctx.nas) return '';
+        const hs = new Map(); debridDe(lista).forEach(r=>{ const h = _hashDeFuente(r.s); if(!hs.has(h) || r.adb!=null) hs.set(h, r.adb); });
+        if(!hs.size) return '';
+        const hechas = [...hs.values()].filter(v=>v!=null).length;
+        return `Comprobadas ${hechas} de ${hs.size} fuentes`;
+      }
+      function comprobarAdb(lista){
+        if(ctx.nas || bq.pend || adbCtl || !vivo() || typeof _adbComprobar!=='function') return;
+        const cands = debridDe(lista || ordenar(resultados.filter(pasa))).slice(0, Math.max(mostrar + FTE_PAGINA, 60)).filter(r=>r.adb==null);
+        if(!cands.length) return;
+        const ctl = adbCtl = window._fteAdbCtl = new AbortController();
+        _fteMarcarAdb(resultados, cands, {senal:ctl.signal, alAvanzar:()=>{ if(vivo()) refrescarAdb(false); else ctl.abort(); }})
+          .catch(()=>{}).finally(()=>{
+            if(adbCtl===ctl) adbCtl = null;
+            if(!vivo() || ctl.signal.aborted) return;
+            refrescarAdb(true);
+          });
+        refrescarAdb(false);   // los que van a comprobarse pasan a «⏳»
+      }
+      // Sin repintar la lista: cambia solo la etiqueta de cada tarjeta y el progreso (no se pierde el scroll ni el foco).
+      // Al terminar se reordena, pero solo si no estás recorriendo la lista.
+      const hoja = document.querySelector('#fuentes-modal .fte-sheet');
+      function refrescarAdb(fin){
+        if(!vivo()) return;
+        const enUso = listaUI.contains(document.activeElement) || (hoja && hoja.scrollTop > listaUI.offsetTop);
+        if(fin && !enUso){ pintar(); return; }
+        listaUI.querySelectorAll('.fte-card').forEach(c=>{ const t = c._r && c.querySelector('[data-adb]'); if(t) t.replaceWith(_fteTagAdb(c._r)); });
+        const lista = ordenar(resultados.filter(pasa));
+        const prog = resumen.querySelector('.fte-adb-prog'); if(prog) prog.textContent = progresoAdb(lista);
+        apuntarReproducibles(lista);
+        if(fin) comprobarAdb(lista);
       }
       // Se repinta como mucho una vez por fotograma (antes, las 20 tarjetas con cada addon que respondía)
       let pintarPend = false;
       const oir = ()=>{
         if(!vivo()){ bq.oyentes.delete(oir); return; }
-        if(!bq.pend && !ctx.nas) _fteMarcarAdb(resultados, ordenar(resultados.filter(r=>r.clase && r.clase.debrid && pasa(r))).slice(0, 30)).then(c=>{ if(c && vivo()) pintar(); });
         if(pintarPend) return; pintarPend = true;
         requestAnimationFrame(()=>{ pintarPend = false; pintar(); });
       };
@@ -370,6 +415,7 @@
       let b = _FTE_BQ.get(clave);
       if(b) return b;
       b = {clave, t:ahora, cands, resultados:[], estados:cands.map(()=>({txt:'buscando…', ok:null, n:0})), pend:cands.length, oyentes:new Set(), repes:new Map()};
+      if(!ctx.nas && typeof _adbPrepararCuenta==='function') _adbPrepararCuenta();   // AllDebrid: foto de tu cuenta mientras buscan los addons
       _FTE_BQ.set(clave, b);
       const avisar = ()=>[...b.oyentes].forEach(f=>{ try{ f(); }catch(e){} });
       const jugable = r => (r.clase.tipo==='play')*2 + (r.compat && r.compat.nivel!=='no');
@@ -412,18 +458,39 @@
         return cands.length ? _fteBuscarEn(ctx, imdb, cands, tipoA, ctx.season, ctx.episode) : null;
       }catch(e){ return null; }
     }
-    // AllDebrid: de los torrents que se verían con tu cuenta, cuáles tiene ya (una sola pregunta para todos). r.adb = 'si' | 'no'
-    async function _fteMarcarAdb(todos, primeros){
-      if(typeof _adbEnCache!=='function') return false;
-      const pedir = primeros.filter(r=>r.clase && r.clase.debrid && r.adb==null).map(r=>_hashDeFuente(r.s)).filter(Boolean);
+    // AllDebrid: de estos resultados (ya en el orden que prefieres), cuáles tiene ya. Se pregunta por lotes (js/debrid.js)
+    // y cada resultado cambia en cuanto llega su lote: r.adb = 'si' (al instante) | 'no' (requiere preparación) | '?' (desconocido).
+    // opc: {senal, prioridad, alAvanzar()}. Devuelve si algo ha cambiado.
+    async function _fteMarcarAdb(todos, candidatos, opc){
+      if(typeof _adbComprobar!=='function') return false;
+      opc = opc || {};
+      const pedir = candidatos.filter(r=>r.clase && r.clase.debrid && r.adb==null).map(r=>_hashDeFuente(r.s)).filter(Boolean);
       if(!pedir.length) return false;
-      let listos;
-      try{ listos = await Promise.race([_adbEnCache(pedir), new Promise(ok=>setTimeout(()=>ok(null), 8000))]); }catch(e){ listos = null; }
-      if(!listos) return false;
       let cambio = false;
-      todos.forEach(r=>{ if(!r.clase || !r.clase.debrid || r.adb!=null) return; const h = _hashDeFuente(r.s); if(h && listos.has(h)){ r.adb = listos.get(h) ? 'si' : 'no'; cambio = true; } });
+      const aplicar = parcial=>{
+        let c = false;
+        todos.forEach(r=>{
+          if(!r.clase || !r.clase.debrid) return;
+          const h = _hashDeFuente(r.s); if(!h || !parcial.has(h)) return;
+          const v = parcial.get(h), nv = v===true ? 'si' : v===false ? 'no' : '?';
+          if(r.adb!==nv){ r.adb = nv; c = true; }
+        });
+        if(c){ cambio = true; if(typeof opc.alAvanzar==='function') opc.alAvanzar(); }
+      };
+      await _adbComprobar(pedir, {senal:opc.senal, prioridad:opc.prioridad, alAvanzar:aplicar});
+      // Lo que no ha tenido respuesta (y no se ha cancelado) queda «desconocido»: así no se vuelve a pedir en bucle
+      if(!(opc.senal && opc.senal.aborted)) candidatos.forEach(r=>{ if(r.clase && r.clase.debrid && r.adb==null){ r.adb = '?'; cambio = true; } });
       return cambio;
     }
+    // Estado de AllDebrid de un resultado, con su etiqueta: ⚡ al instante, ⏳ comprobando, ⬇ requiere preparación, ❓ desconocido
+    function _fteEstadoAdb(r){
+      if(r.adb==='si') return ['⚡ Disponible al instante','ok'];
+      if(r.adb==='no') return ['⬇ Requiere preparación','tor'];
+      const h = _hashDeFuente(r.s);
+      if(r.adb==null && h && typeof _adbPendiente==='function' && _adbPendiente(h)) return ['⏳ Comprobando','tor'];
+      return ['❓ Disponibilidad desconocida','tor'];
+    }
+    function _fteTagAdb(r){ const [txt, cls] = _fteEstadoAdb(r); return _fEl('span',{class:'fte-tag '+cls,'data-adb':'1',text:txt,title:'AllDebrid'}); }
     const _fteRangoCompat = r => ({si:3, quizas:2, no:1, tor:0})[r.compat ? r.compat.nivel : 'tor'] ?? 0;
     // Lista de lo que se puede reproducir aquí, en el orden en que se ve: el reproductor la usa para «Probar otra»
     window._fteReproducibles = [];
@@ -448,7 +515,7 @@
       if(idioma) add(idioma, m.es ? 'es' : '');
       if(m.subEs) add('Subs ES');
       if(r.clase && r.clase.tipo==='no' && _hashDeFuente(r.s) && !ctx.nas) add('Torrent','tor');
-      if(r.clase && r.clase.debrid && !ctx.nas) add(r.adb==='si' ? '⚡ AllDebrid' : r.adb==='no' ? 'AllDebrid: sin caché' : 'AllDebrid', r.adb==='si' ? 'ok' : 'tor');
+      if(r.clase && r.clase.debrid && !ctx.nas) t.push(_fteTagAdb(r));
       if(m.cam) add('CAM','tor');
       return _fEl('div',{class:'fte-tags'}, ...t);
     }
@@ -465,6 +532,7 @@
         _fEl('p',{class:'fte-card-origen',text:origen}));
       const acciones = ctx.nas ? _nasAccionTarjeta(r, ctx, estado) : _fteAcciones(r, ctx, estado);
       tarjeta.append(acciones, estado);
+      tarjeta._r = r;   // para actualizar su estado de AllDebrid sin repintar la lista
       return tarjeta;
     }
     // Acciones en «Ver»: la principal visible y las demás en un menú «⋯»
@@ -651,12 +719,20 @@
       });
       if(!vivo()) return 'cancelado';
       let lista = buenas().sort(orden);
-      // Torrents que AllDebrid tendría que preparar: se pregunta por todos a la vez y se quitan los que no tiene
+      // Torrents que AllDebrid tendría que preparar: las 20 primeras, en dos lotes de 10 (como mucho 8 s). Si tras el primero
+      // la mejor ya se sabe que va al instante, no se espera al segundo. Se quitan las que no tiene.
       if(lista.slice(0,20).some(r=>r.clase.debrid && r.adb==null)){
         decir('Comprobando qué tiene AllDebrid…');
-        await _fteMarcarAdb(resultados, lista.slice(0,20));
-        if(!vivo()) return 'cancelado';
-        lista = lista.filter(r=>r.adb!=='no').sort(orden);
+        const ctl = window._vdAdbCtl = new AbortController(), tope = setTimeout(()=>ctl.abort(), 8000);
+        for(let vuelta = 0; vuelta < 2 && !ctl.signal.aborted; vuelta++){
+          const dudosas = lista.slice(0,20).filter(r=>r.clase.debrid && r.adb==null);
+          if(!dudosas.length || (vuelta>0 && !(lista[0].clase.debrid && lista[0].adb==null))) break;
+          await _fteMarcarAdb(resultados, dudosas.slice(0,10), {senal:ctl.signal, prioridad:2});
+          if(!vivo()){ ctl.abort(); clearTimeout(tope); return 'cancelado'; }
+          lista = lista.filter(r=>r.adb!=='no').sort(orden);
+          if(!lista.length) break;
+        }
+        clearTimeout(tope);
       }
       if(!lista.length){
         abrirFuentes(ctx);
@@ -678,4 +754,4 @@
       return m ? m[1].toLowerCase() : '';
     }
     function _fteVersion(r){ return {hash: (typeof _hashDeFuente==='function' && _hashDeFuente(r.s)) || '', grupo: _fteGrupo(r.s), calidad: r.meta.calidad}; }
-    function cancelarVerDirecto(){ window._vdTurno = (window._vdTurno||0) + 1; }
+    function cancelarVerDirecto(){ window._vdTurno = (window._vdTurno||0) + 1; if(window._vdAdbCtl){ window._vdAdbCtl.abort(); window._vdAdbCtl = null; } }
