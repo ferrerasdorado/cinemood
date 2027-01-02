@@ -322,8 +322,10 @@
       if(!a){ a = document.createElement('div'); a.id = 'vmv-aviso'; a.className = 'vmv-aviso'; a.setAttribute('role', 'alert'); pant.appendChild(a); }
       const bt = (acc, txt, cls)=>`<button type="button" class="${cls||'au-todo'}" onclick="vmAccion(${_vmJs(acc)})">${txt}</button>`;
       const txt = o.tipo==='gesto' ? '' : o.tipo==='sinred' ? 'Sin conexión' : o.tipo==='conred' ? 'Vuelve a haber conexión' : o.tipo==='detenido' ? 'Dos vídeos seguidos sin poder verse' : o.tipo==='vacio' ? 'No queda nada que poner con estos filtros' : (_VM_MOTIVO[o.motivo] || 'No se ha podido poner');
-      const acc = (o.acciones||[]).map(k=>k==='tocar' ? bt('tocar', `${_auIco('play')}Toca para reproducir`, 'dial-play') : k==='reintentar' ? bt('reintentar', 'Reintentar') : k==='youtube' ? bt('youtube', 'Abrir en YouTube') : k==='siguiente' ? bt('siguiente', 'Siguiente') : '').join('');
-      const dud = (o.dudosas||[]).map(z=>bt('alt:'+z.id, 'Otra versión: '+_escHtml(z.t))).join('');
+      const N = {reintentar:'Reintentar', youtube:'Abrir en YouTube', siguiente:'Siguiente'};
+      const acc = (o.acciones||[]).map((k,i)=>k==='tocar' ? bt('tocar', `<span>${_auIco('play')}Toca para reproducir</span>`, 'dial-play') : N[k] ? bt(k, i ? N[k] : `<span>${N[k]}</span>`, i ? 'vmv-aviso-sec' : 'dial-play') : '').join('');
+      const dud = (o.dudosas||[]).map(z=>bt('alt:'+z.id, 'Otra versión: '+_escHtml(z.t), 'vmv-aviso-sec')).join('');
+      a.classList.toggle('gesto', o.tipo==='gesto');
       a.innerHTML = (txt ? `<b>${_escHtml(txt)}</b>` : '') + `<div class="vmv-aviso-bt">${acc}${dud}</div>`;
     }
     function vmAccion(k){

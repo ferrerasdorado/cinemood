@@ -37,7 +37,7 @@
     libro: {js: ['js/libromood.js'], llamar: ['abrirLibroMood', 'libBuscar', 'libCatalogo', 'libroAbrir'], pantallas: /^p-libros?(-|$)/},
     arte: {js: ['js/artemood.js'], llamar: ['abrirArteMood', 'arBuscar', 'arMuseoAzar', 'arMuseoEntrar', 'artePorIds'], pantallas: /^p-arte(-|$)/},
     retro: {js: ['js/retromood.js'], llamar: ['abrirRetroMood', 'rtBuscar', 'rtPorIds'], pantallas: /^p-retro(-|$)/},
-    video: {js: ['js/videomood.js', 'js/videomood-jukebox.js', 'js/videomood-canal.js'], llamar: ['abrirVideoMood', 'vmBuscar', '_vmPintar'], pantallas: /^p-video(-|$)/},
+    video: {js: ['js/videomood-control.js', 'js/videomood.js', 'js/videomood-jukebox.js', 'js/videomood-canal.js'], llamar: ['abrirVideoMood', 'vmBuscar', '_vmPintar'], pantallas: /^p-video(-|$)/},
   };
 
   // La dirección con huella de cada archivo, tal como está en las plantillas de index.html
