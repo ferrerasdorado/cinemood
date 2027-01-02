@@ -49,7 +49,7 @@
       const D = await vmDatos(), e = _vmCanalDesde(D, 8); if(!e.length) return;
       const d = Math.round((Date.now() - e[0].ini)/1000);
       vmPoner(e.map(z=>z.x), 0, e[0].prog);
-      VM.canal = e; VM.desde = d>5 ? d : 0; _vmTocar();
+      VM.canal = e; VM.desde = d>5 ? d : 0; VM._modo = 'manual'; _vmTocar();
     }
 
     { const poner0 = vmPoner; vmPoner = function(l, i, t){ VM.canal = null; VM.desde = 0; return poner0(l, i, t); }; }
@@ -59,7 +59,6 @@
         if(e) VM.t = e.prog;
         tocar0();
         if(!e) return;
-        if(VM.desde){ VM.fr.src += '&start='+VM.desde; VM.desde = 0; }
         const despues = VM.canal.find(z=>z.hora>e.hora);
         document.getElementById('vmv-t').textContent = 'Canal · '+e.prog;
         document.getElementById('vmv-n').textContent = `En directo hasta las ${_vmHH(e.hora+1)}${despues ? ' · después: '+despues.prog : ''}`;
@@ -78,15 +77,14 @@
       }; }
     { const inicio0 = _vmJukeboxInicio; _vmJukeboxInicio = function(D){ inicio0(D); _vmCanalFila(D); clearInterval(window._vmCanalT); window._vmCanalT = setInterval(()=>{ if(document.getElementById('vm-canal')) _vmCanalFila(D); }, 60000); }; }
 
-    // ── Vídeos rotos: si YouTube dice que no se puede poner (borrado, privado o sin permiso para insertarlo), se apunta
-    //    en la cuenta; al regenerar el catálogo se quitan los que han fallado en dos días distintos ──
-    async function _vmReportarRoto(id){
-      if(!id || typeof sb==='undefined' || !sesionActual?.user || !perfilActivo) return;
+    // ── Vídeos rotos: si YouTube dice que no se puede poner (100 retirado o privado; 101/150 sin permiso para insertarlo),
+    //    se apunta en la cuenta con el código. Lo decide js/videomood-control.js: los errores pasajeros (5, 153, sin
+    //    respuesta) nunca se apuntan. Al regenerar el catálogo solo se quita lo que han visto fallar al menos dos
+    //    personas en días distintos (docs/videomood-recuperacion.md): un aviso aislado de un aparato no quita nada a nadie ──
+    async function _vmReportarRoto(id, cod){
+      if(!id || ![100, 101, 150].includes(+cod) || typeof sb==='undefined' || !sesionActual?.user || !perfilActivo) return;
+      if(/^(localhost|127\.|\[::1\])|\.(localhost|test)$/.test(location.hostname)) return;   // en pruebas locales YouTube da 150 a casi todo
       const dia = Math.floor(Date.now()/864e5), k = id+'@'+dia, hechos = auLeer('vrotosube', []);
       if(hechos.includes(k)) return; auGuardar('vrotosube', [...hechos, k].slice(-500));
-      try{ await sb.from('mi_audio').upsert({user_id:sesionActual.user.id, perfil:String(perfilActivo), clave:`vroto:${id}:${dia}`, valor:{id}, borrado:false, t:Date.now()}, {onConflict:'user_id,perfil,clave'}); }catch(e){}
+      try{ await sb.from('mi_audio').upsert({user_id:sesionActual.user.id, perfil:String(perfilActivo), clave:`vroto:${id}:${dia}`, valor:{id, c:+cod}, borrado:false, t:Date.now()}, {onConflict:'user_id,perfil,clave'}); }catch(e){}
     }
-    window.addEventListener('message', e=>{
-      if(!VM.fr || e.source!==VM.fr.contentWindow) return; let d; try{ d = JSON.parse(e.data); }catch(x){ return; }
-      if(d.event==='onError' && [100, 101, 150].includes(+d.info)){ const x = VM.cola[VM.i]; if(x) _vmReportarRoto(x.id); }
-    });

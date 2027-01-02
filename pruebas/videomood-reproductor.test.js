@@ -97,3 +97,68 @@ test('YouTube no deja insertarlo (150): prueba otra publicación de la misma can
   H.cargar(); H.estado(1);
   A.equal(I(H), 0);
 });
+
+test('autoplay bloqueado en el iPhone: «Toca para reproducir» manda playVideo al reproductor del intento', async () => {
+  const H = await abrir();
+  H.cargar(); H.yt('onAutoplayBlocked');
+  const a = H.ctx.document.getElementById('vmv-aviso');
+  A.match(a.innerHTML, /Toca para reproducir/);
+  H.ctx.vmAccion('tocar');
+  A.ok(H.fr().recibidos.some(m => m.func === 'playVideo'));
+  A.ok(H.fr().recibidos.some(m => m.func === 'addEventListener' && m.args[0] === 'onAutoplayBlocked'), 'se suscribe a onAutoplayBlocked');
+  H.estado(1); A.equal(H.ctx.document.getElementById('vmv-aviso'), null);
+});
+
+test('cola agotada: vuelve a aplicar los filtros antes de mezclar; si no queda nada, estado vacío', async () => {
+  const H = await abrir(undefined, 2, 1);
+  H.ctx.auGuardar('vno', [idDe(0)]);
+  H.cargar(); H.estado(1); H.estado(0);
+  A.equal(H.run('VM.cola.length'), 1, 'la excluida a mano no vuelve');
+  A.equal(H.run('VM.cola[0].id'), idDe(1));
+  H.ctx.auGuardar('vno', [idDe(0), idDe(1)]);
+  H.cargar(); H.estado(1); H.estado(0);
+  A.match(H.ctx.document.getElementById('vmv-aviso').innerHTML, /No queda nada/);
+});
+
+test('una alternativa nunca se salta una exclusión manual', async () => {
+  const H = await abrir();
+  H.ctx.auGuardar('vno', [idDe(100)]);
+  H.cargar(); H.yt('onError', 150);
+  A.equal(idActual(H), idDe(101));
+});
+
+test('canal: empieza por donde va la emisión y Siguiente sigue la parrilla', async () => {
+  const H = await abrir();
+  H.run("VM.desde = 95; VM._modo = 'manual'; _vmTocar();");
+  A.match(H.fr().src, /&start=95&/);
+  H.cargar(); H.estado(1);
+  H.ctx.vmSiguienteManual();
+  A.doesNotMatch(H.fr().src, /start=/);
+});
+
+test('modo fiesta: lo pedido entra detrás del que suena y el final lo pone una sola vez', async () => {
+  const H = await abrir();
+  H.cargar(); H.estado(1);
+  H.run(`_vmFiesta.pedidas.push({x:VM.cola[5], quien:'Ana', votos:0, orden:0}); _vmReordenar();`);
+  H.estado(0); H.estado(0);
+  A.equal(H.run('VM.cola[VM.i].id'), idDe(5));
+  A.equal(I(H), 1);
+});
+
+test('al arrancar se migra la lista antigua; los vídeos vuelven poco a poco', async () => {
+  const ls = new Map([['cm:p:u1:p1:au:vrotos', JSON.stringify([idDe(0), idDe(1), idDe(2), idDe(3), idDe(4), idDe(5), idDe(6), idDe(7)])]]);
+  const H = crear({ ls });
+  A.ok(!ls.has('cm:p:u1:p1:au:vrotos')); A.ok(ls.has('cm:p:u1:p1:au:vrotos_copia1'));
+  const quedan = H.run('[...vmRotos()]').length;
+  A.ok(quedan < 8, 'alguno ya vuelve hoy: ' + quedan);
+  H.avanzar(7 * 864e5); A.equal(H.run('[...vmRotos()]').length, 0);
+});
+
+test('reportes al servidor: solo 100/101/150, con su código y uno por vídeo y día; nunca por 5 ni 153', async () => {
+  const H = await abrir();
+  H.cargar(); H.yt('onError', 5); H.avanzar(2000);
+  H.cargar(); H.yt('onError', 5);                         // pasa a otra publicación, sin reportar
+  H.cargar(); H.yt('onError', 100);
+  await new Promise(r => setImmediate(r));
+  A.deepEqual(H.subidas.map(s => [s.clave.split(':').slice(0, 2).join(':'), s.valor.c]), [['vroto:' + idDe(100), 100]]);
+});

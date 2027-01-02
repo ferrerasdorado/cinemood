@@ -43,6 +43,7 @@ function crear({ scripts = ['videomood-control.js', 'videomood.js', 'videomood-j
     addEventListener(t, f) { (this._oy[t] ||= []).push(f); }
     removeEventListener(t, f) { this._oy[t] = (this._oy[t] || []).filter(x => x !== f); }
     disparar(t, e = {}) { (this._oy[t] || []).forEach(f => f({ target: this, ...e })); }
+    prepend(e) { return this.appendChild(e); }
     appendChild(e) { e.padre = this; this.hijos.push(e); if (e.id) porId.set(e.id, e); return e; }
     insertAdjacentHTML(_, h) { this._html += h; for (const m of String(h).matchAll(/<(\w+)[^>]*\sid="([^"]+)"/g)) { const e = new El(m[1]); e.id = m[2]; } }
     remove() { this.quitado = true; if (this.id && porId.get(this.id) === this) porId.delete(this.id); if (this.padre) this.padre.hijos = this.padre.hijos.filter(x => x !== this); }

@@ -49,7 +49,7 @@
     const _vmJs = s=>JSON.stringify(String(s||'')).replace(/"/g,'&quot;');
 
     // ══ DATOS ════════════════════════════════════════════════════════════
-    let _vmP = null;
+    let _vmP = null, _vmD = null;
     function vmDatos(){
       return _vmP || (_vmP = fetch('datos/videomood.json?v=81be67cd').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(J=>{
         const C = J.clips.map(c=>({id:c[0], t:c[1], a:J.artistas[c[2]], ai:c[2], y:c[3], e:c[4], m:c[5], l:c[6], p:c[7], g:c[8]||0, s:c[9]||0}));
@@ -61,11 +61,15 @@
         const sets = J.sets.map(f=>({f:f.f, l:f.v.map(v=>({id:v[0], a:v[1], t:v[2], dur:v[3], y:v[4], e:v[5]||0, m:v[6]||0, l:0, p:6, f:f.f, set:1}))}));
         const S = sets.flatMap(f=>f.l); S.forEach(x=>porId.set(x.id, x));
         const n1 = J.n1 ? ['es','uk','us'].flatMap((p,k)=>(J.n1[p]||[]).map(([d,i])=>({d, k, x:C[i]})).filter(z=>z.x)).sort((a,b)=>a.d-b.d) : [];
-        return {C, S, porId, porArt, joyas, sets, listas, n1, artistas:J.artistas, canal:J.canal||null, listasF:(J.listas||[]).map(x=>x.v), n1F:J.n1 ? ['es','uk','us'].flatMap(p=>J.n1[p]||[]) : []};
+        return _vmD = {C, S, porId, porArt, joyas, sets, listas, n1, artistas:J.artistas, canal:J.canal||null, listasF:(J.listas||[]).map(x=>x.v), n1F:J.n1 ? ['es','uk','us'].flatMap(p=>J.n1[p]||[]) : []};
       }).catch(e=>{ _vmP = null; throw e; }));
     }
     const vmMini = id=>`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, vmGrande = id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-    const vmFavs = ()=>auLeer('vfav', []), vmNo = ()=>new Set(auLeer('vno', [])), vmRotos = ()=>new Set(auLeer('vrotos', []));
+    const vmFavs = ()=>auLeer('vfav', []), vmNo = ()=>new Set(auLeer('vno', []));
+    // Vídeos que no se ponen por un fallo técnico: solo mientras dura su penalización (au:vpen, js/videomood-control.js).
+    // La lista antigua au:vrotos (para siempre y por cualquier error) se migra una vez; si se restaura, se respeta.
+    try{ vmMigrarRotos(localStorage, Date.now()); }catch(e){}
+    const vmRotos = ()=>{ const s = vmPenActivos(auLeer('vpen', null), Date.now()); if(auLeer('vmig', 0)==='r') auLeer('vrotos', []).forEach(id=>s.add(id)); return s; };
     const vmEsFav = id=>vmFavs().some(x=>x.id===id);
     function vmFav(id){
       let l = vmFavs(); const si = l.some(y=>y.id===id);
@@ -261,47 +265,117 @@
 
     // ══ EL REPRODUCTOR ═══════════════════════════════════════════════════
     // Un iframe de YouTube sin cookies; se habla con él por postMessage (la página no carga scripts de YouTube).
-    const VM = {cola:[], i:0, t:'', fr:null, fallos:0};
+    // Cada intento tiene su propio iframe: al cambiar de vídeo se destruye el anterior, y solo cuentan los mensajes
+    // de YouTube que llegan del iframe del intento activo. Qué hacer ante cada evento lo decide js/videomood-control.js.
+    // La canción elegida es VM.cola[VM.i]; el vídeo que se intenta puede ser otra publicación de esa misma canción.
+    const VM = {cola:[], i:0, t:'', fr:null, frI:0, _modo:null};
+    const _VM_YT = new Set(['https://www.youtube-nocookie.com', 'https://www.youtube.com']);
+    const _vmAhora = ()=>Date.now();
+    function _vmCmd(func, args){ try{ VM.fr && VM.fr.contentWindow.postMessage(JSON.stringify({event:'command', func, args:args||[], id:1, channel:'widget'}), 'https://www.youtube-nocookie.com'); }catch(e){} }
+    function _vmCrearFr(vid, intento, o){
+      const pant = document.querySelector('#vm-ver .vmv-pant'), viejo = document.getElementById('vm-fr');
+      const f = document.createElement('iframe'); f.title = 'Vídeo'; f.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture'); f.setAttribute('allowfullscreen', ''); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.addEventListener('load', ()=>_vmEscuchar(f));
+      if(viejo){ viejo.src = 'about:blank'; viejo.replaceWith(f); } else if(pant) pant.prepend(f);
+      f.id = 'vm-fr'; VM.fr = f; VM.frI = intento;
+      f.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1${o && o.start ? '&start='+o.start : ''}&origin=${encodeURIComponent(location.origin)}`;
+    }
+    function _vmQuitarFr(){ const f = document.getElementById('vm-fr'); if(f) f.src = 'about:blank'; VM.frI = 0; }
+    function _vmEscuchar(f){ let n = 0; const t = setInterval(()=>{ if(VM.fr!==f || f._listo || ++n>12) return clearInterval(t); try{ f.contentWindow.postMessage(JSON.stringify({event:'listening', id:1, channel:'widget'}), 'https://www.youtube-nocookie.com'); }catch(e){} }, 250); }
+    function _vmMensaje(e){
+      const f = VM.fr; if(!f || e.source!==f.contentWindow || !_VM_YT.has(e.origin)) return;
+      let d; try{ d = typeof e.data==='string' ? JSON.parse(e.data) : e.data; }catch(x){ return; } if(!d || !d.event) return;
+      const n = VM.frI, info = d.info;
+      if(d.event==='onReady'){ f._listo = 1; ['onStateChange', 'onError', 'onAutoplayBlocked'].forEach(ev=>_vmCmd('addEventListener', [ev])); VMC.evento(n, 'listo'); }
+      else if(d.event==='onStateChange') VMC.evento(n, 'estado', +info);
+      else if(d.event==='onError') VMC.evento(n, 'error', +info);
+      else if(d.event==='onAutoplayBlocked') VMC.evento(n, 'autoplay');
+      else if((d.event==='infoDelivery' || d.event==='initialDelivery') && info){
+        if(info.currentTime>0) VMC.evento(n, 'pos', info.currentTime);
+        if(d.event==='infoDelivery' && 'playerState' in info) VMC.evento(n, 'estado', +info.playerState);
+      }
+    }
+    const _vmMet = (t, d)=>{ try{ localStorage.setItem('cm:vmetricas', JSON.stringify(vmMetricaSumar(JSON.parse(localStorage.getItem('cm:vmetricas')||'null'), t, d))); }catch(e){} };
+    function vmMetricas(){ try{ return vmMetricaResumen(JSON.parse(localStorage.getItem('cm:vmetricas')||'null')); }catch(e){ return null; } }
+    const VMC = vmCrearControl({
+      cargar:_vmCrearFr, destruir:_vmQuitarFr, reproducir:()=>_vmCmd('playVideo'),
+      avanzar:()=>{ VM._modo = 'auto'; vmSiguiente(); },
+      alternativas:x=>{ const D = _vmD; if(!D) return []; const no = vmNo(), pen = vmPenActivos(auLeer('vpen', null), _vmAhora()); return vmAlternativas(x, D.todos || (D.todos = [...D.C, ...D.S]), {has:id=>no.has(id) || pen.has(id)}); },
+      penalizar:(id, m)=>auGuardar('vpen', vmPenPoner(auLeer('vpen', null), id, m, _vmAhora())),
+      limpiar:id=>{ const P = auLeer('vpen', null); if(P && P.ids && P.ids[id]) auGuardar('vpen', vmPenQuitar(P, id)); },
+      reportar:(id, c)=>{ if(typeof _vmReportarRoto==='function') _vmReportarRoto(id, c); },
+      aviso:o=>_vmAviso(o), metrica:_vmMet,
+      ahora:_vmAhora, poner:(f, ms)=>setTimeout(f, ms), quitar:h=>clearTimeout(h),
+      visible:()=>document.visibilityState!=='hidden', online:()=>navigator.onLine!==false
+    });
+    // Aviso sobre el vídeo: qué ha pasado y qué se puede hacer (sin cambiar nunca de canción a escondidas)
+    const _VM_MOTIVO = {'100':'Este vídeo ya no está en YouTube', '101':'YouTube no deja verlo fuera de su web', '150':'YouTube no deja verlo fuera de su web',
+      '5':'El vídeo no carga en este aparato', '2':'YouTube no reconoce este vídeo', '153':'YouTube rechaza el reproductor (error 153)', tiempo:'YouTube no responde'};
+    function _vmAviso(o){
+      const pant = document.querySelector('#vm-ver .vmv-pant'); let a = document.getElementById('vmv-aviso');
+      if(!o || o.tipo==='salto' || o.tipo==='alternativa'){
+        if(a) a.remove();
+        if(o && typeof _aviso==='function') _aviso(o.tipo==='salto' ? `${_VM_MOTIVO[o.motivo] || 'No se ha podido poner'} · «${_vmTit(o.x)}»` : `Otra publicación de «${_vmTit(o.x)}»`);
+        return;
+      }
+      if(!pant) return;
+      if(!a){ a = document.createElement('div'); a.id = 'vmv-aviso'; a.className = 'vmv-aviso'; a.setAttribute('role', 'alert'); pant.appendChild(a); }
+      const bt = (acc, txt, cls)=>`<button type="button" class="${cls||'au-todo'}" onclick="vmAccion(${_vmJs(acc)})">${txt}</button>`;
+      const txt = o.tipo==='gesto' ? '' : o.tipo==='sinred' ? 'Sin conexión' : o.tipo==='conred' ? 'Vuelve a haber conexión' : o.tipo==='detenido' ? 'Dos vídeos seguidos sin poder verse' : o.tipo==='vacio' ? 'No queda nada que poner con estos filtros' : (_VM_MOTIVO[o.motivo] || 'No se ha podido poner');
+      const acc = (o.acciones||[]).map(k=>k==='tocar' ? bt('tocar', `${_auIco('play')}Toca para reproducir`, 'dial-play') : k==='reintentar' ? bt('reintentar', 'Reintentar') : k==='youtube' ? bt('youtube', 'Abrir en YouTube') : k==='siguiente' ? bt('siguiente', 'Siguiente') : '').join('');
+      const dud = (o.dudosas||[]).map(z=>bt('alt:'+z.id, 'Otra versión: '+_escHtml(z.t))).join('');
+      a.innerHTML = (txt ? `<b>${_escHtml(txt)}</b>` : '') + `<div class="vmv-aviso-bt">${acc}${dud}</div>`;
+    }
+    function vmAccion(k){
+      const x = VM.cola[VM.i];
+      if(k==='tocar') return VMC.tocar();
+      if(k==='reintentar') return VMC.reintentar();
+      if(k==='siguiente') return vmSiguienteManual();
+      if(k==='youtube'){ const e = VMC.estado(); if(x) window.open('https://www.youtube.com/watch?v='+encodeURIComponent((e && e.vid) || x.id), '_blank', 'noopener'); return; }
+      if(k.startsWith('alt:')) return VMC.elegir(k.slice(4));
+    }
     function vmVer(grupo, i){ const l = _vmGrupos[grupo]; if(l && l.length) vmPoner(l, i, _vmTitulos[grupo]); }
     function vmVerId(grupo, id){ const l = _vmGrupos[grupo] || []; vmVer(grupo, Math.max(0, l.findIndex(x=>x.id===id))); }
     function vmPoner(l, i, t){
-      VM.cola = l.slice(0, 400); VM.i = Math.max(0, i); VM.t = t || 'A continuación'; VM.fallos = 0;
+      VM.cola = l.slice(0, 400); VM.i = Math.max(0, i); VM.t = t || 'A continuación'; VM._modo = 'manual';
       try{ if(typeof AU!=='undefined' && AU.el && !AU.el.paused) AU.el.pause(); }catch(e){}
       let z = document.getElementById('vm-ver');
       if(!z){ z = document.createElement('div'); z.id = 'vm-ver'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', 'VideoMood'); document.body.appendChild(z);
         z.innerHTML = `<div class="vmv-cab"><button type="button" class="au-ico" onclick="vmCerrar()" aria-label="Cerrar">${_auIco('abajo')}</button><b>Video<em>Mood</em></b><span></span></div>
-          <div class="vmv-cuerpo"><div class="vmv-pant"><iframe id="vm-fr" title="Vídeo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+          <div class="vmv-cuerpo"><div class="vmv-pant"></div>
           <div class="vmv-lado"><div class="vmv-info" id="vmv-info"></div><div class="vmv-cola-cab"><b id="vmv-t"></b><span id="vmv-n"></span></div><div class="vmv-cola" id="vmv-cola"></div></div></div>`;
-        VM.fr = document.getElementById('vm-fr'); VM.fr.addEventListener('load', _vmEscuchar);
-        window.addEventListener('message', _vmMensaje);
-        document.getElementById('vmv-cola').addEventListener('click', e=>{ const b = e.target.closest('[data-p]'); if(b){ VM.i = +b.dataset.p; _vmTocar(); } }); }
+        document.getElementById('vmv-cola').addEventListener('click', e=>{ const b = e.target.closest('[data-p]'); if(b){ VM.i = +b.dataset.p; VM._modo = 'manual'; _vmTocar(); } }); }
       if(!z.classList.contains('on')){ z.classList.add('on'); document.body.classList.add('en-vmv'); history.pushState({...(history.state||{}), vmv:1}, ''); }
       _vmTocar();
     }
+    window.addEventListener('message', _vmMensaje);
+    document.addEventListener('visibilitychange', ()=>VMC.visibilidad());
+    window.addEventListener('online', ()=>VMC.red(true)); window.addEventListener('offline', ()=>VMC.red(false));
     function _vmTocar(){
       const x = VM.cola[VM.i]; if(!x) return;
-      VM.fr.src = `https://www.youtube-nocookie.com/embed/${x.id}?autoplay=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      const modo = VM._modo || 'auto'; VM._modo = null;
       const f = vmEsFav(x.id), M = VM_ANIMOS.filter(m=>x.m>>m.k&1).map(m=>m.n), E = VM_ESTILOS.filter((n,i)=>x.e>>i&1);
       document.getElementById('vmv-info').innerHTML = `<h2>${_escHtml(_vmTit(x))}</h2><button type="button" class="vmv-art" onclick="vmCerrar();vmArtista(${_vmJs(x.a)})">${_escHtml(x.set ? x.t : x.a||'')}</button>
         <div class="vmv-et">${[x.set ? x.f : '', x.y, x.dur, ...M, ...E].filter(Boolean).slice(0, 6).map(s=>`<span>${_escHtml(s)}</span>`).join('')}</div>
-        <div class="dial-bot vmv-bot"><button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-vmfav="${x.id}" aria-pressed="${f}" aria-label="Me gusta" onclick="vmFav('${x.id}')">${_auIco('corazon')}</button><button type="button" class="au-ico" aria-label="No me pongas este" onclick="vmNoQuiero()">${_auIco('x')}</button><button type="button" class="dial-play" onclick="vmSiguiente()"><span>${_auIco('delante')}Siguiente</span></button></div>`;
+        <div class="dial-bot vmv-bot"><button type="button" class="au-ico au-fav${f ? ' on' : ''}" data-vmfav="${x.id}" aria-pressed="${f}" aria-label="Me gusta" onclick="vmFav('${x.id}')">${_auIco('corazon')}</button><button type="button" class="au-ico" aria-label="No me pongas este" onclick="vmNoQuiero()">${_auIco('x')}</button><button type="button" class="dial-play" onclick="vmSiguienteManual()"><span>${_auIco('delante')}Siguiente</span></button></div>`;
       document.getElementById('vmv-t').textContent = VM.t; document.getElementById('vmv-n').textContent = `${VM.i+1} / ${VM.cola.length}`;
       document.getElementById('vmv-cola').innerHTML = VM.cola.slice(VM.i+1, VM.i+41).map((y,k)=>`<button type="button" class="vmv-fila" data-p="${VM.i+1+k}"><span class="vm-img">${_vmImg(y.id)}${y.dur ? `<i>${_escHtml(y.dur)}</i>` : ''}</span><span><b>${_escHtml(_vmTit(y))}</b><small>${_escHtml(_vmSub(y))}</small></span></button>`).join('');
       document.getElementById('vmv-cola').scrollTop = 0;
+      const start = VM.desde || 0; VM.desde = 0;
+      VMC.seleccionar(x, modo, {start});
     }
-    function _vmEscuchar(){ let n = 0; const t = setInterval(()=>{ try{ VM.fr.contentWindow.postMessage(JSON.stringify({event:'listening', id:1, channel:'widget'}), '*'); }catch(e){} if(++n>12) clearInterval(t); }, 250); }
-    function _vmMensaje(e){
-      if(!VM.fr || e.source!==VM.fr.contentWindow) return; let d; try{ d = JSON.parse(e.data); }catch(x){ return; }
-      const st = d.event==='onStateChange' ? d.info : d.event==='infoDelivery' && d.info ? d.info.playerState : null;
-      if(st===1) VM.fallos = 0;
-      if(st===0 && !VM._fin){ VM._fin = 1; setTimeout(()=>{ VM._fin = 0; }, 1500); vmSiguiente(); }
-      if(d.event==='onError'){ const x = VM.cola[VM.i]; if(x) auGuardar('vrotos', [...vmRotos(), x.id].slice(-3000)); if(++VM.fallos<6) vmSiguiente(); }
+    // Siguiente: salta lo que ya no vale; al acabar la cola se vuelven a aplicar los filtros antes de mezclar
+    function vmSiguiente(){
+      const vale = _vmFiltroVale(); do{ VM.i++; }while(VM.i<VM.cola.length && !vale(VM.cola[VM.i]));
+      if(VM.i>=VM.cola.length){ VM.cola = vmMezclar(VM.cola.filter(vale)); VM.i = 0;
+        if(!VM.cola.length){ VMC.cancelar(); _vmAviso({tipo:'vacio'}); return; } }
+      _vmTocar();
     }
-    function vmSiguiente(){ const vale = _vmFiltroVale(); do{ VM.i++; }while(VM.i<VM.cola.length && !vale(VM.cola[VM.i])); if(VM.i>=VM.cola.length){ VM.cola = vmMezclar(VM.cola); VM.i = 0; } _vmTocar(); }
-    function vmNoQuiero(){ const x = VM.cola[VM.i]; if(x) auGuardar('vno', [...vmNo(), x.id]); vmSiguiente(); }
+    function vmSiguienteManual(){ VM._modo = 'manual'; vmSiguiente(); }
+    function vmNoQuiero(){ const x = VM.cola[VM.i]; if(x) auGuardar('vno', [...vmNo(), x.id]); vmSiguienteManual(); }
     function vmCerrar(desdeAtras){
       const z = document.getElementById('vm-ver'); if(!z || !z.classList.contains('on')) return;
-      z.classList.remove('on'); document.body.classList.remove('en-vmv'); VM.fr.src = 'about:blank';
+      z.classList.remove('on'); document.body.classList.remove('en-vmv'); VMC.cancelar();
       if(!desdeAtras && history.state && history.state.vmv) history.back();
     }
     window.addEventListener('popstate', ()=>{ if(!(history.state && history.state.vmv)) vmCerrar(true); });
